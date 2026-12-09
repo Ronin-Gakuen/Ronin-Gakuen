@@ -3,6 +3,7 @@
 'use strict';
 const A = window.APP, { $, $$, esc, shuffle, sample, today, addDays, dayDiff, ITEM, N5, KANA } = A;
 const PLAN = A.PLAN;
+const TL = (a, b) => (A.T ? A.T(a, b) : a);
 const V = A.V = {}; // görünümler: name → {html, bind} (hesap modülü buraya görünüm ekler)
 
 /* ---------- gezinme ---------- */
@@ -103,7 +104,7 @@ V.program = {
 V.dersler = {
   html() {
     let h = `<h2>N5 dersleri</h2><p class="lead">36 ders, 12 hafta. Her ders: konu anlatımı, yeni kelimeler, yeni kanji, örnekler, okuma, çeviri ve mini sınav. Geçme eşiği: mini sınavda %${A.LESSON_PASS}.</p>`;
-    for (let w = 1; w <= 12; w++) h += `<h3>${w}. hafta</h3><div class="grid">${A.weekLessons(w).map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''}" href="#ders-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} kelime · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">En iyi: %${st.best}</span>` : ''}</a>`; }).join('')}</div>`;
+    for (let w = 1; w <= 12; w++) h += `<h3>${w}. hafta</h3><div class="grid">${A.weekLessons(w).map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''}" href="#ders-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">${TL('En iyi', 'Best')}: %${st.best}</span>` : ''}</a>`; }).join('')}</div>`;
     return h;
   }
 };
@@ -123,7 +124,7 @@ V.ders = {
      ${L.drill ? `<div class="row"><a class="btn ind" href="#kana">Kana pratiğine git</a></div>` : ''}</section>
     <section id="s2"><h3>2. Yeni kelimeler (${words.length})</h3>
      <div class="row"><button class="btn pri" id="l-voc">Bu kelimeleri çalış</button></div>
-     <div class="scroll"><table class="vtable stack"><thead><tr><th>Kelime</th><th>Türkçe</th><th>Örnek</th></tr></thead><tbody>${words.map(v => vocabRow(v)).join('')}</tbody></table></div></section>
+     <div class="scroll"><table class="vtable stack"><thead><tr><th>${TL('Kelime', 'Word')}</th><th>${TL('Türkçe', 'Meaning')}</th><th>${TL('Örnek', 'Example')}</th></tr></thead><tbody>${words.map(v => vocabRow(v)).join('')}</tbody></table></div></section>
     <section id="s3"><h3>3. Yeni kanji (${L.kanji.length})</h3><div class="grid">${L.kanji.map(k => kanjiCard(N5.kanji[k])).join('')}</div>
      <div class="row"><button class="btn" id="l-kan">Bu kanjileri test et</button></div></section>
     <section id="s4"><h3>4. Japonca örnekler</h3><ol class="exlist">${L.ex.map(e => `<li><div class="jp ex1">${A.fmt(e[0])} ${A.sayBtn(e[0])}</div><div class="muted">${esc(e[1])}</div></li>`).join('')}</ol></section>
@@ -158,7 +159,7 @@ V.ders = {
   }
 };
 function vocabRow(v) {
-  return `<tr><td data-l="Kelime"><span class="jp vw">${A.fmt(/[一-鿿]/.test(v.w) ? `{${v.w}|${v.r}}` : v.w)}</span> ${A.sayBtn(v.r)}</td><td data-l="Türkçe">${esc(v.tr)}</td><td data-l="Örnek"><span class="jp">${A.fmt(v.ex)}</span><br><span class="muted sm">${esc(v.et)}</span></td></tr>`;
+  return `<tr><td data-l="${TL('Kelime', 'Word')}"><span class="jp vw">${A.fmt(/[一-鿿]/.test(v.w) ? `{${v.w}|${v.r}}` : v.w)}</span> ${A.sayBtn(v.r)}</td><td data-l="${TL('Türkçe', 'Meaning')}">${esc(v.tr)}</td><td data-l="${TL('Örnek', 'Example')}"><span class="jp">${A.fmt(v.ex)}</span><br><span class="muted sm">${esc(v.et)}</span></td></tr>`;
 }
 function kanjiCard(k) {
   return `<div class="card kcard"><div class="row nowrap" style="gap:12px;align-items:flex-start"><button class="kbig jp" data-kanji="${esc(k.k)}" aria-label="${esc(k.k)} ayrıntı">${esc(k.k)}</button>
@@ -257,11 +258,11 @@ V.kelime = {
     return `<h2>N5 kelime hazinesi (${N5.vocabIds.length})</h2>
     <p class="lead">Liste: Open Anki JLPT Decks N5 listesi (MIT lisanslı; Jonathan Waller'ın tanos.co.uk listelerine dayanır) + temel ifadeler. JLPT resmî kelime listesi yayımlamaz. Türkçe anlamlar ve örnek cümleler bu uygulama için yazıldı.</p>
     <div class="row"><input type="text" id="vq" placeholder="Ara: Japonca, okunuş veya Türkçe" value="${esc(vocFilter.q)}" style="max-width:340px"><select id="vc"><option value="">Tüm kategoriler</option>${cats.map(([c, t, n]) => `<option value="${c}" ${vocFilter.cat === c ? 'selected' : ''}>${esc(t)} (${n})</option>`).join('')}</select><button class="btn pri" id="v-go">Bu listeyi çalış</button></div>
-    <p class="muted sm" id="vcount"></p><div class="scroll"><table class="vtable stack"><thead><tr><th>Kelime</th><th>Türkçe</th><th>Örnek cümle</th></tr></thead><tbody id="vbody"></tbody></table></div>`;
+    <p class="muted sm" id="vcount"></p><div class="scroll"><table class="vtable stack"><thead><tr><th>${TL('Kelime', 'Word')}</th><th>${TL('Türkçe', 'Meaning')}</th><th>${TL('Örnek cümle', 'Example sentence')}</th></tr></thead><tbody id="vbody"></tbody></table></div>`;
   },
   bind() {
     const list = () => Object.values(N5.vocab).filter(v => (!vocFilter.cat || v.c === vocFilter.cat) && (!vocFilter.q || [v.w, v.r, v.tr].some(x => x.toLocaleLowerCase('tr').includes(vocFilter.q.toLocaleLowerCase('tr')))));
-    const draw = () => { const l = list(); $('#vcount').textContent = `${l.length} kelime · öğrenilen (kutu 3+): ${A.learned(l.map(v => v.id))}`; $('#vbody').innerHTML = l.slice(0, 300).map(vocabRow).join('') + (l.length > 300 ? `<tr><td colspan="3" class="muted">İlk 300 gösteriliyor; aramayı daralt.</td></tr>` : ''); A.bindSay($('#vbody')); };
+    const draw = () => { const l = list(); $('#vcount').textContent = `${l.length} kelime · öğrenilen (kutu 3+): ${A.learned(l.map(v => v.id))}`; $('#vbody').innerHTML = l.slice(0, 300).map(vocabRow).join('') + (l.length > 300 ? `<tr><td colspan="3" class="muted">${TL('İlk 300 gösteriliyor; aramayı daralt.', 'Showing the first 300; narrow your search.')}</td></tr>` : ''); A.bindSay($('#vbody')); };
     draw();
     $('#vq').oninput = e => { vocFilter.q = e.target.value; draw(); };
     $('#vc').onchange = e => { vocFilter.cat = e.target.value; draw(); };
@@ -309,7 +310,7 @@ V.dinleme = {
     return `<h2>Dinleme ve konuşma</h2>
     <div class="notice">🔊 ${esc(A.audioLabel())} Gerçek insan kaydıyla dinleme için: <a href="https://www.nhk.or.jp/lesson/">NHK Easy Japanese</a> (Türkçe arayüz) ve <a href="https://www.irodori.jpf.go.jp/en/">Irodori</a> ses dosyaları.</div>
     ${A.canSpeak() ? '' : `<p class="card fill">Bu cihazda Japonca ses bulunamadı, bu yüzden dinleme alıştırmaları sessiz gösterilmez. Windows: Ayarlar → Saat ve dil → Konuşma → Japonca ses ekle. Android: Ayarlar → Metin okuma → Google → Japonca. iPhone: Ayarlar → Erişilebilirlik → Seslendirilen içerik → Sesler → Japonca.</p>`}
-    <div class="grid">${Object.values(N5.listening).map(D => `<a class="card lcard ${A.listenDone(D.id) ? 'done' : ''}" href="#dinleme-${D.id.toLowerCase()}"><span class="pill">${D.w}. hafta</span>${A.listenDone(D.id) ? '<span class="chk">✓</span>' : ''}<b>${esc(D.title)}</b><span class="muted sm">${D.items.length} alıştırma: dikte, anlama, cevap seçme, gölge okuma</span></a>`).join('')}</div>`;
+    <div class="grid">${Object.values(N5.listening).map(D => `<a class="card lcard ${A.listenDone(D.id) ? 'done' : ''}" href="#dinleme-${D.id.toLowerCase()}"><span class="pill">${D.w}. hafta</span>${A.listenDone(D.id) ? '<span class="chk">✓</span>' : ''}<b>${esc(D.title)}</b><span class="muted sm">${D.items.length} ${TL('alıştırma: dikte, anlama, cevap seçme, gölge okuma', 'exercises: dictation, comprehension, choosing a reply, shadowing')}</span></a>`).join('')}</div>`;
   }
 };
 V.dinlemeders = {
@@ -358,7 +359,7 @@ V.sinavlar = {
   html() {
     const lv = A.lv(), last = (lv.mock || []).slice(-1)[0];
     return `<h2>Sınavlar</h2><p class="lead">N5'i tamamlamış sayılman için dersleri açmak yetmez: 36 mini sınav (≥%${A.LESSON_PASS}), 12 haftalık sınav (≥%${A.WEEK_PASS}, her alanda ≥%50), deneme sınavı ve kelime/kanji bilgisinin en az %70'inin kalıcılaşması gerekir.</p>
-    <h3>Haftalık sınavlar</h3><div class="grid">${[...Array(12)].map((_, k) => { const w = k + 1, st = lv.wk[w]; return `<a class="card lcard ${st && st.pass ? 'done' : ''}" href="#hafta-${w}"><b>${w}. hafta sınavı</b>${st && st.pass ? '<span class="chk">✓</span>' : ''}<span class="muted sm">${st ? `En iyi %${st.best} · ${st.att} deneme` : 'Henüz girilmedi'}</span></a>`; }).join('')}</div>
+    <h3>Haftalık sınavlar</h3><div class="grid">${[...Array(12)].map((_, k) => { const w = k + 1, st = lv.wk[w]; return `<a class="card lcard ${st && st.pass ? 'done' : ''}" href="#hafta-${w}"><b>${TL(`${w}. hafta sınavı`, `Week ${w} exam`)}</b>${st && st.pass ? '<span class="chk">✓</span>' : ''}<span class="muted sm">${st ? TL(`En iyi %${st.best} · ${st.att} deneme`, `Best ${st.best}% · ${st.att} attempts`) : TL('Henüz girilmedi', 'Not taken yet')}</span></a>`; }).join('')}</div>
     <h3>JLPT N5 deneme sınavı</h3><div class="card"><p>Gerçek JLPT N5 yapısında, kısaltılmış: kelime (文字・語彙), gramer (文法), okuma (読解), dinleme (聴解). Puanlar JLPT ölçeğine (Dil Bilgisi・Okuma 0–120, Dinleme 0–60) yaklaşık olarak çevrilir.</p>${last ? `<p>Son: ${last.date} · ${last.total === null ? 'toplam yok' : last.total + '/180'} (Dil Bilgisi・Okuma ${last.lk}/120, Dinleme ${last.ls === null ? 'ses yok' : last.ls + '/60'}) ${last.appPass ? '<span class="pill green">geçti</span>' : '<span class="pill red">geçemedi</span>'}</p>` : ''}${link('#deneme', 'Deneme sınavına git', 'pri')}</div>
     <h3>Seviye tespit sınavı</h3><div class="card"><p>Kısa, uyarlanabilir sınav: N5'ten başlar, bildikçe zorlaşır; sonunda tahmini seviyeni ve istersen ayrıntılı artı/eksi raporunu gösterir.</p>${link('#seviye-tespit', 'Seviye tespitine git', 'pri')}</div>
     <h3>Kana tespiti</h3><div class="card"><p>Yalnızca hiragana ve katakana bilgini ölçer, bilmediğin karakterleri bulur ve onlarla çalışma başlatır. ${A.S.tests.filter(t => t.type === 'tespit').length ? 'Daha önce yapıldı.' : ''}</p>${link('#kana-tespit', 'Kana tespitine git')}</div>`;
@@ -368,7 +369,7 @@ V.hafta = {
   html(w) {
     const st = A.lv().wk[w], Ls = A.weekLessons(w);
     return `<div class="crumbs"><a href="#sinavlar">Sınavlar</a></div><h2>${w}. hafta sınavı</h2>
-    <p>Kapsam: ${Ls.map(L => `${L.id} ${esc(L.title)}`).join(' · ')} + haftanın okuma ve dinleme dersleri.</p>
+    <p>${TL('Kapsam', 'Scope')}: ${Ls.map(L => `${L.id} ${esc(L.title)}`).join(' · ')} + ${TL('haftanın okuma ve dinleme dersleri', 'the week\'s reading and listening lessons')}.</p>
     <ul><li>Kelime (7), kanji (4), gramer (9), okuma (haftanın metinleri), dinleme (3${A.canSpeak() ? '' : ' — bu cihazda ses yok, çıkarılacak'})</li><li>Geçme: toplam ≥ %${A.WEEK_PASS} ve her alanda ≥ %50</li><li>Yanlış cevapların açıklamaları sınav sonunda gösterilir</li></ul>
     ${st ? `<p>En iyi: %${st.best} · son: %${st.last} ${st.pass ? '<span class="pill green">geçti</span>' : ''}</p>${A.areaTable(st.areas)}` : ''}
     <button class="btn pri" id="w-go">Sınavı başlat</button>`;

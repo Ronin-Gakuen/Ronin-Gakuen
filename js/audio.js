@@ -94,7 +94,7 @@ A.setTts = () => { };
 A.audioLabel = () => 'Sesler: VOICEVOX ile üretilmiş doğal Japonca sentetik ses (insan kaydı değildir). Dosya bulunamazsa cihazın Japonca sesi kullanılır.';
 
 /* ---------- düğmeler ---------- */
-A.sayBtn = (text, label) => `<span class="saygrp"><button class="btn sm" data-say="${esc(text)}" aria-label="Dinle" title="Dinle">🔊${label ? ' ' + esc(label) : ''}</button><button class="btn sm ghost" data-say-slow="${esc(text)}" aria-label="Yavaş dinle" title="Yavaş dinle">🐢</button></span>`;
+A.sayBtn = (text, label) => `<span class="saygrp"><button class="btn sm" data-say="${esc(text)}" aria-label="${A.T ? A.T('Dinle', 'Listen') : 'Dinle'}" title="${A.T ? A.T('Dinle', 'Listen') : 'Dinle'}">🔊${label ? ' ' + esc(label) : ''}</button><button class="btn sm ghost" data-say-slow="${esc(text)}" aria-label="${A.T ? A.T('Yavaş dinle', 'Listen slowly') : 'Yavaş dinle'}" title="${A.T ? A.T('Yavaş dinle', 'Listen slowly') : 'Yavaş dinle'}">🐢</button></span>`;
 A.bindSay = root => {
   (root || document).querySelectorAll('[data-say]').forEach(b => { b.onclick = e => { e.stopPropagation(); A.speak(b.dataset.say); }; });
   (root || document).querySelectorAll('[data-say-slow]').forEach(b => { b.onclick = e => { e.stopPropagation(); A.speak(b.dataset.saySlow, { rate: 0.7 }); }; });

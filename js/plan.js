@@ -3,6 +3,7 @@
 'use strict';
 const A = window.APP, { esc, shuffle, sample, today, dayDiff, ITEM, N5 } = A;
 const PLAN = N5.plan;
+const T = (a, b) => (A.T ? A.T(a, b) : a);
 
 /* ---------- ilerleme ölçütleri (gerçek kullanıcı verisinden) ---------- */
 A.LESSON_PASS = 80; A.WEEK_PASS = 70; A.LISTEN_PASS = 70;
@@ -51,12 +52,12 @@ A.currentDay = function () {
 };
 A.advanceDay = function () { const lv = A.lv(); if (A.dayDone(lv.cur) && lv.cur < PLAN.length - 1) { lv.cur++; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); } };
 A.dayTitle = function (p) {
-  if (p.type === 'ders') { const L = N5.lessons[p.ref]; return `Ders ${L.id}: ${L.title}`; }
-  if (p.type === 'okuma') return `Okuma ve çeviri: ${N5.reading[p.ref].title}`;
-  if (p.type === 'dinleme') return `Dinleme ve konuşma: ${N5.listening[p.ref].title}`;
-  if (p.type === 'hafta') return `${p.w}. hafta sınavı`;
-  if (p.type === 'tekrar') return `${p.w}. hafta tekrarı ve eksik konular`;
-  return 'JLPT N5 deneme sınavı';
+  if (p.type === 'ders') { const L = N5.lessons[p.ref]; return `${T('Ders', 'Lesson')} ${L.id}: ${L.title}`; }
+  if (p.type === 'okuma') return `${T('Okuma ve çeviri', 'Reading and translation')}: ${N5.reading[p.ref].title}`;
+  if (p.type === 'dinleme') return `${T('Dinleme ve konuşma', 'Listening and speaking')}: ${N5.listening[p.ref].title}`;
+  if (p.type === 'hafta') return T(`${p.w}. hafta sınavı`, `Week ${p.w} exam`);
+  if (p.type === 'tekrar') return T(`${p.w}. hafta tekrarı ve eksik konular`, `Week ${p.w} review and gaps`);
+  return T('JLPT N5 deneme sınavı', 'JLPT N5 practice exam');
 };
 A.dayHref = p => p.type === 'ders' ? '#ders-' + p.ref.replace('.', '-') : p.type === 'okuma' ? '#okuma-' + p.ref.toLowerCase() : p.type === 'dinleme' ? '#dinleme-' + p.ref.toLowerCase() : p.type === 'hafta' ? '#hafta-' + p.w : p.type === 'deneme' ? '#deneme' : null;
 
@@ -110,7 +111,7 @@ A.dayBlocks = function (i) {
     { k: 'voc', min: m(10), t: 'Kelime öğrenimi', d: `${A.dayWords(i).length} kelime` }];
   if (p.type === 'ders') blocks.push({ k: 'read', min: m(10), t: 'Okuma ve çeviri', d: 'Dersin okuma metni ve çeviri alıştırmaları', href: A.dayHref(p) + '-okuma' });
   if (p.type !== 'dinleme') blocks.push({ k: 'lis', min: m(10), t: 'Dinleme', d: A.canSpeak() ? 'Örnek cümleleri ve kelimeleri dinle' : 'Bu cihazda Japonca ses yok' });
-  blocks.push({ k: 'quiz', min: m(5), t: 'Günlük sınav', d: '8 karışık soru (bugünkü konu + tekrar)' });
+  blocks.push({ k: 'quiz', min: m(5), t: 'Günlük sınav', d: T('8 karışık soru (bugünkü konu + tekrar)', '8 mixed questions (today\'s topic + review)') });
   return blocks;
 };
 })();
