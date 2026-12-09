@@ -1,0 +1,179 @@
+/* Ronin Gakuen — motivasyon: ses efektleri, başarımlar (kademeli rozetler), kutlamalar,
+   haftalık/aylık özet ve tüm seviyeleri kapsayan ilerleme tablosu.
+   Ses efektleri Web Audio ile üretilir (dosya/lisans gerekmez) ve Ayarlar'dan kapatılabilir. */
+(function () {
+'use strict';
+const A = window.APP, { $, $$, esc, ITEM, today } = A, V = A.V;
+const T = (a, b) => (A.T ? A.T(a, b) : a);
+const LV = ['N5', 'N4', 'N3', 'N2', 'N1'];
+
+/* ---------- ses efektleri ---------- */
+let ctx = null;
+function tone(freq, t0, dur, type, vol) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, ctx.currentTime + t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, ctx.currentTime + t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
+  o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + dur + 0.02);
+}
+A.sfx = function (kind) {
+  if (A.S.settings.sfx === false) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (kind === 'ok') { tone(784, 0, 0.12, 'triangle'); tone(1175, 0.09, 0.18, 'triangle'); }
+    else if (kind === 'bad') { tone(220, 0, 0.18, 'sine', 0.08); tone(185, 0.12, 0.22, 'sine', 0.07); }
+    else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.25, 'triangle', 0.1)); }
+    else if (kind === 'badge') { [659, 784, 988, 1319].forEach((f, i) => tone(f, i * 0.08, 0.3, 'sine', 0.11)); }
+    else if (kind === 'done') tone(523, 0, 0.2, 'triangle', 0.08);
+  } catch (e) { /* ses kullanılamıyorsa sessizce geç */ }
+};
+
+/* ---------- sayaçlar ---------- */
+const learnedOf = pre => Object.keys(A.S.items).filter(id => id.startsWith(pre) || (pre === 'w' && ITEM[id] && ITEM[id].kind === 'word')).filter(id => ITEM[id] && A.isLearned(id));
+function counts() {
+  const S = A.S;
+  const kanji = Object.keys(S.items).filter(id => id.startsWith('kj:') && A.isLearned(id)).length;
+  const words = Object.keys(S.items).filter(id => ITEM[id] && ITEM[id].kind === 'word' && A.isLearned(id)).length;
+  const n5les = Object.values((S.lv.N5 || {}).les || {}).filter(x => x && x.pass).length;
+  const lvles = ['N4', 'N3', 'N2', 'N1'].reduce((a, L) => a + Object.values((S.lv[L] || {}).les || {}).filter(x => x && x.p >= 80).length, 0);
+  const reads = ['N4', 'N3', 'N2', 'N1'].reduce((a, L) => a + Object.keys((S.lv[L] || {}).rd || {}).length, 0) + Object.keys((S.lv.N5 || {}).rd || {}).length;
+  const listens = ['N4', 'N3', 'N2', 'N1'].reduce((a, L) => a + Object.keys((S.lv[L] || {}).ls || {}).length, 0) + Object.keys((S.lv.N5 || {}).ls || {}).length;
+  const mocks = LV.flatMap(L => (S.lv[L] || {}).mock || []);
+  const kana = Object.keys(ITEM).filter(id => ITEM[id].kind === 'kana' && !['dak', 'yoon'].includes(ITEM[id].set));
+  const kanaDone = kana.length && kana.every(id => A.box(id) >= 2);
+  const days = Object.keys(S.log || {}).filter(d => S.log[d].r || S.log[d].s >= 60);
+  const goal = (S.settings.minutes || 30) * 60;
+  const wk = [...Array(7)].map((_, i) => A.addDays(today(), -i)).filter(d => S.log[d] && S.log[d].s >= goal).length;
+  const hrs = S.hrs || {};
+  return { kanji, words, les: n5les + lvles, reads, listens, mocks, kanaDone, streak: A.streak(), days: days.length, wk, wr: S.wr || 0, sh: S.sh || 0, night: (hrs.n || 0), morning: (hrs.m || 0), placement: (S.tests || []).some(t => t.type === 'placement') };
+}
+// çalışma saatini kaydet (gece/sabah rozetleri için)
+const g0 = A.grade;
+A.grade = function (id, ok) { g0(id, ok); const h = new Date().getHours(), H = A.S.hrs || (A.S.hrs = {}); if (h >= 22 || h < 4) H.n = (H.n || 0) + 1; if (h >= 5 && h < 8) H.m = (H.m || 0) + 1; };
+
+/* ---------- rozetler ---------- */
+const TIER = ['🥉', '🥈', '🥇', '💎', '👑'];
+function tiered(key, icon, name, value, steps, unit) {
+  return steps.map((n, i) => ({ key: `${key}${n}`, icon, tier: TIER[Math.min(i, TIER.length - 1)], name: `${name} ${n}`, desc: `${n} ${unit}`, ok: value >= n, prog: Math.min(1, value / n) }));
+}
+A.badges = function () {
+  const c = counts(), mk = c.mocks;
+  const lvDone = L => { const p = A.levelProgress && A.levelProgress(L); return p && p.lesDone === p.lesN && p.lesN > 0; };
+  const list = [
+    { key: 'first', icon: '🌱', name: T('İlk adım', 'First step'), desc: T('İlk cevabını ver', 'Answer once'), ok: Object.keys(A.S.items).length > 0 },
+    { key: 'placement', icon: '🧭', name: T('Yön bulucu', 'Pathfinder'), desc: T('Seviye tespit sınavını bitir', 'Finish the placement test'), ok: c.placement },
+    { key: 'kana', icon: 'あ', name: T('Kana ustası', 'Kana master'), desc: T('Tüm temel hiragana ve katakanayı öğren', 'Learn all basic kana'), ok: c.kanaDone },
+    ...tiered('kanji', '漢', T('Kanji', 'Kanji'), c.kanji, [25, 100, 500, 1000, 2000], T('kanji öğren (%100 ustalık)', 'kanji learned')),
+    ...tiered('word', '語', T('Kelime', 'Words'), c.words, [100, 500, 1000, 3000, 5000], T('kelime öğren', 'words learned')),
+    ...tiered('les', '📘', T('Ders', 'Lessons'), c.les, [10, 50, 100], T('ders tamamla', 'lessons completed')),
+    ...tiered('streak', '🔥', T('Seri', 'Streak'), c.streak, [3, 7, 30, 100, 365], T('gün üst üste çalış', 'days in a row')),
+    ...tiered('read', '📖', T('Okur', 'Reader'), c.reads, [5, 25, 50], T('okuma metni bitir', 'readings finished')),
+    ...tiered('listen', '🎧', T('Dinleyici', 'Listener'), c.listens, [5, 15, 30], T('dinleme diyaloğu bitir', 'dialogues finished')),
+    ...tiered('write', '✍️', T('Kaligraf', 'Calligrapher'), c.wr, [10, 50, 200], T('kanjiyi hatasız yaz', 'flawless kanji')),
+    ...tiered('shadow', '🎙', T('Gölge', 'Shadower'), c.sh, [10, 50], T('gölgeleme kaydı yap', 'shadowing recordings')),
+    { key: 'exam1', icon: '📝', name: T('Sınava giren', 'Test taker'), desc: T('Bir deneme sınavı bitir', 'Finish a practice exam'), ok: mk.length > 0 },
+    { key: 'exam80', icon: '🎯', name: T('Keskin nişancı', 'Sharpshooter'), desc: T('Bir deneme sınavında %80+', '80%+ on an exam'), ok: mk.some(m => (m.pct || 0) >= 80) },
+    { key: 'week', icon: '📅', name: T('Haftanın yıldızı', 'Weekly star'), desc: T('Son 7 günün 5\'inde günlük hedefi tuttur', 'Meet daily goal 5 of 7 days'), ok: c.wk >= 5 },
+    { key: 'night', icon: '🌙', name: T('Gece kuşu', 'Night owl'), desc: T('Gece 22:00–04:00 arası 20 soru çöz', '20 answers late at night'), ok: c.night >= 20 },
+    { key: 'morning', icon: '🌅', name: T('Erkenci', 'Early bird'), desc: T('Sabah 05:00–08:00 arası 20 soru çöz', '20 answers early morning'), ok: c.morning >= 20 },
+    ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) }))
+  ];
+  return list;
+};
+/* yeni kazanılan rozetleri bul, tarihini kaydet, kutla */
+A.checkBadges = function () {
+  if (!A.S) return;
+  if (A._pendingBadges && A._pendingBadges.length && !A.sess) { const pb = A._pendingBadges; A._pendingBadges = null; A.celebrate('badge', pb); }
+  const got = A.S.bdg || (A.S.bdg = {}); const first = !A.S.bdgInit;
+  const fresh = A.badges().filter(b => b.ok && !got[b.key]);
+  fresh.forEach(b => got[b.key] = today());
+  A.S.bdgInit = 1; A.save();
+  if (!first && fresh.length) {
+    // oturum sürerken kutlama açma: sorunun üstünü kapatmasın, oturum bitince göster
+    if (A.sess) { A._pendingBadges = (A._pendingBadges || []).concat(fresh); return; }
+    A.celebrate('badge', fresh);
+  }
+};
+A.celebrate = function (kind, badges) {
+  if (A.S.settings.celebrate === false) return;
+  const el = document.createElement('div'); el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
+  const conf = [...Array(28)].map((_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.4}s;background:hsl(${(i * 47) % 360} 80% 60%)"></i>`).join('');
+  const body = kind === 'badge' ? `<div class="cb-icons">${badges.map(b => `<span>${b.icon}${b.tier || ''}</span>`).join('')}</div><h3>${T('Yeni başarım!', 'New achievement!')}</h3><p>${badges.map(b => `<b>${esc(b.name)}</b> — ${esc(b.desc)}`).join('<br>')}</p>`
+    : `<h3>${T('Tebrikler!', 'Congratulations!')}</h3>`;
+  el.innerHTML = `<div class="confetti" aria-hidden="true">${conf}</div><div class="cb-card">${A.mascot ? `<div class="cb-mascot">${A.mascot('cheer', 92)}</div>` : ''}${body}<button class="btn pri" id="cb-ok">${T('Devam', 'Continue')}</button></div>`;
+  document.body.appendChild(el); A.sfx('badge');
+  const close = () => el.remove();
+  el.querySelector('#cb-ok').onclick = close; el.onclick = e => { if (e.target === el) close(); };
+  setTimeout(() => el.querySelector('#cb-ok') && el.querySelector('#cb-ok').focus(), 50);
+};
+
+/* ---------- ilerleme sayfası: XP, rozetler, özet, tüm seviyeler tablosu ---------- */
+function lvRow(L) {
+  const S = A.S, idx = JD.lvIndex || {};
+  if (L === 'N5') {
+    const les = Object.values((S.lv.N5 || {}).les || {}).filter(x => x && x.pass).length;
+    const w = A.N5.vocabIds.filter(A.isLearned).length, k = A.N5.kanjiIds.filter(A.isLearned).length;
+    return { L, les, lesN: Object.keys(A.N5.lessons).length, w, wN: A.N5.vocabIds.length, k, kN: A.N5.kanjiIds.length };
+  }
+  const I = idx[L] || { les: 0, words: 0, kanji: '' };
+  const s = S.lv[L] || {};
+  const les = Object.values(s.les || {}).filter(x => x && x.p >= 80).length;
+  const pre = 'n' + L[1] + 'v';
+  const w = Object.keys(S.items).filter(id => id.startsWith(pre) && /^n\dv\d+$/.test(id) && A.isLearned(id)).length;
+  const k = [...I.kanji].filter(c => A.isLearned('kj:' + c)).length;
+  return { L, les, lesN: I.les, w, wN: I.words, k, kN: [...I.kanji].length };
+}
+const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+function summary(days) {
+  const from = A.addDays(today(), -days + 1), S = A.S;
+  const inR = d => d && d >= from;
+  const k = Object.keys(S.items).filter(id => id.startsWith('kj:') && inR(S.items[id].ld)).length;
+  const w = Object.keys(S.items).filter(id => ITEM[id] && ITEM[id].kind === 'word' && inR(S.items[id].ld)).length;
+  let r = 0, c = 0, s = 0; Object.keys(S.log || {}).filter(inR).forEach(d => { r += S.log[d].r || 0; c += S.log[d].c || 0; s += S.log[d].s || 0; });
+  return { k, w, r, c, min: Math.round(s / 60) };
+}
+if (V.ilerleme) {
+  const ih = V.ilerleme.html;
+  V.ilerleme.html = function (a) {
+    A.checkBadges();
+    const x = A.xp(), b = A.badges(), got = A.S.bdg || {};
+    const rows = LV.map(lvRow), tot = rows.reduce((t, r) => ({ les: t.les + r.les, lesN: t.lesN + r.lesN, w: t.w + r.w, wN: t.wN + r.wN, k: t.k + r.k, kN: t.kN + r.kN }), { les: 0, lesN: 0, w: 0, wN: 0, k: 0, kN: 0 });
+    const cell = (a1, b1) => `<td class="num">${a1.toLocaleString('tr-TR')} / ${b1.toLocaleString('tr-TR')} <span class="muted sm">%${pc(a1, b1)}</span></td>`;
+    const wk = summary(7), mo = summary(30);
+    const earned = b.filter(z => z.ok).length;
+    const timeline = Object.entries(got).sort((p, q) => q[1].localeCompare(p[1])).slice(0, 12).map(([k, d]) => { const z = b.find(y => y.key === k); return z ? `<li><span class="muted sm">${d}</span> ${z.icon}${z.tier || ''} <b>${esc(z.name)}</b></li>` : ''; }).join('');
+    return `<div class="card fill xpcard"><div class="row between"><b>${T('Seviye', 'Level')} ${x.lvl} · ${x.xp} XP</b><span class="muted sm">${T('sonraki seviye', 'next level')}: ${x.nxt} XP</span></div><div class="bar"><i style="width:${(x.xp - x.cur) / (x.nxt - x.cur) * 100}%;background:#c9a227"></i></div>
+      <p class="muted sm">${T('XP; doğru/yanlış cevaplardan, çalışma süresinden, tamamlanan derslerden, sınavlardan ve yazma alıştırmalarından hesaplanır.', 'XP from answers, time, lessons, exams and writing.')}</p></div>
+     <div class="grid"><div class="card"><b>${T('Bu hafta', 'This week')}</b><p>${T(`${wk.k} kanji ve ${wk.w} kelime öğrendin; ${wk.r} soru çözdün (%${pc(wk.c, wk.r)} doğru), ${wk.min} dk çalıştın.`, `${wk.k} kanji, ${wk.w} words, ${wk.r} answers, ${wk.min} min.`)}</p></div>
+      <div class="card"><b>${T('Son 30 gün', 'Last 30 days')}</b><p>${T(`${mo.k} kanji ve ${mo.w} kelime öğrendin; ${mo.r} soru çözdün (%${pc(mo.c, mo.r)} doğru), ${mo.min} dk çalıştın.`, `${mo.k} kanji, ${mo.w} words, ${mo.r} answers, ${mo.min} min.`)}</p></div></div>
+     <div class="card"><b>${T('Tüm seviyeler', 'All levels')}</b><div class="scroll"><table class="atable"><thead><tr><th></th><th class="num">${T('Ders', 'Lessons')}</th><th class="num">${T('Kelime', 'Words')}</th><th class="num">Kanji</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${r.L}</b></td>${cell(r.les, r.lesN)}${cell(r.w, r.wN)}${cell(r.k, r.kN)}</tr>`).join('')}
+      <tr class="total"><td><b>${T('TOPLAM', 'TOTAL')}</b></td>${cell(tot.les, tot.lesN)}${cell(tot.w, tot.wN)}${cell(tot.k, tot.kN)}</tr></tbody></table></div>
+      <p class="muted sm">${T(`Kelime ve kanji, ustalık %100 olduğunda (Ayarlar'daki hedef: ${A.masteryGoal()} pekiştirme) "öğrenildi" sayılır. Ders: alıştırmada %80 ve üstü.`, 'Learned = 100% mastery.')}</p></div>
+     <div class="card"><div class="row between"><b>${T('Başarımlar', 'Achievements')} ${earned}/${b.length}</b></div>
+      <div class="badges">${b.map(z => `<div class="badge ${z.ok ? 'on' : ''}" title="${esc(z.desc)}"><span>${z.icon}${z.tier ? `<sup>${z.tier}</sup>` : ''}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small>${!z.ok && z.prog != null ? `<div class="mbar"><i style="width:${Math.round(z.prog * 100)}%"></i></div>` : ''}</div>`).join('')}</div>
+      ${timeline ? `<h4>${T('Son kazanılanlar', 'Recently earned')}</h4><ul class="tl">${timeline}</ul>` : ''}</div>
+     ${ih.call(this, a)}`;
+  };
+}
+// ayarlar: ses efektleri ve kutlamalar
+if (V.ayarlar) {
+  const ah = V.ayarlar.html, ab = V.ayarlar.bind;
+  V.ayarlar.html = function (a) {
+    return `<div class="card"><h3>${T('Geri bildirim', 'Feedback')}</h3>
+     <label class="chk"><input type="checkbox" id="st-sfx" ${A.S.settings.sfx === false ? '' : 'checked'}> ${T('Doğru/yanlış ve başarım ses efektleri', 'Sound effects')}</label>
+     <label class="chk"><input type="checkbox" id="st-cel" ${A.S.settings.celebrate === false ? '' : 'checked'}> ${T('Başarım kutlama ekranları', 'Celebration screens')}</label>
+     <p class="muted sm">${T('Efekt sesleri doğru/yanlış cevapta ve sınav sonunda kısa bir ton çalar; telaffuz seslerini etkilemez. Kutlama ekranı yeni bir başarım kazanınca açılır; bir oturum sürerken açılmaz.', 'Short tones for answers and results; pronunciation audio is not affected. Celebrations appear when you earn a badge, never mid-session.')}</p>
+     <button class="btn sm" id="st-sfxtest">${T('Sesi dene', 'Test sound')}</button></div>` + ah.call(this, a);
+  };
+  V.ayarlar.bind = function (a) {
+    ab && ab.call(this, a);
+    $('#st-sfx').onchange = e => { A.S.settings.sfx = e.target.checked; A.save(); if (e.target.checked) A.sfx('ok'); };
+    $('#st-cel').onchange = e => { A.S.settings.celebrate = e.target.checked; A.save(); };
+    $('#st-sfxtest').onclick = () => A.sfx('win');
+  };
+}
+setTimeout(() => A.checkBadges(), 1500);
+})();

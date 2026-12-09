@@ -1,0 +1,184 @@
+/* Ronin Gakuen — kanji okuma rehberi (on'yomi / kun'yomi), radikal sistemi ve başlangıç rehberi
+   Veriler: data/onkun.js (N5–N3 kelimeleri, KANJIDIC okunuşlarına göre otomatik sınıflandırıldı; belirsizler çıkarıldı),
+            data/radicals.js (KanjiVG bileşen/radikal bilgisi + elle yazılmış Türkçe açıklamalar). */
+(function () {
+'use strict';
+const A = window.APP, { $, $$, esc, ITEM, today } = A, V = A.V;
+const T = (a, b) => (A.T ? A.T(a, b) : a);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let dataP = null;
+const load = () => dataP || (dataP = Promise.all(['data/onkun.js', 'data/radicals.js'].map(src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }))).then(() => { if ((A.S.settings.ui || 'tr') !== 'tr' && window.JD.radicals) JD.radicals.forEach(r => { if (r.me) r.m = r.me; }); }));
+const lazy = (v) => ({ html(a) { return `<p class="muted">${T('Yükleniyor…', 'Loading…')}</p>`; }, bind(a) { const want = location.hash; load().then(() => { if (location.hash !== want) return; $('#view').innerHTML = v.html(a); A.bindSay($('#view')); v.bind && v.bind(a); document.body.classList.toggle('nofuri', A.S.settings.furigana === false); }); } });
+const LVL = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const upTo = L => LVL.slice(0, LVL.indexOf(L) + 1);
+
+/* ================= ON'YOMI / KUN'YOMI ================= */
+const OK = {
+  html() {
+    const ex = (w, r, note) => `<tr><td class="jp" style="font-size:20px">${A.fmt(`{${w}|${r}}`)}</td><td>${note}</td><td>${A.sayBtn(r)}</td></tr>`;
+    return `<div class="crumbs"><a href="#kanji">Kanji</a></div>
+    <h2>${T("Kanji nasıl okunur? On'yomi ve kun'yomi", "How to read kanji: on'yomi & kun'yomi")}</h2>
+    <p class="lead">${T('Bir kanjinin anlamını bilmek (ör. 山 = dağ) okumak için yetmez: aynı kanji kelimeye göre farklı okunur. Bu rehber hangi okunuşun ne zaman kullanıldığını adım adım anlatır.', 'Knowing a kanji\'s meaning is not enough; this guide explains which reading to use.')}</p>
+    <nav class="toc">${['İki okunuş', 'Kural 1', 'Kural 2', 'Karışık', 'Ses değişimleri', 'Özel okunuşlar', 'Sayılar', 'Strateji', 'Alıştırma'].map((t, k) => `<a href="#kanji-okuma" data-jump="ok${k + 1}">${k + 1}. ${t}</a>`).join('')}</nav>
+    <section id="ok1" class="lsec"><h3>1. ${T('Neden iki okunuş var?', 'Why two readings?')}</h3>
+     <p>Kanjiler MS 5–6. yüzyıllarda Çin'den geldi. Japonlar her kanjiyi iki şekilde okumaya başladı:</p>
+     <ul><li><b>On'yomi (音読み, "ses okunuşu")</b>: Kanjinin o dönemki <b>Çince telaffuzundan</b> gelir. Sözlüklerde genellikle <b>katakana</b> ile yazılır: 山 → <span class="jp">サン</span>.</li>
+     <li><b>Kun'yomi (訓読み, "anlam okunuşu")</b>: Kanjinin anlamına denk gelen <b>öz Japonca kelimedir</b>. Sözlüklerde <b>hiragana</b> ile yazılır: 山 → <span class="jp">やま</span>.</li></ul>
+     <p>Yani 山'ın anlamı "dağ"dır; tek başına <span class="jp">やま</span> (kun), 富士山 içinde <span class="jp">さん</span> (on) okunur. Bir kanjinin birden fazla on ya da kun okunuşu olabilir; ama her kelimede yalnızca biri kullanılır.</p>
+     <div class="scroll"><table class="jtable"><tr><th>Kanji</th><th>Anlam</th><th>On'yomi</th><th>Kun'yomi</th></tr>
+      <tr><td class="jp">山</td><td>dağ</td><td class="jp">サン</td><td class="jp">やま</td></tr><tr><td class="jp">水</td><td>su</td><td class="jp">スイ</td><td class="jp">みず</td></tr>
+      <tr><td class="jp">食</td><td>yemek</td><td class="jp">ショク</td><td class="jp">た(べる)</td></tr><tr><td class="jp">人</td><td>insan</td><td class="jp">ジン・ニン</td><td class="jp">ひと</td></tr></table></div></section>
+    <section id="ok2" class="lsec"><h3>2. ${T('Kural 1: Tek başına ya da hiraganayla biten kanji → genellikle kun', 'Rule 1: standalone / with okurigana → usually kun')}</h3>
+     <p>Kanji kelimede <b>tek başına</b> duruyorsa ya da arkasından <b>hiragana ekleri (okurigana)</b> geliyorsa çoğunlukla kun'yomi okunur. Fiiller ve i-sıfatlar neredeyse her zaman böyledir.</p>
+     <div class="scroll"><table class="jtable">${ex('山', 'やま', 'dağ — tek başına → kun')}${ex('水', 'みず', 'su — tek başına → kun')}${ex('食べる', 'たべる', 'yemek — fiil, べる okurigana → kun')}${ex('高い', 'たかい', 'yüksek/pahalı — i-sıfat → kun')}${ex('休む', 'やすむ', 'dinlenmek — fiil → kun')}</table></div>
+     <p class="note">İstisna örneği: 本 (ほん, kitap) ve 茶 (ちゃ, çay) tek başına olduğu hâlde on'yomi okunur. Kural "genellikle" geçerlidir; kelimeyle birlikte öğren.</p></section>
+    <section id="ok3" class="lsec"><h3>3. ${T('Kural 2: İki ya da daha fazla kanjiden oluşan kelime → genellikle on', 'Rule 2: kanji compounds → usually on')}</h3>
+     <p>Birden fazla kanji yan yana gelip <b>tek bir kelime</b> oluşturuyorsa (熟語, jukugo) çoğunlukla her biri on'yomi okunur. Bu kelimeler genelde soyut, resmî ya da bilimsel kavramlardır.</p>
+     <div class="scroll"><table class="jtable">${ex('学生', 'がくせい', '学 ガク + 生 セイ → on + on')}${ex('食事', 'しょくじ', '食 ショク + 事 ジ → on + on')}${ex('富士山', 'ふじさん', '山 burada サン → on')}${ex('電話', 'でんわ', '電 デン + 話 ワ → on + on')}${ex('水曜日', 'すいようび', '水 スイ (on) — tek başına olsa みず olurdu')}</table></div>
+     <p>Aynı kanjinin iki okunuşunu karşılaştır: <span class="jp">${A.fmt('{食|た}べる')}</span> (kun) ↔ <span class="jp">${A.fmt('{食事|しょくじ}')}</span> (on) · <span class="jp">${A.fmt('{人|ひと}')}</span> (kun) ↔ <span class="jp">${A.fmt('{日本人|にほんじん}')}</span> (on).</p></section>
+    <section id="ok4" class="lsec"><h3>4. ${T('Karışık okunuşlu bileşikler', 'Mixed compounds')}</h3>
+     <p>Bazı bileşiklerde bir kanji on, diğeri kun okunur. Bunlar daha azdır; kelimeyle birlikte ezberlenir.</p>
+     <ul><li><b>重箱読み (jūbako-yomi)</b>: önce on, sonra kun → <span class="jp">${A.fmt('{本屋|ほんや}')}</span> (本 ホン on + 屋 や kun), <span class="jp">${A.fmt('{台所|だいどころ}')}</span>.</li>
+     <li><b>湯桶読み (yutō-yomi)</b>: önce kun, sonra on → <span class="jp">${A.fmt('{朝晩|あさばん}')}</span> (朝 あさ kun + 晩 バン on), <span class="jp">${A.fmt('{手帳|てちょう}')}</span>.</li></ul>
+     <p>Ayrıca <b>kun + kun</b> bileşikler de vardır (özellikle gündelik, somut şeylerde): <span class="jp">${A.fmt('{花火|はなび}')}</span>, <span class="jp">${A.fmt('{手紙|てがみ}')}</span>.</p></section>
+    <section id="ok5" class="lsec"><h3>5. ${T('Ses değişimleri', 'Sound changes')}</h3>
+     <ul><li><b>Rendaku (連濁)</b>: İkinci parçanın ilk sesi yumuşar (k→g, s→z, t→d, h→b): <span class="jp">${A.fmt('{山川|やまがわ}')}</span> (かわ → がわ), <span class="jp">${A.fmt('{手紙|てがみ}')}</span> (かみ → がみ), <span class="jp">${A.fmt('{日曜日|にちようび}')}</span> (ひ → び).</li>
+     <li><b>Küçük っ (sokuon)</b>: ク・キ・ツ・チ ile biten on okunuşu, sonraki ses k/s/t/p ise çoğu zaman っ olur: <span class="jp">${A.fmt('{学校|がっこう}')}</span> (がく + こう), <span class="jp">${A.fmt('{一緒|いっしょ}')}</span>.</li>
+     <li><b>h → p</b>: ん ya da っ sonrası: <span class="jp">${A.fmt('{一本|いっぽん}')}</span>, <span class="jp">${A.fmt('{三本|さんぼん}')}</span>.</li></ul></section>
+    <section id="ok6" class="lsec"><h3>6. ${T('Özel okunuşlar (jukujikun ve ateji)', 'Special readings')}</h3>
+     <p>Bazı kelimelerde okunuş <b>tek tek kanjilere bölünemez</b>; kelimenin bütününe aittir. Bunlar kuralla değil, kelime olarak öğrenilir:</p>
+     <div class="scroll"><table class="jtable">${ex('今日', 'きょう', 'bugün')}${ex('明日', 'あした', 'yarın')}${ex('大人', 'おとな', 'yetişkin')}${ex('一人', 'ひとり', 'bir kişi')}${ex('二人', 'ふたり', 'iki kişi')}${ex('一日', 'ついたち', 'ayın 1\'i (ama "bir gün" = いちにち)')}${ex('お土産', 'おみやげ', 'hediyelik eşya')}${ex('眼鏡', 'めがね', 'gözlük')}</table></div></section>
+    <section id="ok7" class="lsec"><h3>7. ${T('Sayılar ve sayaçlar', 'Numbers and counters')}</h3>
+     <p>Sayılar genellikle on'yomi okunur (一 いち, 二 に, 三 さん). Ama <b>つ</b> sayacıyla ve küçük sayılarda kun'yomi kullanılır: ひとつ, ふたつ, みっつ. Gün sayımı karışıktır: <span class="jp">${A.fmt('{二日|ふつか}')}</span>, <span class="jp">${A.fmt('{三日|みっか}')}</span>, <span class="jp">${A.fmt('{二十日|はつか}')}</span>. Sayaçlarda ses değişimi sıktır: いっぽん・にほん・さんぼん.</p></section>
+    <section id="ok8" class="lsec"><h3>8. ${T('Strateji: yeni bir kelimeyi görünce', 'Strategy')}</h3>
+     <ol><li>Kanji tek başına mı, arkasında hiragana var mı? → <b>önce kun'yomi</b> dene.</li><li>İki-üç kanji yan yana mı? → <b>önce on'yomi</b> dene.</li><li>Bilinen bir kelimeye benziyor mu? Aynı kanjili bildiğin kelimeleri hatırla (学生 → 学校).</li><li>Emin değilsen furiganaya bak ya da sözlükte kontrol et; okunuşu <b>kelimeyle birlikte</b> ezberle, kanjiyle tek başına değil.</li><li>Kanjinin içindeki <a href="#radikal">ses ipucu bileşenine</a> bak: 青 (セイ) içeren 晴・清・精 de genellikle セイ okunur.</li></ol></section>
+    <section id="ok9" class="lsec"><h3>9. ${T('Alıştırma: bu kelimede hangisi okunur?', 'Practice')}</h3>
+     <p>${T('Kelimeyi gör, okunuş türünü tahmin et; sonra okunuşu ve parça parça açıklamasını gör. Sorular aktif seviyene kadar olan kelimelerden gelir.', 'Guess the reading type, then see the breakdown.')}</p>
+     <div class="row"><label>${T('Seviye', 'Level')} <select id="ok-lv">${['N5', 'N4', 'N3'].map(L => `<option ${L === (A.activeLevel ? (['N2', 'N1'].includes(A.activeLevel()) ? 'N3' : A.activeLevel()) : 'N5') ? 'selected' : ''}>${L}</option>`).join('')}</select></label><button class="btn pri" id="ok-go">${T('15 soruluk alıştırma', '15-question practice')}</button></div>
+     <p class="muted sm">${T('Sınıflandırma, KANJIDIC okunuş listelerine göre otomatik yapılmıştır; belirsiz kelimeler alıştırmaya alınmamıştır.', 'Classification is automatic from KANJIDIC; ambiguous words excluded.')}</p></section>`;
+  },
+  bind() {
+    $$('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
+    $('#ok-go').onclick = () => {
+      const L = $('#ok-lv').value, pool = JD.onkun.filter(x => upTo(L).includes(x.lv));
+      const byT = t => shuffle(pool.filter(x => x.t === t));
+      const pick = shuffle([...byT('on').slice(0, 6), ...byT('kun').slice(0, 6), ...byT('mix').slice(0, 3)]);
+      const LAB = { on: "On'yomi (Çince kökenli)", kun: "Kun'yomi (öz Japonca)", mix: 'Karışık (on + kun)' };
+      const qs = pick.map(x => ({ id: null, area: 'k', glyph: esc(x.w), cls: x.w.length > 3 ? 'long' : 'mid', prompt: T('Bu kelime hangi okunuşla okunur?', 'Which reading type?'), opts: [LAB.on, LAB.kun, LAB.mix], ans: LAB[x.t], say: x.r, sayAfter: true,
+        after: `<div class="jp" style="font-size:24px">${A.fmt(`{${x.w}|${x.r}}`)}</div><div class="muted">${esc(x.tr || '')}</div><div class="segs">${x.seg.map(([c, r, t]) => `<span class="seg ${t}"><b class="jp">${esc(c)}</b> <span class="jp">${esc(r)}</span> <small>${t === 'on' ? 'on' : 'kun'}</small></span>`).join(' + ')}${x.ok ? ` + <span class="seg"><span class="jp">${esc(x.ok)}</span> <small>okurigana</small></span>` : ''}</div>` }));
+      A.startSession(qs, { title: T('On / kun alıştırması', 'On/kun practice'), back: '#kanji-okuma', srs: false });
+    };
+  }
+};
+V['kanji-okuma'] = lazy(OK);
+
+/* ================= RADİKALLER ================= */
+const RAD = {
+  html(a) {
+    const R = JD.radicals, lv = A.activeLevel ? A.activeLevel() : 'N5';
+    const seen = A.S.rad || {}; if (seen['辵'] && !seen['辶']) seen['辶'] = seen['辵'];
+    const grp = L => R.filter(r => r.lv === L);
+    return `<div class="crumbs"><a href="#kanji">Kanji</a></div>
+    <h2>${T('Radikaller (bileşenler)', 'Radicals')}</h2>
+    <p class="lead">${T('Kanjilerin çoğu daha küçük parçalardan oluşur. Bu parçalardan biri, kanjinin <b>anlam alanını</b> gösteren <b>radikaldir</b> (部首, bushu): 氵 (su) içeren 海・池・洗 su ile ilgilidir. Radikalleri tanımak yeni kanjileri tahmin etmeyi, hatırlamayı ve sözlükte bulmayı kolaylaştırır. Sözlüklerde 214 radikal (Kangxi sistemi) kullanılır; burada hepsi, ilk karşılaşacağın seviyeye göre sıralı.', 'Radicals hint at meaning and help memory. All 214 Kangxi radicals, ordered by level.')}</p>
+    <div class="card fill"><b>${T('Radikaller ne zaman öğrenilir?', 'When to learn radicals')}</b><ol class="sm"><li>${T('<b>Kanjiye başlarken:</b> ★ işaretli 10 başlangıç radikalini ilk kanjilerle birlikte öğren. Bunlar N5 kanjilerinde en sık geçen parçalardır.', '<b>At the start:</b> learn the 10 ★ starter radicals with your first kanji.')}</li><li>${T('<b>Sonra seviyesine geldikçe:</b> Diğer radikaller, onları içeren ilk kanjinin seviyesinde listelenir (ör. 食 → N5, çünkü 食 ve 飲 N5 kanjisidir). Yeni bir kanjide tanımadığın parça görünce o radikali aç.', '<b>Then just in time:</b> each radical is listed at the level of the first kanji that uses it.')}</li><li>${T('Her radikalin anlamını ve kanji içindeki biçimlerini (ör. 水 → 氵) öğren; adını ezberlemen şart değil.', 'Learn meaning and forms (水 → 氵); names are optional.')}</li><li>${T('Alıştırmalarla pekiştir: "Bu radikalin anlamı?" ve "Bu kanjinin radikali hangisi?"', 'Practice with the quizzes.')}</li></ol>
+     <p class="muted sm">${T('Neden böyle? Japon okullarında radikal (へん・つくり) konusu 3.–4. sınıfta, çocuklar 240 kanjiyi öğrendikten sonra işlenir. WaniKani ve Heisig gibi yetişkin yöntemleri ise bileşeni, onu kullanan kanjiden hemen önce öğretir. Araştırmalar da radikali kanjiden önce ya da kanjiyle ilk karşılaşmada öğretmenin, hiç öğretmemekten daha iyi hatırlattığını gösteriyor. 214 radikali baştan ezberlemek gerekmez.', 'Radicals are taught just before the kanji that use them.')}</p>
+     <div class="row"><button class="btn pri" id="rd-q1">${T('Radikal anlamı alıştırması', 'Radical meaning quiz')}</button><button class="btn" id="rd-q2">${T('Kanjide radikali bul', 'Find radical in kanji')}</button></div></div>
+    ${['N5', 'N4', 'N3', 'N2', 'N1', 'X'].filter(L => grp(L).length).map(L => `${L === 'X' ? `<details><summary><b>${T('JLPT kanjilerinde radikal olarak geçmeyenler', 'Not used as radical in JLPT kanji')}</b> <span class="muted sm">(${grp(L).length})</span></summary><p class="muted sm">${T('Bu radikaller sözlükte arama yaparken karşına çıkar; seviye kanjilerinde kullanılmadıkları için öğrenmen gerekmez.', 'Only needed for dictionary lookup.')}</p>` : `<h3>${L} ${T('düzeyi için radikaller', 'radicals')} <span class="muted sm">(${grp(L).length})</span></h3>`}<div class="radgrid">${grp(L).map(r => `<a class="radc ${seen[r.r] ? 'seen' : ''}" href="#radikal-${encodeURIComponent(r.r)}">${r.core ? '<span class="rstar" title="' + T('Başlangıç radikali', 'Starter radical') + '">★</span>' : ''}<span class="jp big">${esc(r.r)}</span>${r.v.length ? `<span class="jp vars">${esc(r.v.join(' '))}</span>` : ''}<small>${esc(r.m)}</small></a>`).join('')}</div>${L === 'X' ? '</details>' : ''}`).join('')}
+    <details><summary><b>${T('214 radikalin tam listesi (çizgi sayısına göre)', 'All 214 radicals by stroke count')}</b></summary><div class="scroll"><table class="jtable"><tr><th>No</th><th>${T('Radikal', 'Radical')}</th><th>${T('Çizgi', 'Strokes')}</th><th>${T('Adı', 'Name')}</th><th>${T('Anlamı', 'Meaning')}</th><th>${T('Seviye', 'Level')}</th></tr>${[...R].sort((a, b) => a.no - b.no).map(r => `<tr><td>${r.no}</td><td class="jp" style="font-size:22px"><a href="#radikal-${encodeURIComponent(r.r)}">${esc(r.r)}</a>${r.v.length ? ` <span class="muted" style="font-size:15px">${esc(r.v.join(' '))}</span>` : ''}</td><td>${r.sc}</td><td class="jp sm">${esc(r.n)}</td><td>${esc(r.m)}</td><td>${r.lv === 'X' ? '—' : r.lv}</td></tr>`).join('')}</table></div></details>
+    <h3>${T('Ses ipucu veren bileşenler', 'Phonetic components')}</h3>
+    <p>${T('Bazı bileşenler anlamı değil <b>okunuşu</b> gösterir. Aynı ses bileşenini taşıyan kanjilerin on okunuşu çoğu zaman aynı ya da benzerdir. Bu her zaman tutmaz ama yeni kanjiyi okurken güçlü bir ipucudur.', 'Some components hint at the on reading.')}</p>
+    <div class="scroll"><table class="jtable"><tr><th>${T('Bileşen', 'Component')}</th><th>${T('Okunuş', 'Reading')}</th><th>${T('Örnekler', 'Examples')}</th></tr>${JD.phonetic.map(p => `<tr><td class="jp" style="font-size:22px">${esc(p.c)}</td><td class="jp">${esc(p.on)}</td><td class="jp">${p.k.map(k => `<span title="${esc(JD.kmean[k] || '')}">${esc(k)}</span>`).join(' ')}${p.others.length ? ` <span class="muted sm">(${T('farklı/ses değişimli', 'variant')}: ${esc(p.others.join(' '))})</span>` : ''}</td></tr>`).join('')}</table></div>
+    <p class="muted sm">${T('Kaynak: radikal ve bileşen bilgisi KanjiVG (CC BY-SA 3.0); okunuşlar KANJIDIC2 (CC BY-SA 4.0). Türkçe açıklamalar uygulama için yazılmıştır.', 'Sources: KanjiVG, KANJIDIC2.')}</p>`;
+  },
+  bind() {
+    const R = JD.radicals;
+    const items = R.flatMap(r => Object.entries(r.ex).flatMap(([L, ks]) => ks.map(k => ({ k, r, L }))));
+    const L0 = A.activeLevel ? A.activeLevel() : 'N5', known0 = R.filter(r => upTo(L0).includes(r.lv)), known = known0.length >= 8 ? known0 : R.filter(r => upTo('N4').includes(r.lv));
+    $('#rd-q1').onclick = () => {
+      const qs = shuffle(known).slice(0, 12).map(r => ({ id: null, area: 'k', glyph: esc(r.r + (r.v.length ? ' ' + r.v.join(' ') : '')), cls: 'mid', prompt: T('Bu radikalin anlamı?', 'Meaning of this radical?'), opts: shuffle([r.m, ...shuffle(R.filter(x => x !== r)).slice(0, 3).map(x => x.m)]), ans: r.m, after: `<p>${esc(r.n)} — ${esc(r.h)}</p>` }));
+      A.startSession(qs, { title: T('Radikal anlamı', 'Radical meaning'), back: '#radikal', srs: false });
+    };
+    $('#rd-q2').onclick = () => {
+      const pool = shuffle(items.filter(x => upTo(L0 === 'N5' ? 'N4' : L0).includes(x.L) && known.includes(x.r))).slice(0, 12);
+      const qs = pool.map(x => ({ id: null, area: 'k', glyph: esc(x.k), prompt: T('Bu kanjinin radikali (anlam bileşeni) hangisi?', 'Which is the radical?'), opts: shuffle([x.r.r + ' ' + x.r.m, ...shuffle(known.filter(y => y !== x.r)).slice(0, 3).map(y => y.r + ' ' + y.m)]), ans: x.r.r + ' ' + x.r.m, optJp: false, after: `<p><span class="jp" style="font-size:22px">${esc(x.k)}</span> = ${esc(JD.kmean[x.k] || '')} · ${T('radikal', 'radical')}: <span class="jp">${esc(x.r.r)}</span> (${esc(x.r.m)})</p>` }));
+      A.startSession(qs, { title: T('Kanjide radikal', 'Radical in kanji'), back: '#radikal', srs: false });
+    };
+  }
+};
+V.radikal = lazy(RAD);
+const RADD = {
+  html(ch) {
+    const r = JD.radicals.find(x => x.r === ch); if (!r) return `<p>—</p>`;
+    A.S.rad = A.S.rad || {}; if (!A.S.rad[ch]) { A.S.rad[ch] = today(); A.save(); }
+    const i = JD.radicals.indexOf(r), prev = JD.radicals[i - 1], next = JD.radicals[i + 1];
+    return `<div class="crumbs"><a href="#kanji">Kanji</a> › <a href="#radikal">${T('Radikaller', 'Radicals')}</a></div>
+    <div class="kdetail"><div class="kleft"><div id="rd-svg">${A.strokeSvg ? A.strokeSvg(ch) : ''}</div>${r.v.filter(v => JD.strokes && JD.strokes[v]).map(v => `<p class="muted sm" style="margin:10px 0 2px">${T('Kanji içindeki biçimi', 'Form inside kanji')}: <span class="jp">${esc(v)}</span></p><div class="rd-var">${A.strokeSvg(v)}</div>`).join('')}</div><div class="kright">
+     <div class="jp" style="font-size:64px;line-height:1">${esc(ch)} ${r.v.length ? `<span style="font-size:40px">${esc(r.v.join(' '))}</span>` : ''}</div>
+     <p><b>${esc(r.m)}</b></p><p class="jp">${esc(r.n)}</p>${r.h ? `<p>${esc(r.h)}</p>` : ''}
+     ${r.v.length ? `<p class="sm">${T('Kanji içinde başka biçimlerde de yazılır', 'Other forms')}: <span class="jp" style="font-size:20px">${esc(r.v.join('、'))}</span></p>` : ''}
+     <p class="sm"><span class="pill">${r.lv === 'X' ? T('seviye dışı', 'not in JLPT kanji') : esc(r.lv)}</span> <span class="pill">${T('Radikal no.', 'Radical no.')} ${r.no} · ${r.sc} ${T('çizgi', 'strokes')}</span> ${r.core ? `<span class="pill">★ ${T('başlangıç radikali', 'starter radical')}</span>` : ''}</p>
+     ${r.self ? `<p class="sm">${T('Kendisi de bir kanji', 'Also a kanji itself')}: <span class="jp" style="font-size:20px">${esc(r.r)}</span> (${esc(JD.kmean[r.r] || r.m)}) · ${esc(r.self)}</p>` : ''}
+     ${r.first && r.first.length ? `<p class="sm">${T('Bu radikali taşıyan ilk kanjiler', 'First kanji with it')}: <span class="jp" style="font-size:20px">${esc(r.first.join('、'))}</span></p>` : ''}
+     <p class="muted sm">${T('Bu radikali taşıyan kanji sayısı (N5–N1)', 'Kanji with this radical')}: ${r.tot}</p></div></div>
+    ${r.tot ? `<p class="muted sm">${T('Aşağıdakiler, sözlükteki radikali bu olan kanjilerdir.', 'Kanji listed under this radical in dictionaries.')}</p>` : `<p class="muted sm">${T('Uygulamadaki N5–N1 kanjilerinin hiçbiri sözlükte bu radikal altında yer almıyor.', 'No JLPT kanji in this app is listed under this radical.')}</p>`}${LVL.filter(L => r.ex[L]).map(L => `<h3>${L} ${T('kanjileri', 'kanji')}</h3><div class="kgrid">${r.ex[L].map(k => `<a class="kcell" href="${L === 'N5' ? '#n5-kanji' : `#lv-${L.toLowerCase()}-kanji-${encodeURIComponent(k)}`}" title="${esc(JD.kmean[k] || '')}"><span class="jp">${esc(k)}</span><small>${esc((JD.kmean[k] || '').split(/[,;]/)[0])}</small></a>`).join('')}</div>`).join('')}
+    <div class="row between" style="margin-top:14px">${prev ? `<a class="btn" href="#radikal-${encodeURIComponent(prev.r)}">← ${esc(prev.r)} ${esc(prev.m)}</a>` : '<span></span>'}${next ? `<a class="btn ind" href="#radikal-${encodeURIComponent(next.r)}">${esc(next.r)} ${esc(next.m)} →</a>` : ''}</div>`;
+  },
+  bind() { }
+};
+const radDetail = lazy(RADD);
+// 214 radikal + değişken biçimlerin çizgi sırası (KanjiVG)
+let radStrokesP = null;
+const loadRadStrokes = () => radStrokesP || (radStrokesP = new Promise(res => { const sc = document.createElement('script'); sc.src = 'data/rad-strokes.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); }));
+// #radikal-<char> rotası
+const r0 = A.route;
+A.route = function () {
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  const m = h.match(/^radikal-(.+)$/);
+  if (m && !A.sess) { A.stopSpeak(); $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'kanji')); A.loadStrokes().then(loadRadStrokes).then(() => { $('#view').innerHTML = radDetail.html(m[1]); radDetail.bind(m[1]); window.scrollTo(0, 0); }); return; }
+  return r0();
+};
+// Kanji sayfalarının üstüne rehber kartları
+const guideCards = () => `<div class="grid2 kguide"><a class="card lcard" href="#kanji-okuma"><b>📖 ${T("On'yomi mi kun'yomi mi?", 'On or kun?')}</b><span class="muted sm">${T('Kanjinin hangi okunuşunun ne zaman kullanıldığını öğren', 'Learn which reading to use')}</span></a><a class="card lcard" href="#radikal"><b>🧩 ${T('Radikaller', 'Radicals')}</b><span class="muted sm">${T('Kanjileri parçalarından tanı, anlamını tahmin et', 'Recognize kanji by parts')}</span></a></div>`;
+A.kanjiGuideCards = guideCards;
+if (V.kanji) { const h0 = V.kanji.html; V.kanji.html = function (a) { const s = h0.call(this, a); return s.replace(/(<\/div>)/, '$1' + guideCards()); }; }
+
+/* ================= BAŞLANGIÇ REHBERİ (ilk açılış + #rehber) ================= */
+const STEPS = [
+  { i: '👋', h: T('Ronin Gakuen\'e hoş geldin', 'Welcome'), p: T('Bu uygulama Japoncayı sıfırdan JLPT N1\'e kadar Türkçe açıklamalarla öğretir. Kısa bir turla nereden başlayacağını ve uygulamanın nasıl çalıştığını gösterelim.', 'A short tour.') },
+  { i: '🧭', h: T('1. Nereden başlamalıyım?', 'Where to start?'), p: T('Hiç Japonca bilmiyorsan <b>N5</b> ile, hiragana ve katakanadan başla. Biraz biliyorsan önce <b>Seviye tespit sınavı</b>nı yap (5–20 dk): seviyeni ve hangi seviyeden devam etmen gerektiğini söyler.', 'Beginner: N5. Otherwise take the placement test.'), a: [['#seviye-tespit', T('Seviye tespit sınavı', 'Placement test')], ['#kana', T('Kana ile başla', 'Start with kana')]] },
+  { i: '📅', h: T('2. Her gün: Bugün ekranı', 'Daily: Today'), p: T('<b>Bugün</b> ekranı o günün planını verir: tekrarı gelen kelime ve kanjiler, sıradaki ders, kısa bir dinleme ya da okuma. Her adımın tahmini süresi yazar. Hedefine ulaşınca "bugünlük yeterli" der; günde 20–40 dakika düzenli çalışmak en etkili yoldur.', 'Follow the daily plan.') },
+  { i: '🔁', h: T('3. Tekrar sistemi', 'Spaced repetition'), p: T('Öğrendiğin her kelime ve kanji, unutmaya başlayacağın zamanda yeniden sorulur. Bir öğe ancak farklı günlerde birkaç kez doğru bilinince <b>%100 (öğrenildi)</b> olur. İstersen işaretleri kaldırıp yeniden çalışabilirsin.', 'Items come back before you forget.') },
+  { i: '🗂️', h: T('4. Bölümler', 'Sections'), p: T('<b>Dersler</b>: dilbilgisi ve kelimeler · <b>Kanji</b>: çizgi sırası, yazma, okunuş rehberi, radikaller · <b>Kelime</b>: kartlar ve 6 sınav türü · <b>Okuma / Dinleme</b>: metinler, diyaloglar, gölgeleme · <b>Sınavlar</b>: tüm seviyelerin deneme sınavları · <b>İlerleme</b>: istatistikler ve başarımlar. Üstteki seviye seçici bütün sekmeleri o seviyeye geçirir.', 'Sections overview.') },
+  { i: '⚙️', h: T('5. Ayarlar', 'Settings'), p: T('Furigana (kanji üstündeki okunuş) üstteki <ruby>字<rt>じ</rt></ruby> düğmesiyle açılıp kapanır. Ayarlar\'da günlük süre hedefi, ses hızı, ses efektleri, tema ve dil bulunur. Sesler internetsiz kullanım için indirilebilir.', 'Settings.'), a: [['#ayarlar', T('Ayarlara git', 'Open settings')]] },
+  { i: '🌸', h: T('Hazırsın!', 'Ready!'), p: T('Bu rehbere istediğin zaman menüdeki <b>Rehber</b> bağlantısından dönebilirsin. がんばって！ (Başarılar!)', 'You can reopen this guide anytime.') }
+];
+A.showTour = function (k = 0) {
+  const old = $('#tour'); if (old) old.remove();
+  const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="cb-icons">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose>${t}</a>`).join('')}</div>` : ''}
+   <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
+   <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); A.S.onb = today(); A.save(); };
+  el.querySelector('#t-next').onclick = () => k < STEPS.length - 1 ? A.showTour(k + 1) : close();
+  const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
+  const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
+  el.querySelectorAll('[data-tclose]').forEach(a => a.addEventListener('click', close));
+  el.querySelector('#t-next').focus();
+};
+V.rehber = {
+  html() {
+    return `<h2>${T('Rehber: nasıl çalışmalıyım?', 'Guide')}</h2><button class="btn pri" id="rh-tour">${T('Tanıtım turunu yeniden göster', 'Show the tour again')}</button>
+    ${STEPS.slice(1, -1).map(s => `<div class="card"><h3>${s.i} ${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}">${t}</a>`).join('')}</div>` : ''}</div>`).join('')}
+    <div class="card"><h3>📚 ${T('Önerilen yol', 'Suggested path')}</h3><ol><li>${T('Hiragana → katakana (1–2 hafta)', 'Kana (1–2 weeks)')}</li><li>${T('N5 programı: 12 hafta, günde ~1 saat ya da daha uzun sürede daha az', 'N5 program: 12 weeks')}</li><li>${T('N5 deneme sınavı → seviye tespiti → N4', 'N5 exam → placement → N4')}</li><li>${T('Her seviyede: dersler + günlük kelime/kanji tekrarı + haftada birkaç okuma ve dinleme', 'Each level: lessons + daily reviews')}</li><li>${T('Seviye sonunda deneme sınavı; %60+ ise bir üst seviyeye geç', 'Level exam; 60%+ → next level')}</li></ol></div>
+    <div class="card"><h3>🧠 ${T('Neden bu yöntem?', 'Why this method?')}</h3><ul class="sm"><li>${T('<b>Aralıklı tekrar</b>: bilgiyi unutmaya başladığın anda tekrar etmek, aynı süreyi tek seferde çalışmaktan çok daha kalıcıdır.', 'Spaced repetition.')}</li><li>${T('<b>Hatırlayarak çalışma</b>: cevabı görmeden önce hatırlamaya çalışmak (sınav, kart) öğrenmeyi güçlendirir.', 'Retrieval practice.')}</li><li>${T('<b>Karışık çalışma</b>: farklı konuları karıştırmak, ayırt etme becerisini geliştirir.', 'Interleaving.')}</li><li>${T('<b>Kısa ve düzenli oturumlar</b>: her gün 20–40 dakika, haftada bir uzun oturumdan daha etkilidir.', 'Short daily sessions.')}</li></ul></div>`;
+  },
+  bind() { $('#rh-tour').onclick = () => A.showTour(0); }
+};
+// menüye Rehber bağlantısı + ilk açılışta tur
+setTimeout(() => {
+  const nav = $('#nav'); if (nav && !nav.querySelector('[data-h="rehber"]')) { const a = document.createElement('a'); a.href = '#rehber'; a.dataset.h = 'rehber'; a.textContent = T('Rehber', 'Guide'); nav.appendChild(a); }
+  if (!A.S.onb && !Object.keys(A.S.items || {}).length && !/^#(seviye-tespit|rehber)/.test(location.hash)) A.showTour(0);
+}, 600);
+})();

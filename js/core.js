@@ -1,0 +1,233 @@
+/* Ronin Gakuen — çekirdek: durum, kayıt (bulut + cihaz), göç, aralıklı tekrar, ses, yardımcılar */
+(function () {
+'use strict';
+const A = window.APP = {};
+const CFG = window.RG_FIREBASE || {};
+A.accountsOn = !!(CFG.apiKey && CFG.projectId && !window.claude); // web sitesinde hesap sistemi (Firebase) yapılandırıldıysa
+const JD = window.JD;
+
+/* ---------- yardımcılar ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+const today = () => new Date().toLocaleDateString('sv-SE');
+const addDays = (d, n) => { const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toLocaleDateString('sv-SE'); };
+const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const toK = s => [...s].map(c => { const n = c.charCodeAt(0); return n >= 0x3041 && n <= 0x3096 ? String.fromCharCode(n + 0x60) : c; }).join('');
+const toH = s => [...s].map(c => { const n = c.charCodeAt(0); return n >= 0x30a1 && n <= 0x30f6 ? String.fromCharCode(n - 0x60) : c; }).join('');
+Object.assign(A, { $, $$, esc, shuffle, sample, today, addDays, dayDiff, toK, toH });
+
+/* ---------- ruby / biçim ---------- */
+const RUBY = /\{([^|{}]+)\|([^|{}]+)\}/g;
+A.plain = s => String(s).replace(RUBY, '$1');
+A.reading = s => String(s).replace(RUBY, '$2');
+// Japonca/Türkçe karışık metni güvenli HTML'e çevirir: {漢字|かな} → ruby, **x** → kalın, __x__ → altı çizili, \n → satır
+A.fmt = s => esc(String(s))
+  .replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>')
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/__(.+?)__/g, '<u>$1</u>')
+  .replace(/\n/g, '<br>');
+
+/* ---------- kana verisi ---------- */
+const HROWS = [['a', 'あいうえお', 'a i u e o'], ['ka', 'かきくけこ', 'ka ki ku ke ko'], ['sa', 'さしすせそ', 'sa shi su se so'], ['ta', 'たちつてと', 'ta chi tsu te to'], ['na', 'なにぬねの', 'na ni nu ne no'], ['ha', 'はひふへほ', 'ha hi fu he ho'], ['ma', 'まみむめも', 'ma mi mu me mo'], ['ya', 'や_ゆ_よ', 'ya _ yu _ yo'], ['ra', 'らりるれろ', 'ra ri ru re ro'], ['wa', 'わ___を', 'wa _ _ _ o|wo'], ['n', 'ん____', 'n|nn _ _ _ _']];
+const DROWS = [['ga', 'がぎぐげご', 'ga gi gu ge go'], ['za', 'ざじずぜぞ', 'za ji zu ze zo'], ['da', 'だぢづでど', 'da ji|di zu|du de do'], ['ba', 'ばびぶべぼ', 'ba bi bu be bo'], ['pa', 'ぱぴぷぺぽ', 'pa pi pu pe po']];
+const YBASE = [['き', 'k'], ['し', 'sh'], ['ち', 'ch'], ['に', 'n'], ['ひ', 'h'], ['み', 'm'], ['り', 'r'], ['ぎ', 'g'], ['じ', 'j'], ['び', 'b'], ['ぴ', 'p']];
+const ITEM = A.ITEM = {};
+const KANA = A.KANA = { h: [], k: [] };
+function addKana(script, ch, ro, set) { const c = script === 'k' ? toK(ch) : ch; const id = script + ':' + c; ITEM[id] = { id, kind: 'kana', script, ch: c, ro, set }; KANA[script].push(id); }
+for (const sc of ['h', 'k']) {
+  for (const [s, chs, ros] of HROWS) { const r = ros.split(' '); [...chs].forEach((c, i) => { if (c !== '_') addKana(sc, c, r[i].split('|'), s); }); }
+  for (const [, chs, ros] of DROWS) { const r = ros.split(' '); [...chs].forEach((c, i) => addKana(sc, c, r[i].split('|'), 'dak')); }
+  for (const [b, p] of YBASE) [['ゃ', 'a'], ['ゅ', 'u'], ['ょ', 'o']].forEach(([sm, v]) => { const plain = ['sh', 'ch', 'j'].includes(p); addKana(sc, b + sm, [p + (plain ? '' : 'y') + v], 'yoon'); });
+}
+A.HROWS = HROWS;
+A.SIMILAR = ['ぬめあね', 'ねれわ', 'はほけ', 'さちき', 'るろ', 'いり', 'こに', 'シツンソ', 'クケタ', 'ウワフ', 'ナメ', 'ユコヨ', 'ヌス', 'チテ', 'マム', 'ソリン'];
+
+/* ---------- N5 içerik dizinleri ---------- */
+const N5 = A.N5 = { vocab: {}, kanji: {}, lessons: {}, reading: {}, listening: {}, plan: JD.plan, mock: JD.mock };
+for (const v of JD.vocab) { N5.vocab[v.id] = v; ITEM[v.id] = { id: v.id, kind: 'word', ...v }; }
+for (const k of JD.kanji) { N5.kanji[k.k] = k; ITEM['kj:' + k.k] = { id: 'kj:' + k.k, kind: 'kanji', ch: k.k, ...k }; }
+for (const L of JD.lessons) { N5.lessons[L.id] = L; L.quiz.forEach((q, i) => { ITEM[`q:${L.id}:${i}`] = { id: `q:${L.id}:${i}`, kind: 'gram', q: q[0], a: q[1], o: q[2], ex: q[3], les: L.id }; }); }
+for (const R of JD.reading) N5.reading[R.id] = R;
+for (const D of JD.listening) N5.listening[D.id] = D;
+N5.lessonOrder = JD.lessons.map(L => L.id);
+N5.vocabIds = JD.vocab.map(v => v.id);
+N5.kanjiIds = JD.kanji.map(k => 'kj:' + k.k);
+N5.CATS = { if: 'Temel ifadeler', ai: 'Aile', in: 'İnsanlar', me: 'Meslekler', ok: 'Okul', ye: 'Yiyecek ve içecek', hy: 'Hayvanlar', rn: 'Renkler', sy: 'Sayılar ve sayaçlar', tr: 'Tarihler', st: 'Saatler ve zaman', ul: 'Ulaşım', mk: 'Mekânlar', al: 'Alışveriş', gn: 'Günlük yaşam', fi: 'Fiiller', si: 'Sıfatlar', zm: 'Zamirler ve soru kelimeleri', zr: 'Zarflar ve bağlaçlar' };
+
+/* ---------- seviyeler (N4–N1 altyapısı) ---------- */
+A.LEVELS = [
+  { id: 'N5', ready: true, kanji: '~100', vocab: '~800', desc: 'Temel ifadeler, kana, basit cümleler. Yavaş ve net konuşmayı anlama.', topics: ['Kana', 'です/ます', 'Parçacıklar', 'て/ない/た formları', 'Sıfatlar', 'Karşılaştırma'] },
+  { id: 'N4', ready: false, kanji: '~300', vocab: '~1.500', desc: 'Günlük konular, temel gramerin tamamı.', topics: ['Yeterlilik formu', 'Koşul: たら/ば/と/なら', 'Verme–alma (くれる)', 'Edilgen ve ettirgen', 'そうだ/ようだ/らしい', 'Temel keigo'] },
+  { id: 'N3', ready: false, kanji: '~650', vocab: '~3.750', desc: 'Günlük metinler, gazete başlıkları, doğal hızda konuşmalar.', topics: ['〜ように/〜ために', '〜ばかり/〜はず/〜わけ', 'Keigo', 'Uzun metin okuma'] },
+  { id: 'N2', ready: false, kanji: '~1.000', vocab: '~6.000', desc: 'Gazete ve dergi yazıları, genel konularda doğal konuşma.', topics: ['Yazı dili (である体)', '〜に対して/〜にとって', 'Kango ve wago'] },
+  { id: 'N1', ready: false, kanji: '~2.000', vocab: '~10.000', desc: 'Soyut ve karmaşık metinler, akademik ve edebî Japonca.', topics: ['İleri gramer', 'Edebî/akademik metin', 'Hızlı doğal konuşma'] }
+];
+
+/* ---------- durum ---------- */
+const blankLevel = () => ({ les: {}, rd: {}, ls: {}, wk: {}, mock: [], days: {}, cur: 0 });
+const blank = () => ({ v: 2, upd: 0, created: today(), settings: { minutes: 30, kanaMode: 'type', furigana: true, level: 'N5', reviewGoal: 30 }, items: {}, log: {}, tests: [], lv: { N5: blankLevel(), N4: blankLevel(), N3: blankLevel(), N2: blankLevel(), N1: blankLevel() } });
+A.blank = blank;
+function migrate(o) {
+  if (!o || typeof o !== 'object') return blank();
+  if (o.v === 2) { const b = blank(); const s = Object.assign(b, o); s.settings = Object.assign(blank().settings, o.settings || {}); s.lv = Object.assign({}, o.lv || {}); for (const L of ['N5', 'N4', 'N3', 'N2', 'N1']) s.lv[L] = Object.assign(blankLevel(), (o.lv || {})[L] || {}); return s; }
+  if (o.v === 1) { // ilk sürümden göç: hiçbir veri kaybolmaz
+    const s = blank();
+    s.upd = o.upd || 0; s.created = o.start || today();
+    s.settings.kanaMode = o.kanaMode || 'type'; s.settings.reviewGoal = o.goal || 30;
+    s.items = Object.assign({}, o.items || {});
+    for (const [id, it] of Object.entries(s.items)) { // eski kelime kimlikleri (w:かな) → N5 kelime listesi
+      if (!id.startsWith('w:')) continue;
+      const kana = id.slice(2), v = JD.vocab.find(x => x.r === kana || x.w === kana);
+      if (v && !s.items[v.id]) s.items[v.id] = it;
+    }
+    for (const [d, L] of Object.entries(o.log || {})) s.log[d] = { r: L.r || 0, c: L.c || 0, s: 0, sec: {} };
+    s.tests = (o.tests || []).slice();
+    s.migratedFrom = 1;
+    return s;
+  }
+  return blank();
+}
+A.migrate = migrate;
+let S = blank();
+const GUEST = 'jpn-defter-v1'; // misafir / bu cihaz (önceki sürümlerle aynı anahtar: eski ilerleme korunur)
+let LK = GUEST;
+const loadLocal = k => { try { const raw = localStorage.getItem(k); if (raw) return migrate(JSON.parse(raw)); } catch (e) { } return null; };
+S = loadLocal(LK) || blank();
+Object.defineProperty(A, 'S', { get: () => S, set: v => { S = v; } });
+A.lv = () => S.lv.N5; // N5 programı her zaman N5 kaydını kullanır (aktif seviye ayrı)
+A.GUEST_KEY = GUEST;
+A.storeKey = () => LK;
+A.peekLocal = k => loadLocal(k);
+// Gerçek bir ilerleme var mı? (hesaba aktarma sorusu için)
+A.hasProgress = st => !!st && (Object.keys(st.items || {}).length > 0 || Object.keys((st.lv && st.lv.N5 && st.lv.N5.les) || {}).length > 0 || (st.tests || []).length > 0);
+
+/* ---------- kayıt: cihaz + bulut ---------- */
+// remote: { get(): Promise<{exists, data()}>, set(obj): Promise } — Claude db belgesi ya da hesap (Firebase) belgesi
+let docRef = null, writing = false, dirty = false, saveT = null;
+const setSync = t => { const el = $('#sync'); if (el) el.textContent = t; };
+A.setSync = setSync;
+A.save = function () {
+  S.upd = Date.now();
+  try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { }
+  dirty = true; if (!saveT) saveT = setTimeout(() => { saveT = null; flush(); }, 30000); // buluta en fazla ~30 sn'de bir yazma (ücretsiz kotayı korur); sekme kapanınca hemen yazılır
+};
+// sekme kapanırken / arka plana geçerken bekleyen kaydı hemen gönder
+addEventListener('pagehide', () => { A.flushNow(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') A.flushNow(); });
+async function flush() {
+  if (!docRef || writing || !dirty) return;
+  writing = true; dirty = false; const ref = docRef;
+  try { await ref.set(JSON.parse(JSON.stringify(S))); if (ref === docRef) setSync(A.syncOk || '☁️ Bulutta kayıtlı'); }
+  catch (e) { dirty = true; setSync(e && e.code === 'quota_exceeded' ? '⚠️ Bulut kotası dolu — bu cihazda saklandı' : '⚠️ Bulut kaydı başarısız — bu cihazda saklandı, tekrar denenecek'); }
+  writing = false; if (dirty && docRef && !saveT) saveT = setTimeout(() => { saveT = null; flush(); }, 6000);
+}
+A.flushNow = async () => { clearTimeout(saveT); saveT = null; if (dirty) await flush(); };
+// Kayıt yerini değiştir (hesaba giriş / çıkış). Yerel önbellek anahtarı + uzak belge.
+A.switchStore = function (key) {
+  clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key;
+  S = loadLocal(key) || blank();
+};
+// Uzak belgeyi bağla; yerel ile karşılaştırıp yeni olanı kullan.
+A.attachRemote = async function (ref, onLoaded) {
+  docRef = ref;
+  const snap = await ref.get();
+  if (ref !== docRef) return;
+  const r = snap.exists ? snap.data() : null;
+  if (r && (r.upd || 0) > (S.upd || 0)) { S = migrate(JSON.parse(JSON.stringify(r))); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } onLoaded && onLoaded(); }
+  if (!r || r.v !== 2 || (S.upd || 0) > (r.upd || 0)) { dirty = true; await flush(); }
+  else setSync(A.syncOk || '☁️ Bulutla eşitlendi');
+  return r;
+};
+A.detachRemote = () => { docRef = null; };
+A.initCloud = async function (onLoaded) {
+  const C = window.claude;
+  if (!C || !C.use) { if (!A.accountsOn) setSync('💾 Bu cihazda kayıtlı'); return; }
+  const timer = setTimeout(() => { if (!docRef) setSync('💾 Bulut yanıt vermedi — bu cihazda kayıtlı'); }, 10000);
+  let db = null;
+  try { db = await C.use('db'); } catch (e) { }
+  if (!db) { clearTimeout(timer); setSync('💾 Bu cihazda kayıtlı'); return; }
+  try { await A.attachRemote(db.doc('progress/main'), onLoaded); clearTimeout(timer); }
+  catch (e) { clearTimeout(timer); docRef = null; setSync('💾 Bulut kullanılamıyor — bu cihazda kayıtlı'); }
+};
+A.pullCloud = async function () { // başka cihazdan dönüldüğünde
+  if (!docRef || dirty || writing) return false;
+  const ref = docRef;
+  try { const snap = await ref.get(); const r = snap.exists ? snap.data() : null; if (ref === docRef && r && (r.upd || 0) > (S.upd || 0)) { S = migrate(JSON.parse(JSON.stringify(r))); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } return true; } } catch (e) { }
+  return false;
+};
+
+/* ---------- günlük kayıt ve süre ---------- */
+A.dayLog = (d = today()) => { const L = S.log[d] || (S.log[d] = { r: 0, c: 0, s: 0, sec: {} }); L.sec = L.sec || {}; L.s = L.s || 0; return L; };
+// alan istatistiği: g gramer, rd okuma, ls dinleme, v kelime, k kanji, kn kana
+A.stat = (area, ok) => { const L = A.dayLog(); const a = L.sec[area] || (L.sec[area] = [0, 0]); a[1]++; if (ok) a[0]++; };
+let lastAct = Date.now();
+['click', 'keydown', 'input', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastAct < 90000) { A.dayLog().s += 20; A.save(); } }, 20000);
+
+/* ---------- aralıklı tekrar ---------- */
+const INT = A.INT = [0, 1, 2, 4, 7, 14, 30, 90];
+A.grade = function (id, ok) {
+  const it = S.items[id] || { b: 0, n: 0, e: 0 };
+  it.n = (it.n || 0) + 1;
+  // Aynı gün tekrar tekrar doğru cevaplamak ya da zamanı gelmeden tekrar etmek kutuyu yükseltmez:
+  // bir öğe ancak farklı günlerde, aralıklarla doğru hatırlanınca kalıcılaşır.
+  const early = ok && (it.b || 0) > 0 && it.due && it.due > today();
+  if (!early) {
+    if (ok) it.b = Math.min(7, (it.b || 0) + 1); else { it.b = 1; it.e = (it.e || 0) + 1; }
+    // performansa göre ayar: çok hata yapılan öğe daha sık gelir
+    let gap = ok ? INT[it.b] : 1;
+    if (ok && it.e >= 3 && gap > 2) gap = Math.max(2, Math.round(gap * 0.6));
+    it.due = addDays(today(), gap);
+  }
+  it.l = today(); S.items[id] = it;
+  const L = A.dayLog(); L.r++; if (ok) L.c++;
+  const area = { kana: 'kn', kanji: 'k', word: 'v', gram: 'g' }[ITEM[id] && ITEM[id].kind];
+  if (area) A.stat(area, ok);
+  A.save();
+};
+A.box = id => (S.items[id] && S.items[id].b) || 0;
+A.dueIds = () => Object.entries(S.items).filter(([id, it]) => ITEM[id] && ['kana', 'kanji', 'word', 'gram'].includes(ITEM[id].kind) && it.b > 0 && it.due <= today())
+  .sort((a, b) => a[1].b - b[1].b || (a[1].due < b[1].due ? -1 : 1)).map(x => x[0]);
+A.streak = () => { let n = 0, d = today(); const act = x => S.log[x] && (S.log[x].r || S.log[x].s >= 60); if (!act(d)) d = addDays(d, -1); while (act(d)) { n++; d = addDays(d, -1); } return n; };
+
+/* ---------- ses (sentetik) ---------- */
+let ttsApi = null, jaVoices = [];
+A.audio = { kind: 'yok' };
+function pickVoices() { try { jaVoices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); A.audio.kind = jaVoices.length ? 'cihaz' : (ttsApi ? 'claude' : 'yok'); } catch (e) { } }
+try { pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; } catch (e) { }
+A.setTts = t => { ttsApi = t; if (!jaVoices.length && t) A.audio.kind = 'claude'; };
+A.canSpeak = () => !!(jaVoices.length || ttsApi);
+A.audioLabel = () => A.audio.kind === 'cihaz' ? 'Sentetik ses: cihazınızın Japonca sesi (insan kaydı değildir)' : A.audio.kind === 'claude' ? 'Sentetik ses: Claude sesi (insan kaydı değildir)' : 'Bu cihazda Japonca ses bulunamadı';
+function utter(text, voice, pitch) { return new Promise(res => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; if (voice) u.voice = voice; u.rate = 0.85; u.pitch = pitch || 1; u.onend = res; u.onerror = res; speechSynthesis.speak(u); } catch (e) { res(); } }); }
+// metni (ruby'li olabilir) okur; "A: ..." satırlarını konuşmacı olarak böler
+A.speak = async function (text) {
+  const lines = String(text).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.match(/^([^:：]{1,12})[:：]\s*(.*)$/); return m ? { who: m[1], t: m[2] } : { who: '', t: l };
+  });
+  const speakers = [...new Set(lines.map(l => l.who).filter(Boolean))];
+  if (jaVoices.length) {
+    try { speechSynthesis.cancel(); } catch (e) { }
+    for (const l of lines) { const i = speakers.indexOf(l.who); await utter(A.reading(l.t), jaVoices[(i < 0 ? 0 : i) % jaVoices.length], i === 1 ? 1.25 : 1); }
+    return true;
+  }
+  if (ttsApi) {
+    const voices = ['rounded', 'airy', 'glassy', 'buttery'];
+    try { await ttsApi.speak(lines.map(l => ({ text: A.reading(l.t), voice: voices[Math.max(0, speakers.indexOf(l.who)) % 4], language: 'ja' })), { rate: 0.85 }); return true; } catch (e) { }
+  }
+  A.toast('Bu cihazda Japonca ses kullanılamıyor'); return false;
+};
+A.stopSpeak = () => { try { speechSynthesis.cancel(); } catch (e) { } try { ttsApi && ttsApi.stop(); } catch (e) { } };
+
+/* ---------- arayüz yardımcıları ---------- */
+let toastT;
+A.toast = t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2800); };
+A.copyText = async function (t) {
+  try { await navigator.clipboard.writeText(t); A.toast('Kopyalandı'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.className = 'copybox'; document.body.appendChild(ta); ta.select(); A.toast('Metni seçip kopyala; bitince dışarı dokun'); ta.onblur = () => ta.remove(); ta.focus(); }
+};
+A.bindSay = root => (root || document).querySelectorAll('[data-say]').forEach(b => { b.onclick = e => { e.stopPropagation(); A.speak(b.dataset.say); }; });
+A.sayBtn = (text, label) => A.canSpeak() ? `<button class="btn sm" data-say="${esc(text)}" aria-label="Dinle">🔊${label ? ' ' + label : ''}</button>` : '';
+})();
