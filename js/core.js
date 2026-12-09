@@ -70,7 +70,12 @@ A.LEVELS = [
 const blankLevel = () => ({ les: {}, rd: {}, ls: {}, wk: {}, mock: [], days: {}, cur: 0 });
 const blank = () => ({ v: 2, upd: 0, created: today(), settings: { minutes: 30, kanaMode: 'type', furigana: true, level: 'N5', reviewGoal: 30 }, items: {}, log: {}, tests: [], lv: { N5: blankLevel(), N4: blankLevel(), N3: blankLevel(), N2: blankLevel(), N1: blankLevel() } });
 A.blank = blank;
-function migrate(o) {
+function migrate(o) { return uiTrEn(migrate0(o)); }
+// 9 Ara (kullanıcı kararı): şimdilik yalnız Türkçe ve İngilizce seçilebilir; diğer 8 dil paketi silinmedi, gizlendi.
+// Bu dillerden birini seçmiş olanlar İngilizceye geçer.
+const UI_LANGS = ['tr', 'en'];
+function uiTrEn(s) { if (s && s.settings && s.settings.ui && !UI_LANGS.includes(s.settings.ui)) s.settings.ui = 'en'; return s; }
+function migrate0(o) {
   if (!o || typeof o !== 'object') return blank();
   if (o.v === 2) { const b = blank(); const s = Object.assign(b, o); s.settings = Object.assign(blank().settings, o.settings || {}); s.lv = Object.assign({}, o.lv || {}); for (const L of ['N5', 'N4', 'N3', 'N2', 'N1']) s.lv[L] = Object.assign(blankLevel(), (o.lv || {})[L] || {}); return s; }
   if (o.v === 1) { // ilk sürümden göç: hiçbir veri kaybolmaz
