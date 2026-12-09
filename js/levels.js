@@ -28,7 +28,8 @@ function register(L) {
   const D = JD.lv[L];
   D.byId = {}; D.les = {}; D.lesOrder = [];
   for (const v of D.vocab) {
-    const it = Object.assign({}, v, { kind: 'word', lv: L, tr: (A.S.settings.ui && A.S.settings.ui !== 'tr' && v.en) ? v.en : (v.tr || v.en), trMissing: !v.tr, et: v.ee || '' });
+    const isTr = !A.S.settings.ui || A.S.settings.ui === 'tr';
+    const it = Object.assign({}, v, { kind: 'word', lv: L, tr: (A.S.settings.ui && A.S.settings.ui !== 'tr' && v.en) ? v.en : (v.tr || v.en), trMissing: !v.tr, et: (isTr && v.etr) ? v.etr : (v.ee || '') });
     ITEM[v.id] = it; D.byId[v.id] = it;
   }
   for (const k of D.kanji) {
@@ -261,7 +262,7 @@ function renderWordList(L) {
   <ul class="wlist">${part.map(v => `<li><button class="star ${A.isFav(v.id) ? 'on' : ''}" data-fav="${v.id}" aria-label="${T('Favori', 'Favorite')}">${A.isFav(v.id) ? '★' : '☆'}</button>
    <details><summary><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${v.trMissing ? '<span class="pill">EN</span>' : ''} <span class="pill">${esc(v.c || '')}</span>${A.S.items[v.id] ? ' ' + A.masteryBadge(v.id) : ''}</summary>
    ${v.trMissing ? '' : `<p class="sm muted">EN: ${esc(v.en)}</p>`}
-   ${v.ex ? `<div class="exs"><div class="jp">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.ee || '')}</div>${A.sayBtn(v.ex)}</div><p class="muted sm">${T('Örnek', 'Example')}: Tatoeba #${esc((v.src || '').split(':')[1] || '')} (CC BY 2.0 FR)</p>` : ''}</details>
+   ${v.ex ? `<div class="exs"><div class="jp">${A.fmt(v.ex)}</div><div class="muted sm">${esc(exTr(v))}</div>${A.sayBtn(v.ex)}</div><p class="muted sm">${T('Örnek', 'Example')}: Tatoeba #${esc((v.src || '').split(':')[1] || '')} (CC BY 2.0 FR)</p>` : ''}</details>
    ${A.sayBtn(v.r.replace(/〜/g, ''))}</li>`).join('')}</ul>
   ${pages > 1 ? `<div class="row c"><button class="btn sm" id="k-prev" ${kv.page ? '' : 'disabled'}>←</button><span class="muted">${kv.page + 1} / ${pages}</span><button class="btn sm" id="k-next" ${kv.page < pages - 1 ? '' : 'disabled'}>→</button></div>` : ''}`;
   A.bindSay($('#k-list'));
@@ -315,7 +316,7 @@ function flash(L, ids, title, thenQuiz) {
     const v = ITEM[ids[i]];
     $('#view').innerHTML = `<div class="sess"><div class="shead"><a class="btn sm" href="${back}" aria-label="${T('Bitir', 'Close')}">✕</a><div class="bar"><i style="width:${i / ids.length * 100}%;background:var(--indigo)"></i></div><span class="muted">${i + 1}/${ids.length}</span></div>
      <div class="flash" id="f-card" tabindex="0" role="button" aria-label="${T('Kartı çevir', 'Flip card')}"><div class="front"><div class="jp big">${esc(v.w)}</div><p class="muted sm">${T('Anlamını hatırla, sonra çevir', 'Recall, then flip')}</p></div>
-      <div class="back" hidden><div class="jp" style="font-size:28px">${A.fmt(wordRuby(v))}</div><div class="muted">${esc(v.r)}</div><p><b>${esc(v.tr)}</b>${v.trMissing ? ' <span class="pill">EN</span>' : ''}</p>${v.ex ? `<div class="exs jp">${A.fmt(v.ex)}<br><span class="muted sm">${esc(v.ee || '')}</span></div>` : ''}</div></div>
+      <div class="back" hidden><div class="jp" style="font-size:28px">${A.fmt(wordRuby(v))}</div><div class="muted">${esc(v.r)}</div><p><b>${esc(v.tr)}</b>${v.trMissing ? ' <span class="pill">EN</span>' : ''}</p>${v.ex ? `<div class="exs jp">${A.fmt(v.ex)}<br><span class="muted sm">${esc(exTr(v))}</span></div>` : ''}</div></div>
      <div class="row c"><button class="btn" id="f-say">🔊</button><button class="btn" id="f-flip">${T('Çevir', 'Flip')}</button></div>
      <div class="row c" id="f-grade" hidden><button class="btn" id="f-no">✕ ${T('Bilmiyordum', 'Didn\'t know')}</button><button class="btn pri" id="f-yes">✓ ${T('Biliyordum', 'Knew it')}</button></div>
      <p class="kbd">${T('Boşluk: çevir · 1: bilmiyordum · 2: biliyordum', 'Space: flip · 1: no · 2: yes')}</p></div>`;
@@ -513,6 +514,9 @@ A.setLevel = function (L) {
 };
 // sekme → seviye görünümü eşlemesi (aktif seviye N5 değilse)
 const TAB2SEC = { bugun: 'today', program: 'hub', dersler: 'hub', kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' };
+// örnek cümle çevirisi: Türkçe arayüzde Türkçe (madde 7), yoksa Tatoeba İngilizcesi
+const exTr = v => ((!A.S.settings.ui || A.S.settings.ui === 'tr') && v.etr) ? v.etr : (v.ee || '');
+A.exTr = exTr;
 A.lvViews = views;
 function showLevel(L, sec, arg, tab) {
   A.stopSpeak();
@@ -540,20 +544,21 @@ A.route = function () {
   m = h.match(/^lv-(n[1-4])(?:-(ders|kelime|kanji|dinle|oku|sinav|bugun)(?:-(.+))?)?$/);
   if (m) {
     const L = m[1].toUpperCase(), sec = m[2] === 'bugun' ? 'today' : (m[2] || 'hub');
+    if (L !== A.activeLevel()) { A.S.settings.level = L; A.save(); syncLevelUi(); }
     const tab = { hub: L === A.activeLevel() ? 'dersler' : 'seviyeler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
     return showLevel(L, sec, m[3], tab);
   }
   // #n5-kanji gibi: aktif seviye ne olursa olsun N5 görünümünü aç
   m = h.match(/^n5-(\w+)$/);
-  if (m && V[m[1]]) { renderView(V[m[1]], null, m[1]); document.body.classList.toggle('nofuri', !A.S.settings.furigana); return; }
+  if (m && V[m[1]]) { if (A.activeLevel() !== 'N5') { A.S.settings.level = 'N5'; A.save(); syncLevelUi(); } renderView(V[m[1]], null, m[1]); document.body.classList.toggle('nofuri', !A.S.settings.furigana); return; }
   const name = h || 'bugun', L = A.activeLevel();
   if (L !== 'N5' && TAB2SEC[name]) return showLevel(L, TAB2SEC[name], null, name);
   return baseRoute();
 };
 // seviye seçme çipleri (Kanji, Kelime, Okuma, Dinleme sekmelerinin üstünde)
 function levelChips(tab, cur) {
-  const sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[tab];
-  return `<div class="lvchips" role="tablist" aria-label="${T('Seviye', 'Level')}">${['N5', ...LVS].map(L => `<a role="tab" class="chip ${L === cur ? 'on' : ''}" href="${L === 'N5' ? '#n5-' + tab : `#lv-${lo(L)}-${sec}`}">${L}</a>`).join('')}</div>`;
+  // Madde 36 (9 Ara): sayfa içi seviye çipleri kaldırıldı; seviye yalnız sağ üstteki seçiciden değişir.
+  return '';
 }
 A.levelChips = levelChips;
 ['kanji', 'kelime', 'okuma', 'dinleme'].forEach(tab => { const v = V[tab]; if (!v) return; const h0 = v.html; v.html = function (a) { return levelChips(tab, 'N5') + h0.call(this, a); }; });
@@ -567,7 +572,19 @@ function mountLevelSelect() {
   w.innerHTML = `<span class="sr">${T('Aktif seviye', 'Active level')}</span><select id="lvsel" aria-label="${T('Aktif seviye', 'Active level')}">${['N5', ...LVS].map(L => `<option>${L}</option>`).join('')}</select>`;
   hd.appendChild(w);
   const sel = w.querySelector('select'); sel.value = A.activeLevel();
-  sel.onchange = () => { A.setLevel(sel.value); if (A.sess) A.sess = null; A.route(); };
+  sel.onchange = () => {
+    const v = sel.value, h = decodeURIComponent((location.hash || '').slice(1));
+    let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun))?(?:-|$)/), sec = null;
+    if (m) sec = m[1] || 'hub';
+    else if ((m = h.match(/^n5-(\w+)$/))) sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[m[1]] || null;
+    A.setLevel(v); if (A.sess) A.sess = null;
+    if (sec) {
+      const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler' };
+      const nh = v === 'N5' ? tabOf[sec] : `lv-${v.toLowerCase()}${sec === 'hub' ? '' : '-' + sec}`;
+      if (location.hash.slice(1) !== nh) { location.hash = nh; return; }
+    }
+    A.route();
+  };
   // hızlı furigana aç/kapa (Ayarlar'daki ayarla aynı)
   const fb = document.createElement('button'); fb.className = 'btn sm furibtn'; fb.type = 'button';
   const upd = () => { const on = A.S.settings.furigana !== false; fb.innerHTML = `<ruby>字<rt>じ</rt></ruby> ${on ? T('açık', 'on') : T('kapalı', 'off')}`; fb.setAttribute('aria-pressed', String(on)); fb.title = T('Kanji okunuşlarını (furigana) göster/gizle', 'Toggle furigana'); };
