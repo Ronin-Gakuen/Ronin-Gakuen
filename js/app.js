@@ -8,7 +8,7 @@ A.pctTxt = n => (A.S && A.S.settings && A.S.settings.ui === 'en' ? n + '%' : '%'
 const V = A.V = {}; // görünümler: name → {html, bind} (hesap modülü buraya görünüm ekler)
 
 /* ---------- gezinme ---------- */
-const TABS = [['bugun', 'Bugün'], ['yol', 'Yol'], ['program', 'Program'], ['dersler', 'Dersler'], ['kana', 'Kana'], ['kanji', 'Kanji'], ['kelime', 'Kelime'], ['okuma', 'Okuma'], ['dinleme', 'Dinleme'], ['sinavlar', 'Sınavlar'], ['ilerleme', 'İlerleme'], ['ayarlar', 'Ayarlar']];
+const TABS = [['bugun', 'Bugün'], ['yol', 'Yolculuk'], ['program', 'Program'], ['dersler', 'Dersler'], ['kana', 'Kana'], ['kanji', 'Kanji'], ['kelime', 'Kelime'], ['okuma', 'Okuma'], ['dinleme', 'Dinleme'], ['sinavlar', 'Sınavlar'], ['ilerleme', 'İlerleme'], ['ayarlar', 'Ayarlar']];
 $('#nav').innerHTML = TABS.map(([h, t]) => `<a href="#${h}" data-h="${h}">${t}</a>`).join('');
 A.route = function () {
   if (A.sess) return;

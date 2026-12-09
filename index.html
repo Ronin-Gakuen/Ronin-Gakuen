@@ -290,7 +290,7 @@ a.card:hover{box-shadow:0 6px 18px color-mix(in srgb,var(--ink) 10%,transparent)
 #hstats .hs b{font-size:15px}#hstats .hs small{font-size:11px;color:var(--mute)}
 #sync{margin-left:0}
 .ni::before{display:inline-block;width:1.4em;text-align:center;font-family:"Klee One","Noto Sans JP",sans-serif}
-#nav a[data-h=rehber] .ni::before{content:"🧭"}#nav a[data-h=bugun] .ni::before{content:"🏠"}#nav a[data-h=yol] .ni::before{content:"🗺"}#nav a[data-h=program] .ni::before{content:"🗓"}
+#nav a[data-h=rehber] .ni::before{content:"🧭"}#nav a[data-h=bugun] .ni::before{content:"🏠"}#nav a[data-h=yol] .ni::before{content:"⛩"}#nav a[data-h=program] .ni::before{content:"🗓"}
 #nav a[data-h=dersler] .ni::before{content:"📘"}#nav a[data-h=kana] .ni::before{content:"あ";font-weight:700}#nav a[data-h=kanji] .ni::before{content:"字";font-weight:700}
 #nav a[data-h=kelime] .ni::before{content:"💬"}#nav a[data-h=okuma] .ni::before{content:"📖"}#nav a[data-h=dinleme] .ni::before{content:"🎧"}
 #nav a[data-h=sinavlar] .ni::before{content:"📝"}#nav a[data-h=ilerleme] .ni::before{content:"📈"}#nav a[data-h=seviyeler] .ni::before{content:"🗻"}
@@ -482,48 +482,63 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .radhow h4{margin:14px 0 4px}
 .kan-try{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
 
-/* ---- öğrenme yolu ---- */
-.psec{border:1px solid var(--line);border-radius:18px;margin:14px 0;background:var(--bg);overflow:visible}
-.psec.locked{opacity:.8}
-.psec-h{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px}
-.psec-h>div:first-child{flex:1 1 260px}.psec-h h3{margin:6px 0 6px}.psec-h .bar{height:8px;margin:4px 0 6px;max-width:420px}
-.psec-a{display:flex;gap:8px;flex-wrap:wrap}
-.punit{padding:0 12px 18px}
-.punit-h{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:14px;padding:12px 16px;color:#fff;margin:10px 0 6px;position:sticky;top:74px;z-index:5;box-shadow:0 3px 0 rgba(0,0,0,.18)}
-.punit-h small{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-size:11px}
-.punit-h b{display:block;font-size:18px}.punit-h span{display:block;font-size:13px;opacity:.9}
-.punit-c{font-weight:800;background:rgba(0,0,0,.18);border-radius:99px;padding:3px 10px;flex:none}
-.u0{background:#d9473a}.u1{background:#2f8fce}.u2{background:#8a5fd1}.u3{background:#2e9a6f}.u4{background:#d07a1f}.u5{background:#c04a86}
-.ppath{display:flex;flex-direction:column;align-items:center;padding:52px 0 8px;gap:14px}
+/* ---- öğrenme yolu: 武者修行 ---- */
+.phero .lvl-tag{font-weight:800}
+.plegend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;padding:0;margin:12px 0 4px;font-size:13px;color:var(--mute)}
+.plegend li{display:flex;align-items:center;gap:6px}
+.psec{position:relative;border:1px solid var(--line);border-radius:6px 22px 6px 22px;margin:18px 0;overflow:visible;
+ background:radial-gradient(circle at 12% 20%,color-mix(in srgb,var(--ink) 3%,transparent) 0 1px,transparent 2px) 0 0/22px 22px,linear-gradient(180deg,var(--paper),var(--bg) 220px)}
+.psec.locked{filter:saturate(.4)}
+.psec-h{display:flex;gap:16px;align-items:flex-start;padding:18px 18px 16px;flex-wrap:wrap}
+.psec-seal{flex:none;width:68px;height:68px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;font:700 26px/1 "Klee One","Noto Serif JP",serif;writing-mode:vertical-rl;letter-spacing:.05em;box-shadow:inset 0 0 0 3px color-mix(in srgb,#fff 30%,var(--red)),0 2px 0 color-mix(in srgb,var(--red) 55%,#000);transform:rotate(-3deg)}
+.psec.locked .psec-seal{background:var(--mute)}
+.psec-t{flex:1 1 260px;min-width:0}
+.psec-t small{display:block;font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em}.psec-t small i{font-style:italic;font-weight:600}
+.psec-t h3{margin:4px 0 4px;font-size:22px}.psec-t p{margin:0 0 6px;color:var(--mute);font-size:14px}
+.psec-prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}.psec-prog .bar{flex:0 1 280px;height:6px;margin:0}
+.psec-a{display:flex;gap:8px;flex-wrap:wrap;align-self:center}
+.punit{padding:0 14px 20px}
+.punit-h{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:14px 0 4px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:66px;z-index:6}
+.punit-n{flex:none;font:700 15px/1.15 "Klee One","Noto Serif JP",serif;writing-mode:vertical-rl;color:var(--red);letter-spacing:.08em;border-left:2px solid var(--red);padding-left:8px;min-height:58px}
+.punit-t{flex:1;min-width:0}.punit-t small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.punit-t b{display:block;font-size:18px;margin:2px 0}.punit-t span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.punit-c{flex:none;font-weight:800;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.punit-h.full .punit-c{color:var(--red);border-color:var(--red)}
+.ppath{position:relative;display:flex;flex-direction:column;align-items:center;padding:44px 0 10px;gap:22px}
+.pline{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.pline path{fill:none;stroke:color-mix(in srgb,var(--ink) 22%,transparent);stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round}
+.pline path.on{stroke:color-mix(in srgb,var(--red) 70%,transparent);stroke-dasharray:none;stroke-width:3}
 .pn-row{position:relative;z-index:1;transform:translateX(var(--x));display:flex;flex-direction:column;align-items:center}
-.pn{width:72px;height:66px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font:800 26px "Noto Sans JP",system-ui,sans-serif;color:#fff;background:var(--red);box-shadow:0 7px 0 color-mix(in srgb,var(--red) 60%,#000);transition:transform .1s}
-.pn:active{transform:translateY(4px);box-shadow:0 3px 0 color-mix(in srgb,var(--red) 60%,#000)}
-.pn.done{background:#e7a614;box-shadow:0 7px 0 #a8770a}
-.pn.lock{background:var(--paper);color:var(--mute);box-shadow:0 7px 0 var(--line);border:2px solid var(--line)}
-.pn.cur{outline:6px solid color-mix(in srgb,var(--red) 28%,transparent);outline-offset:4px;animation:pnpulse 1.6s ease-in-out infinite}
-.pn.chk{width:84px;height:76px;font-size:30px}
-@keyframes pnpulse{50%{outline-color:color-mix(in srgb,var(--red) 10%,transparent)}}
-html.calm .pn.cur{animation:none}
-.pn-start{position:absolute;top:-34px;background:var(--bg);color:var(--red);border:2px solid var(--line);font:800 13px system-ui,sans-serif;letter-spacing:.06em;padding:5px 12px;border-radius:12px;animation:pnbob 1.4s ease-in-out infinite;pointer-events:none}
-.pn-start::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:var(--bg);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
-@keyframes pnbob{50%{transform:translateY(-4px)}}
-html.calm .pn-start{animation:none}
-.ppop{position:absolute;top:84px;z-index:20;width:min(300px,82vw);background:var(--red);color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.ppop.done{background:#c98d0c}.ppop.lock{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
-.ppop small{font-weight:700;opacity:.9}.ppop b{font-size:16px}
-.ppop .btn{background:#fff;color:var(--red);border-color:#fff;font-weight:800}
-.ppop.done .btn{color:#a8770a}.ppop.lock .btn{background:var(--bg);color:var(--ink);border-color:var(--line)}
-.ppop::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;background:inherit;transform:translateX(-50%) rotate(45deg)}
 .pn-row.popon{z-index:30}
-@media(max-width:899px){.punit-h{position:static}}
-.ptoday{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin:12px 0;border-left:5px solid var(--red)}
-.ptoday .pn{width:54px;height:50px;font-size:20px;flex:none;box-shadow:0 4px 0 color-mix(in srgb,var(--red) 60%,#000);animation:none;outline:none;cursor:pointer}
-.ptoday>span:nth-child(2){flex:1}.ptoday small{display:block;color:var(--mute);font-size:12px}.ptoday b{font-size:16px}
+.pn{width:64px;height:64px;border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0;font:700 27px/1 "Klee One","Noto Serif JP",serif;color:var(--ink);background:var(--bg);border:2.5px solid var(--ink);box-shadow:0 0 0 5px var(--bg);transition:transform .12s}
+.pn:hover{transform:scale(1.06)}
+.pn.done{background:var(--red);border-color:var(--red);color:#fff;transform:rotate(-6deg);box-shadow:0 0 0 5px var(--bg),inset 0 0 0 3px color-mix(in srgb,#fff 35%,var(--red))}
+.pn.done:hover{transform:rotate(-6deg) scale(1.06)}
+.pn.lock{color:color-mix(in srgb,var(--ink) 35%,transparent);border:2px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
+.pn.cur{width:76px;height:76px;font-size:32px;border:3px solid var(--red);color:var(--red);box-shadow:0 0 0 5px var(--bg),0 0 0 9px color-mix(in srgb,var(--red) 22%,transparent);animation:pnpulse 2.2s ease-in-out infinite}
+.pn.chk{border-radius:14px}.pn.chk.done{border-radius:14px}
+.pn.t-deneme{width:80px;height:80px;font-size:34px}
+@keyframes pnpulse{50%{box-shadow:0 0 0 5px var(--bg),0 0 0 14px color-mix(in srgb,var(--red) 8%,transparent)}}
+html.calm .pn.cur{animation:none}
+.pn.mini{width:30px;height:30px;font-size:15px;border-width:1.5px;box-shadow:none;cursor:default}.pn.mini:hover{transform:none}
+.pn-start{position:absolute;top:-30px;background:var(--red);color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:4px;pointer-events:none;box-shadow:0 2px 0 color-mix(in srgb,var(--red) 55%,#000)}
+.pn-start::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:var(--red);transform:translateX(-50%) rotate(45deg)}
+.ppop{position:absolute;top:calc(100% + 12px);z-index:20;width:min(300px,82vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:4px 14px 14px 14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.ppop.lock{border-top-color:var(--mute)}
+.ppop small{font-weight:700;color:var(--mute)}.ppop small span{color:var(--red);font-family:"Klee One",serif}
+.ppop b{font-size:16px;line-height:1.35}
+.ppop::before{content:"";position:absolute;top:-9px;left:50%;width:14px;height:14px;background:var(--bg);border-left:1px solid var(--line);border-top:3px solid var(--red);transform:translateX(-50%) rotate(45deg)}
+.ppop.lock::before{border-top-color:var(--mute)}
+.ptoday{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin:12px 0;border-left:4px solid var(--red)}
+.ptoday .pn{width:52px;height:52px;font-size:24px;flex:none;animation:none}
+.ptoday>span:nth-child(2){flex:1;min-width:0}.ptoday small{display:block;color:var(--mute);font-size:12px}.ptoday b{font-size:16px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .pi{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:var(--bg)}
 .pi .big{font-size:28px;line-height:1.3}.pi b{font-size:14px}.pi small{color:var(--mute)}
 #pback{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:50;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:800;padding:10px 18px;border-radius:99px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#pback span{font-family:"Klee One",serif;color:var(--red);margin-right:4px}
 @media(min-width:900px){#pback{bottom:24px}}
+@media(max-width:899px){.punit-h{position:static}.psec-seal{width:54px;height:54px;font-size:21px}}
 </style>
 </head>
 <body>
