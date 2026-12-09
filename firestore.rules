@@ -82,7 +82,7 @@ service cloud.firestore {
     // Giriş yapmış herkes yalnız kendi adına oluşturur; okuma, güncelleme ve silme yalnız geliştiricide.
     match /reports/{id} {
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid', 'u', 'kind', 'text', 'page', 'ui', 'ua', 't', 'err', 'st'])
+        && request.resource.data.keys().hasOnly(['uid', 'u', 'kind', 'text', 'page', 'ui', 'ua', 't', 'err', 'st', 'title', 'where', 'el'])
         && request.resource.data.uid == request.auth.uid
         && id.matches(request.auth.uid + '_[0-9]+')
         && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'auto']
@@ -90,6 +90,9 @@ service cloud.firestore {
         && request.resource.data.err is string && request.resource.data.err.size() <= 2000
         && request.resource.data.page is string && request.resource.data.page.size() <= 120
         && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.title is string && request.resource.data.title.size() <= 150
+        && request.resource.data.where is string && request.resource.data.where.size() <= 500
+        && request.resource.data.el is string && request.resource.data.el.size() <= 300
         && request.resource.data.st == 'new'
         && request.resource.data.t is int;
       allow read, delete: if isAdmin();

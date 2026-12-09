@@ -59,6 +59,7 @@
     }
     if (!sched) { sched = true; queueMicrotask(flush); }
   });
+  try { document.title = document.title.replace('Japonca', 'Japanese'); document.documentElement.lang = u; } catch (e) { }
   const start = () => { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
