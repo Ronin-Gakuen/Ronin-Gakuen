@@ -74,7 +74,7 @@ function subnav(L, on) {
   const items = [['', T('Dersler', 'Lessons')], ['kelime', T('Kelime', 'Vocabulary')], ['kanji', 'Kanji'], ['dinle', T('Dinleme', 'Listening')], ['oku', T('Okuma', 'Reading')], ['sinav', T('Sınav', 'Exam')]];
   return `<div class="lvnav" role="tablist">${items.map(([k, t]) => `<a class="btn sm ${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''} href="#lv-${l}${k ? '-' + k : ''}">${t}</a>`).join('')}</div>`;
 }
-const head = (L, title, on) => `<p class="crumb crumbs"><a href="#seviyeler">${T('Seviyeler', 'Levels')}</a> › <a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>${subnav(L, on)}`;
+const head = (L, title, on) => `<p class="crumb crumbs"><a href="#seviyeler">${T('Seviyeler', 'Levels')}</a> › <a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>`; // bölüm sekmeleri kaldırıldı: sol menü (ve telefonda alt menü) aktif seviyenin bölümlerini zaten açıyor
 
 /* ================= SEVİYE MERKEZİ ================= */
 V.seviyeler = {
