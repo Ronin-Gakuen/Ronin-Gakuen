@@ -4,6 +4,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Tek geliştirici hesabı (kullanıcı adı: murasaki). Bildirimleri yalnız bu hesap okuyabilir/yönetebilir.
+    function isAdmin() { return request.auth != null && request.auth.uid == 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1'; }
+    // Ayrılmış kullanıcı adları: yalnız geliştirici alabilir.
+    function reserved(n) { return n in ['murasaki', 'admin', 'administrator', 'yonetici', 'gelistirici', 'developer', 'moderator', 'destek', 'support', 'roningakuen', 'ronin_gakuen', 'sistem', 'system']; }
+
     // İlerleme: progress/{uid} = { state: "<JSON metni>", upd: sayı, v: 2, updatedAt }
     match /progress/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -20,7 +25,8 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username', 'updated'])
         && request.resource.data.username is string
-        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$');
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && (!reserved(request.resource.data.username) || isAdmin());
     }
 
     // Kullanıcı adı rezervasyonu: usernames/{ad} = { uid }  (yalnızca uid tutulur, e-posta tutulmaz)
@@ -29,9 +35,10 @@ service cloud.firestore {
       allow list: if false;
       allow create: if request.auth != null
         && name.matches('^[a-z0-9_]{3,20}$')
+        && (!reserved(name) || isAdmin())
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid && (!reserved(name) || isAdmin());
       allow update: if false;
     }
 
@@ -69,6 +76,25 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if request.auth != null
         && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+    }
+  
+    // Hata bildirimleri: reports/{uid_zaman}
+    // Giriş yapmış herkes yalnız kendi adına oluşturur; okuma, güncelleme ve silme yalnız geliştiricide.
+    match /reports/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'u', 'kind', 'text', 'page', 'ui', 'ua', 't', 'err', 'st'])
+        && request.resource.data.uid == request.auth.uid
+        && id.matches(request.auth.uid + '_[0-9]+')
+        && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'auto']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.err is string && request.resource.data.err.size() <= 2000
+        && request.resource.data.page is string && request.resource.data.page.size() <= 120
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.st == 'new'
+        && request.resource.data.t is int;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+        && request.resource.data.st in ['new', 'seen', 'done'];
     }
   }
 }
