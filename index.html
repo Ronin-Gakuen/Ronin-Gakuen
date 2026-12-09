@@ -207,7 +207,7 @@ svg.strokes .num text{font:7px "Noto Sans JP",sans-serif;fill:var(--red)}
  .dname{width:64px}.ring{width:96px;height:96px}.ring b{font-size:22px}
 }
 .lvnav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}.lvnav .btn{white-space:nowrap}
-.crumb{font-size:13px;color:var(--mute);margin:0 0 6px}.crumb a{color:var(--indigo)}
+.crumb{font-size:13px;color:var(--mute);margin:0 0 6px}.crumb a,.crumbs a{color:var(--mute);text-decoration:none}.crumb a:hover,.crumbs a:hover{color:var(--ink);text-decoration:underline}
 .note{border-left:4px solid var(--warn);background:var(--paper);padding:8px 12px;border-radius:8px}
 .unit{margin:8px 0}.unit summary{cursor:pointer;min-height:32px}.leslist li{margin:6px 0}
 .lesson .lsec{border-top:1px solid var(--line);padding:10px 0}.lsec h3{display:flex;gap:10px;align-items:center;margin:4px 0 8px}
@@ -334,6 +334,13 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(-
   header{padding:8px 12px;gap:8px}header h1{font-size:17px}.brand small{display:none}
   #hstats .hs{padding:2px 8px}
 }
+.lvnav .btn.on{background:var(--red);border-color:var(--red);color:#fff;border-bottom-color:color-mix(in srgb,var(--red) 70%,#000)}
+.lcard.next{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.lcard .nexttag{color:var(--red)}
+.tiles a.tile{text-decoration:none;color:var(--ink)}.tiles a.tile:hover{outline:1px solid var(--line)}
+.unit-goal{margin:-4px 0 8px}
+ol.blocks li.optional{opacity:.8;border-style:dashed}
+.lvtiles{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 </style>
 </head>
 <body>

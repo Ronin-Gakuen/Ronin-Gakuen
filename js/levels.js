@@ -72,9 +72,9 @@ const trNote = () => ''; // tüm seviyelerde Türkçe anlamlar mevcut
 function subnav(L, on) {
   const l = lo(L);
   const items = [['', T('Dersler', 'Lessons')], ['kelime', T('Kelime', 'Vocabulary')], ['kanji', 'Kanji'], ['dinle', T('Dinleme', 'Listening')], ['oku', T('Okuma', 'Reading')], ['sinav', T('Sınav', 'Exam')]];
-  return `<div class="lvnav" role="tablist">${items.map(([k, t]) => `<a class="btn sm ${on === k ? 'ind' : ''}" href="#lv-${l}${k ? '-' + k : ''}">${t}</a>`).join('')}</div>`;
+  return `<div class="lvnav" role="tablist">${items.map(([k, t]) => `<a class="btn sm ${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''} href="#lv-${l}${k ? '-' + k : ''}">${t}</a>`).join('')}</div>`;
 }
-const head = (L, title, on) => `<p class="crumb"><a href="#seviyeler">${T('Seviyeler', 'Levels')}</a> › <a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>${subnav(L, on)}`;
+const head = (L, title, on) => `<p class="crumb crumbs"><a href="#seviyeler">${T('Seviyeler', 'Levels')}</a> › <a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>${subnav(L, on)}`;
 
 /* ================= SEVİYE MERKEZİ ================= */
 V.seviyeler = {
@@ -97,21 +97,26 @@ const statLine = p => `${T('Ders', 'Lessons')} ${p.lesDone}/${p.lesN} · ${T('Ke
 
 const views = {};
 views.hub = L => {
-  const D = JD.lv[L], p = levelProgress(L), s = lvS(L);
+  const D = JD.lv[L], p = levelProgress(L), s = lvS(L), meta = A.LEVELS.find(x => x.id === L) || {};
   const due = A.dueIds().filter(id => ITEM[id].lv === L).length;
   const next = D.lesOrder.find(id => !(s.les[id] && s.les[id].p >= 80));
+  const tile = (n, of, t, href) => `<a class="tile" href="${href}"><b>${n}<small>/${of}</small></b><span>${t}</span></a>`;
   return `${head(L, '', '')}
-  <h2>${L} · ${T('Seviye merkezi', 'Level hub')}</h2>
-  <div class="grid">
-   <div class="card fill"><b>${T('İlerleme', 'Progress')} %${p.pct}</b>${bar(p.pct)}<p class="sm muted" style="margin-top:8px">${statLine(p)} · ${T('Dinleme', 'Listening')} ${p.ls}/${p.lsN} · ${T('Okuma', 'Reading')} ${p.rd}/${p.rdN}</p></div>
-   <div class="card fill"><b>${T('Bugün', 'Today')}</b><p class="sm">${due ? `${due} ${T('öğenin tekrar zamanı geldi.', 'items are due.')}` : T('Bu seviyede tekrar zamanı gelen öğe yok.', 'Nothing due at this level.')}</p>
-    <div class="row">${due ? `<button class="btn pri sm" id="h-due">${T('Tekrarları çalış', 'Review now')}</button>` : ''}${next ? `<a class="btn ind sm" href="#lv-${lo(L)}-ders-${next}">${T('Sıradaki ders', 'Next lesson')}: ${esc(D.les[next].title)}</a>` : ''}</div></div>
+  <section class="hero">
+   <div><div class="lvl-tag">JLPT ${L}${A.activeLevel() === L ? ' · ' + T('aktif seviye', 'active level') : ''}</div><h2>${L} ${T('dersleri', 'lessons')}</h2>
+    <p class="lead">${esc(meta.desc || '')}</p>
+    <div class="row" style="margin-top:12px">${next ? `<a class="btn pri" href="#lv-${lo(L)}-ders-${next}">${T('Sıradaki ders', 'Next lesson')}: ${esc(D.les[next].title)}</a>` : `<span class="pill green">✓ ${T('Tüm dersler tamamlandı', 'All lessons complete')}</span>`}${due ? `<button class="btn" id="h-due">${T('Tekrarları çalış', 'Review now')} (${due})</button>` : ''}</div></div>
+   <div class="ring" style="--p:${p.pct}"><b>%${p.pct}</b><span>${L} ${T('tamamlandı', 'complete')}</span></div></section>
+  <div class="tiles lvtiles">
+   ${tile(p.lesDone, p.lesN, T('tamamlanan ders', 'lessons done'), '#lv-' + lo(L))}
+   ${tile(p.wl, p.words, T('öğrenilen kelime', 'words learned'), '#lv-' + lo(L) + '-kelime')}
+   ${tile(p.kl, p.kanji, T('öğrenilen kanji', 'kanji learned'), '#lv-' + lo(L) + '-kanji')}
+   ${tile(p.ls, p.lsN, T('dinleme', 'listening'), '#lv-' + lo(L) + '-dinle')}
+   ${tile(p.rd, p.rdN, T('okuma', 'reading'), '#lv-' + lo(L) + '-oku')}
   </div>
-  ${trNote(L)}
-  <h3>${T('Üniteler ve dersler', 'Units and lessons')}</h3>
-  ${D.units.map(u => `<details class="card unit" ${u.lessons.some(l => l.id === next) ? 'open' : ''}><summary><b>${T('Ünite', 'Unit')} ${u.n}: ${esc(u.title)}</b> <span class="muted sm">· ${u.lessons.length} ${T('ders', 'lessons')} · ~${u.lessons.reduce((a, l) => a + (+l.mins || 0), 0)} ${T('dk', 'min')}</span></summary>
-    <p class="muted sm">${esc(u.goal || '')}</p>
-    <ol class="leslist">${u.lessons.map(l => { const r = s.les[l.id]; return `<li><a href="#lv-${lo(L)}-ders-${l.id}">${esc(l.title)}</a> <span class="muted sm">~${l.mins} ${T('dk', 'min')}</span> ${r ? `<span class="pill ${r.p >= 80 ? 'green' : ''}">%${r.p}</span>` : ''}</li>`; }).join('')}</ol></details>`).join('')}`;
+  <p class="muted sm">${D.lesOrder.length} ${T('ders', 'lessons')}, ${D.units.length} ${T('ünite. Her ders: konu anlatımı, örnek cümleler ve alıştırma. Geçme eşiği: %80.', 'units. Each lesson: explanation, example sentences and practice. Pass mark: 80%.')}</p>
+  ${D.units.map(u => `<h3>${T('Ünite', 'Unit')} ${u.n} · ${esc(u.title)} <span class="muted sm">· ~${u.lessons.reduce((a, l) => a + (+l.mins || 0), 0)} ${T('dk', 'min')}</span></h3>${u.goal ? `<p class="muted sm unit-goal">${esc(u.goal)}</p>` : ''}
+   <div class="grid">${u.lessons.map((l, i) => { const r = s.les[l.id], ok = r && r.p >= 80; return `<a class="card lcard ${ok ? 'done' : ''} ${l.id === next ? 'next' : ''}" href="#lv-${lo(L)}-ders-${l.id}"><span class="pill">${u.n}.${i + 1}</span>${ok ? '<span class="chk">✓</span>' : ''}<b>${esc(l.title)}</b>${l.form ? `<span class="muted sm jp-mix">${esc(l.form)}</span>` : ''}<span class="muted sm">~${l.mins} ${T('dk', 'min')}${r ? ` · ${T('En iyi', 'Best')}: %${r.p}` : ''}${l.id === next ? ` · <b class="nexttag">${T('sıradaki', 'next')}</b>` : ''}</span></a>`; }).join('')}</div>`).join('')}`;
 };
 views.hubBind = L => { const b = $('#h-due'); if (b) b.onclick = () => A.startSession(sample(A.dueIds().filter(id => ITEM[id].lv === L), 30).map(id => A.qFor(id)), { title: `${L} ${T('tekrar', 'review')}`, back: '#lv-' + lo(L) }); };
 
@@ -133,10 +138,11 @@ views.today = L => {
   { let cum = 0; const g = A.S.settings.minutes || 30; tasks.forEach((t, k) => { cum += t.m; if (k > 0 && cum > g + 5) t.opt = true; }); }
   const total = tasks.filter(t => !t.opt).reduce((a, t) => a + t.m, 0);
   const doneToday = mins >= goal && !due.length;
-  return `<div class="hero"><div><div class="lvl-tag">JLPT ${L} · ${T('aktif seviye', 'active level')}</div><h2>${T('Bugün', 'Today')}</h2>
-   <p class="muted">${T('Tahmini toplam', 'Estimated total')} ~${total} ${T('dk', 'min')} · ${T('bugün çalışılan', 'studied today')} ${mins} ${T('dk', 'min')} / ${T('hedef', 'goal')} ${goal} ${T('dk', 'min')}</p>${bar(mins / goal * 100, 'var(--green)')}</div></div>
-  <h3>${T('Bugünün planı', "Today's plan")}</h3>
-  <ol class="plan">${tasks.map(t => `<li class="${t.opt ? 'opt' : ''}"><div><b>${esc(t.t)}</b> <span class="muted sm">~${t.m} ${T('dk', 'min')}${t.opt ? ' · ' + T('isteğe bağlı (vakit kalırsa)', 'optional') : ''}</span>${t.why ? `<div class="muted sm">${esc(t.why)}</div>` : ''}</div>${t.href ? `<a class="btn sm pri" href="${t.href}">${T('Başla', 'Start')}</a>` : `<button class="btn sm pri" data-task="${t.k}">${T('Başla', 'Start')}</button>`}</li>`).join('') || `<li>${T('Bu seviyede bekleyen iş yok.', 'Nothing pending.')}</li>`}</ol>
+  return `<section class="hero"><div><div class="lvl-tag">JLPT ${L} · ${T('aktif seviye', 'active level')}</div><h2>${next ? `${T('Bugün', 'Today')}: ${esc(D.les[next].title)}` : T('Bugün', 'Today')}</h2>
+   <p class="lead">${T('Tahmini toplam', 'Estimated total')} ~${total} ${T('dk', 'min')} · ${T('bugün çalışılan', 'studied today')} ${mins} ${T('dk', 'min')} / ${T('hedef', 'goal')} ${goal} ${T('dk', 'min')}</p></div>
+   <div class="ring" style="--p:${p.pct}"><b>%${p.pct}</b><span>${L} ${T('tamamlandı', 'complete')}</span></div></section>
+  <h3>${T('Günün programı', "Today's plan")} · ${goal} ${T('dakika', 'minutes')}</h3>
+  <ol class="blocks">${tasks.map(t => `<li class="${t.opt ? 'optional' : ''}"><span class="bmin">${t.m} ${T('dk', 'min')}</span><div class="btxt"><b>${esc(t.t)}</b><span class="muted">${t.why ? esc(t.why) : ''}${t.opt ? (t.why ? ' · ' : '') + T('isteğe bağlı (vakit kalırsa)', 'optional (if you have time)') : ''}</span></div><span class="bact">${t.href ? `<a class="btn sm pri" href="${t.href}">${T('Başla', 'Start')}</a>` : `<button class="btn sm pri" data-task="${t.k}">${T('Başla', 'Start')}</button>`}</span></li>`).join('') || `<li><div class="btxt">${T('Bu seviyede bekleyen iş yok.', 'Nothing pending.')}</div></li>`}</ol>
   ${A.statusHtml ? A.statusHtml(L) : ''}
   <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <a class="btn sm" href="#seviyeler">${T('Seviye değiştir', 'Change level')}</a></div>`;
 };
