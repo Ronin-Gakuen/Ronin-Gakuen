@@ -436,16 +436,19 @@ views.dinleDetailBind = (L, id) => {
 /* ================= OKUMA ================= */
 views.oku = L => {
   const D = JD.lv[L], s = lvS(L);
-  return `${levelChips('okuma', L)}${head(L, T('Okuma', 'Reading'), 'oku')}<h2>${L} ${T('okuma', 'reading')}</h2><div class="grid">${D.read.map(r => `<a class="card lcard" href="#lv-${lo(L)}-oku-${r.id}"><b>${esc(r.title)}</b><p class="muted sm">${A.plain(r.text).length} ${T('karakter', 'chars')}</p>${s.rd[r.id] ? `<span class="pill green">%${s.rd[r.id].p}</span>` : ''}</a>`).join('')}</div>
+  return `${levelChips('okuma', L)}${head(L, T('Okuma', 'Reading'), 'oku')}
+  <section class="hero"><div><div class="lvl-tag">JLPT ${L} · 読解</div><h2>${L} ${T('okuma', 'reading')}</h2><p class="lead">${T('Önce uzun okuma metnini oku, sonra kütüphanedeki kısa metinlerle türleri (e-posta, duyuru, haber, görüş…) tanı.', 'Start with the long passage, then practise genres (e-mail, notices, news, opinion…) in the library.')}</p></div></section>
+  <h3>📖 ${T('Uzun okuma', 'Long reading')}</h3>
+  <div class="grid">${D.read.map(r => `<a class="card rxc rdlong ${s.rd[r.id] ? 'done' : ''}" href="#lv-${lo(L)}-oku-${r.id}" style="--gc:#9b6ad6"><span class="rxc-top"><span class="rxicon" aria-hidden="true">📖</span><span class="rxgn">${T('Uzun metin', 'Long text')}</span>${s.rd[r.id] ? `<span class="rxscore ${s.rd[r.id].p >= 80 ? 'ok' : ''}">%${s.rd[r.id].p}</span>` : ''}</span><b>${esc(r.title)}</b><span class="rxprev jp" lang="ja">${esc(A.plain(r.text).slice(0, 60))}…</span><span class="muted sm">${A.plain(r.text).length} ${T('karakter', 'chars')} · ${(r.quiz || []).length} ${T('soru', 'questions')}</span></a>`).join('')}</div>
   <p class="muted sm">${T('Daha fazla okuma için: NHK News Web Easy (basit Japonca haberler) ve Japan Foundation kaynakları. Bu metinler uygulama için özgün olarak yazıldı.', 'More: NHK News Web Easy. These passages are original.')}</p>`;
 };
 views.okuDetail = (L, id) => {
   const D = JD.lv[L], r = D.read.find(x => x.id === id); if (!r) return `${head(L, '', 'oku')}<p>—</p>`;
   return `${head(L, r.title, 'oku')}<h2>${esc(r.title)}</h2>
-  <div class="row sm"><label><input type="checkbox" id="o-fu" checked> Furigana</label><label><input type="checkbox" id="o-tr"> ${T('Türkçe çeviri', 'Translation')}</label>${A.sayBtn(r.text, T('Metni dinle', 'Listen'))}</div>
-  <div class="passage jp" id="o-text">${A.fmt(r.text)}</div>
-  <div class="card fill" id="o-trbox" hidden><p>${esc(r.tr || '')}</p></div>
-  <button class="btn ind" id="o-quiz">${T('Anlama soruları', 'Comprehension questions')} (${(r.quiz || []).length})</button>`;
+  <div class="rxbar">${A.sayBtn(r.text, T('Metni dinle', 'Listen'))}<label class="btn sm rxfu"><input type="checkbox" id="o-fu" checked> Furigana</label><label class="btn sm rxfu"><input type="checkbox" id="o-tr"> ${T('Türkçe çeviri', 'Translation')}</label></div>
+  <article class="paper g-oyku" lang="ja" style="--gc:#9b6ad6" id="o-text"><div class="paper-h"><span aria-hidden="true">📖</span> 読み物</div><div class="passage jp">${A.fmt(r.text)}</div></article>
+  <div class="card glbox" id="o-trbox" hidden><p>${esc(r.tr || '')}</p></div>
+  <button class="btn pri" id="o-quiz">❓ ${T('Anlama soruları', 'Comprehension questions')} (${(r.quiz || []).length})</button>`;
 };
 views.okuDetailBind = (L, id) => {
   const r = JD.lv[L].read.find(x => x.id === id); if (!r) return;

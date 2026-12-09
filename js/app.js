@@ -273,8 +273,13 @@ V.kelime = {
 /* ================= OKUMA ================= */
 V.okuma = {
   html() {
-    return `<h2>Okuma ve çeviri</h2><p class="lead">Her Çarşamba bir okuma dersi: kısa cümleler, diyaloglar, hikâyeler, mektuplar, duyurular ve açıklamalar. Önce kendin çevirirsin; uygulama anahtar noktaları denetler, model çeviriyi gösterir ve istersen Claude ayrıntılı hata analizi yapar.</p>
-    <div class="grid">${Object.values(N5.reading).map(R => `<a class="card lcard ${A.readingDone(R.id) ? 'done' : ''}" href="#okuma-${R.id.toLowerCase()}"><span class="pill">${R.w}. hafta</span>${A.readingDone(R.id) ? '<span class="chk">✓</span>' : ''}<b>${esc(R.title)}</b><span class="muted sm">${R.texts.map(t => esc(t.type)).join(' · ')}</span></a>`).join('')}</div>
+    const RS = Object.values(N5.reading), rdone = RS.filter(R => A.readingDone(R.id)).length, nextR = RS.find(R => !A.readingDone(R.id));
+    const xl = A.readXList ? A.readXList('N5') : [], xd = xl.filter(x => (A.S.rx || {})[x.id]).length;
+    return `<section class="hero"><div><div class="lvl-tag">JLPT N5 · 読解</div><h2>${TL('Okuma ve çeviri', 'Reading and translation')}</h2><p class="lead">${TL('Her Çarşamba bir okuma dersi: kısa cümleler, diyaloglar, hikâyeler, mektuplar, duyurular ve açıklamalar. Önce kendin çevirirsin; uygulama anahtar noktaları denetler ve model çeviriyi gösterir.', 'A reading lesson every Wednesday: short sentences, dialogues, stories, letters, notices and explanations. You translate first; the app checks the key points and shows a model translation.')}</p>
+     ${nextR ? `<div class="row" style="margin-top:12px"><a class="btn pri" href="#okuma-${nextR.id.toLowerCase()}">${TL('Sıradaki okuma', 'Next reading')}: ${esc(nextR.title)}</a></div>` : ''}</div>
+     <div class="ring" style="--p:${Math.round((rdone + xd) / (RS.length + xl.length || 1) * 100)}"><b>${rdone + xd}</b><span>/${RS.length + xl.length} ${TL('metin', 'texts')}</span></div></section>
+    <h3>${TL('Haftalık okuma dersleri', 'Weekly reading lessons')} <span class="muted sm">${rdone}/${RS.length}</span></h3>
+    <div class="grid">${RS.map(R => `<a class="card lcard rdcard ${A.readingDone(R.id) ? 'done' : ''} ${R === nextR ? 'next' : ''}" href="#okuma-${R.id.toLowerCase()}"><span class="pill">${R.w}. hafta</span>${A.readingDone(R.id) ? '<span class="chk">✓</span>' : ''}<b>${esc(R.title)}</b><span class="rdtypes">${R.texts.map(t => `<span>${A.readTypeUI ? A.readTypeUI(t.type)[0] : ''} ${esc(t.type)}</span>`).join('')}</span></a>`).join('')}</div>
     <h3>Her dersin içindeki okuma metinleri</h3><p class="muted">36 dersin her birinde ayrıca bir okuma metni ve çeviri alıştırmaları var (Dersler → bölüm 5–6).</p>`;
   }
 };
@@ -284,11 +289,11 @@ V.okumaders = {
     const tasks = {}; R.texts.forEach((t, i) => t.trans.forEach((x, k) => tasks[`${R.id}:${i}:${k}`] = x)); A._tasks = tasks;
     return `<div class="crumbs"><a href="#okuma">Okuma</a> › ${R.w}. hafta</div><h2>${esc(R.title)}</h2>
     ${A.readingDone(R.id) ? '<div class="notice good">✓ Bu okuma dersi tamamlandı.</div>' : `<p class="muted">Tamamlamak için her metnin sorularını cevapla ve her metinde en az bir çeviri yap.</p>`}
-    ${R.texts.map((t, i) => `<section class="rtext" data-ti="${i}"><h3><span class="pill">${esc(t.type)}</span></h3>
-      <div class="card"><div class="text jp">${A.fmt(t.jp)}</div><div class="row">${A.sayBtn(t.jp, 'Dinle')}<button class="btn sm" data-gl>Sözlükçe</button></div><div class="muted sm gl" hidden>📘 ${A.fmt(t.gl)}</div></div>
-      <h4>Önce çevir</h4>${t.trans.map((x, k) => A.transBlock(x, `${R.id}:${i}:${k}`)).join('')}
+    ${R.texts.map((t, i) => `<section class="rtext" data-ti="${i}"><h3 class="rtitle"><span class="muted sm">${TL('Metin', 'Text')} ${i + 1}/${R.texts.length}</span> ${esc(t.type)}</h3><h4 class="step"><span>1</span>${TL('Oku ve dinle', 'Read and listen')}</h4>
+      ${A.paperHtml ? A.paperHtml(t.type, t.jp) : `<div class="card"><div class="text jp">${A.fmt(t.jp)}</div></div>`}<div class="row rxbar">${A.sayBtn(t.jp, 'Dinle')}<button class="btn sm" data-gl>📘 ${TL('Sözlükçe', 'Glossary')}</button></div><div class="card glbox gl" hidden>📘 ${A.fmt(t.gl)}</div>
+      <h4 class="step"><span>2</span>${TL('Önce çevir', 'Translate first')}</h4>${t.trans.map((x, k) => A.transBlock(x, `${R.id}:${i}:${k}`)).join('')}
       <details class="card"><summary>Metnin tam model çevirisi</summary><p>${A.fmt(t.tr)}</p></details>
-      <h4>Anlama soruları</h4><div class="rqwrap">${readBlock({ jp: '', tr: t.tr, q: t.q }, `${R.id}:${i}`).replace('<div class="text jp"></div>', '')}</div></section>`).join('')}`;
+      <h4 class="step"><span>3</span>${TL('Anlama soruları', 'Comprehension questions')}</h4><div class="rqwrap">${readBlock({ jp: '', tr: t.tr, q: t.q }, `${R.id}:${i}`).replace('<div class="text jp"></div>', '')}</div></section>`).join('')}`;
   },
   bind(id) {
     const R = N5.reading[id]; if (!R) return;
