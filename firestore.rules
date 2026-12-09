@@ -9,6 +9,22 @@ service cloud.firestore {
     // Ayrılmış kullanıcı adları: yalnız geliştirici alabilir.
     function reserved(n) { return n in ['murasaki', 'admin', 'administrator', 'yonetici', 'gelistirici', 'developer', 'moderator', 'destek', 'support', 'roningakuen', 'ronin_gakuen', 'sistem', 'system']; }
 
+    // Anlık kullanım (anonim): presence/{cihaz} = { t, f, p, ui, a, s, v } — kimlik rastgele, kişisel veri yok.
+    // Herkes (misafir dahil) yalnız kendi cihaz belgesini yazar; okuma ve silme yalnız geliştiricide.
+    match /presence/{dev} {
+      allow read, delete: if isAdmin();
+      allow create, update: if dev.matches('^[a-z0-9]{16}$')
+        && request.resource.data.keys().hasOnly(['t', 'f', 'p', 'ui', 'a', 's', 'v'])
+        && request.resource.data.t is int
+        && request.resource.data.t > request.time.toMillis() - 600000
+        && request.resource.data.t < request.time.toMillis() + 600000
+        && request.resource.data.f is int && request.resource.data.f <= request.resource.data.t
+        && request.resource.data.p in ['pc', 'android', 'ios', 'other']
+        && request.resource.data.ui in ['tr', 'en']
+        && request.resource.data.a is bool && request.resource.data.s is bool
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20;
+    }
+
     // İlerleme: progress/{uid} = { state: "<JSON metni>", upd: sayı, v: 2, updatedAt }
     match /progress/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

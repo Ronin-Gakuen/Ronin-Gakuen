@@ -1,8 +1,10 @@
-/* Ronin Gakuen — uyarlanabilir seviye tespit sınavı (N5 → N1)
-   Her aşama bir seviye: 7 soru (kelime 2, kanji okunuşu 1, gramer 2, okuma 1, dinleme 1).
-   Aşamada 7'de 5 ve üzeri → bir üst seviyeye geçilir; altında kalınca sınav biter.
-   En fazla 35 soru; yeni başlayan biri için 7 soruda biter. Sınav sırasında doğru/yanlış gösterilmez.
-   Sonunda: tahmini seviye, önerilen çalışma seviyesi ve isteğe bağlı ayrıntılı rapor (artılar, eksikler, yanlışlar). */
+/* Ronin Gakuen — basamaklı seviye tespit sınavı (sürüm 2, 2026-12-10)
+   Basamaklar (her biri 5 soru): ひ hiragana → カ katakana → N5 dil (furiganalı: kelime 2, gramer 2, dinleme 1)
+   → N5 kanji (okunuş 3, anlam 2) → N4 dil → N4 kanji → … → N1 kanji. En fazla 60 (+ teyit) soru.
+   Geçme: 5'te 4. 5'te 3 alınırsa aynı basamaktan 2 teyit sorusu sorulur ve 7'de 5 aranır.
+   (4 şıklı 5 soruda tahminle 4 doğru olasılığı ≈ %1,6; 3 doğru ≈ %10 — bu yüzden 3/5 tek başına yetmez.)
+   Bir basamakta kalınca sınav biter. Dil ve kanji ayrı ölçüldüğü için "konuşuyor ama kanji bilmiyor" ayrımı yapılır.
+   Sınav sırasında doğru/yanlış gösterilmez. Sonuç Yolculuk'a yansır (bilinen kana dersleri tamamlanmış sayılır). */
 (function () {
 'use strict';
 const A = window.APP, { $, $$, esc, shuffle, sample, ITEM, today } = A, V = A.V;
@@ -44,22 +46,59 @@ function stageQuestions(L) {
   return shuffle(qs.slice(0, 1)).concat(qs.slice(1)).slice(0, PER);
 }
 
+
+/* ---------- basamaklar ---------- */
+const STEPS = (() => { const o = [{ key: 'h', kind: 'kana', L: 'N5', name: () => T('Hiragana', 'Hiragana'), seal: 'ひ' }, { key: 'k', kind: 'kana', L: 'N5', name: () => T('Katakana', 'Katakana'), seal: 'カ' }];
+  LEVELS.forEach(L => { o.push({ key: L, kind: 'lang', L, name: () => T(`${L} kelime ve dilbilgisi`, `${L} vocabulary and grammar`), seal: L }); o.push({ key: L + 'k', kind: 'kanji', L, name: () => T(`${L} kanji`, `${L} kanji`), seal: L + '漢' }); });
+  return o; })();
+const Q = 5, EXTRA = 2;
+const SAREA = { kana: 'kn', lang: 'v', kanji: 'k' };
+const kanaGlyph = id => ITEM[id].ch;
+function kanaQs(sc, n, used) {
+  const K = A.KANA[sc].filter(id => !used.has(id)), base = K.filter(id => !['dak', 'yoon'].includes(ITEM[id].set)), dak = K.filter(id => ITEM[id].set === 'dak'), yo = K.filter(id => ITEM[id].set === 'yoon');
+  const pickIds = n >= 5 ? [...sample(base, 3), ...sample(dak, 1), ...sample(yo, 1)] : sample(base.concat(dak), n);
+  return pickIds.map(id => { used.add(id); const q = A.qKana(id, 'mc'); return Object.assign(q, { plArea: 'kn', prompt: T('Bu karakter nasıl okunur?', 'How is this character read?') }); });
+}
+function langQs(L, n, used) {
+  const P = L === 'N5' ? n5Pools() : lvPools(L), qs = [];
+  const fresh = (arr, k) => sample(arr.filter(x => !used.has(x)), k).map(x => { used.add(x); return x; });
+  const plan = n >= 5 ? ['v1', 'v2', 'g', 'g', 'l'] : ['v1', 'g'];
+  for (const t of plan) {
+    if (t === 'v1') fresh(P.vocab, 1).forEach(id => qs.push(Object.assign(A.qWord(id, 'jp2tr'), { plArea: 'v' })));
+    if (t === 'v2') fresh(P.vocab, 1).forEach(id => qs.push(Object.assign(A.qWord(id, 'tr2jp'), { plArea: 'v' })));
+    if (t === 'g') fresh(P.gram, 1).forEach(id => qs.push(Object.assign(A.qGram(id), { plArea: 'g' })));
+    if (t === 'l') fresh(P.vocab, 1).forEach(id => qs.push(Object.assign(A.qWord(id, 'listen'), { plArea: 'l' })));
+  }
+  return qs.map(q => Object.assign(q, { furi: true }));
+}
+function kanjiQs(L, n, used) {
+  const P = L === 'N5' ? n5Pools() : lvPools(L);
+  const ids = sample(P.kanji.filter(x => !used.has(x)), n); ids.forEach(x => used.add(x));
+  return ids.map((id, k) => Object.assign(A.qKanji(id, k < Math.ceil(n * 0.6) ? 'read' : 'mean'), { plArea: 'k', furi: false, after: '' }));
+}
+const stepQs = (st, n, used) => st.kind === 'kana' ? kanaQs(st.key, n, used) : st.kind === 'lang' ? langQs(st.L, n, used) : kanjiQs(st.L, n, used);
+
 let run = null;
 function start() {
-  run = { stage: 0, answers: [], qs: [], i: 0, t0: Date.now() };
-  nextStage();
+  run = { si: 0, answers: [], qs: [], i: 0, extra: false, used: new Set(), steps: [], t0: Date.now() };
+  nextStep();
 }
-async function nextStage() {
-  const L = LEVELS[run.stage];
-  if (L !== 'N5') { $('#view').innerHTML = `<p class="muted c">${L} ${T('soruları hazırlanıyor…', 'loading…')}</p>`; try { await A.loadLevel(L); } catch (e) { return finish(); } }
-  run.qs = stageQuestions(L); run.i = 0; render();
+async function nextStep() {
+  const st = STEPS[run.si];
+  if (!st) return finish();
+  if (st.L !== 'N5' && !(JD.lv && JD.lv[st.L])) { $('#view').innerHTML = `<p class="muted c">${st.L} ${T('soruları hazırlanıyor…', 'questions loading…')}</p>`; try { await A.loadLevel(st.L); } catch (e) { return finish(); } }
+  run.qs = stepQs(st, Q, run.used).filter(Boolean); run.i = 0; run.extra = false; run.cur = { key: st.key, kind: st.kind, L: st.L, n: 0, ok: 0 };
+  if (!run.qs.length) { run.si++; return nextStep(); }
+  render();
+}
+function chips() {
+  return `<ol class="plsteps">${STEPS.map((s, k) => `<li class="${k < run.si ? 'done' : k === run.si ? 'cur' : ''}" title="${esc(s.name())}"><span lang="ja">${esc(s.seal)}</span></li>`).join('')}</ol>`;
 }
 function render() {
-  const q = run.qs[run.i], total = run.stage * PER + run.i + 1;
-  const L = LEVELS[run.stage];
-  $('#view').innerHTML = `<div class="sess pl">
-   <div class="shead"><button class="btn sm" id="pl-x" aria-label="${T('Çık', 'Quit')}">✕</button><div class="bar"><i style="width:${(run.stage * PER + run.i) / (LEVELS.length * PER) * 100}%;background:var(--indigo)"></i></div><span class="muted">${total}</span></div>
-   <p class="prompt"><b>${T('Seviye tespiti', 'Placement')}</b> · ${T('aşama', 'stage')} ${run.stage + 1}/5 (${L}) · ${esc(q.prompt)}</p>
+  const q = run.qs[run.i], st = STEPS[run.si];
+  $('#view').innerHTML = `<div class="sess pl ${q.furi ? 'plf' : 'plnf'}">
+   <div class="shead"><button class="btn sm" id="pl-x" aria-label="${T('Çık', 'Quit')}">✕</button>${chips()}</div>
+   <p class="prompt"><b>${esc(st.name())}</b> · ${run.extra ? T('teyit sorusu', 'confirmation') + ` ${run.i - Q + 1}/${EXTRA}` : `${run.i + 1}/${Q}`} · ${esc(q.prompt)}</p>
    ${q.passage ? `<div class="passage jp">${A.fmt(q.passage)}</div>` : ''}
    <div class="genko ${q.cls === 'long' ? 'wide' : ''}"><div class="g ${q.cls || ''}">${q.glyph}</div></div>
    ${q.listen ? `<div class="row c"><button class="btn" id="pl-say">🔊 ${T('Tekrar dinle', 'Replay')}</button></div>` : ''}
@@ -75,27 +114,66 @@ function onKey(e) { if (!run || !$('.pl')) return; const n = +e.key; if (n >= 1 
 document.addEventListener('keydown', onKey);
 A.placementState = () => run; // test ve hata ayıklama için (salt okunur kullanım)
 function answer(v) {
-  const q = run.qs[run.i];
-  run.answers.push({ L: q.plLevel, area: q.plArea, ok: v === q.ans, given: v, ans: q.ans, glyph: q.glyph, prompt: q.prompt, passage: q.passage || null, ex: q.ex || '', say: q.say || '' });
-  A.stat(q.plArea === 'g' ? 'g' : q.plArea === 'k' ? 'k' : 'v', v === q.ans);
+  const q = run.qs[run.i], st = STEPS[run.si], ok = v === q.ans;
+  run.answers.push({ L: st.L, step: st.key, area: q.plArea, ok, given: v, ans: q.ans, glyph: q.glyph, prompt: q.prompt, passage: q.passage || null, ex: q.ex || '', say: q.say || '' });
+  A.stat(q.plArea === 'g' ? 'g' : q.plArea === 'k' ? 'k' : q.plArea === 'kn' ? 'kn' : 'v', ok);
+  run.cur.n++; if (ok) run.cur.ok++;
   run.i++;
   if (run.i < run.qs.length) return render();
-  const ok = run.answers.filter(a => a.L === LEVELS[run.stage] && a.ok).length;
-  if (ok >= PASS && run.stage < LEVELS.length - 1) { run.stage++; return nextStage(); }
+  const c = run.cur;
+  if (!run.extra && c.ok === Q - 2) { run.extra = true; run.qs = run.qs.concat(stepQs(st, EXTRA, run.used)); if (run.i < run.qs.length) return render(); }
+  c.pass = run.extra ? c.ok >= Q : c.ok >= Q - 1;
+  run.steps.push(c);
+  if (c.pass) { run.si++; return nextStep(); }
   finish();
 }
 function finish() {
-  const by = {}; LEVELS.forEach(L => by[L] = { n: 0, ok: 0 });
-  run.answers.forEach(a => { by[a.L].n++; if (a.ok) by[a.L].ok++; });
-  let passed = -1; LEVELS.forEach((L, k) => { if (by[L].n && by[L].ok >= PASS) passed = k; });
-  const level = passed >= 0 ? LEVELS[passed] : null;
-  const next = passed + 1 < LEVELS.length ? LEVELS[passed + 1] : 'N1';
-  const near = passed + 1 < LEVELS.length && by[LEVELS[passed + 1]] && by[LEVELS[passed + 1]].n && by[LEVELS[passed + 1]].ok >= PASS - 1;
-  const res = { type: 'placement', date: today(), level, study: level ? next : 'N5', near, by, answers: run.answers, secs: Math.round((Date.now() - run.t0) / 1000) };
+  const S = run.steps, got = k => (S.find(s => s.key === k) || {}).pass;
+  const kana = { h: !!got('h'), k: !!got('k') };
+  let level = null, gap = null;
+  LEVELS.forEach(L => { if (got(L) && got(L + 'k') && (level === null ? L === 'N5' : LEVELS.indexOf(L) === LEVELS.indexOf(level) + 1)) level = L; });
+  const last = S[S.length - 1] || null, failed = last && !last.pass ? last : null;
+  if (failed && failed.kind === 'kanji') gap = 'kanji';
+  const nextL = level ? LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(level) + 1)] : 'N5';
+  const study = level === 'N1' && !failed ? 'N1' : (failed && failed.kind !== 'kana' ? failed.L : nextL);
+  const by = {}; LEVELS.forEach(L => by[L] = { n: 0, ok: 0 }); run.answers.forEach(a => { if (by[a.L]) { by[a.L].n++; if (a.ok) by[a.L].ok++; } });
+  const res = { type: 'placement', v: 2, date: today(), level, study, kana, gap, failed: failed ? failed.key : null, steps: S, by, near: false, answers: run.answers, secs: Math.round((Date.now() - run.t0) / 1000) };
+  // Yolculuk: bilinen kana dersleri tamamlanmış sayılır
+  try { const P = A.S.path = A.S.path || {}; P.n = P.n || {}; P.open = P.open || {}; const mark = id => { if (!P.n[id]) P.n[id] = { p: 100, c: 1, d: today(), pl: 1 }; };
+    if (kana.h) mark('N5:ders:1.1'); if (kana.h && kana.k) mark('N5:ders:1.2'); if (study !== 'N5') P.open[study] = 1; if (A.pathInvalidate) A.pathInvalidate(); } catch (e) { }
   A.S.tests.push(res); A.save(); run = null;
   location.hash = '#seviye-tespit-sonuc'; A.route();
 }
+A.placementSkip = function () { // "Hiç Japonca bilmiyorum": sınavsız başlangıç
+  A.S.tests.push({ type: 'placement', v: 2, date: today(), level: null, study: 'N5', kana: { h: false, k: false }, gap: null, failed: 'h', steps: [], by: {}, near: false, answers: [], secs: 0, skipped: true }); A.save();
+  location.hash = '#seviye-tespit-sonuc'; A.route();
+};
+
 A.placementReport = function (res, open) {
+  if (res.v !== 2) return oldReport(res, open);
+  const stepRows = (res.steps || []).map(s => { const st = STEPS.find(x => x.key === s.key) || { name: () => s.key, seal: s.key }; return `<tr class="${s.pass ? '' : 'weak'}"><td><span class="plseal" lang="ja">${esc(st.seal)}</span> ${esc(st.name())}</td><td class="num">${s.ok}/${s.n}</td><td>${s.pass ? '✓ ' + T('geçti', 'passed') : '✕ ' + T('geçmedi', 'not passed')}</td></tr>`; }).join('');
+  const k = res.kana || {}, LV = res.level, f = res.failed;
+  let head, body;
+  if (res.skipped) { head = T('Sıfırdan başlıyorsun', 'You are starting from zero'); body = T('Hiragana ile başla; Yolculuk seni adım adım götürür.', 'Start with hiragana; the Journey will take you step by step.'); }
+  else if (!k.h) { head = T('Başlangıç: önce hiragana', 'Beginner: hiragana first'); body = T('Hiragana henüz oturmamış. Yolculuk\'un ilk adımı olan hiragana dersiyle başla; Kana sayfasında karakterleri dinleyip çalışabilirsin.', 'Hiragana is not solid yet. Start with the hiragana lesson, the first step of the Journey; you can also practise the characters on the Kana page.'); }
+  else if (!k.k) { head = T('Hiragana tamam, sırada katakana', 'Hiragana done, katakana next'); body = T('Hiragana\'yı biliyorsun. Katakana dersinden (Ders 1.2) devam et; hiragana dersi Yolculuk\'ta tamamlanmış sayıldı.', 'You know hiragana. Continue with the katakana lesson (Lesson 1.2); the hiragana lesson has been marked complete on your Journey.'); }
+  else if (!LV && f === 'N5') { head = T('Kana tamam, N5\'e başla', 'Kana done, start N5'); body = T('Hiragana ve katakanayı biliyorsun; kana dersleri Yolculuk\'ta tamamlanmış sayıldı. N5 kelime ve dilbilgisiyle devam et.', 'You know hiragana and katakana; the kana lessons have been marked complete on your Journey. Continue with N5 vocabulary and grammar.'); }
+  else if (!LV && f === 'N5k') { head = T('N5 dil bilgin var, kanjin eksik', 'Your N5 language is there, your kanji is not'); body = T('N5 kelime ve dilbilgisi sorularını geçtin ama N5 kanjilerinde kaldın. N5\'te kal ve kanji adımlarına ağırlık ver.', 'You passed the N5 vocabulary and grammar questions but not the N5 kanji. Stay at N5 and focus on the kanji steps.'); }
+  else if (LV && res.gap === 'kanji') { head = T(`Seviyen: ${LV} · ${res.study} kanjileri eksik`, `Level: ${LV} · ${res.study} kanji missing`); body = T(`${res.study} kelime ve dilbilgisini geçtin, ${res.study} kanjilerinde kaldın. ${res.study} seviyesinde çalış; kanji adımlarına ağırlık ver.`, `You passed ${res.study} vocabulary and grammar but not ${res.study} kanji. Study at ${res.study} and focus on the kanji steps.`); }
+  else if (LV) { head = T(`Tahmini seviyen: ${LV}`, `Estimated level: ${LV}`); body = LV === 'N1' && !f ? T('Bütün basamakları geçtin. N1\'de deneme sınavlarıyla devam et.', 'You passed every step. Continue at N1 with practice exams.') : T(`${LV} kelime, dilbilgisi ve kanjisini geçtin. Önerilen çalışma seviyesi: ${res.study}.`, `You passed ${LV} vocabulary, grammar and kanji. Recommended study level: ${res.study}.`); }
+  else { head = T('Sonuç', 'Result'); body = ''; }
+  const wrong = (res.answers || []).filter(a => !a.ok);
+  return `<div class="card fill plres"><div class="big-level" lang="ja">${LV || (k.h && k.k ? 'かな' : '入門')}</div><p class="lead"><b>${head}</b></p><p>${body}</p>
+   ${stepRows ? `<ol class="plsteps big">${STEPS.map((s, i) => { const r = (res.steps || []).find(x => x.key === s.key); return `<li class="${r ? (r.pass ? 'done' : 'fail') : ''}" title="${esc(s.name())}"><span lang="ja">${esc(s.seal)}</span></li>`; }).join('')}</ol>` : ''}
+   <div class="row"><button class="btn pri" data-setstudy="${res.study}">${T('Yolculuğa başla', 'Start the Journey')} (${res.study})</button>${res.answers && res.answers.length ? `<button class="btn" id="pl-detail" aria-expanded="${open ? 'true' : 'false'}">${T('Ayrıntıları gör', 'Show details')}</button>` : ''}<a class="btn ghost" href="#seviye-tespit">${T('Yeniden yap', 'Retake')}</a></div>
+   <p class="muted sm">${T('Uygulamanın kendi sorularıyla yapılan kısa bir tahmindir; resmî JLPT sonucu değildir.', 'A short estimate made with the app\'s own questions; it is not an official JLPT result.')}${res.answers && res.answers.length ? ` ${res.answers.length} ${T('soru', 'questions')} · ${Math.floor(res.secs / 60)} ${T('dk', 'min')} ${res.secs % 60} ${T('sn', 's')}` : ''}</p></div>
+  <div id="pl-more" ${open ? '' : 'hidden'}>
+   <h3>${T('Basamak basamak', 'Step by step')}</h3><table class="atable"><tbody>${stepRows}</tbody></table>
+   <h3>${T('Yanlış ya da boş bırakılan sorular', 'Missed questions')} (${wrong.length})</h3>
+   ${wrong.map(a => { const st = STEPS.find(x => x.key === a.step); return `<details class="card wrongq"><summary><span class="pill">${esc(st ? st.seal : a.L)}</span> ${esc(a.prompt)}</summary><div class="jp" style="font-size:20px">${a.glyph}</div>${a.say && a.area === 'l' ? A.sayBtn(a.say, T('Dinle', 'Listen')) : ''}<p>${T('Senin cevabın', 'Your answer')}: <b>${a.given === '?' ? T('bilmiyorum', "don't know") : A.fmt(String(a.given))}</b> · ${T('Doğrusu', 'Correct')}: <b class="jp">${A.fmt(String(a.ans))}</b></p>${a.ex ? `<p class="muted sm">${A.fmt(a.ex)}</p>` : ''}</details>`; }).join('') || `<p class="muted">${T('Yanlış yok!', 'No mistakes!')}</p>`}
+  </div>`;
+};
+function oldReport(res, open) {
   const areas = {}; Object.keys(AREA).forEach(k => areas[k] = { n: 0, ok: 0 });
   res.answers.forEach(a => { areas[a.area].n++; if (a.ok) areas[a.area].ok++; });
   const pct = x => x.n ? Math.round(x.ok / x.n * 100) : null;
@@ -140,13 +218,18 @@ V['seviye-tespit'] = {
   html() {
     const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0];
     return `<div class="crumbs"><a href="#sinavlar">${T('Sınavlar', 'Exams')}</a></div><h2>${T('Seviye tespit sınavı', 'Placement test')}</h2>
-    <div class="card"><p>${T('Kısa ve uyarlanabilir bir sınav: N5 sorularıyla başlar; bir seviyenin 7 sorusundan en az 5\'ini doğru cevaplarsan bir üst seviyeye geçer. Kelime, kanji okuma, gramer, okuma ve dinleme sorularından oluşur.', 'Short adaptive test from N5 up.')}</p>
-    <ul class="sm"><li>${T('Süre: yaklaşık 5–20 dakika (en fazla 35 soru).', 'About 5–20 minutes (max 35 questions).')}</li><li>${T('Bilmediğin soruda tahmin yürütme, "Bilmiyorum"a bas; sonuç daha doğru çıkar.', 'Press "I don\'t know" instead of guessing.')}</li><li>${T('Sınav boyunca doğru/yanlış gösterilmez. Sonunda seviyen ve istersen ayrıntılı rapor gösterilir.', 'Detailed report at the end.')}</li><li>${T('Dinleme sorusu için sesi aç.', 'Turn sound on.')}</li></ul>
-    <button class="btn pri" id="pl-go">${last ? T('Yeniden başla', 'Start again') : T('Başla', 'Start')}</button></div>
+    <div class="card"><p>${T('Basamaklı, kısa bir sınav. Her basamak 5 soru; 5\'te 4 doğru yaparsan bir sonrakine geçersin, kalınca sınav biter.', 'A short, step-by-step test. Each step has 5 questions; get 4 of 5 right to move on, and the test ends at the first step you miss.')}</p>
+    <ol class="plsteps big">${STEPS.map(s => `<li title="${esc(s.name())}"><span lang="ja">${esc(s.seal)}</span></li>`).join('')}</ol>
+    <ul class="sm"><li>${T('Sıra: hiragana → katakana → N5 kelime ve dilbilgisi → N5 kanji → N4 → N4 kanji → … → N1 kanji.', 'Order: hiragana → katakana → N5 vocabulary and grammar → N5 kanji → N4 → N4 kanji → … → N1 kanji.')}</li>
+     <li>${T('Kelime ve dilbilgisi soruları furiganalıdır; kanji ayrı basamakta ölçülür. Böylece "konuşuyorum ama kanji bilmiyorum" durumu ayrı görünür.', 'Vocabulary and grammar questions show furigana; kanji is measured in its own step, so "I can speak but not read kanji" shows up separately.')}</li>
+     <li>${T('5\'te 3 alırsan şans payını ayırmak için 2 teyit sorusu gelir (7\'de 5 gerekir).', 'If you get 3 of 5, two confirmation questions follow to rule out lucky guesses (5 of 7 needed).')}</li>
+     <li>${T('Hiç bilmeyen biri için 5 soru; N1\'e kadar her şeyi bilen biri için en fazla 60 soru.', '5 questions for a complete beginner; at most 60 for someone who knows everything up to N1.')}</li>
+     <li>${T('Tahmin yürütme, bilmediğinde "Bilmiyorum"a bas. Dinleme için sesi aç.', 'Don\'t guess; press "I don\'t know". Turn your sound on for listening.')}</li></ul>
+    <div class="row"><button class="btn pri" id="pl-go">${last ? T('Yeniden başla', 'Start again') : T('Başla', 'Start')}</button><button class="btn" id="pl-zero">${T('Hiç Japonca bilmiyorum', 'I don\'t know any Japanese')}</button></div></div>
     <p class="muted sm">${T('Sadece hiragana/katakana eksiklerini bulmak için:', 'Only kana gaps:')} <a href="#kana-tespit">${T('Kana tespiti', 'Kana check')}</a></p>
     ${last ? `<h3>${T('Son sonuç', 'Last result')} (${last.date})</h3>${A.placementReport(last, false)}` : ''}`;
   },
-  bind() { $('#pl-go').onclick = start; bindReport(); }
+  bind() { $('#pl-go').onclick = start; $('#pl-zero').onclick = A.placementSkip; bindReport(); }
 };
 V['seviye-tespit-sonuc'] = {
   html() { const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0]; return last ? `<div class="crumbs"><a href="#sinavlar">${T('Sınavlar', 'Exams')}</a> › <a href="#seviye-tespit">${T('Seviye tespiti', 'Placement')}</a></div><h2>${T('Sonuç', 'Result')}</h2>${A.placementReport(last, false)}` : `<p><a href="#seviye-tespit">${T('Seviye tespiti', 'Placement')}</a></p>`; },
@@ -154,7 +237,7 @@ V['seviye-tespit-sonuc'] = {
 };
 function bindReport() {
   const d = $('#pl-detail'); if (d) d.onclick = () => { const m = $('#pl-more'); m.hidden = !m.hidden; d.setAttribute('aria-expanded', String(!m.hidden)); d.textContent = m.hidden ? T('Ayrıntıları gör', 'Show details') : T('Ayrıntıları gizle', 'Hide details'); };
-  $$('[data-setstudy]').forEach(b => b.onclick = () => { A.setLevel(b.dataset.setstudy); location.hash = '#bugun'; });
+  $$('[data-setstudy]').forEach(b => b.onclick = () => { A.setLevel(b.dataset.setstudy); location.hash = '#yol'; });
   A.bindSay($('#view'));
 }
 })();
