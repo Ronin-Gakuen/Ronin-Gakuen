@@ -4,7 +4,7 @@
 const A = window.APP, V = A.V;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const PRIMARY = ['bugun', 'dersler', 'kanji', 'sinavlar'];
+const PRIMARY = ['bugun', 'yol', 'kanji', 'sinavlar'];
 const pk = () => A.uiPack || {};
 
 function decorateNav() {

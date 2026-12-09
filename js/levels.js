@@ -666,7 +666,7 @@ A.badges = function () {
 A.applyTheme = () => applyTheme();
 function applyTheme() { const t = A.S.settings.theme || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
 A.applyTheme = applyTheme;
-const NAV_EN = { rehber: 'Guide', bugun: 'Today', program: 'Plan', dersler: 'Lessons', kana: 'Kana', kanji: 'Kanji', kelime: 'Words', okuma: 'Reading', dinleme: 'Listening', sinavlar: 'Exams', ilerleme: 'Progress', seviyeler: 'Levels', ayarlar: 'Settings' };
+const NAV_EN = { rehber: 'Guide', bugun: 'Today', yol: 'Path', program: 'Plan', dersler: 'Lessons', kana: 'Kana', kanji: 'Kanji', kelime: 'Words', okuma: 'Reading', dinleme: 'Listening', sinavlar: 'Exams', ilerleme: 'Progress', seviyeler: 'Levels', ayarlar: 'Settings' };
 const navTr = {};
 function applyUi() {
   const P = (window.JD && JD.i18n) || {}, u = A.S.settings.ui || 'tr', pk = P[u] || P.en || {};

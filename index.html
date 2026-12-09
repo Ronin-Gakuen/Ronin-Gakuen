@@ -290,7 +290,7 @@ a.card:hover{box-shadow:0 6px 18px color-mix(in srgb,var(--ink) 10%,transparent)
 #hstats .hs b{font-size:15px}#hstats .hs small{font-size:11px;color:var(--mute)}
 #sync{margin-left:0}
 .ni::before{display:inline-block;width:1.4em;text-align:center;font-family:"Klee One","Noto Sans JP",sans-serif}
-#nav a[data-h=rehber] .ni::before{content:"🧭"}#nav a[data-h=bugun] .ni::before{content:"🏠"}#nav a[data-h=program] .ni::before{content:"🗓"}
+#nav a[data-h=rehber] .ni::before{content:"🧭"}#nav a[data-h=bugun] .ni::before{content:"🏠"}#nav a[data-h=yol] .ni::before{content:"🗺"}#nav a[data-h=program] .ni::before{content:"🗓"}
 #nav a[data-h=dersler] .ni::before{content:"📘"}#nav a[data-h=kana] .ni::before{content:"あ";font-weight:700}#nav a[data-h=kanji] .ni::before{content:"字";font-weight:700}
 #nav a[data-h=kelime] .ni::before{content:"💬"}#nav a[data-h=okuma] .ni::before{content:"📖"}#nav a[data-h=dinleme] .ni::before{content:"🎧"}
 #nav a[data-h=sinavlar] .ni::before{content:"📝"}#nav a[data-h=ilerleme] .ni::before{content:"📈"}#nav a[data-h=seviyeler] .ni::before{content:"🗻"}
@@ -481,6 +481,49 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .kan-why{margin:8px 0 0;color:var(--ink)}
 .radhow h4{margin:14px 0 4px}
 .kan-try{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+
+/* ---- öğrenme yolu ---- */
+.psec{border:1px solid var(--line);border-radius:18px;margin:14px 0;background:var(--bg);overflow:visible}
+.psec.locked{opacity:.8}
+.psec-h{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px}
+.psec-h>div:first-child{flex:1 1 260px}.psec-h h3{margin:6px 0 6px}.psec-h .bar{height:8px;margin:4px 0 6px;max-width:420px}
+.psec-a{display:flex;gap:8px;flex-wrap:wrap}
+.punit{padding:0 12px 18px}
+.punit-h{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:14px;padding:12px 16px;color:#fff;margin:10px 0 6px;position:sticky;top:74px;z-index:5;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.punit-h small{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;font-size:11px}
+.punit-h b{display:block;font-size:18px}.punit-h span{display:block;font-size:13px;opacity:.9}
+.punit-c{font-weight:800;background:rgba(0,0,0,.18);border-radius:99px;padding:3px 10px;flex:none}
+.u0{background:#d9473a}.u1{background:#2f8fce}.u2{background:#8a5fd1}.u3{background:#2e9a6f}.u4{background:#d07a1f}.u5{background:#c04a86}
+.ppath{display:flex;flex-direction:column;align-items:center;padding:52px 0 8px;gap:14px}
+.pn-row{position:relative;z-index:1;transform:translateX(var(--x));display:flex;flex-direction:column;align-items:center}
+.pn{width:72px;height:66px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font:800 26px "Noto Sans JP",system-ui,sans-serif;color:#fff;background:var(--red);box-shadow:0 7px 0 color-mix(in srgb,var(--red) 60%,#000);transition:transform .1s}
+.pn:active{transform:translateY(4px);box-shadow:0 3px 0 color-mix(in srgb,var(--red) 60%,#000)}
+.pn.done{background:#e7a614;box-shadow:0 7px 0 #a8770a}
+.pn.lock{background:var(--paper);color:var(--mute);box-shadow:0 7px 0 var(--line);border:2px solid var(--line)}
+.pn.cur{outline:6px solid color-mix(in srgb,var(--red) 28%,transparent);outline-offset:4px;animation:pnpulse 1.6s ease-in-out infinite}
+.pn.chk{width:84px;height:76px;font-size:30px}
+@keyframes pnpulse{50%{outline-color:color-mix(in srgb,var(--red) 10%,transparent)}}
+html.calm .pn.cur{animation:none}
+.pn-start{position:absolute;top:-34px;background:var(--bg);color:var(--red);border:2px solid var(--line);font:800 13px system-ui,sans-serif;letter-spacing:.06em;padding:5px 12px;border-radius:12px;animation:pnbob 1.4s ease-in-out infinite;pointer-events:none}
+.pn-start::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:var(--bg);border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+@keyframes pnbob{50%{transform:translateY(-4px)}}
+html.calm .pn-start{animation:none}
+.ppop{position:absolute;top:84px;z-index:20;width:min(300px,82vw);background:var(--red);color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ppop.done{background:#c98d0c}.ppop.lock{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.ppop small{font-weight:700;opacity:.9}.ppop b{font-size:16px}
+.ppop .btn{background:#fff;color:var(--red);border-color:#fff;font-weight:800}
+.ppop.done .btn{color:#a8770a}.ppop.lock .btn{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.ppop::before{content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+.pn-row.popon{z-index:30}
+@media(max-width:899px){.punit-h{position:static}}
+.ptoday{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin:12px 0;border-left:5px solid var(--red)}
+.ptoday .pn{width:54px;height:50px;font-size:20px;flex:none;box-shadow:0 4px 0 color-mix(in srgb,var(--red) 60%,#000);animation:none;outline:none;cursor:pointer}
+.ptoday>span:nth-child(2){flex:1}.ptoday small{display:block;color:var(--mute);font-size:12px}.ptoday b{font-size:16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.pi{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:var(--bg)}
+.pi .big{font-size:28px;line-height:1.3}.pi b{font-size:14px}.pi small{color:var(--mute)}
+#pback{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:50;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:800;padding:10px 18px;border-radius:99px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+@media(min-width:900px){#pback{bottom:24px}}
 </style>
 </head>
 <body>
@@ -528,6 +571,7 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 <script src="js/ui.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/heroes.js"></script>
+<script src="js/path.js"></script>
 <script src="data/i18n-ui.js"></script>
 <script src="js/i18n-dom.js"></script>
 <script src="js/boot.js"></script>
