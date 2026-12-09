@@ -451,6 +451,7 @@ views.okuDetail = (L, id) => {
 views.okuDetailBind = (L, id) => {
   const r = JD.lv[L].read.find(x => x.id === id); if (!r) return;
   $('#o-fu').onchange = e => $('#o-text').classList.toggle('nofu', !e.target.checked);
+  if (A.bindWordTips) A.bindWordTips($('#view'), []);
   $('#o-tr').onchange = e => { $('#o-trbox').hidden = !e.target.checked; };
   $('#o-quiz').onclick = () => A.startSession((r.quiz || []).map(q => Object.assign(A.qRaw(q, 'rd'), { passage: r.text, sec: T('Okuma', 'Reading') })), {
     title: r.title, back: `#lv-${lo(L)}-oku-${id}`, srs: false,

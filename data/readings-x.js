@@ -60,7 +60,7 @@ N5: [
    ['{平日|へいじつ}：7:30　8:00　8:30　9:00（{一時間|いちじかん}に {二本|にほん}）', 'Hafta içi: 7:30, 8:00, 8:30, 9:00 (saatte iki sefer)'],
    ['{土|ど}・{日|にち}：8:00　9:00　10:00（{一時間|いちじかん}に {一本|いっぽん}）', 'Cumartesi-pazar: 8:00, 9:00, 10:00 (saatte bir sefer)'],
    ['{大学|だいがく}まで 20{分|ぷん}です。', 'Üniversiteye 20 dakika.'] ],
-   gl: [['平日', 'へいじつ', 'hafta içi'], ['〜本', '〜ほん', '(sefer) sayacı']],
+   gl: [['平日', 'へいじつ', 'hafta içi'], ['〜本', '〜ほん', 'sayaç: (otobüs/tren) seferi']],
    quiz: [['すいようびに 9じまでに だいがくに つきたいです。いちばん おそい バスは なんじの バスですか。', '8:30', ['8:30', '9:00', '8:00', '7:30'], '8:30 + 20 dk = 8:50. 9:00 otobüsü 9:20\'de varır.'],
           ['にちようびの 9じの バスは なんじに だいがくに つきますか。', '9:20', ['9:20', '9:00', '9:30', '10:20'], '20 dakika sürer.']] },
  { id: 'x5-08', title: 'Ailem', g: 'oyku', s: [
@@ -120,7 +120,7 @@ N5: [
    ['でんしゃが とまりましたから、{学校|がっこう}へ {行|い}く ことが できませんでした。', 'Trenler durduğu için okula gidemedim.'],
    ['ごご、{弟|おとうと}と こうえんで ゆきだるまを つくりました。', 'Öğleden sonra küçük erkek kardeşimle parkta kardan adam yaptık.'],
    ['さむかったですが、たのしかったです。', 'Soğuktu ama eğlenceliydi.'] ],
-   gl: [['雪', 'ゆき', 'kar'], ['ゆきだるま', 'ゆきだるま', 'kardan adam'], ['止まる', 'とまる', 'durmak']],
+   gl: [['雪', 'ゆき', 'kar'], ['ゆきだるま', 'ゆきだるま', 'kardan adam'], ['止まる', 'とまる', 'durmak (tren)']],
    quiz: [['どうして がっこうへ いきませんでしたか。', 'でんしゃが とまったから', ['でんしゃが とまったから', 'さむかったから', 'がっこうが やすみだったから', 'びょうきだったから'], '電車が止まりましたから.'],
           ['ごごに なにを しましたか。', 'ゆきだるまを つくりました。', ['ゆきだるまを つくりました。', 'がっこうへ いきました。', 'うちで ねました。', 'でんしゃに のりました。'], 'Kardan adam.']] }
 ],
@@ -179,7 +179,7 @@ N4: [
    ['この {影響|えいきょう}で、{電車|でんしゃ}が {約|やく}1{時間|じかん} {止|と}まりました。', 'Bu nedenle trenler yaklaşık bir saat durdu.'],
    ['{駅|えき}には たくさんの {人|ひと}が {集|あつ}まり、{会社|かいしゃ}や {学校|がっこう}に {遅|おく}れた{人|ひと}も {多|おお}かったそうです。', 'İstasyonlarda çok insan toplandı; işe ve okula geç kalanlar da çokmuş.'],
    ['{電車|でんしゃ}は 8{時|じ}すぎに {動|うご}き{始|はじ}めました。', 'Trenler 8\'i geçe yeniden hareket etmeye başladı.'] ],
-   gl: [['故障', 'こしょう', 'arıza'], ['影響', 'えいきょう', 'etki'], ['信号', 'しんごう', 'sinyal']],
+   gl: [['故障', 'こしょう', 'arıza'], ['影響', 'えいきょう', 'etki (この影響で: bu yüzden)'], ['信号', 'しんごう', 'sinyal']],
    quiz: [['電車が 止まった 理由は 何ですか。', '信号が 故障したから', ['信号が 故障したから', '事故が あったから', '雪が ふったから', '人が 多かったから'], '信号の故障.'],
           ['電車は どのぐらい 止まりましたか。', '1時間ぐらい', ['1時間ぐらい', '10分ぐらい', '半日', '2時間ぐらい'], '約1時間.']] },
  { id: 'x4-08', title: 'Yemek tarifi', g: 'bilgi', s: [
@@ -196,7 +196,7 @@ N4: [
    ['B：お{寺|てら}を {見|み}たいなら {京都|きょうと}だけど、おいしい {物|もの}を {食|た}べたいなら {大阪|おおさか}かな。', 'B: Tapınak görmek istiyorsan Kyoto, lezzetli şeyler yemek istiyorsan Osaka galiba.'],
    ['A：じゃあ、{両方|りょうほう} {行|い}こうよ。{一日目|いちにちめ}は {京都|きょうと}、{二日目|ふつかめ}は {大阪|おおさか}。', 'A: O zaman ikisine de gidelim. İlk gün Kyoto, ikinci gün Osaka.'],
    ['B：いいね。そうしよう。', 'B: Güzel. Öyle yapalım.'] ],
-   gl: [['両方', 'りょうほう', 'her ikisi'], ['〜目', '〜め', '…inci (sıra)']],
+   gl: [['両方', 'りょうほう', 'her ikisi'], ['〜目', '〜め', '…inci (sıra): 一日目 = ilk gün']],
    quiz: [['二人は 二日目に どこへ 行きますか。', '大阪', ['大阪', '京都', 'お寺', '東京'], '二日目は大阪.'],
           ['B さんに よると、大阪は 何が いいですか。', '食べ物', ['食べ物', 'お寺', '買い物', '山'], 'おいしい物を食べたいなら大阪.']] },
  { id: 'x4-10', title: 'Aboneliği iptal formu', g: 'bilgi', s: [
@@ -213,7 +213,7 @@ N3: [
    ['{日本|にほん}では、{旅行|りょこう}に {行|い}くと {職場|しょくば}の {人|ひと}にお{土産|みやげ}を {買|か}って{帰|かえ}る{習慣|しゅうかん}がある。', 'Japonya\'da seyahate gidince iş yerindekilere hediye götürme alışkanlığı vardır.'],
    ['{一人一人|ひとりひとり}に{配|くば}れるように、{小|ちい}さく{分|わ}けられたお{菓子|かし}が{人気|にんき}だ。', 'Herkese dağıtılabilsin diye tek tek paketlenmiş tatlılar popülerdir.'],
    ['{面倒|めんどう}だと{感|かん}じる{人|ひと}もいるが、{休|やす}んでいる{間|あいだ}に{仕事|しごと}をしてくれた{同僚|どうりょう}への{感謝|かんしゃ}の{気持|きも}ちを{伝|つた}える{方法|ほうほう}だと{考|かんが}える{人|ひと}が{多|おお}い。', 'Zahmetli bulanlar olsa da çoğu kişi bunu, kendisi yokken işini yapan iş arkadaşlarına minnet göstermenin bir yolu olarak görür.'] ],
-   gl: [['職場', 'しょくば', 'iş yeri'], ['配る', 'くばる', 'dağıtmak'], ['感謝', 'かんしゃ', 'minnet']],
+   gl: [['職場', 'しょくば', 'iş yeri'], ['配る', 'くばる', 'dağıtmak'], ['感謝', 'かんしゃ', 'teşekkür, minnettarlık']],
    quiz: [['小さく分けられたお菓子が人気なのはなぜか。', 'みんなに配りやすいから', ['みんなに配りやすいから', '値段が安いから', '長く保存できるから', '軽くて持ちやすいから'], '一人一人に配れるように.'],
           ['多くの人は、お土産をどう考えているか。', '同僚への感謝を伝える方法だ', ['同僚への感謝を伝える方法だ', '面倒なだけの習慣だ', '旅行の思い出だ', '上司への義務だ'], 'Son cümle.']] },
  { id: 'x3-02', title: 'Belediye çöp kuralları', g: 'ilan', s: [
@@ -221,7 +221,7 @@ N3: [
    ['4{月|がつ}から、プラスチックごみは{毎週|まいしゅう}{水曜日|すいようび}に{出|だ}してください。', 'Nisandan itibaren plastik atıkları her çarşamba çıkarın.'],
    ['これまでの{金曜日|きんようび}は、{燃|も}えるごみの{日|ひ}になります。', 'Eskiden plastik günü olan cuma, yanabilen çöp günü olacak.'],
    ['ごみは{朝|あさ}8{時|じ}までに、{決|き}められた{場所|ばしょ}に{出|だ}すようにしてください。', 'Çöpleri sabah 8\'e kadar belirlenen yere bırakın.'] ],
-   gl: [['燃える', 'もえる', 'yanmak'], ['決める', 'きめる', 'belirlemek']],
+   gl: [['燃える', 'もえる', 'yanmak (燃えるごみ: yanabilir çöp)'], ['決める', 'きめる', 'belirlemek (決められた: belirlenmiş)']],
    quiz: [['4月から金曜日に出すのは何か。', '燃えるごみ', ['燃えるごみ', 'プラスチックごみ', 'びん・かん', '何も出せない'], '金曜日は燃えるごみの日.'],
           ['ごみはいつまでに出さなければならないか。', '朝8時まで', ['朝8時まで', '前の日の夜まで', '昼12時まで', '何時でもいい'], '朝8時までに.']] },
  { id: 'x3-03', title: 'Uzaktan çalışma', g: 'gorus', s: [
@@ -236,7 +236,7 @@ N3: [
    ['{現金|げんきん}よりも、カードや{免許証|めんきょしょう}が{入|はい}っていたので{本当|ほんとう}に{困|こま}った。', 'Paradan çok içinde kartlarım ve ehliyetim olduğu için gerçekten zor durumda kaldım.'],
    ['ところが、{次|つぎ}の{日|ひ}、{警察|けいさつ}から{電話|でんわ}があり、{誰|だれ}かが{届|とど}けてくれたと{分|わ}かった。', 'Ama ertesi gün polisten telefon geldi ve birinin cüzdanı teslim ettiğini öğrendim.'],
    ['{中身|なかみ}も{全部|ぜんぶ}そのままで、{日本|にほん}の{安全|あんぜん}さに{驚|おどろ}いた。', 'İçindekiler de olduğu gibiydi; Japonya\'nın güvenliğine şaşırdım.'] ],
-   gl: [['財布', 'さいふ', 'cüzdan'], ['届ける', 'とどける', 'teslim etmek'], ['中身', 'なかみ', 'içindekiler']],
+   gl: [['財布', 'さいふ', 'cüzdan'], ['届ける', 'とどける', '(polise) teslim etmek, getirip vermek'], ['中身', 'なかみ', 'içindekiler']],
    quiz: [['筆者が一番困ったのはなぜか。', 'カードや免許証が入っていたから', ['カードや免許証が入っていたから', '現金がたくさん入っていたから', '電車に乗れなかったから', '警察に行けなかったから'], 'Paradan çok kartlar ve ehliyet.'],
           ['財布はどうなったか。', '中身もそのまま戻ってきた', ['中身もそのまま戻ってきた', '見つからなかった', 'お金だけなくなっていた', 'カードだけ戻った'], '中身も全部そのまま.']] },
  { id: 'x3-05', title: 'Müze rehberi', g: 'bilgi', s: [
@@ -252,7 +252,7 @@ N3: [
    ['{通|とお}る{人|ひと}に「おはよう」と{声|こえ}をかけるので、{子|こ}どもたちにも{人気|にんき}だ。', 'Geçenlere "günaydın" dediği için çocuklar da onu sever.'],
    ['ある{日|ひ}、おじいさんの{姿|すがた}が{見|み}えず、{心配|しんぱい}した{子|こ}どもたちが{家|いえ}を{訪|たず}ねた。', 'Bir gün adam görünmeyince endişelenen çocuklar evine gitti.'],
    ['{実|じつ}は{風邪|かぜ}をひいて{寝|ね}ていただけだったが、おじいさんは「{心配|しんぱい}してくれてありがとう」と{涙|なみだ}を{流|なが}して{喜|よろこ}んだという。', 'Aslında yalnızca soğuk alıp yatıyormuş; adam "merak ettiğiniz için teşekkürler" diyerek gözyaşları içinde sevinmiş.'] ],
-   gl: [['声をかける', 'こえをかける', 'seslenmek, selam vermek'], ['訪ねる', 'たずねる', 'ziyaret etmek'], ['姿', 'すがた', 'görünüş, varlık']],
+   gl: [['声をかける', 'こえをかける', 'seslenmek, selam vermek'], ['訪ねる', 'たずねる', 'ziyaret etmek'], ['姿', 'すがた', 'görüntü, (birinin) görünmesi']],
    quiz: [['子どもたちがおじいさんの家に行ったのはなぜか。', 'おじいさんが見えなくて心配したから', ['おじいさんが見えなくて心配したから', '花をもらいたかったから', 'おじいさんに呼ばれたから', '風邪をひいたから'], '姿が見えず、心配した.'],
           ['おじいさんはどうして涙を流したか。', '子どもたちが心配してくれたのがうれしかったから', ['子どもたちが心配してくれたのがうれしかったから', '風邪が重かったから', '花が枯れたから', '一人で寂しかったから'], '心配してくれてありがとう.']] },
  { id: 'x3-07', title: 'Teşekkür e-postası (iş)', g: 'eposta', s: [
@@ -266,7 +266,7 @@ N3: [
  { id: 'x3-08', title: 'İki görüş: ev mi apartman mı', g: 'karsilastirma', s: [
    ['A：{一戸建|いっこだ}ては{広|ひろ}くて、{隣|となり}の{音|おと}を{気|き}にしなくていい。{子|こ}どもがいる{家族|かぞく}には{一番|いちばん}だと{思|おも}う。', 'A: Müstakil ev geniştir ve komşu sesini dert etmezsin. Çocuklu aileler için en iyisi bence.'],
    ['B：マンションは{駅|えき}に{近|ちか}い{所|ところ}が{多|おお}く、{防犯|ぼうはん}の{面|めん}でも{安心|あんしん}だ。{共働|ともばたら}きの{夫婦|ふうふ}には{便利|べんり}だろう。', 'B: Apartman daireleri çoğunlukla istasyona yakındır, güvenlik açısından da içi rahattır. Çalışan çiftler için pratiktir.'] ],
-   gl: [['一戸建て', 'いっこだて', 'müstakil ev'], ['防犯', 'ぼうはん', 'suç önleme, güvenlik'], ['共働き', 'ともばたらき', 'iki tarafın da çalışması']],
+   gl: [['一戸建て', 'いっこだて', 'müstakil ev'], ['防犯', 'ぼうはん', 'güvenlik (suça karşı)'], ['共働き', 'ともばたらき', 'iki tarafın da çalışması']],
    quiz: [['A と B が共通して考えていることは何か。', '家族の生活に合わせて選ぶのがいい', ['家族の生活に合わせて選ぶのがいい', 'マンションの方が安い', '一戸建ては不便だ', '駅から遠い方がいい'], 'İkisi de hangi aileye uygun olduğundan söz ediyor.'],
           ['B はマンションの良い点として何を挙げているか。', '駅に近く安全なこと', ['駅に近く安全なこと', '広くて静かなこと', '庭があること', '子どもが遊べること'], '駅に近い + 防犯.']] }
 ],
@@ -282,14 +282,14 @@ N2: [
    ['{社員|しゃいん}{各位|かくい}', 'Tüm çalışanlara'],
    ['{本社|ほんしゃ}ビルの{空調|くうちょう}{工事|こうじ}に{伴|ともな}い、{来月|らいげつ}1{日|ついたち}から15{日|にち}まで、3{階|がい}の{会議室|かいぎしつ}は{使用|しよう}できません。', 'Merkez binadaki klima çalışmaları nedeniyle gelecek ayın 1\'inden 15\'ine kadar 3. kattaki toplantı odaları kullanılamayacak.'],
    ['{期間中|きかんちゅう}は5{階|かい}の{会議室|かいぎしつ}をご{利用|りよう}ください。なお、{予約|よやく}は{従来|じゅうらい}どおり{総務部|そうむぶ}にて{受|う}け{付|つ}けます。', 'Bu süre içinde 5. kattaki toplantı odalarını kullanın. Rezervasyonlar eskisi gibi İdari İşler biriminden yapılır.'] ],
-   gl: [['各位', 'かくい', 'hepinize (resmî hitap)'], ['伴う', 'ともなう', 'eşlik etmek, nedeniyle'], ['従来どおり', 'じゅうらいどおり', 'eskisi gibi']],
+   gl: [['各位', 'かくい', 'hepinize (resmî hitap)'], ['伴う', 'ともなう', '〜に伴い: … nedeniyle, … ile birlikte'], ['従来どおり', 'じゅうらいどおり', 'eskisi gibi']],
    quiz: [['来月10日に会議をしたい社員はどうすればいいか。', '総務部で5階の会議室を予約する', ['総務部で5階の会議室を予約する', '3階の会議室を使う', '会議を16日以降にする', '自分で空調を止める'], '1–15 arası 3. kat kapalı; rezervasyon 総務部.'],
           ['この知らせの目的は何か。', '会議室の使用について知らせること', ['会議室の使用について知らせること', '工事の担当者を募集すること', '予約の方法が変わったことを伝えること', '空調の使い方を説明すること'], 'Rezervasyon yöntemi değişmedi (従来どおり).']] },
  { id: 'x2-03', title: 'Gıda israfı', g: 'haber', s: [
    ['まだ{食|た}べられるのに{捨|す}てられる「{食品|しょくひん}ロス」を{減|へ}らそうと、{期限|きげん}が{近|ちか}い{商品|しょうひん}を{割引|わりびき}して{売|う}るスーパーが{増|ふ}えている。', 'Hâlâ yenebilir olduğu hâlde atılan "gıda kaybını" azaltmak için son kullanma tarihi yaklaşan ürünleri indirimli satan süpermarketler artıyor.'],
    ['ある{店|みせ}では、アプリで{割引|わりびき}{情報|じょうほう}を{知|し}らせる{取|と}り{組|く}みを{始|はじ}めたところ、{廃棄|はいき}{量|りょう}が{約|やく}3{割|わり}{減|へ}ったという。', 'Bir mağaza indirim bilgisini uygulamayla duyurmaya başladığında atılan miktarın yaklaşık yüzde 30 azaldığı bildirildi.'],
    ['{店|みせ}にとっても{客|きゃく}にとっても{利点|りてん}があるとして、{今後|こんご}{広|ひろ}がっていくと{見|み}られている。', 'Hem mağazaya hem müşteriye yararlı olduğu için bundan sonra yaygınlaşacağı düşünülüyor.'] ],
-   gl: [['食品ロス', 'しょくひんロス', 'gıda israfı'], ['廃棄', 'はいき', 'atma, imha'], ['取り組み', 'とりくみ', 'girişim, çalışma']],
+   gl: [['食品ロス', 'しょくひんロス', 'gıda israfı'], ['廃棄', 'はいき', 'atma, imha (廃棄量: atılan miktar)'], ['取り組み', 'とりくみ', 'girişim, çalışma']],
    quiz: [['アプリを使った取り組みでどうなったか。', '捨てる量が約3割減った', ['捨てる量が約3割減った', '売り上げが3割増えた', '客が3割減った', '値段が3割上がった'], '廃棄量が約3割減った.'],
           ['この取り組みが広がると見られる理由は何か。', '店と客の両方に良い点があるから', ['店と客の両方に良い点があるから', '法律で決められたから', '費用がかからないから', '客が増えるから'], 'Son cümle.']] },
  { id: 'x2-04', title: 'Spor salonu sözleşmesi', g: 'bilgi', s: [
@@ -304,7 +304,7 @@ N2: [
    ['{子供|こども}のころ、{私|わたし}は{祖母|そぼ}の{家|いえ}で{夏休|なつやす}みを{過|す}ごすのが{何|なに}よりの{楽|たの}しみだった。', 'Çocukken yaz tatilini anneannemin evinde geçirmek benim için her şeyden büyük keyifti.'],
    ['テレビもゲームもない{田舎|いなか}だったが、{川|かわ}で{魚|さかな}を{捕|と}ったり、{夜|よる}は{星|ほし}を{数|かぞ}えたりして、{退屈|たいくつ}することはなかった。', 'Televizyonu, oyunu olmayan bir köydü ama derede balık tutar, gece yıldız sayardım; hiç sıkılmazdım.'],
    ['{大人|おとな}になった{今|いま}、あれほど{豊|ゆた}かな{時間|じかん}はなかったと{思|おも}う。', 'Şimdi yetişkin olarak, o kadar zengin bir zaman olmadığını düşünüyorum.'] ],
-   gl: [['田舎', 'いなか', 'kırsal, köy'], ['退屈', 'たいくつ', 'can sıkıntısı'], ['豊か', 'ゆたか', 'zengin, dolu']],
+   gl: [['田舎', 'いなか', 'kırsal, taşra'], ['退屈', 'たいくつ', 'sıkıcı, can sıkıntısı'], ['豊か', 'ゆたか', 'zengin, dolu dolu']],
    quiz: [['筆者は祖母の家での夏休みをどう思っているか。', 'とても豊かな時間だった', ['とても豊かな時間だった', '何もなくて退屈だった', '不便で大変だった', 'もう一度行きたくない'], 'あれほど豊かな時間はなかった.'],
           ['「退屈することはなかった」のはなぜか。', '自然の中で遊ぶことがたくさんあったから', ['自然の中で遊ぶことがたくさんあったから', 'テレビがあったから', '友達が大勢いたから', '宿題が多かったから'], '川で魚、星を数える.']] },
  { id: 'x2-06', title: 'Elektrikli scooter', g: 'karsilastirma', s: [
@@ -327,13 +327,13 @@ N1: [
    ['{情報|じょうほう}があふれる{現代|げんだい}において、{人々|ひとびと}は{答|こた}えをすぐに{得|え}ることに{慣|な}れきっている。', 'Bilginin taştığı günümüzde insanlar cevaba hemen ulaşmaya fazlasıyla alıştı.'],
    ['しかし、{物事|ものごと}の{多|おお}くは{白黒|しろくろ}はっきりつけられるものではなく、{分|わ}からない{状態|じょうたい}に{耐|た}えながら{考|かんが}え{続|つづ}ける{力|ちから}こそが、{本来|ほんらい}の{知性|ちせい}ではないか。', 'Oysa çoğu şey siyah-beyaz diye kesinleştirilemez; bilinmezliğe katlanarak düşünmeyi sürdürme gücü asıl zekâ değil midir?'],
    ['{即答|そくとう}を{求|もと}める{風潮|ふうちょう}が、その{力|ちから}を{奪|うば}いつつあることを{危|あや}ぶむ。', 'Hemen cevap isteyen eğilimin bu gücü elimizden almakta olmasından kaygı duyuyorum.'] ],
-   gl: [['風潮', 'ふうちょう', 'eğilim, akım'], ['危ぶむ', 'あやぶむ', 'endişe etmek'], ['耐える', 'たえる', 'katlanmak']],
+   gl: [['風潮', 'ふうちょう', 'eğilim, akım'], ['危ぶむ', 'あやぶむ', 'endişe etmek, kuşkuyla bakmak'], ['耐える', 'たえる', 'katlanmak']],
    quiz: [['筆者が「本来の知性」と考えるものはどれか。', '分からないことに耐えつつ考え続ける力', ['分からないことに耐えつつ考え続ける力', '答えを素早く見つける力', '多くの情報を記憶する力', '物事を白黒はっきりさせる力'], '2. cümle.'],
           ['筆者が懸念していることは何か。', 'すぐに答えを求める傾向が考える力を弱めていること', ['すぐに答えを求める傾向が考える力を弱めていること', '情報が少なすぎること', '人々が答えを出さなくなったこと', '知性の定義が変わったこと'], '即答を求める風潮が…奪いつつある.']] },
  { id: 'x1-02', title: 'Yerel dillerin korunması', g: 'haber', s: [
    ['{話|はな}し{手|て}の{高齢化|こうれいか}により{消滅|しょうめつ}の{危機|きき}にある{地域|ちいき}の{方言|ほうげん}を{記録|きろく}しようと、ある{大学|だいがく}の{研究|けんきゅう}チームが{住民|じゅうみん}への{聞|き}き{取|と}り{調査|ちょうさ}を{進|すす}めている。', 'Konuşanlarının yaşlanmasıyla yok olma tehlikesi altındaki yerel ağızları kayda geçirmek için bir üniversitenin araştırma ekibi sakinlerle görüşmeler yürütüyor.'],
    ['{集|あつ}めた{音声|おんせい}は{教材|きょうざい}として{地元|じもと}の{小学校|しょうがっこう}でも{活用|かつよう}される{予定|よてい}で、{世代|せだい}を{超|こ}えた{交流|こうりゅう}のきっかけになることも{期待|きたい}されている。', 'Toplanan ses kayıtlarının yerel ilkokullarda ders materyali olarak da kullanılması planlanıyor; kuşaklar arası etkileşime vesile olması da umuluyor.'] ],
-   gl: [['消滅', 'しょうめつ', 'yok olma'], ['聞き取り調査', 'ききとりちょうさ', 'görüşme yoluyla araştırma'], ['世代', 'せだい', 'kuşak']],
+   gl: [['消滅', 'しょうめつ', 'yok olma, kaybolma'], ['聞き取り調査', 'ききとりちょうさ', 'görüşme yoluyla araştırma'], ['世代', 'せだい', 'kuşak']],
    quiz: [['この取り組みの目的として最も適切なものはどれか。', '消えつつある方言を記録すること', ['消えつつある方言を記録すること', '標準語を広めること', '小学校の数を増やすこと', '住民の健康を調べること'], '方言を記録しようと.'],
           ['集めた音声に期待されていることはどれか。', '若い世代と高齢者の交流のきっかけ', ['若い世代と高齢者の交流のきっかけ', '観光客の増加', '大学の宣伝', '方言の禁止'], '世代を超えた交流のきっかけ.']] },
  { id: 'x1-03', title: 'Başarısızlığın değeri', g: 'gorus', s: [
@@ -348,20 +348,20 @@ N1: [
    ['{対象|たいしょう}：{本学|ほんがく}の{学部|がくぶ}2{年|ねん}{以上|いじょう}に{在籍|ざいせき}し、{前年度|ぜんねんど}の{成績|せいせき}{評価|ひょうか}{平均|へいきん}が3.0{以上|いじょう}の{者|もの}', 'Kapsam: üniversitemizde lisans 2. sınıf ve üstünde kayıtlı, önceki yıl not ortalaması 3.0 ve üstü olanlar'],
    ['{支給額|しきゅうがく}：{月額|げつがく}5{万円|まんえん}（1{年間|ねんかん}）　※{他|た}の{奨学金|しょうがくきん}との{併給|へいきゅう}は{不可|ふか}', 'Burs: aylık 50.000 yen (1 yıl) ※başka bursla birlikte alınamaz'],
    ['{提出|ていしゅつ}{書類|しょるい}：{申請書|しんせいしょ}、{成績証明書|せいせきしょうめいしょ}、{指導教員|しどうきょういん}の{推薦状|すいせんじょう}', 'Belgeler: başvuru formu, not dökümü, danışman tavsiye mektubu'] ],
-   gl: [['在籍', 'ざいせき', 'kayıtlı olma'], ['併給', 'へいきゅう', 'birlikte ödeme'], ['推薦状', 'すいせんじょう', 'tavsiye mektubu']],
+   gl: [['在籍', 'ざいせき', 'kayıtlı olma'], ['併給', 'へいきゅう', '(başka bir bursla) birlikte alma'], ['推薦状', 'すいせんじょう', 'tavsiye mektubu']],
    quiz: [['応募できるのはどの学生か。', '学部3年で平均3.2、他の奨学金なし', ['学部3年で平均3.2、他の奨学金なし', '学部1年で平均3.8', '学部2年で平均2.8', '学部4年で平均3.5、別の奨学金を受給中'], '2. sınıf+, ortalama ≥3.0, başka burs yok.'],
           ['提出書類に含まれないものはどれか。', '健康診断書', ['健康診断書', '申請書', '成績証明書', '推薦状'], 'Listede sağlık raporu yok.']] },
  { id: 'x1-05', title: 'İki eleştirmen: yapay zekâ ve çeviri', g: 'karsilastirma', s: [
    ['A：{機械|きかい}{翻訳|ほんやく}の{精度|せいど}は{飛躍的|ひやくてき}に{向上|こうじょう}し、{日常的|にちじょうてき}な{文書|ぶんしょ}であれば{人|ひと}の{手|て}を{借|か}りるまでもない{水準|すいじゅん}に{達|たっ}した。{翻訳者|ほんやくしゃ}の{役割|やくわり}は、{今後|こんご}{確認|かくにん}と{修正|しゅうせい}に{移|うつ}っていくだろう。', 'A: Makine çevirisinin doğruluğu büyük bir sıçrama yaptı; gündelik belgelerde insan yardımına gerek kalmayan düzeye ulaştı. Çevirmenin rolü bundan sonra kontrol ve düzeltmeye kayacaktır.'],
    ['B：{確|たし}かに{便利|べんり}にはなったが、{文学|ぶんがく}のように{言葉|ことば}の{響|ひび}きや{文化的|ぶんかてき}な{背景|はいけい}が{意味|いみ}を{左右|さゆう}する{文章|ぶんしょう}では、{依然|いぜん}として{人|ひと}の{判断|はんだん}が{欠|か}かせない。{道具|どうぐ}として{使|つか}いこなす{力|ちから}が{問|と}われる{時代|じだい}になったのだ。', 'B: Kolaylaştığı doğru ama edebiyat gibi sözcüklerin tınısı ve kültürel arka planının anlamı belirlediği metinlerde insan yargısı hâlâ vazgeçilmez. Artık onu bir araç olarak ustaca kullanma becerisinin sınandığı bir çağdayız.'] ],
-   gl: [['精度', 'せいど', 'doğruluk, hassasiyet'], ['飛躍的', 'ひやくてき', 'sıçrama yapan'], ['欠かせない', 'かかせない', 'vazgeçilmez']],
+   gl: [['精度', 'せいど', 'doğruluk, hassasiyet'], ['飛躍的', 'ひやくてき', 'büyük sıçramayla, çok hızlı'], ['欠かせない', 'かかせない', 'vazgeçilmez']],
    quiz: [['A と B のどちらも認めていることは何か。', '機械翻訳の性能が大きく上がったこと', ['機械翻訳の性能が大きく上がったこと', '翻訳者は不要になったこと', '文学の翻訳も機械で十分なこと', '機械翻訳は使うべきでないこと'], 'A: 飛躍的に向上, B: 確かに便利.'],
           ['B の考えに最も近いものはどれか。', '文章の種類によっては人の判断が必要だ', ['文章の種類によっては人の判断が必要だ', '人による翻訳は時代遅れだ', '機械翻訳は日常文書にも使えない', '翻訳者は修正だけをすればよい'], '文学のように… 人の判断が欠かせない.']] },
  { id: 'x1-06', title: 'Şehir ve sessizlik', g: 'gorus', s: [
    ['{都市|とし}の{喧騒|けんそう}に{身|み}を{置|お}いていると、{静|しず}けさは{贅沢品|ぜいたくひん}になりつつあると{感|かん}じる。', 'Şehrin gürültüsü içinde yaşarken sessizliğin bir lüks hâline geldiğini hissediyorum.'],
    ['だが{静|しず}けさとは{単|たん}に{音|おと}がない{状態|じょうたい}を{指|さ}すのではない。{自分|じぶん}の{内側|うちがわ}の{声|こえ}に{耳|みみ}を{澄|す}ませる{余裕|よゆう}があるかどうか、その{心|こころ}のあり{方|かた}を{言|い}うのだろう。', 'Ama sessizlik yalnızca sesin olmadığı durumu ifade etmez; kişinin kendi iç sesine kulak verecek gönül rahatlığına sahip olup olmadığını, yani bir zihin hâlini anlatır sanırım.'],
    ['{騒|さわ}がしい{電車|でんしゃ}の{中|なか}でも、{静|しず}けさを{持|も}つことはできるのである。', 'Gürültülü bir trende bile sessizliğe sahip olunabilir.'] ],
-   gl: [['喧騒', 'けんそう', 'gürültü, kargaşa'], ['耳を澄ます', 'みみをすます', 'kulak kabartmak'], ['余裕', 'よゆう', 'rahatlık, pay']],
+   gl: [['喧騒', 'けんそう', 'gürültü, kargaşa'], ['耳を澄ます', 'みみをすます', 'kulak kabartmak'], ['余裕', 'よゆう', 'pay, rahatlık (zihinsel boşluk)']],
    quiz: [['筆者の言う「静けさ」とは何か。', '自分の内面に向き合う心の余裕', ['自分の内面に向き合う心の余裕', '音が全くない場所', '都会から離れた生活', '高価な静かな家'], '2. cümle.'],
           ['最後の文で筆者が言いたいことはどれか。', '静けさは環境ではなく心の持ち方による', ['静けさは環境ではなく心の持ち方による', '電車は静かにすべきだ', '都会では静けさは得られない', '静けさは贅沢品だ'], 'Gürültülü trende bile mümkün.']] }
 ]

@@ -96,7 +96,7 @@ V.okux = {
     return `<div class="crumbs"><a href="${back}">${x.L} ${T('okuma', 'reading')}</a> › ${esc(x.title)}</div>
     <div class="rxhead" style="--gc:${u[2]}"><div class="rxg"><span class="rxicon" aria-hidden="true">${u[0]}</span>${gname(x.g)} <span class="jp" lang="ja">· ${u[1]}</span><span class="pill">${x.L}</span></div><h2>${esc(x.title)}</h2>
      <p class="muted sm">~${mins(x)} ${T('dk', 'min')} · ${x.s.length} ${T('cümle', 'sentences')} · ${chars(x)} ${T('karakter', 'chars')} · ${x.quiz.length} ${T('soru', 'questions')}${r ? ` · ${T('son sonuç', 'last')} %${r.p}` : ''}</p>
-     <ol class="rxsteps"><li>${T('Çeviriye bakmadan oku', 'Read without translation')}</li><li>${T('Takıldığın cümlede TR’ye bas, noktalı sözcüklere dokun', 'Tap TR on hard sentences, tap dotted words')}</li><li>${T('Soruları cevapla', 'Answer the questions')}</li></ol></div>
+     <ol class="rxsteps"><li>${T('Çeviriye bakmadan oku', 'Read without translation')}</li><li>${T('Bilmediğin kanjiye dokun, anlamı çıksın; takıldığın cümlede TR’ye bas', 'Tap an unknown kanji for its meaning; tap TR on hard sentences')}</li><li>${T('Soruları cevapla', 'Answer the questions')}</li></ol></div>
     <div class="rxbar">${A.sayBtn(x.s.map(s => s[0]).join('\n'), T('Tümünü dinle', 'Listen all'))}<button class="btn sm" id="rx-tr">${T('Tüm çevirileri göster', 'Show all translations')}</button><label class="btn sm rxfu"><input type="checkbox" id="rx-fu" ${A.S.settings.furigana === false ? '' : 'checked'}> ${T('Furigana', 'Furigana')}</label></div>
     <article class="paper g-${x.g}" lang="ja" style="--gc:${u[2]}"><div class="paper-h"><span aria-hidden="true">${u[0]}</span> ${u[1]}</div><div class="rxtext jp">${x.s.map(line).join('')}</div></article>
     <section class="card rxgl"><h3>📘 ${T('Sözlükçe', 'Glossary')} <span class="muted sm">${x.gl.length} ${T('sözcük', 'words')}</span></h3><div class="glgrid">${x.gl.map((g, i) => `<div class="glc"><span class="glw jp" lang="ja">${esc(g[0])}</span><span class="glr jp" lang="ja">${esc(g[1])}</span><span class="glm">${esc(g[2])}</span>${inReview(g[0]) ? `<span class="muted sm">✓ ${T('listede', 'in list')}</span>` : `<button class="btn sm rx-add" data-i="${i}">＋ ${T('Tekrar listesine ekle', 'Add to reviews')}</button>`}</div>`).join('')}</div><p class="muted sm">${T('Eklenen kelimeler bugünden itibaren günlük tekrarlarında sorulur.', 'Added words appear in your daily reviews from today.')}</p></section>
@@ -108,7 +108,8 @@ V.okux = {
     $$('.rxtb').forEach(b => b.onclick = () => { const t = $('#rxt-' + b.dataset.i); t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.classList.toggle('on', !t.hidden); });
     const fu = $('#rx-fu'); if (fu) fu.onchange = () => $('.paper').classList.toggle('nofu', !fu.checked);
     const ta = $('#rx-tr'); if (ta) ta.onclick = () => { const show = $$('.rxtr').some(t => t.hidden); $$('.rxtr').forEach(t => t.hidden = !show); $$('.rxtb').forEach(b => b.setAttribute('aria-expanded', String(show))); ta.textContent = show ? T('Çevirileri gizle', 'Hide translations') : T('Tüm çevirileri göster', 'Show all translations'); };
-    $$('.gw').forEach(w => w.onclick = () => { $$('.gpop').forEach(p => p.remove()); const p = document.createElement('span'); p.className = 'gpop'; p.textContent = `${w.dataset.r} — ${w.dataset.m}`; w.after(p); setTimeout(() => p.remove(), 4000); });
+    A.bindWordTips($('#view'), x.gl);
+    $$('.gw').forEach(w => { if (w.querySelector('ruby')) return; w.tabIndex = 0; w.setAttribute('role', 'button'); const go = ev => { ev.preventDefault(); ev.stopPropagation(); closeTip(); openTip(w, { w: w.dataset.w, r: w.dataset.r, m: w.dataset.m }); }; w.onclick = go; w.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') go(e); }; });
     document.querySelectorAll('.rx-add').forEach(b => b.onclick = () => { const g = x.gl[+b.dataset.i]; const r = A.addToReview(g[0], g[1], g[2]); b.outerHTML = `<span class="muted sm">✓ ${r.already ? T('zaten listede', 'already in list') : T('eklendi', 'added')}</span>`; });
     const t0 = Date.now();
     const ans = {};
@@ -139,7 +140,7 @@ V.okux = {
 };
 // sözlükçe kelimelerini metinde işaretle (ilk geçiş)
 function gloss(html, gl, used) {
-  const span = (r, m, inner) => `<span class="gw" tabindex="0" role="button" data-r="${esc(r)}" data-m="${esc(m)}">${inner}</span>`;
+  const span = (r, m, inner, w) => `<span class="gw" data-w="${esc(w || '')}" data-r="${esc(r)}" data-m="${esc(m)}">${inner}</span>`;
   // düz metinde (etiket ve ruby dışında) ilk geçişi işaretle
   const plainWrap = (str, r, m) => {
     if (!str) return false;
@@ -149,18 +150,20 @@ function gloss(html, gl, used) {
       const before = html.slice(0, i);
       const inRuby = (before.match(/<ruby>/g) || []).length !== (before.match(/<\/ruby>/g) || []).length;
       const inTag = /<[^>]*$/.test(before), inGw = before.lastIndexOf('class="gw"') > before.lastIndexOf('</span>');
-      if (!inRuby && !inTag && !inGw) { html = before + span(r, m, str) + html.slice(i + str.length); return true; }
+      if (!inRuby && !inTag && !inGw) { html = before + span(r, m, str, W) + html.slice(i + str.length); return true; }
       from = i + str.length;
     }
   };
+  let W = '';
   gl.forEach(([w, r, m]) => {
+    W = w;
     if (/〜/.test(w) || (used && used.has(w))) return;
     const n0 = (html.match(/class="gw"/g) || []).length;
     const stem = x => x.length > 2 ? x.replace(/[るうくすつぬむぶぐい]$/, '') : x;
     (() => {
       if (plainWrap(stem(w), r, m)) return;
       const k = (w.match(/^[\u4e00-\u9fff々]+/) || [])[0];
-      if (k) { const tag = `<ruby>${k}<rt>`, j = html.indexOf(tag); if (j >= 0) { const e = html.indexOf('</ruby>', j) + 7; html = html.slice(0, j) + span(r, m, html.slice(j, e)) + html.slice(e); return; } }
+      if (k) { const tag = `<ruby>${k}<rt>`, j = html.indexOf(tag); if (j >= 0) { const e = html.indexOf('</ruby>', j) + 7; html = html.slice(0, j) + span(r, m, html.slice(j, e), W) + html.slice(e); return; } }
       plainWrap(stem(r), r, m);
     })();
     if (used && (html.match(/class="gw"/g) || []).length > n0) used.add(w);
@@ -170,6 +173,99 @@ function gloss(html, gl, used) {
 // kararlı karıştırma (her açılışta aynı sıra, sorular arasında farklı)
 function shuf(a, seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0; const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) | 0; const j = Math.abs(h) % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 function nav(x) { const l = A.readXList(x.L), i = l.findIndex(y => y.id === x.id), n = l[i + 1]; return n ? `<a class="btn pri" href="#okux-${n.id}">${T('Sonraki metin', 'Next text')}: ${esc(n.title)} →</a>` : ''; }
+
+
+// ---- okuma metinlerinde sözcük baloncuğu: kanjili sözcüğe dokununca okunuş ve anlam (sınavlarda yok) ----
+const isEn = () => A.S.settings.ui === 'en';
+const mean = o => (isEn() ? (o.en || o.tr) : (o.tr || o.en)) || '';
+const firstSense = m => String(m).split(/;\s*/).slice(0, 2).join('; ');
+function dicts() {
+  const out = [];
+  if (A.N5 && A.N5.vocab) out.push(Object.values(A.N5.vocab));
+  for (const L in (JD.lv || {})) if (JD.lv[L].vocab) out.push(JD.lv[L].vocab);
+  return out;
+}
+let IDX = null, IDXn = -1;
+function index() {
+  const ds = dicts(), n = ds.reduce((a, d) => a + d.length, 0);
+  if (IDX && IDXn === n) return IDX;
+  IDX = new Map(); IDXn = n;
+  ds.forEach(d => d.forEach(v => { if (!v || !v.w) return; for (const w of String(v.w).split(/[;；・、]/)) { const k = w.trim(); if (!k) continue; if (!IDX.has(k)) IDX.set(k, []); IDX.get(k).push(v); } }));
+  return IDX;
+}
+const toH = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function kanjiInfo(ch) {
+  const k = (A.N5 && A.N5.kanji && A.N5.kanji[ch]) || null; if (k) return k;
+  for (const L in (JD.lv || {})) { const f = (JD.lv[L].kanji || []).find(x => x.k === ch); if (f) return f; }
+  return null;
+}
+// base: kanji kısmı, rt: okunuşu, follow: ardından gelen kana, gl: metnin sözlükçesi
+A.lookupWord = function (base, rt, follow, gl) {
+  follow = (String(follow || '').match(/^[ぁ-ゖ]+/) || [''])[0].slice(0, 5);
+  const I = index();
+  for (const g of (gl || [])) { const w = g[0].replace(/〜/g, ''); if (w && (w === base || (w.startsWith(base) && (base + follow).startsWith(w.replace(/[るうくすつぬむぶぐい]$/, ''))))) return { w: g[0], r: g[1], m: g[2], src: 'gl' }; }
+  // ます/ました/ません… önündeki fiil kökü (帰ります → 帰る, 帰り değil)
+  const I2 = { る: 'り', う: 'い', く: 'き', す: 'し', つ: 'ち', ぬ: 'に', む: 'み', ぶ: 'び', ぐ: 'ぎ' };
+  if (base === '来' && /^[きくこ]$/.test(rt)) { const v = (I.get('来る') || [])[0]; if (v) return { w: v.w, r: v.r, m: firstSense(mean(v)), v }; }
+  const masu = follow.match(/^([\u3041-\u3096]?)(ま[すしせ]|たい|なが)/);
+  if (masu) {
+    const stem = base + masu[1];
+    const verbs = [...I.keys()].filter(w => w.startsWith(base) && w.length <= base.length + 3).flatMap(w => I.get(w)).filter(v => toH(v.r || '').startsWith(rt));
+    const v = verbs.find(v => { const w = v.w, last = w.slice(-1); return (I2[last] && w.slice(0, -1) + I2[last] === stem) || (last === 'る' && w.slice(0, -1) === stem); });
+    if (v) return { w: v.w, r: v.r, m: firstSense(mean(v)), v };
+  }
+  for (let k = follow.length; k >= 0; k--) {
+    const w = base + follow.slice(0, k), c = I.get(w); if (!c) continue;
+    const v = c.find(x => toH(x.r || '').startsWith(rt)) || c[0];
+    return { w: v.w, r: v.r, m: firstSense(mean(v)), v };
+  }
+  // çekimli fiil/sıfat: aynı kanjiyle başlayan ve okunuşu uyan sözlük biçimi (行こう → 行く)
+  const pre = [...I.keys()].filter(w => w.startsWith(base) && w.length <= base.length + 3 && /^[ぁ-ゖ]*$/.test(w.slice(base.length)));
+  const vv = pre.map(w => I.get(w)[0]).filter(v => toH(v.r || '').startsWith(rt)).sort((a, b) => a.w.length - b.w.length)[0];
+  if (vv) return { w: vv.w, r: vv.r, m: firstSense(mean(vv)), v: vv };
+  const ks = [...base].map(ch => [ch, kanjiInfo(ch)]).filter(x => x[1]);
+  if (ks.length) return { w: base, r: rt, m: ks.map(([ch, k]) => (ks.length > 1 ? ch + ': ' : '') + firstSense(String(mean(k)).replace(/,\s*/g, '; ').toLowerCase()).replace(/;\s*/g, ', ')).join(' · '), kanji: true };
+  return null;
+};
+function closeTip() { const t = document.getElementById('wtip'); if (t) t.remove(); document.querySelectorAll('.wsel').forEach(x => x.classList.remove('wsel')); }
+function openTip(rb, hit) {
+  rb.classList.add('wsel');
+  const t = document.createElement('div'); t.id = 'wtip'; t.setAttribute('role', 'tooltip');
+  t.innerHTML = `<div class="wt-w"><span class="jp" lang="ja">${esc(hit.w)}</span>${hit.r && hit.r !== hit.w ? ` <span class="wt-r jp" lang="ja">${esc(hit.r)}</span>` : ''}</div><div class="wt-m">${esc(hit.m)}</div>${hit.none || hit.kanji ? '' : `<div class="wt-a">${inReview(hit.w) ? `<span class="muted sm">✓ ${T('tekrar listende', 'in your reviews')}</span>` : `<button type="button" class="btn sm" id="wt-add">＋ ${T('Tekrar listesine ekle', 'Add to reviews')}</button>`}</div>`}`;
+  document.body.appendChild(t);
+  const r = rb.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2 + window.scrollX; x = Math.max(8 + window.scrollX, Math.min(x, window.scrollX + document.documentElement.clientWidth - tw - 8));
+  let y = r.top + window.scrollY - th - 10; if (r.top < th + 70) { y = r.bottom + window.scrollY + 10; t.classList.add('below'); }
+  t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.setProperty('--ax', (r.left + r.width / 2 + window.scrollX - x) + 'px');
+  const ad = t.querySelector('#wt-add'); if (ad) ad.onclick = e => { e.stopPropagation(); const res = A.addToReview(hit.w, hit.r, hit.m); ad.outerHTML = `<span class="muted sm">✓ ${res.already ? T('zaten listede', 'already in list') : T('eklendi', 'added')}</span>`; };
+}
+A.openWordTip = openTip;
+A.bindWordTips = function (root, gl) {
+  (root || document).querySelectorAll('.paper ruby').forEach(rb => {
+    if (rb.dataset.wt) return; rb.dataset.wt = '1'; rb.tabIndex = 0; rb.setAttribute('role', 'button');
+    const show = ev => {
+      ev.preventDefault(); ev.stopPropagation(); closeTip();
+      // yan yana ruby'leri tek sözcük olarak dene ({一|いち}{日|にち} → 一日)
+      const grp = [rb]; let p = rb.previousSibling, n = rb.nextSibling;
+      while (p && p.nodeName === 'RUBY') { grp.unshift(p); p = p.previousSibling; }
+      while (n && n.nodeName === 'RUBY') { grp.push(n); n = n.nextSibling; }
+      const bt = r => r.firstChild ? r.firstChild.textContent : '', rtt = r => (r.querySelector('rt') || {}).textContent || '';
+      const after = r => { let x = r.nextSibling; return x && x.nodeType === 3 ? x.textContent : ''; };
+      const gw = rb.closest('.gw');
+      let hit = null;
+      if (gw) hit = { w: gw.dataset.w || bt(rb), r: gw.dataset.r, m: gw.dataset.m, src: 'gl' };
+      if (!hit && grp.length > 1) hit = A.lookupWord(grp.map(bt).join(''), grp.map(rtt).join(''), after(grp[grp.length - 1]), gl);
+      if (!hit) hit = A.lookupWord(bt(rb), rtt(rb), after(rb), gl);
+      if (!hit) hit = { w: bt(rb), r: rtt(rb), m: T('Bu sözcük için sözlük kaydı bulunamadı.', 'No dictionary entry for this word.'), none: true };
+      openTip(rb, hit);
+    };
+    rb.addEventListener('click', show);
+    rb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') show(e); });
+  });
+};
+document.addEventListener('click', e => { const t = document.getElementById('wtip'); if (t && !t.contains(e.target)) closeTip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
+window.addEventListener('hashchange', closeTip);
 
 // rota
 const r0 = A.route;

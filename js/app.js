@@ -307,6 +307,8 @@ V.okumaders = {
       bindRead(sec.querySelector('.rqwrap'), { q: t.q }, `${R.id}:${i}`);
     });
     A.bindTrans($('#view'), A._tasks, (key, r) => { const [, i, k] = key.split(':'); st.tr[`${i}:${k}`] = Math.round(r.score * 100); check(); });
+    // metindeki kanjili sözcüğe dokununca anlam baloncuğu (sözlükçe metni: "kelime: anlam · …")
+    if (A.bindWordTips) $$('.rtext').forEach((sec, i) => A.bindWordTips(sec, String(R.texts[i].gl || '').split(/\s*·\s*/).map(x => x.split(/:\s*/)).filter(x => x.length > 1).map(([w, m]) => [w.trim(), '', m.trim()])));
   }
 };
 

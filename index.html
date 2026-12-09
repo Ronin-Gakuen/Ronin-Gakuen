@@ -451,6 +451,19 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .lvp-note{margin:8px 4px 2px}
 .srclist{margin:6px 0;padding-left:18px}.srclist li{margin:4px 0}
 @media(max-width:600px){#lvpick{top:auto;bottom:0;right:0;left:0;width:100%;max-height:80vh;border-radius:18px 18px 0 0}}
+
+/* ---- sözcük baloncuğu ---- */
+.paper ruby{cursor:pointer;border-radius:4px;transition:background .12s}
+.paper ruby:hover,.paper ruby:focus-visible{background:color-mix(in srgb,var(--gc,var(--red)) 18%,transparent);outline:none}
+.paper ruby.wsel,.paper .gw.wsel{background:color-mix(in srgb,var(--gc,var(--red)) 26%,transparent)}
+.gw{border-bottom:2px dotted var(--gc,var(--indigo));cursor:pointer}
+#wtip{position:absolute;z-index:400;max-width:min(300px,86vw);background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:14px/1.45 system-ui,sans-serif;animation:wtin .12s ease-out}
+#wtip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg)}
+#wtip.below::after{bottom:auto;top:-6px}
+#wtip .wt-w{font-size:19px;font-weight:700}#wtip .wt-r{font-size:14px;opacity:.75;font-weight:500;margin-left:4px}
+#wtip .wt-m{margin-top:2px}
+#wtip .wt-a{margin-top:8px}#wtip .wt-a .btn{background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:30px}#wtip .muted{color:inherit;opacity:.75}
+@keyframes wtin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
