@@ -23,7 +23,8 @@ const JP = /[぀-ヿ㐀-鿿々〆ー]/;
 
 function splitLines(text) {
   const lines = String(text).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-    const m = l.match(/^([^:：]{1,12})[:：]\s*(.*)$/); return m ? { who: m[1], t: m[2] } : { who: '', t: l };
+    // "Ad: cümle." konuşmacı etiketidir; "Tarih: 9:00〜", "レストラン: 七階" gibi bilgi satırları ve saatler değildir (etiket de okunur)
+    const m = l.match(/^([^:：]{1,12})[:：]\s*(.*)$/); return m && !/[0-9０-９]/.test(m[1]) && /[。？！?!]/.test(m[2]) ? { who: m[1], t: m[2] } : { who: '', t: l };
   });
   const sp = [...new Set(lines.map(l => l.who).filter(Boolean))];
   return lines.map(l => { const i = Math.max(0, sp.indexOf(l.who)); return { ...l, voice: VOICES[i % VOICES.length], idx: i }; })
@@ -66,7 +67,10 @@ function playFile(url, rate, my) {
 }
 
 // metni (ruby'li ya da "A: ..." diyalog satırlı olabilir) okur. opts.rate: 1 normal, 0.7 yavaş
+// Yalnız kanadan oluşan okunuşlarda (ör. "〜ちゃん", "(て) しまう", "いち (にほんいち)") ek işaretleri ve parantez içi açıklamalar okunmaz.
+A.speechText = text => { const n = norm(text); if (/\n/.test(String(text)) || !/^[\s\u3040-\u30ff〜ー・()（）、]+$/.test(n) || !/[()（）〜]/.test(n)) return text; return n.replace(/〜/g, '').replace(/[（(][^)）]*[)）]/g, ' ').replace(/\s+/g, ' ').trim() || text; };
 A.speak = async function (text, opts = {}) {
+  text = A.speechText(text);
   const my = ++token; A.stopSpeak(true);
   const rate = opts.rate || A.rate();
   const lines = splitLines(text);
