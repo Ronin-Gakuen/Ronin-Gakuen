@@ -55,7 +55,7 @@ p.lead{color:var(--mute);margin:0 0 18px;max-width:65ch}
 .tile span{font-size:13px;color:var(--mute)}
 .bar{height:12px;background:var(--paper);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--red);border-radius:99px}
-input[type=text],input[type=number],textarea{font:16px "Noto Sans JP",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=text],input[type=search],input[type=number],textarea{font:16px "Noto Sans JP",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 textarea{min-height:90px;resize:vertical}
 label.chk{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:99px;cursor:pointer;min-height:40px;font-size:15px}
 label.chk input{accent-color:var(--red);width:18px;height:18px}
@@ -420,6 +420,17 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .step span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px}
 .rtitle{display:flex;flex-direction:column;gap:2px}
 @media(max-width:600px){.paper{padding:12px 14px 16px}.rxs{margin:2px -6px;padding:2px 6px}.bub .rxline,.bub .rxtr{max-width:96%}}
+
+/* ---- ortak başlık kartı ve N5 düzeltmeleri ---- */
+.hero-acts{margin-top:12px;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px){.hero{position:relative}.hero .ring{position:absolute;top:14px;right:14px;width:66px;height:66px}.hero .ring b{font-size:17px}.hero .ring span{font-size:9px;max-width:56px}.hero>div:first-child{padding-right:72px}.hero .hero-acts{margin-right:-72px}}
+.filters input[type=search]{flex:1 1 220px;width:auto}
+.hero .lvl-tag+h2{margin-top:6px}
+.kgrid2 .kc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;aspect-ratio:auto;min-height:78px;padding:8px 2px}
+.kgrid2 .kc small{position:static;font-size:10px;max-width:92%;text-overflow:ellipsis}
+.kgrid2 .kc .mpct{position:static}
+.btn.ind{background:color-mix(in srgb,var(--red) 14%,var(--bg));border-color:color-mix(in srgb,var(--red) 55%,var(--line));color:var(--ink);border-bottom-color:color-mix(in srgb,var(--red) 70%,#000)}
+.btn.ind:hover{background:color-mix(in srgb,var(--red) 22%,var(--bg))}
 </style>
 </head>
 <body>
@@ -466,6 +477,7 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 <script src="js/lvmock.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/heroes.js"></script>
 <script src="data/i18n-ui.js"></script>
 <script src="js/i18n-dom.js"></script>
 <script src="js/boot.js"></script>

@@ -4,6 +4,7 @@
 const A = window.APP, { $, $$, esc, shuffle, sample, today, addDays, dayDiff, ITEM, N5, KANA } = A;
 const PLAN = A.PLAN;
 const TL = (a, b) => (A.T ? A.T(a, b) : a);
+A.pctTxt = n => (A.S && A.S.settings && A.S.settings.ui === 'en' ? n + '%' : '%' + n);
 const V = A.V = {}; // görünümler: name → {html, bind} (hesap modülü buraya görünüm ekler)
 
 /* ---------- gezinme ---------- */
@@ -104,7 +105,8 @@ V.program = {
 V.dersler = {
   html() {
     let h = `<h2>N5 dersleri</h2><p class="lead">36 ders, 12 hafta. Her ders: konu anlatımı, yeni kelimeler, yeni kanji, örnekler, okuma, çeviri ve mini sınav. Geçme eşiği: mini sınavda %${A.LESSON_PASS}.</p>`;
-    for (let w = 1; w <= 12; w++) h += `<h3>${w}. hafta</h3><div class="grid">${A.weekLessons(w).map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''}" href="#ders-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">${TL('En iyi', 'Best')}: %${st.best}</span>` : ''}</a>`; }).join('')}</div>`;
+    const nx = N5.lessonOrder.find(id => !A.lessonPassed(id));
+    for (let w = 1; w <= 12; w++) h += `<h3>${w}. hafta</h3><div class="grid">${A.weekLessons(w).map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''} ${L.id === nx ? 'next' : ''}" href="#ders-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">${TL('En iyi', 'Best')}: %${st.best}</span>` : ''}</a>`; }).join('')}</div>`;
     return h;
   }
 };
@@ -116,7 +118,8 @@ V.ders = {
     const words = L.words.map(w => N5.vocab[w]);
     const tasks = {}; L.trans.forEach((t, k) => tasks[L.id + ':' + k] = t); A._tasks = tasks;
     return `<div class="crumbs"><a href="#dersler">Dersler</a> › ${L.w}. hafta</div>
-    <h2><span class="pill">${L.id}</span> ${esc(L.title)}</h2>
+    <section class="hero"><div><div class="lvl-tag">JLPT N5 · ${TL('Ders', 'Lesson')} ${L.id} · ${TL(`${L.w}. hafta`, `Week ${L.w}`)}</div><h2>${esc(L.title)}</h2>
+     <p class="lead">${words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji ${L.kanji.length ? `<span class="jp" lang="ja">${L.kanji.join(' ')}</span>` : ''} · ${TL('mini sınav', 'mini quiz')} ≥ ${A.pctTxt(A.LESSON_PASS)}${st.best ? ` · ${TL('en iyi', 'best')} ${A.pctTxt(st.best)}` : ''}</p></div>${st.pass ? '<div class="ring" style="--p:100"><b>✓</b><span>' + TL('geçildi', 'passed') + '</span></div>' : ''}</section>
     ${st.pass ? `<div class="notice good">✓ Bu dersi geçtin (en iyi %${st.best}). Tekrar çalışabilirsin.</div>` : ''}
     <nav class="toc">${['Konu', 'Kelimeler', 'Kanji', 'Örnekler', 'Okuma', 'Çeviri', 'Mini sınav'].map((t, k) => `<a href="#ders-${L.id.replace('.', '-')}-s${k + 1}">${k + 1}. ${t}</a>`).join('')}</nav>
     <div class="card fill"><b>Bu dersin sonunda:</b><ul>${L.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
@@ -323,7 +326,7 @@ V.dinlemeders = {
     const D = N5.listening[id]; if (!D) return '<p>Bulunamadı.</p>';
     const st = A.lv().ls[id] || {};
     const T = { dikte: 'Duyduğunu yaz (kana)', anla: 'Dinle ve cevapla', cevap: 'Uygun cevabı seç', golge: 'Gölge okuma (konuşma)' };
-    return `<div class="crumbs"><a href="#dinleme">Dinleme</a> › ${D.w}. hafta</div><h2>${esc(D.title)}</h2>
+    return `<div class="crumbs"><a href="#dinleme">Dinleme</a> › ${D.w}. hafta</div><section class="hero"><div><div class="lvl-tag">JLPT N5 · 聴解 · ${TL(`${D.w}. hafta`, `Week ${D.w}`)}</div><h2>${esc(D.title)}</h2><p class="lead">${D.items.length} ${TL('alıştırma', 'exercises')} · ${TL('geçme', 'pass')} ${A.pctTxt(A.LISTEN_PASS)}${st.best ? ` · ${TL('en iyi', 'best')} ${A.pctTxt(st.best)}` : ''}</p></div>${st.pass ? '<div class="ring" style="--p:100"><b>✓</b><span>' + TL('geçildi', 'passed') + '</span></div>' : ''}</section>
     <p class="muted sm">🔊 ${esc(A.audioLabel())}</p>
     ${st.pass ? `<div class="notice good">✓ Tamamlandı (en iyi %${st.best}).</div>` : `<p>Geçmek için puanlanan alıştırmalarda %${A.LISTEN_PASS}.</p>`}
     ${!A.canSpeak() ? `<div class="notice">Bu cihazda Japonca ses olmadığı için bu ders yapılamaz. Ayarlar sekmesinden ses kurulumuna bak. <button class="btn sm" id="ls-skip">Bugünün programında bu dersi atla</button></div>` : ''}
