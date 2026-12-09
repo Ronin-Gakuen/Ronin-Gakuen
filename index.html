@@ -464,6 +464,23 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 #wtip .wt-m{margin-top:2px}
 #wtip .wt-a{margin-top:8px}#wtip .wt-a .btn{background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:30px}#wtip .muted{color:inherit;opacity:.75}
 @keyframes wtin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---- radikal: birleşik kanji çözümlemesi ---- */
+.ktypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0 14px}
+.ktypes>div{background:var(--paper);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.ktypes .jp{font-size:24px;letter-spacing:.08em}.ktypes small{color:var(--mute);font-size:13px;line-height:1.4}
+.kan{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--bg)}
+.kan-eq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.kan-k{font-size:38px;line-height:1;font-weight:600}
+.kan-op{color:var(--mute);font-weight:700}
+.cpart{display:inline-flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:3px 9px;min-width:44px;background:var(--paper)}
+.cpart .jp{font-size:24px;line-height:1.2}.cpart small{font-size:11px;color:var(--mute);max-width:130px;text-align:center;line-height:1.25}
+.cpart.is-r{border-color:var(--red)}.cpart.is-r small{color:var(--red)}
+.cpart.is-p{border-color:var(--ok)}.cpart.is-p small{color:var(--ok)}
+.kan-m{font-weight:700}
+.kan-why{margin:8px 0 0;color:var(--ink)}
+.radhow h4{margin:14px 0 4px}
+.kan-try{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
 </style>
 </head>
 <body>

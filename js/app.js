@@ -176,7 +176,8 @@ async function kanjiModal(ch) {
   A.modal(`<div class="kmodal"><div class="row nowrap" style="gap:16px;align-items:flex-start"><div>${A.strokeSvg(ch)}<div class="row c"><button class="btn sm" data-replay>Çizgi sırasını oynat</button><a class="btn sm ind" href="#yaz-${encodeURIComponent(ch)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a></div></div>
    <div><div class="jp" style="font-size:20px">${esc(ch)} · <b>${esc(k.tr)}</b></div><div>On'yomi: <span class="jp">${esc(k.on.join('・') || '—')}</span></div><div>Kun'yomi: <span class="jp">${esc(k.kun.join('・') || '—')}</span></div><div class="muted">${k.st} çizgi · radikal ${esc(k.rad)} · ders ${k.l} · ${k.lv === 'N5' ? 'N5 listesi' : 'N5 kelimelerinde geçen ek kanji'}</div><p>🧠 ${esc(k.mn)}</p>
    <div class="sm">Ustalık: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="km-unl">Öğrenildi işaretini kaldır</button>` : ''}</div></div>
-   <h4>Kelimeler içinde</h4><ul class="kws">${ws.map(v => `<li><span class="jp">${A.fmt(`{${v.w}|${v.r}}`)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r)}<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et)}</div></li>`).join('')}</ul></div>`);
+   <div id="kan-here-m"></div><h4>Kelimeler içinde</h4><ul class="kws">${ws.map(v => `<li><span class="jp">${A.fmt(`{${v.w}|${v.r}}`)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r)}<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et)}</div></li>`).join('')}</ul></div>`);
+  if (A.fillKanjiParts) A.fillKanjiParts(document.getElementById('kan-here-m'), ch);
   const u = document.getElementById('km-unl'); if (u) u.onclick = () => { A.unlearn(['kj:' + ch]); A.toast('İşaret kaldırıldı; bu kanji yeniden sorulacak'); document.getElementById('modal').hidden = true; A.route(); };
 }
 /* okuma blokları (ders içi ve okuma dersleri ortak) */

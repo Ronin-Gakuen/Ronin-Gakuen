@@ -374,12 +374,14 @@ views.kanjiDetail = (L, ch) => {
     <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr></table>
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-okuma">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>
     <div class="sm">${T('Ustalık', 'Mastery')}: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="kd-unl">${T('Öğrenildi işaretini kaldır', 'Unmark learned')}</button>` : ''}</div></div>
+  <div id="kan-here"></div>
   <h3>${T('Örnek kelimeler', 'Example words')}</h3>${ws.length ? `<ul class="wlist">${ws.map(v => `<li><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r.replace(/〜/g, ''))}</li>`).join('')}</ul>` : `<p class="muted">${T('Bu seviyenin kelime listesinde örnek yok.', 'No example word in this level list.')}</p>`}
   <h3>${T('Benzer bileşenli kanji', 'Kanji with shared components')}</h3><div class="row">${(kx.sim || []).map(c => { const l = where(c); return l && l !== 'N5' ? `<a class="btn sm jp" href="#lv-${lo(l)}-kanji-${encodeURIComponent(c)}">${esc(c)} <small>${l}</small></a>` : `<span class="btn sm jp" aria-disabled="true">${esc(c)} <small>${l || ''}</small></span>`; }).join('') || '—'}</div>
   <p class="muted sm">${T('Benzerlik KanjiVG bileşen bilgisine göre hesaplanır; karıştırılmaya yatkın kanjileri birlikte çalış.', 'Similarity is computed from KanjiVG components.')}</p>`;
 };
 views.kanjiDetailBind = (L, ch) => {
   const rb = $('#kd-replay'); if (!rb) return;
+  if (A.fillKanjiParts) A.fillKanjiParts($('#kan-here'), ch);
   const u = $('#kd-unl'); if (u) u.onclick = () => { A.unlearn(['kj:' + ch]); A.toast(T('İşaret kaldırıldı; bu kanji yeniden sorulacak', 'Unmarked')); A.route(); };
   rb.onclick = () => { const s = $('#kd-svg svg'); if (s) s.replaceWith(s.cloneNode(true)); };
 };

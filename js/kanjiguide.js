@@ -7,7 +7,10 @@ const A = window.APP, { $, $$, esc, ITEM, today } = A, V = A.V;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let dataP = null;
-const load = () => dataP || (dataP = Promise.all(['data/onkun.js', 'data/radicals.js'].map(src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); })).concat(window.RG_L10N ? [RG_L10N.load('radicals'), RG_L10N.load('onkun')] : [])).then(() => { if ((A.S.settings.ui || 'tr') !== 'tr' && window.JD.radicals) { JD.radicals.forEach(r => { if (r.me) r.m = r.me; }); if (JD.kmeanEn) Object.assign(JD.kmean, JD.kmeanEn); if (window.RG_L10N) { RG_L10N.apply('radicals', JD); RG_L10N.apply('onkun', JD); } } }));
+const load = () => dataP || (dataP = Promise.all(['data/onkun.js', 'data/radicals.js', 'data/radcomp.js'].map(src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); })).concat(window.RG_L10N ? [RG_L10N.load('radicals'), RG_L10N.load('onkun')] : [])).then(() => { if ((A.S.settings.ui || 'tr') !== 'tr' && window.JD.radicals) { JD.radicals.forEach(r => { if (r.me) r.m = r.me; }); if (JD.kmeanEn) Object.assign(JD.kmean, JD.kmeanEn); if (window.RG_L10N) { RG_L10N.apply('radicals', JD); RG_L10N.apply('onkun', JD); } } }));
+A.loadKanjiGuide = () => load();
+// kanji sayfalarına 'Parçalar ve anlam' kutusu
+A.fillKanjiParts = (el, ch) => { if (!el) return; load().then(() => { const a = A.kanjiAnalysis(ch); if (!a) return; const P = JD.radcomp[ch], rd = P.find(x => x[1] === 'r'), r = rd && JD.radicals.find(x => x.r === rd[0] || x.v.includes(rd[0])); el.innerHTML = `<h3>${T('Parçalar ve anlam', 'Parts and meaning')}</h3>${a}${r ? `<p class="sm"><a href="#radikal-${encodeURIComponent(r.r)}">${T(`${r.r} radikali birleşik kanjilerde nasıl çalışır? →`, `How the ${r.r} radical works in compounds →`)}</a></p>` : ''}`; }).catch(() => { }); };
 const lazy = (v) => ({ html(a) { return `<p class="muted">${T('Yükleniyor…', 'Loading…')}</p>`; }, bind(a) { const want = location.hash; load().then(() => { if (location.hash !== want) return; $('#view').innerHTML = v.html(a); A.bindSay($('#view')); v.bind && v.bind(a); document.body.classList.toggle('nofuri', A.S.settings.furigana === false); }); } });
 const LVL = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const upTo = L => LVL.slice(0, LVL.indexOf(L) + 1);
@@ -77,6 +80,56 @@ const OK = {
 V['kanji-okuma'] = lazy(OK);
 
 /* ================= RADİKALLER ================= */
+
+/* ---------- birleşik kanji çözümlemesi (radcomp.js: KanjiVG bileşenleri, ses bileşeni işareti, okunuşlar) ---------- */
+const isEnUI = () => (A.S.settings.ui || 'tr') !== 'tr';
+const cmean = e => { const c = (JD.radcm || {})[e]; if (!c) return ''; return (isEnUI() ? (c[1] || '') : (c[0] || '')).split(/[,;]/).slice(0, 2).join(',').trim(); };
+const con = e => ((JD.radcm || {})[e] || [])[2] || '';
+const kmean1 = k => String(JD.kmean[k] || '').split(/[,;]/).slice(0, 2).join(',').trim();
+const kana2 = s => String(s).split('・');
+const POSN = { left: ['solda', 'left'], right: ['sağda', 'right'], top: ['üstte', 'on top'], bottom: ['altta', 'at the bottom'], tare: ['üst-solda', 'top-left'], nyo: ['sol-altta', 'bottom-left'], kamae: ['çevrede', 'around'], nyoc: ['sol-altta', 'bottom-left'] };
+// radikalin kanjideki yeri: adından (〜へん, 〜づくり, 〜かんむり…)
+function radPlace(r) {
+  const n = r.n || '', out = [];
+  if (/へん|べん/.test(n)) out.push([T('へん (hen): kanjinin solunda', 'へん (hen): on the left'), 'left']);
+  if (/つくり|づくり/.test(n)) out.push([T('つくり (tsukuri): kanjinin sağında', 'つくり (tsukuri): on the right'), 'right']);
+  if (/かんむり|がしら|かしら|やね|ぶた/.test(n)) out.push([T('かんむり (kanmuri): kanjinin üstünde', 'かんむり (kanmuri): on top'), 'top']);
+  if (/あし/.test(n)) out.push([T('あし (ashi): kanjinin altında', 'あし (ashi): at the bottom'), 'bottom']);
+  if (/たれ|だれ/.test(n)) out.push([T('たれ (tare): üstten sola sarkar', 'たれ (tare): hangs over the top-left'), 'tare']);
+  if (/にょう|にゅう/.test(n)) out.push([T('にょう (nyō): soldan alta uzanır', 'にょう (nyō): runs from left to bottom'), 'nyo']);
+  if (/がまえ|かまえ/.test(n)) out.push([T('かまえ (kamae): kanjiyi çevreler', 'かまえ (kamae): encloses the kanji'), 'kamae']);
+  return out;
+}
+const part = (e, k) => `<span class="cpart ${k === 'r' ? 'is-r' : k === 'p' ? 'is-p' : ''}"><span class="jp" lang="ja">${esc(e)}</span><small>${k === 'r' ? T('anlam', 'meaning') : k === 'p' ? T('ses', 'sound') : ''}${cmean(e) ? (k ? ': ' : '') + esc(cmean(e)) : ''}${k === 'p' && con(e) ? ` · ${esc(con(e))}` : ''}</small></span>`;
+// tek kanji için çözümleme satırı
+A.kanjiAnalysis = function (k) {
+  const P = (JD.radcomp || {})[k]; if (!P) return '';
+  const note = (JD.radnote || {})[k], ph = P.find(x => x[1] === 'p'), rd = P.find(x => x[1] === 'r'), kon = (JD.radon || {})[k] || '';
+  let why = '';
+  if (ph) {
+    const same = kana2(kon).some(o => kana2(con(ph[0])).includes(o));
+    why = `<b>${T('Anlam + ses', 'Meaning + sound')}</b> (形声): ${rd ? T(`anlam alanını <span class="jp">${esc(rd[0])}</span> (${esc(cmean(rd[0]))}) verir, `, `<span class="jp">${esc(rd[0])}</span> (${esc(cmean(rd[0]))}) gives the meaning field, `) : ''}${T(`okunuşu <span class="jp">${esc(ph[0])}</span> taşır`, `<span class="jp">${esc(ph[0])}</span> carries the sound`)}${con(ph[0]) ? ` (<span class="jp">${esc(con(ph[0]))}</span>)` : ''}. ${kon ? (same ? `✓ ${T('Bugün de okunuşu', 'Today it is still read')} <span class="jp">${esc(kon)}</span>.` : T(`Japoncada okunuşu değişmiş: <span class="jp">${esc(kon)}</span>.`, `The Japanese reading has shifted: <span class="jp">${esc(kon)}</span>.`)) : ''}`;
+  }
+  if (note) why += `${why ? '<br>' : ''}<b>${note[0] === 'h' ? T('Hatırlatıcı', 'Memory aid') : T('Anlam + anlam', 'Meaning + meaning')}</b>${note[0] === 'g' ? ' (会意)' : ''}: ${esc(isEnUI() ? note[2] : note[1])}`;
+  if (!why) why = `${T('Parçaların anlamları', 'Meanings of the parts')}: ${P.filter(x => cmean(x[0])).map(x => `<span class="jp">${esc(x[0])}</span> ${esc(cmean(x[0]))}`).join(' + ') || '—'}${rd ? T(`. Anlam alanını en çok <span class="jp">${esc(rd[0])}</span> belirler.`, `. <span class="jp">${esc(rd[0])}</span> sets the meaning field.`) : ''}`;
+  return `<div class="kan"><div class="kan-eq"><span class="kan-k jp" lang="ja">${esc(k)}</span><span class="kan-op">=</span>${P.map(x => part(x[0], x[1])).join('<span class="kan-op">+</span>')}<span class="kan-op">→</span><span class="kan-m">${esc(kmean1(k))}${kon ? ` <span class="muted jp">${esc(kon)}</span>` : ''}</span></div><p class="kan-why sm">${why}</p></div>`;
+};
+const HOWTO = () => `<section class="card howto"><h3>${T('Birleşik kanjiler nasıl anlam kazanır?', 'How do compound kanji get their meaning?')}</h3>
+  <div class="ktypes">
+   <div><b>象形 · ${T('resim', 'picture')}</b><span class="jp" lang="ja">日 月 木 山 人</span><small>${T('Nesnenin sadeleşmiş çizimi.', 'A simplified drawing of a thing.')}</small></div>
+   <div><b>指事 · ${T('işaret', 'sign')}</b><span class="jp" lang="ja">上 下 本 末</span><small>${T('Soyut fikri çizgiyle göstermek (木 + kök çizgisi = 本).', 'An abstract idea marked with a stroke (木 + root mark = 本).')}</small></div>
+   <div><b>会意 · ${T('anlam + anlam', 'meaning + meaning')}</b><span class="jp" lang="ja">休 明 林 男</span><small>${T('İki anlam birleşip yeni anlam verir: 亻 insan + 木 ağaç = 休 dinlenmek.', 'Two meanings combine: 亻 person + 木 tree = 休 rest.')}</small></div>
+   <div><b>形声 · ${T('anlam + ses', 'meaning + sound')}</b><span class="jp" lang="ja">晴 語 銀 花</span><small>${T('Kanjilerin büyük çoğunluğu: radikal anlam alanını, diğer parça okunuşu verir. 日 hava + 青 (セイ) = 晴 (セイ) açık hava.', 'Most kanji: the radical gives the meaning field, the other part the reading. 日 weather + 青 (セイ) = 晴 (セイ) clear weather.')}</small></div>
+  </div>
+  <p class="sm"><b>${T('Yeni bir kanjiyi çözerken', 'Decoding a new kanji')}:</b></p>
+  <ol class="sm"><li>${T('<b>Radikali bul</b> (genelde solda, üstte ya da çevrede): konu alanını söyler. 氵 → su, 言 → söz, 扌 → el hareketi.', '<b>Find the radical</b> (usually left, top or around): it tells the topic. 氵 → water, 言 → words, 扌 → hand action.')}</li>
+   <li>${T('<b>Kalan parçaya bak:</b> bildiğin bir kanji mi? Çoğu zaman okunuşu verir: 青 (セイ) → 晴・清・精・静 hepsi セイ.', '<b>Look at the rest:</b> is it a kanji you know? It often gives the reading: 青 (セイ) → 晴・清・精・静 are all セイ.')}</li>
+   <li>${T('<b>İki parça da anlamlıysa</b> küçük bir hikâye kur (休: ağaca yaslanan insan). Hikâye gerçek köken olmasa bile hatırlamayı kolaylaştırır.', '<b>If both parts carry meaning</b>, make a tiny story (休: a person leaning on a tree). Even if not the true origin, it helps memory.')}</li>
+   <li>${T('Tahminini <b>kelimeyle doğrula</b>; parçalar yön gösterir ama kesin anlamı kelime belirler.', '<b>Check your guess with a word</b>; parts point the way, the word decides the exact meaning.')}</li></ol>
+  <div class="kan-try"><label for="kan-in" class="sm"><b>${T('Kanji çözümleyici', 'Kanji decoder')}</b> — ${T('bir kanji yaz ya da yapıştır', 'type or paste a kanji')}</label><div class="row nowrap"><input type="text" id="kan-in" maxlength="4" placeholder="${T('ör. 語', 'e.g. 語')}" lang="ja" style="max-width:140px;font-size:22px"><button class="btn" id="kan-go">${T('Çözümle', 'Decode')}</button></div><div id="kan-out"></div></div>
+ </section>`;
+A.bindKanjiTry = () => { const i = $('#kan-in'), o = $('#kan-out'); if (!i) return; const go = () => { const ks = [...i.value].filter(c => /[一-鿿]/.test(c)); o.innerHTML = ks.length ? ks.map(k => A.kanjiAnalysis(k) || `<p class="muted sm"><span class="jp">${esc(k)}</span>: ${T('Bu kanji uygulamadaki N5–N1 listelerinde yok ya da tek parçadan oluşuyor.', 'Not in the N5–N1 lists here, or it has a single part.')}</p>`).join('') : ''; }; $('#kan-go').onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); }; };
+
 const RAD = {
   html(a) {
     const R = JD.radicals, lv = A.activeLevel ? A.activeLevel() : 'N5';
@@ -85,6 +138,7 @@ const RAD = {
     return `<div class="crumbs"><a href="#kanji">Kanji</a></div>
     <h2>${T('Radikaller (bileşenler)', 'Radicals')}</h2>
     <p class="lead">${T('Kanjilerin çoğu daha küçük parçalardan oluşur. Bu parçalardan biri, kanjinin <b>anlam alanını</b> gösteren <b>radikaldir</b> (部首, bushu): 氵 (su) içeren 海・池・洗 su ile ilgilidir. Radikalleri tanımak yeni kanjileri tahmin etmeyi, hatırlamayı ve sözlükte bulmayı kolaylaştırır. Sözlüklerde 214 radikal (Kangxi sistemi) kullanılır; burada hepsi, ilk karşılaşacağın seviyeye göre sıralı.', 'Radicals hint at meaning and help memory. All 214 Kangxi radicals, ordered by level.')}</p>
+    ${HOWTO()}
     <div class="card fill"><b>${T('Radikaller ne zaman öğrenilir?', 'When to learn radicals')}</b><ol class="sm"><li>${T('<b>Kanjiye başlarken:</b> ★ işaretli 10 başlangıç radikalini ilk kanjilerle birlikte öğren. Bunlar N5 kanjilerinde en sık geçen parçalardır.', '<b>At the start:</b> learn the 10 ★ starter radicals with your first kanji.')}</li><li>${T('<b>Sonra seviyesine geldikçe:</b> Diğer radikaller, onları içeren ilk kanjinin seviyesinde listelenir (ör. 食 → N5, çünkü 食 ve 飲 N5 kanjisidir). Yeni bir kanjide tanımadığın parça görünce o radikali aç.', '<b>Then just in time:</b> each radical is listed at the level of the first kanji that uses it.')}</li><li>${T('Her radikalin anlamını ve kanji içindeki biçimlerini (ör. 水 → 氵) öğren; adını ezberlemen şart değil.', 'Learn meaning and forms (水 → 氵); names are optional.')}</li><li>${T('Alıştırmalarla pekiştir: "Bu radikalin anlamı?" ve "Bu kanjinin radikali hangisi?"', 'Practice with the quizzes.')}</li></ol>
      <p class="muted sm">${T('Neden böyle? Japon okullarında radikal (へん・つくり) konusu 3.–4. sınıfta, çocuklar 240 kanjiyi öğrendikten sonra işlenir. WaniKani ve Heisig gibi yetişkin yöntemleri ise bileşeni, onu kullanan kanjiden hemen önce öğretir. Araştırmalar da radikali kanjiden önce ya da kanjiyle ilk karşılaşmada öğretmenin, hiç öğretmemekten daha iyi hatırlattığını gösteriyor. 214 radikali baştan ezberlemek gerekmez.', 'Radicals are taught just before the kanji that use them.')}</p>
      <div class="row"><button class="btn pri" id="rd-q1">${T('Radikal anlamı alıştırması', 'Radical meaning quiz')}</button><button class="btn" id="rd-q2">${T('Kanjide radikali bul', 'Find radical in kanji')}</button></div></div>
@@ -109,10 +163,11 @@ const RAD = {
     };
   }
 };
+RAD.bind = (b0 => function (a) { b0 && b0.call(this, a); A.bindKanjiTry(); })(RAD.bind);
 V.radikal = lazy(RAD);
 const RADD = {
   html(ch) {
-    const r = JD.radicals.find(x => x.r === ch); if (!r) return `<p>—</p>`;
+    const r = JD.radicals.find(x => x.r === ch) || JD.radicals.find(x => x.v.includes(ch)); if (!r) return `<p>—</p>`; ch = r.r;
     A.S.rad = A.S.rad || {}; if (!A.S.rad[ch]) { A.S.rad[ch] = today(); A.save(); }
     const i = JD.radicals.indexOf(r), prev = JD.radicals[i - 1], next = JD.radicals[i + 1];
     return `<div class="crumbs"><a href="#kanji">Kanji</a> › <a href="#radikal">${T('Radikaller', 'Radicals')}</a></div>
@@ -124,6 +179,19 @@ const RADD = {
      ${r.self ? `<p class="sm">${T('Kendisi de bir kanji', 'Also a kanji itself')}: <span class="jp" style="font-size:20px">${esc(r.r)}</span> (${esc(JD.kmean[r.r] || r.m)}) · ${esc(r.self)}</p>` : ''}
      ${r.first && r.first.length ? `<p class="sm">${T('Bu radikali taşıyan ilk kanjiler', 'First kanji with it')}: <span class="jp" style="font-size:20px">${esc(r.first.join('、'))}</span></p>` : ''}
      <p class="muted sm">${T('Bu radikali taşıyan kanji sayısı (N5–N1)', 'Kanji with this radical')}: ${r.tot}</p></div></div>
+    ${(() => {
+      const ks = LVL.flatMap(L => r.ex[L] || []), an = ks.filter(k => (JD.radcomp || {})[k]);
+      const ph = an.filter(k => JD.radcomp[k].some(x => x[1] === 'p')).length;
+      const pick = [...an.filter(k => (JD.radnote || {})[k]), ...an.filter(k => !(JD.radnote || {})[k])].slice(0, 8), rest = an.filter(k => !pick.includes(k));
+      const pl = radPlace(r);
+      return `<section class="card radhow"><h3>${T('Birleşik kanjilerde nasıl çalışır?', 'How it works in compound kanji')}</h3>
+       ${r.h ? `<p>${esc(r.h)}</p>` : ''}
+       ${pl.length ? `<p class="sm">${T('Kanjideki yeri', 'Position in kanji')}: ${pl.map(x => esc(x[0])).join(' · ')}</p>` : ''}
+       ${an.length ? `<p class="sm muted">${ph ? T(`Bu radikali taşıyan ${an.length} kanjinin ${ph} tanesinde diğer parça <b>okunuşu</b> verir (anlam + ses); kalanlarda parçalar anlamca birleşir ya da tarihsel biçimlerdir.`, `In ${ph} of the ${an.length} kanji with this radical, the other part gives the <b>reading</b> (meaning + sound); in the rest the parts combine in meaning or are historical shapes.`) : T(`Bu radikali taşıyan ${an.length} kanjinin hiçbirinde ayrı bir ses bileşeni yok; parçalar anlamca birleşir ya da tarihsel biçimlerdir.`, `None of the ${an.length} kanji with this radical has a separate sound component; the parts combine in meaning or are historical shapes.`)}</p>
+       <h4>${T('Örnek çözümlemeler', 'Worked examples')}</h4>${pick.map(A.kanjiAnalysis).join('')}
+       ${rest.length ? `<details><summary>${T(`Diğer ${rest.length} kanjinin çözümlemesi`, `Analysis of the other ${rest.length} kanji`)}</summary>${rest.map(A.kanjiAnalysis).join('')}</details>` : ''}` : `<p class="sm muted">${r.self ? T('Bu radikal kendi başına bir kanji olarak kullanılır; uygulamadaki seviye kanjilerinde başka bir kanjinin radikali olarak geçmez.', 'This radical is used as a kanji on its own; it is not the radical of other level kanji here.') : T('Uygulamadaki seviye kanjilerinde bu radikal kullanılmaz; sözlükte arama yaparken karşına çıkabilir.', 'Not used in the level kanji here; you may meet it in dictionaries.')}</p>`}
+       <p class="muted sm">${T('Parça ve ses bileşeni bilgisi KanjiVG verisinden, okunuşlar KANJIDIC’ten alınır. “Hatırlatıcı” yazanlar gerçek köken değil, akılda tutma hikâyesidir.', 'Part and sound-component data from KanjiVG, readings from KANJIDIC. “Memory aid” items are stories for remembering, not true origins.')}</p></section>`;
+    })()}
     ${r.tot ? `<p class="muted sm">${T('Aşağıdakiler, sözlükteki radikali bu olan kanjilerdir.', 'Kanji listed under this radical in dictionaries.')}</p>` : `<p class="muted sm">${T('Uygulamadaki N5–N1 kanjilerinin hiçbiri sözlükte bu radikal altında yer almıyor.', 'No JLPT kanji in this app is listed under this radical.')}</p>`}${LVL.filter(L => r.ex[L]).map(L => `<h3>${L} ${T('kanjileri', 'kanji')}</h3><div class="kgrid">${r.ex[L].map(k => `<a class="kcell" href="${L === 'N5' ? '#n5-kanji' : `#lv-${L.toLowerCase()}-kanji-${encodeURIComponent(k)}`}" title="${esc(JD.kmean[k] || '')}"><span class="jp">${esc(k)}</span><small>${esc((JD.kmean[k] || '').split(/[,;]/)[0])}</small></a>`).join('')}</div>`).join('')}
     <div class="row between" style="margin-top:14px">${prev ? `<a class="btn" href="#radikal-${encodeURIComponent(prev.r)}">← ${esc(prev.r)} ${esc(prev.m)}</a>` : '<span></span>'}${next ? `<a class="btn ind" href="#radikal-${encodeURIComponent(next.r)}">${esc(next.r)} ${esc(next.m)} →</a>` : ''}</div>`;
   },
