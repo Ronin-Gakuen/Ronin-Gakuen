@@ -74,7 +74,7 @@ function subnav(L, on) {
   const items = [['', T('Dersler', 'Lessons')], ['kelime', T('Kelime', 'Vocabulary')], ['kanji', 'Kanji'], ['dinle', T('Dinleme', 'Listening')], ['oku', T('Okuma', 'Reading')], ['sinav', T('Sınav', 'Exam')]];
   return `<div class="lvnav" role="tablist">${items.map(([k, t]) => `<a class="btn sm ${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''} href="#lv-${l}${k ? '-' + k : ''}">${t}</a>`).join('')}</div>`;
 }
-const head = (L, title, on) => `<p class="crumb crumbs"><a href="#seviyeler">${T('Seviyeler', 'Levels')}</a> › <a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>`; // bölüm sekmeleri kaldırıldı: sol menü (ve telefonda alt menü) aktif seviyenin bölümlerini zaten açıyor
+const head = (L, title, on) => `<p class="crumb crumbs"><a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>`; // bölüm sekmeleri kaldırıldı: sol menü (ve telefonda alt menü) aktif seviyenin bölümlerini zaten açıyor
 
 /* ================= SEVİYE MERKEZİ ================= */
 V.seviyeler = {
@@ -144,7 +144,7 @@ views.today = L => {
   <h3>${T('Günün programı', "Today's plan")} · ${goal} ${T('dakika', 'minutes')}</h3>
   <ol class="blocks">${tasks.map(t => `<li class="${t.opt ? 'optional' : ''}"><span class="bmin">${t.m} ${T('dk', 'min')}</span><div class="btxt"><b>${esc(t.t)}</b><span class="muted">${t.why ? esc(t.why) : ''}${t.opt ? (t.why ? ' · ' : '') + T('isteğe bağlı (vakit kalırsa)', 'optional (if you have time)') : ''}</span></div><span class="bact">${t.href ? `<a class="btn sm pri" href="${t.href}">${T('Başla', 'Start')}</a>` : `<button class="btn sm pri" data-task="${t.k}">${T('Başla', 'Start')}</button>`}</span></li>`).join('') || `<li><div class="btxt">${T('Bu seviyede bekleyen iş yok.', 'Nothing pending.')}</div></li>`}</ol>
   ${A.statusHtml ? A.statusHtml(L) : ''}
-  <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <a class="btn sm" href="#seviyeler">${T('Seviye değiştir', 'Change level')}</a></div>`;
+  <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <button class="btn sm" type="button" onclick="APP.openLevelPicker()">${T('Seviye değiştir', 'Change level')}</button></div>`;
 };
 views.todayBind = L => {
   const D = JD.lv[L], back = '#bugun';
@@ -344,8 +344,7 @@ views.kanji = L => {
   ${A.kanjiGuideCards ? A.kanjiGuideCards() : ''}
   ${A.kanjiManage(D.kanji.map(k => 'kj:' + k.k).filter(id => ITEM[id]), L)}
   <div class="row"><button class="btn pri sm" id="kj-q1">${T('Anlam sınavı', 'Meaning quiz')}</button><button class="btn sm" id="kj-q2">${T('Okunuş sınavı', 'Reading quiz')}</button><button class="btn sm" id="kj-w">✍ ${T('Rastgele yazma', 'Random writing')}</button></div>
-  <div class="kgrid">${D.kanji.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="#lv-${lo(L)}-kanji-${encodeURIComponent(k.k)}" title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>
-  <p class="muted sm">${T('Kanji bilgisi: KANJIDIC2 (CC BY-SA 4.0, EDRDG). Çizgi sırası: KanjiVG (CC BY-SA 3.0, Ulrich Apel).', 'Kanji data: KANJIDIC2 (CC BY-SA 4.0). Stroke order: KanjiVG (CC BY-SA 3.0).')}</p>`;
+  <div class="kgrid">${D.kanji.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="#lv-${lo(L)}-kanji-${encodeURIComponent(k.k)}" title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>`;
 };
 views.kanjiBind = L => {
   const D = JD.lv[L], back = '#lv-' + lo(L) + '-kanji';
@@ -439,8 +438,7 @@ views.oku = L => {
   return `${levelChips('okuma', L)}${head(L, T('Okuma', 'Reading'), 'oku')}
   <section class="hero"><div><div class="lvl-tag">JLPT ${L} · 読解</div><h2>${L} ${T('okuma', 'reading')}</h2><p class="lead">${T('Önce uzun okuma metnini oku, sonra kütüphanedeki kısa metinlerle türleri (e-posta, duyuru, haber, görüş…) tanı.', 'Start with the long passage, then practise genres (e-mail, notices, news, opinion…) in the library.')}</p></div></section>
   <h3>📖 ${T('Uzun okuma', 'Long reading')}</h3>
-  <div class="grid">${D.read.map(r => `<a class="card rxc rdlong ${s.rd[r.id] ? 'done' : ''}" href="#lv-${lo(L)}-oku-${r.id}" style="--gc:#9b6ad6"><span class="rxc-top"><span class="rxicon" aria-hidden="true">📖</span><span class="rxgn">${T('Uzun metin', 'Long text')}</span>${s.rd[r.id] ? `<span class="rxscore ${s.rd[r.id].p >= 80 ? 'ok' : ''}">%${s.rd[r.id].p}</span>` : ''}</span><b>${esc(r.title)}</b><span class="rxprev jp" lang="ja">${esc(A.plain(r.text).slice(0, 60))}…</span><span class="muted sm">${A.plain(r.text).length} ${T('karakter', 'chars')} · ${(r.quiz || []).length} ${T('soru', 'questions')}</span></a>`).join('')}</div>
-  <p class="muted sm">${T('Daha fazla okuma için: NHK News Web Easy (basit Japonca haberler) ve Japan Foundation kaynakları. Bu metinler uygulama için özgün olarak yazıldı.', 'More: NHK News Web Easy. These passages are original.')}</p>`;
+  <div class="grid">${D.read.map(r => `<a class="card rxc rdlong ${s.rd[r.id] ? 'done' : ''}" href="#lv-${lo(L)}-oku-${r.id}" style="--gc:#9b6ad6"><span class="rxc-top"><span class="rxicon" aria-hidden="true">📖</span><span class="rxgn">${T('Uzun metin', 'Long text')}</span>${s.rd[r.id] ? `<span class="rxscore ${s.rd[r.id].p >= 80 ? 'ok' : ''}">%${s.rd[r.id].p}</span>` : ''}</span><b>${esc(r.title)}</b><span class="rxprev jp" lang="ja">${esc(A.plain(r.text).slice(0, 60))}…</span><span class="muted sm">${A.plain(r.text).length} ${T('karakter', 'chars')} · ${(r.quiz || []).length} ${T('soru', 'questions')}</span></a>`).join('')}</div>`;
 };
 views.okuDetail = (L, id) => {
   const D = JD.lv[L], r = D.read.find(x => x.id === id); if (!r) return `${head(L, '', 'oku')}<p>—</p>`;
@@ -554,12 +552,13 @@ A.route = function () {
   if (m) {
     const L = m[1].toUpperCase(), sec = m[2] === 'bugun' ? 'today' : (m[2] || 'hub');
     if (L !== A.activeLevel()) { A.S.settings.level = L; A.save(); syncLevelUi(); }
-    const tab = { hub: L === A.activeLevel() ? 'dersler' : 'seviyeler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
+    const tab = { hub: 'dersler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
     return showLevel(L, sec, m[3], tab);
   }
   // #n5-kanji gibi: aktif seviye ne olursa olsun N5 görünümünü aç
   m = h.match(/^n5-(\w+)$/);
   if (m && V[m[1]]) { if (A.activeLevel() !== 'N5') { A.S.settings.level = 'N5'; A.save(); syncLevelUi(); } renderView(V[m[1]], null, m[1]); document.body.classList.toggle('nofuri', !A.S.settings.furigana); return; }
+  if (h === 'seviyeler') { location.replace('#bugun'); setTimeout(() => A.openLevelPicker && A.openLevelPicker(), 300); return; }
   const name = h || 'bugun', L = A.activeLevel();
   if (L !== 'N5' && TAB2SEC[name]) return showLevel(L, TAB2SEC[name], null, name);
   return baseRoute();
@@ -574,6 +573,7 @@ A.levelChips = levelChips;
 // üst çubukta seviye seçici
 function syncLevelUi() {
   const sel = $('#lvsel'); if (sel) sel.value = A.activeLevel();
+  if (A.syncLevelLabel) A.syncLevelLabel();
 }
 function mountLevelSelect() {
   const hd = document.querySelector('header'); if (!hd || $('#lvsel')) return;
@@ -581,6 +581,32 @@ function mountLevelSelect() {
   w.innerHTML = `<span class="sr">${T('Aktif seviye', 'Active level')}</span><select id="lvsel" aria-label="${T('Aktif seviye', 'Active level')}">${['N5', ...LVS].map(L => `<option>${L}</option>`).join('')}</select>`;
   hd.appendChild(w);
   const sel = w.querySelector('select'); sel.value = A.activeLevel();
+  // Seviye seçici: açıklamalı ve ilerlemeli açılır panel (Seviyeler sayfasının yerini alır); asıl seçim gizli <select> üzerinden yapılır.
+  sel.classList.add('sr'); sel.tabIndex = -1;
+  const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'lvpick-btn'; pb.id = 'lvpick-btn'; pb.setAttribute('aria-haspopup', 'dialog'); pb.setAttribute('aria-expanded', 'false');
+  const label = () => { pb.innerHTML = `<b>${A.activeLevel()}</b><span aria-hidden="true">▾</span>`; pb.title = T('Seviye seç', 'Choose level'); pb.setAttribute('aria-label', T('Aktif seviye', 'Active level') + ': ' + A.activeLevel()); };
+  label(); w.appendChild(pb);
+  A.openLevelPicker = () => {
+    let pnl = $('#lvpick'); if (pnl) { pnl.remove(); pb.setAttribute('aria-expanded', 'false'); return; }
+    pnl = document.createElement('div'); pnl.id = 'lvpick'; pnl.setAttribute('role', 'dialog'); pnl.setAttribute('aria-label', T('JLPT seviyeleri', 'JLPT levels'));
+    const prog = L => { try { if (L === 'N5') return A.n5Progress().pct; const p = JD.lv && JD.lv[L] && levelProgress(L); return p ? p.pct : null; } catch (e) { return null; } };
+    pnl.innerHTML = `<div class="lvp-head"><b>${T('JLPT seviyeleri', 'JLPT levels')}</b><button type="button" class="lvp-x" aria-label="${T('Kapat', 'Close')}">✕</button></div>
+     ${A.LEVELS.map(m => { const L = m.id, on = L === A.activeLevel(), p = prog(L); return `<button type="button" class="lvp-item ${on ? 'on' : ''}" data-l="${L}" aria-pressed="${on}">
+       <span class="lvp-id">${L}</span><span class="lvp-body"><span class="lvp-top"><b>${esc(m.desc)}</b>${on ? `<span class="pill green">${T('aktif', 'active')}</span>` : ''}</span>
+       <span class="muted sm">Kanji ${m.kanji} · ${T('kelime', 'words')} ${m.vocab}${p !== null ? ` · ${T('ilerleme', 'progress')} %${p}` : ''}</span>${p !== null ? bar(p) : ''}</span></button>`; }).join('')}
+     <p class="muted sm lvp-note">${T('Tüm seviyeler açık; önerilen sıra N5 → N1. Her seviyenin ilerlemesi ayrı tutulur. Kanji ve kelime sayıları yaklaşıktır; bu uygulama resmî JLPT materyali değildir.', 'All levels are open; recommended order N5 → N1. Each level keeps its own progress. Counts are approximate; this is not official JLPT material.')}</p>`;
+    document.body.appendChild(pnl); pb.setAttribute('aria-expanded', 'true');
+    const close = () => { pnl.remove(); pb.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); document.removeEventListener('keydown', esc_); };
+    const outside = e => { if (!pnl.contains(e.target) && e.target !== pb && !pb.contains(e.target)) close(); };
+    const esc_ = e => { if (e.key === 'Escape') { close(); pb.focus(); } };
+    setTimeout(() => document.addEventListener('click', outside, true), 0); document.addEventListener('keydown', esc_);
+    pnl.querySelector('.lvp-x').onclick = close;
+    pnl.querySelectorAll('.lvp-item').forEach(b => b.onclick = () => { close(); if (b.dataset.l !== A.activeLevel()) { sel.value = b.dataset.l; sel.onchange(); } });
+    const f = pnl.querySelector('.lvp-item.on') || pnl.querySelector('.lvp-item'); f && f.focus();
+  };
+  pb.onclick = () => A.openLevelPicker();
+  window.addEventListener('hashchange', () => { const p = $('#lvpick'); if (p && location.hash !== '#bugun') { p.remove(); pb.setAttribute('aria-expanded', 'false'); } });
+  A.syncLevelLabel = label;
   sel.onchange = () => {
     const v = sel.value, h = decodeURIComponent((location.hash || '').slice(1));
     let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun))?(?:-|$)/), sec = null;

@@ -8,7 +8,7 @@ A.pctTxt = n => (A.S && A.S.settings && A.S.settings.ui === 'en' ? n + '%' : '%'
 const V = A.V = {}; // görünümler: name → {html, bind} (hesap modülü buraya görünüm ekler)
 
 /* ---------- gezinme ---------- */
-const TABS = [['bugun', 'Bugün'], ['program', 'Program'], ['dersler', 'Dersler'], ['kana', 'Kana'], ['kanji', 'Kanji'], ['kelime', 'Kelime'], ['okuma', 'Okuma'], ['dinleme', 'Dinleme'], ['sinavlar', 'Sınavlar'], ['ilerleme', 'İlerleme'], ['seviyeler', 'Seviyeler'], ['ayarlar', 'Ayarlar']];
+const TABS = [['bugun', 'Bugün'], ['program', 'Program'], ['dersler', 'Dersler'], ['kana', 'Kana'], ['kanji', 'Kanji'], ['kelime', 'Kelime'], ['okuma', 'Okuma'], ['dinleme', 'Dinleme'], ['sinavlar', 'Sınavlar'], ['ilerleme', 'İlerleme'], ['ayarlar', 'Ayarlar']];
 $('#nav').innerHTML = TABS.map(([h, t]) => `<a href="#${h}" data-h="${h}">${t}</a>`).join('');
 A.route = function () {
   if (A.sess) return;
@@ -176,8 +176,7 @@ async function kanjiModal(ch) {
   A.modal(`<div class="kmodal"><div class="row nowrap" style="gap:16px;align-items:flex-start"><div>${A.strokeSvg(ch)}<div class="row c"><button class="btn sm" data-replay>Çizgi sırasını oynat</button><a class="btn sm ind" href="#yaz-${encodeURIComponent(ch)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a></div></div>
    <div><div class="jp" style="font-size:20px">${esc(ch)} · <b>${esc(k.tr)}</b></div><div>On'yomi: <span class="jp">${esc(k.on.join('・') || '—')}</span></div><div>Kun'yomi: <span class="jp">${esc(k.kun.join('・') || '—')}</span></div><div class="muted">${k.st} çizgi · radikal ${esc(k.rad)} · ders ${k.l} · ${k.lv === 'N5' ? 'N5 listesi' : 'N5 kelimelerinde geçen ek kanji'}</div><p>🧠 ${esc(k.mn)}</p>
    <div class="sm">Ustalık: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="km-unl">Öğrenildi işaretini kaldır</button>` : ''}</div></div>
-   <h4>Kelimeler içinde</h4><ul class="kws">${ws.map(v => `<li><span class="jp">${A.fmt(`{${v.w}|${v.r}}`)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r)}<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et)}</div></li>`).join('')}</ul>
-   <p class="muted sm">Çizgi sırası verisi: KanjiVG (CC BY-SA 3.0, Ulrich Apel). Okunuşlar: KANJIDIC (EDRDG).</p></div>`);
+   <h4>Kelimeler içinde</h4><ul class="kws">${ws.map(v => `<li><span class="jp">${A.fmt(`{${v.w}|${v.r}}`)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r)}<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et)}</div></li>`).join('')}</ul></div>`);
   const u = document.getElementById('km-unl'); if (u) u.onclick = () => { A.unlearn(['kj:' + ch]); A.toast('İşaret kaldırıldı; bu kanji yeniden sorulacak'); document.getElementById('modal').hidden = true; A.route(); };
 }
 /* okuma blokları (ders içi ve okuma dersleri ortak) */
@@ -220,8 +219,7 @@ V.kana = {
     <h3>Setler</h3><div class="row" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked>${r[1].replace(/_/g, '')}</label>`).join('')}<label class="chk"><input type="checkbox" value="dak">゛゜</label><label class="chk"><input type="checkbox" value="yoon">きゃ…</label></div>
     <h3>Test türü</h3><div class="row"><label class="chk"><input type="radio" name="md" value="type" ${A.S.settings.kanaMode === 'type' ? 'checked' : ''}>Okuma: romaji yaz</label><label class="chk"><input type="radio" name="md" value="mc" ${A.S.settings.kanaMode === 'mc' ? 'checked' : ''}>Okuma: şık seç</label><label class="chk"><input type="radio" name="md" value="write">Yazma: kana yaz</label>${A.canSpeak() ? '<label class="chk"><input type="radio" name="md" value="listen">Dinleme</label>' : ''}</div>
     <div class="row" style="margin:16px 0"><button class="btn pri" id="k-go">20 soruluk test</button><button class="btn" id="k-weak">Sadece zayıflarım</button><button class="btn" id="k-special">Uzun ünlü ve っ testi</button></div>
-    ${LEG}<div class="grid2"><div><h3>Hiragana</h3>${kanaGrid('h')}</div><div><h3>Katakana</h3>${kanaGrid('k')}</div></div>
-    <p class="muted sm">Çizgi sırası: KanjiVG (CC BY-SA 3.0).</p>`;
+    ${LEG}<div class="grid2"><div><h3>Hiragana</h3>${kanaGrid('h')}</div><div><h3>Katakana</h3>${kanaGrid('k')}</div></div>`;
   },
   bind() {
     $$('[data-kana]').forEach(b => b.onclick = async () => { A.speak(b.dataset.kana); await A.loadStrokes(); A.modal(`<div class="c"><div class="jp" style="font-size:20px">${esc(b.dataset.kana)} · ${esc(ITEM[(A.toH(b.dataset.kana) === b.dataset.kana ? 'h:' : 'k:') + b.dataset.kana].ro.join(' / '))}</div>${A.strokeSvg(b.dataset.kana)}<div class="row c"><button class="btn" data-replay>Tekrar oynat</button><a class="btn ind" href="#yaz-${encodeURIComponent(b.dataset.kana)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a>${A.sayBtn(b.dataset.kana, 'Dinle')}</div></div>`); });
@@ -239,7 +237,7 @@ const SPECIAL = [['きって', 'kitte', 'kite', 'kiite', 'kitto'], ['おばあ�
 V.kanji = {
   html() {
     const all = Object.values(N5.kanji);
-    return `<h2>N5 kanji programı (${all.length})</h2><p class="lead">${all.filter(k => k.lv === 'N5').length} kanji yaygın N5 listesinden (J. Waller'ın JLPT listeleri; resmî değildir), ${all.filter(k => k.lv !== 'N5').length} kanji N5 kelimelerinde sık geçen ek kanjilerdir. Karta dokun: çizgi sırası animasyonu, okunuşlar, kelimeler içinde kullanım.</p>
+    return `<h2>N5 kanji programı (${all.length})</h2><p class="lead">${TL(`${all.filter(k => k.lv === 'N5').length} temel N5 kanjisi ve N5 kelimelerinde sık geçen ${all.filter(k => k.lv !== 'N5').length} ek kanji. Karta dokun: çizgi sırası, okunuşlar ve kelimeler içinde kullanım.`, `${all.filter(k => k.lv === 'N5').length} core N5 kanji plus ${all.filter(k => k.lv !== 'N5').length} extra kanji common in N5 words. Tap a card: stroke order, readings and use in words.`)}</p>
     ${A.kanjiManage(N5.kanjiIds, 'N5')}
     <div class="row"><button class="btn pri" id="kj-due">Günü gelen kanjiler</button><button class="btn" id="kj-all">Karışık 20 soru</button></div>${LEG}
     ${[...new Set(all.map(k => k.l))].map(l => `<h3>Ders ${l} <button class="btn sm" data-kl="${l}">Test</button></h3><div class="kgrid2">${all.filter(k => k.l === l).map(k => `<button class="kc b${A.box('kj:' + k.k)} ${A.isLearned('kj:' + k.k) ? 'learned' : ''}" data-kanji="${k.k}">${k.k}<small>${esc(k.tr.split(/[;,]/)[0])}</small>${A.masteryBadge('kj:' + k.k)}</button>`).join('')}</div>`).join('')}`;
@@ -259,7 +257,7 @@ V.kelime = {
   html() {
     const cats = Object.entries(N5.CATS).map(([c, t]) => [c, t, Object.values(N5.vocab).filter(v => v.c === c).length]);
     return `<h2>N5 kelime hazinesi (${N5.vocabIds.length})</h2>
-    <p class="lead">Liste: Open Anki JLPT Decks N5 listesi (MIT lisanslı; Jonathan Waller'ın tanos.co.uk listelerine dayanır) + temel ifadeler. JLPT resmî kelime listesi yayımlamaz. Türkçe anlamlar ve örnek cümleler bu uygulama için yazıldı.</p>
+    <p class="lead">${TL('Kategoriye göre süz, ara, dinle ve seçtiğin listeyi kartlarla çalış.', 'Filter by category, search, listen and study the list you choose with cards.')}</p>
     <div class="row"><input type="text" id="vq" placeholder="Ara: Japonca, okunuş veya Türkçe" value="${esc(vocFilter.q)}" style="max-width:340px"><select id="vc"><option value="">Tüm kategoriler</option>${cats.map(([c, t, n]) => `<option value="${c}" ${vocFilter.cat === c ? 'selected' : ''}>${esc(t)} (${n})</option>`).join('')}</select><button class="btn pri" id="v-go">Bu listeyi çalış</button></div>
     <p class="muted sm" id="vcount"></p><div class="scroll"><table class="vtable stack"><thead><tr><th>${TL('Kelime', 'Word')}</th><th>${TL('Türkçe', 'Meaning')}</th><th>${TL('Örnek cümle', 'Example sentence')}</th></tr></thead><tbody id="vbody"></tbody></table></div>`;
   },
@@ -316,7 +314,6 @@ V.okumaders = {
 V.dinleme = {
   html() {
     return `<h2>Dinleme ve konuşma</h2>
-    <div class="notice">🔊 ${esc(A.audioLabel())} Gerçek insan kaydıyla dinleme için: <a href="https://www.nhk.or.jp/lesson/">NHK Easy Japanese</a> (Türkçe arayüz) ve <a href="https://www.irodori.jpf.go.jp/en/">Irodori</a> ses dosyaları.</div>
     ${A.canSpeak() ? '' : `<p class="card fill">Bu cihazda Japonca ses bulunamadı, bu yüzden dinleme alıştırmaları sessiz gösterilmez. Windows: Ayarlar → Saat ve dil → Konuşma → Japonca ses ekle. Android: Ayarlar → Metin okuma → Google → Japonca. iPhone: Ayarlar → Erişilebilirlik → Seslendirilen içerik → Sesler → Japonca.</p>`}
     <div class="grid">${Object.values(N5.listening).map(D => `<a class="card lcard ${A.listenDone(D.id) ? 'done' : ''}" href="#dinleme-${D.id.toLowerCase()}"><span class="pill">${D.w}. hafta</span>${A.listenDone(D.id) ? '<span class="chk">✓</span>' : ''}<b>${esc(D.title)}</b><span class="muted sm">${D.items.length} ${TL('alıştırma: dikte, anlama, cevap seçme, gölge okuma', 'exercises: dictation, comprehension, choosing a reply, shadowing')}</span></a>`).join('')}</div>`;
   }
@@ -327,7 +324,6 @@ V.dinlemeders = {
     const st = A.lv().ls[id] || {};
     const T = { dikte: 'Duyduğunu yaz (kana)', anla: 'Dinle ve cevapla', cevap: 'Uygun cevabı seç', golge: 'Gölge okuma (konuşma)' };
     return `<div class="crumbs"><a href="#dinleme">Dinleme</a> › ${D.w}. hafta</div><section class="hero"><div><div class="lvl-tag">JLPT N5 · 聴解 · ${TL(`${D.w}. hafta`, `Week ${D.w}`)}</div><h2>${esc(D.title)}</h2><p class="lead">${D.items.length} ${TL('alıştırma', 'exercises')} · ${TL('geçme', 'pass')} ${A.pctTxt(A.LISTEN_PASS)}${st.best ? ` · ${TL('en iyi', 'best')} ${A.pctTxt(st.best)}` : ''}</p></div>${st.pass ? '<div class="ring" style="--p:100"><b>✓</b><span>' + TL('geçildi', 'passed') + '</span></div>' : ''}</section>
-    <p class="muted sm">🔊 ${esc(A.audioLabel())}</p>
     ${st.pass ? `<div class="notice good">✓ Tamamlandı (en iyi %${st.best}).</div>` : `<p>Geçmek için puanlanan alıştırmalarda %${A.LISTEN_PASS}.</p>`}
     ${!A.canSpeak() ? `<div class="notice">Bu cihazda Japonca ses olmadığı için bu ders yapılamaz. Ayarlar sekmesinden ses kurulumuna bak. <button class="btn sm" id="ls-skip">Bugünün programında bu dersi atla</button></div>` : ''}
     <ol class="litems">${D.items.map((it, k) => `<li class="card li" data-k="${k}"><div class="row between"><span class="pill">${T[it.t]}</span>${it.jp ? `<button class="btn sm" data-play>▶ Dinle</button>` : ''}</div>

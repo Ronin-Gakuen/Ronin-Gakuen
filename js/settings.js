@@ -55,11 +55,21 @@ V.ayarlar = {
       ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım kazanınca', 'When you earn a badge'))}
       ${sw('st-calm', s.calm, T('Hareketleri azalt', 'Reduce motion'), T('Animasyon ve konfeti yok', 'No animations or confetti'))}
       ${sw('st-hc', s.hc, T('Yüksek kontrast', 'High contrast'))}
-      ${row(T('Program günü', 'Plan day'), `<span class="row nowrap"><select id="dsel" style="max-width:200px">${PLAN.map((p, i) => `<option value="${i}" ${i === A.lv().cur ? 'selected' : ''}>${i + 1}. ${T('gün', 'day')} — ${esc(A.dayTitle(p))}</option>`).join('')}</select><button class="btn sm" id="dgo">${T('Geç', 'Go')}</button></span>`, T('N5 programında başka bir güne atla', 'Jump to another day of the N5 plan'))}
       <div class="row"><button class="btn sm" id="st-keys">⌨ ${T('Klavye kısayolları', 'Keyboard shortcuts')}</button></div>
       <details class="set-more danger"><summary>${T('Tüm ilerlemeyi sıfırla', 'Reset all progress')}</summary><p class="muted sm">${T('Geri alınamaz. Önce yedek indir. Onay için SIFIRLA yaz.', 'Can\'t be undone. Download a backup first. Type RESET to confirm.')}</p>
         <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>
-      <p class="muted sm">${T('Kaynaklar', 'Sources')}: Open Anki JLPT Decks (MIT) · KANJIDIC/EDRDG · KanjiVG (CC BY-SA 3.0) · Tatoeba (CC BY 2.0 FR) · jlpt.jp</p>
+      <details class="set-more"><summary>${T('Kaynaklar ve lisanslar', 'Sources and licences')}</summary>
+       <p class="muted sm">${T('Bu veriler açık lisanslıdır; lisansları kaynağın belirtilmesini istediği için hepsi burada tek yerde listelenir.', 'These datasets are openly licensed and their licences require attribution, so they are all listed here in one place.')}</p>
+       <ul class="srclist sm">
+        <li>${T('Kelime listeleri', 'Vocabulary lists')}: <a href="https://github.com/jamsinclair/open-anki-jlpt-decks" target="_blank" rel="noopener">Open Anki JLPT Decks</a> (MIT) · ${T('Jonathan Waller listelerine dayanır', 'based on Jonathan Waller lists')}</li>
+        <li>${T('Kanji bilgisi ve okunuşlar', 'Kanji data and readings')}: <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0)</li>
+        <li>${T('Çizgi sırası ve kanji bileşenleri', 'Stroke order and kanji components')}: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0)</li>
+        <li>${T('N4–N1 örnek cümleler', 'N4–N1 example sentences')}: <a href="https://tatoeba.org/" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)</li>
+        <li>${T('Sesler', 'Voices')}: ${esc(A.AUDIO_CREDIT || 'VOICEVOX')}</li>
+        <li>${T('Sınav yapısı ve geçme puanları', 'Exam structure and pass marks')}: <a href="https://www.jlpt.jp/" target="_blank" rel="noopener">jlpt.jp</a></li>
+       </ul>
+       <p class="muted sm">${T('Dersler, açıklamalar, okuma ve dinleme metinleri ile Türkçe çeviriler bu uygulama için özgün olarak yazıldı. JLPT resmî kelime/kanji listesi yayımlamaz; bu uygulama resmî JLPT materyali değildir.', 'Lessons, explanations, reading and listening texts and translations are original to this app. JLPT publishes no official word/kanji lists; this is not official JLPT material.')}</p>
+      </details>
     </details>`;
   },
   bind() {
@@ -98,7 +108,7 @@ V.ayarlar = {
     $('#st-cel').onchange = e => { S.celebrate = e.target.checked; A.save(); };
     $('#st-calm').onchange = e => { S.calm = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
     $('#st-hc').onchange = e => { S.hc = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
-    $('#dgo').onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#bugun'; };
+    const dg = $('#dgo'); if (dg) dg.onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#bugun'; };
     $('#st-keys').onclick = () => A.showKeys && A.showKeys();
     const word = T('SIFIRLA', 'RESET');
     $('#st-rst-t').oninput = e => { $('#st-rst').disabled = e.target.value.trim().toUpperCase() !== word; };

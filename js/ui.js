@@ -166,7 +166,7 @@ A.remindTick = remindTick;
 setInterval(remindTick, 60000); setTimeout(remindTick, 5000);
 
 // ---- klavye kısayolları ----
-const NAVKEYS = { b: 'bugun', p: 'program', d: 'dersler', h: 'kana', k: 'kanji', e: 'kelime', o: 'okuma', l: 'dinleme', s: 'sinavlar', i: 'ilerleme', ı: 'ilerleme', v: 'seviyeler', a: 'ayarlar', r: 'rehber' };
+const NAVKEYS = { b: 'bugun', p: 'program', d: 'dersler', h: 'kana', k: 'kanji', e: 'kelime', o: 'okuma', l: 'dinleme', s: 'sinavlar', i: 'ilerleme', ı: 'ilerleme', a: 'ayarlar', r: 'rehber' };
 const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
 A.showKeys = () => {
   const nl = h => (pk().nav && pk().nav[h]) || h;

@@ -431,6 +431,26 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .kgrid2 .kc .mpct{position:static}
 .btn.ind{background:color-mix(in srgb,var(--red) 14%,var(--bg));border-color:color-mix(in srgb,var(--red) 55%,var(--line));color:var(--ink);border-bottom-color:color-mix(in srgb,var(--red) 70%,#000)}
 .btn.ind:hover{background:color-mix(in srgb,var(--red) 22%,var(--bg))}
+
+/* ---- seviye seçici paneli ---- */
+.lvsel{position:relative}
+.lvpick-btn{display:inline-flex;align-items:center;gap:6px;font:800 16px system-ui,sans-serif;border-radius:999px;padding:6px 14px;border:2px solid var(--indigo);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.lvpick-btn span{font-size:12px;color:var(--mute)}
+.lvpick-btn[aria-expanded=true]{border-color:var(--red)}
+#lvpick{position:fixed;top:64px;right:max(2vw,10px);width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 90px);overflow:auto;z-index:300;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:12px}
+.lvp-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}
+.lvp-x{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;min-width:36px;min-height:36px}
+.lvp-item{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.lvp-item:hover,.lvp-item:focus-visible{border-color:var(--red);outline:none}
+.lvp-item.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
+.lvp-id{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:800 18px system-ui,sans-serif;background:var(--paper)}
+.lvp-item.on .lvp-id{background:var(--red);color:#fff}
+.lvp-body{flex:1;display:flex;flex-direction:column;gap:3px}
+.lvp-top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.lvp-top b{font-size:14px;font-weight:600}.lvp-top .pill{flex:none;white-space:nowrap}
+.lvp-body .bar{height:5px;margin-top:4px}
+.lvp-note{margin:8px 4px 2px}
+.srclist{margin:6px 0;padding-left:18px}.srclist li{margin:4px 0}
+@media(max-width:600px){#lvpick{top:auto;bottom:0;right:0;left:0;width:100%;max-height:80vh;border-radius:18px 18px 0 0}}
 </style>
 </head>
 <body>
