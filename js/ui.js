@@ -30,6 +30,7 @@ function stats() {
   w.setAttribute('aria-label', `${T('Seri', 'Streak')} ${st}, XP ${x.xp}`);
 }
 // görünüm ayarları
+A.applyLook = () => applyLook(); A.downloadIcs = r => downloadIcs(r);
 function applyLook() {
   const s = A.S.settings, r = document.documentElement;
   r.style.setProperty('--fs', ((s.fs || 100) / 100).toString());

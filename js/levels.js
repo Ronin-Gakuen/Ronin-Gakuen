@@ -625,6 +625,7 @@ A.badges = function () {
 // İlerleme sayfası eklemeleri js/motivation.js içinde
 
 /* ================= AYARLAR: tema ve arayüz dili ================= */
+A.applyTheme = () => applyTheme();
 function applyTheme() { const t = A.S.settings.theme || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
 A.applyTheme = applyTheme;
 const NAV_EN = { rehber: 'Guide', bugun: 'Today', program: 'Plan', dersler: 'Lessons', kana: 'Kana', kanji: 'Kanji', kelime: 'Words', okuma: 'Reading', dinleme: 'Listening', sinavlar: 'Exams', ilerleme: 'Progress', seviyeler: 'Levels', ayarlar: 'Settings' };
