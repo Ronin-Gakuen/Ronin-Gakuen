@@ -217,16 +217,21 @@ V.kana = {
     return `<h2>Hiragana ve katakana</h2><p class="lead">Okuma testi (karakter → romaji), yazma testi (romaji → kana, Japonca klavye ile) ve dinleme. Kareye dokununca ses ve çizgi sırası açılır.</p>
     <div class="card fill row between"><div><b>Kana tespiti</b><div class="muted sm">Hangi hiragana/katakanaları bilmediğini bul, sonra yalnızca onlarla çalış.</div></div><a class="btn pri sm" href="#kana-tespit">Tespit et</a></div>
     <div class="row" role="group" aria-label="Alfabe"><label class="chk"><input type="radio" name="sc" value="h" checked>Hiragana</label><label class="chk"><input type="radio" name="sc" value="k">Katakana</label><label class="chk"><input type="radio" name="sc" value="hk">Karışık</label></div>
-    <h3>Setler</h3><div class="row" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked>${r[1].replace(/_/g, '')}</label>`).join('')}<label class="chk"><input type="checkbox" value="dak">゛゜</label><label class="chk"><input type="checkbox" value="yoon">きゃ…</label></div>
+    <h3>Setler</h3><div class="row" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked><span class="jp" lang="ja" data-row="${esc(r[1].replace(/_/g, ''))}">${r[1].replace(/_/g, '')}</span></label>`).join('')}<label class="chk"><input type="checkbox" value="dak"><span class="jp" lang="ja" data-row="がぱ">゛゜</span></label><label class="chk"><input type="checkbox" value="yoon"><span class="jp" lang="ja" data-row="きゃ">きゃ…</span></label></div>
     <h3>Test türü</h3><div class="row"><label class="chk"><input type="radio" name="md" value="type" ${A.S.settings.kanaMode === 'type' ? 'checked' : ''}>Okuma: romaji yaz</label><label class="chk"><input type="radio" name="md" value="mc" ${A.S.settings.kanaMode === 'mc' ? 'checked' : ''}>Okuma: şık seç</label><label class="chk"><input type="radio" name="md" value="write">Yazma: kana yaz</label>${A.canSpeak() ? '<label class="chk"><input type="radio" name="md" value="listen">Dinleme</label>' : ''}</div>
     <div class="row" style="margin:16px 0"><button class="btn pri" id="k-go">20 soruluk test</button><button class="btn" id="k-weak">Sadece zayıflarım</button><button class="btn" id="k-special">Uzun ünlü ve っ testi</button></div>
-    ${LEG}<div class="grid2"><div><h3>Hiragana</h3>${kanaGrid('h')}</div><div><h3>Katakana</h3>${kanaGrid('k')}</div></div>`;
+    ${LEG}<div class="grid2" id="kgrids"><div data-g="h"><h3>Hiragana</h3>${kanaGrid('h')}</div><div data-g="k"><h3>Katakana</h3>${kanaGrid('k')}</div></div>`;
   },
   bind() {
     $$('[data-kana]').forEach(b => b.onclick = async () => { A.speak(b.dataset.kana); await A.loadStrokes(); A.modal(`<div class="c"><div class="jp" style="font-size:20px">${esc(b.dataset.kana)} · ${esc(ITEM[(A.toH(b.dataset.kana) === b.dataset.kana ? 'h:' : 'k:') + b.dataset.kana].ro.join(' / '))}</div>${A.strokeSvg(b.dataset.kana)}<div class="row c"><button class="btn" data-replay>Tekrar oynat</button><a class="btn ind" href="#yaz-${encodeURIComponent(b.dataset.kana)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a>${A.sayBtn(b.dataset.kana, 'Dinle')}</div></div>`); });
     $$('input[name=md]').forEach(r => r.onchange = () => { if (r.value === 'type' || r.value === 'mc') { A.S.settings.kanaMode = r.value; A.save(); } });
     const pool = () => { const sc = $('input[name=sc]:checked').value, sets = $$('#sets input:checked').map(x => x.value); return [...'hk'].filter(x => sc.includes(x)).flatMap(x => KANA[x]).filter(id => sets.includes(ITEM[id].set)); };
     const mode = () => $('input[name=md]:checked').value;
+    const syncSc = () => { const sc = $('input[name=sc]:checked').value;
+      $$('#sets [data-row]').forEach(el => { const h = el.dataset.row, k = A.toK(h), lab = h === 'がぱ' ? '゛゜' : h === 'きゃ' ? 'きゃ…' : h; const kl = h === 'がぱ' ? 'ガパ' : h === 'きゃ' ? 'キャ…' : k; el.textContent = sc === 'k' ? kl : sc === 'hk' ? `${lab}／${kl}` : lab; });
+      $$('#kgrids [data-g]').forEach(g => g.hidden = !sc.includes(g.dataset.g)); $('#kgrids').classList.toggle('one', sc !== 'hk');
+      $('#k-go').textContent = (sc === 'h' ? 'Hiragana' : sc === 'k' ? 'Katakana' : TL('Karışık', 'Mixed')) + ' · ' + TL('20 soruluk test', '20-question test'); };
+    $$('input[name=sc]').forEach(r => r.onchange = syncSc); syncSc();
     $('#k-go').onclick = () => { const p = pool(); if (!p.length) return A.toast('En az bir set seç'); const due = p.filter(id => A.box(id) > 0 && A.S.items[id].due <= today()), fresh = shuffle(p.filter(id => A.box(id) === 0)), rest = shuffle(p.filter(id => A.box(id) > 0 && A.S.items[id].due > today())); A.startSession(shuffle([...due, ...fresh, ...rest].slice(0, 20)).map(id => A.qKana(id, mode())), { title: 'Kana testi', back: '#kana' }); };
     $('#k-weak').onclick = () => { const p = pool().filter(id => A.S.items[id] && (A.S.items[id].b <= 2 || A.S.items[id].e > 0)); if (!p.length) return A.toast('Bu setlerde zayıf karakter yok'); A.startSession(shuffle(p).slice(0, 20).map(id => A.qKana(id, mode())), { title: 'Zayıf karakterler', back: '#kana' }); };
     $('#k-special').onclick = () => A.startSession(SPECIAL.map(([w, ok, ...bad]) => ({ id: null, area: 'kn', glyph: esc(w), cls: w.length > 4 ? 'long' : 'mid', prompt: 'Doğru okunuş hangisi?', opts: shuffle([ok, ...bad]), ans: ok, say: w, sayAfter: true })), { title: 'Uzun ünlü ve küçük っ', mode: 'quiz', back: '#kana' });
@@ -415,27 +420,40 @@ V.deneme = {
     } }); };
   }
 };
-const TESPIT_MC = [['「ありがとう」 ne demek?', 'teşekkürler', ['teşekkürler', 'merhaba', 'özür dilerim', 'hoşça kal']], ['「みず」 ne demek?', 'su', ['su', 'ekmek', 'çay', 'balık']], ['「たべます」 ne demek?', 'yemek (yerim)', ['yemek (yerim)', 'içmek (içerim)', 'gitmek (giderim)', 'okumak (okurum)']], ['としょかん（　）べんきょうします。', 'で', ['で', 'に', 'を', 'が']], ['ほん（　）よみます。', 'を', ['を', 'で', 'に', 'の']], ['「いきません」 ne demek?', 'gitmem / gitmiyorum', ['gitmem / gitmiyorum', 'gittim', 'gidelim', 'gidiyor musun?']], ['日 kanjisinin anlamı?', 'gün; güneş', ['gün; güneş', 'ay', 'dağ', 'insan']], ['人 kanjisinin anlamı?', 'insan', ['insan', 'su', 'ağaç', 'büyük']], ['わたしは トルコじんです。', "Ben Türk'üm.", ["Ben Türk'üm.", "Türkiye'ye gidiyorum.", 'Türkçe biliyorum.', 'Sen Türk müsün?']], ['これは なんですか。', 'Bu ne?', ['Bu ne?', 'Bu kim?', 'Burası neresi?', 'Bu ne kadar?']]];
 V.tespit = {
   html() {
     const last = A.S.tests.filter(t => t.type === 'tespit').slice(-1)[0];
-    return `<div class="crumbs"><a href="#kana">Kana</a></div><h2>Kana tespiti</h2><p class="lead">Seviyeni değil, hiragana ve katakana eksiklerini bulur: 92 temel kana (rastgele), 27 ek kana (゛゜, きゃ…) ve 10 temel bilgi sorusu. Kaynağa bakma; bilmediğinde <b>Bilmiyorum</b>'a bas. Bildiklerin kutu 3'e, bilmediklerin bugünkü tekrar listesine girer.</p>
-    <button class="btn pri" id="t-go">${last ? 'Yeniden yap' : 'Başla'}</button>
-    ${last ? `<h3>Son sonuç (${last.date}): ${last.score}/${last.total}</h3><p><b>Bilinmeyen hiragana:</b> <span class="jp">${(last.unknown && last.unknown.h || []).join(' ') || 'yok'}</span></p><p><b>Bilinmeyen katakana:</b> <span class="jp">${(last.unknown && last.unknown.k || []).join(' ') || 'yok'}</span></p>${(last.unknown && (last.unknown.h.length || last.unknown.k.length)) ? '<button class="btn pri" id="t-train">Eksik kanaları çalış</button> ' : ''}<button class="btn" id="t-copy">Sonucu kopyala</button>` : ''}`;
+    const all = last && last.all || {};
+    const unk = sc => all[sc] ? TL('hepsi (bu alfabeye baştan başla)', 'all of them (start this script from the beginning)') : ((last.unknown && last.unknown[sc] || []).join(' ') || TL('yok', 'none'));
+    return `<div class="crumbs"><a href="#kana">Kana</a></div><h2>${TL('Kana tespiti', 'Kana check')}</h2><p class="lead">${TL('Seviyeni değil, hiragana ve katakana eksiklerini bulur. Her satırdan (あ, か, さ… ve ゛゜, きゃ) bir karakter sorulur; yanlış yaptığın ya da bilmediğin satırın diğer karakterleri de sorulur. İlk 5 karakterin hiçbirini bilmiyorsan o alfabe atlanır ve baştan öğrenmen önerilir. Hepsini bilen biri için yaklaşık 25 soru, 3–5 dakika.', 'It finds gaps in your hiragana and katakana, not your level. One character is asked from each row (あ, か, さ… plus ゛゜ and きゃ); if you miss one, the rest of that row is asked too. If you know none of the first 5 characters of a script, that script is skipped and you are advised to learn it from the start. About 25 questions (3–5 minutes) if you know everything.')} ${TL('Okunuşu romaji ile yaz; bilmediğinde <b>Bilmiyorum</b>\'a bas.', 'Type the reading in romaji; press <b>I don\'t know</b> when you don\'t know.')}</p>
+    <button class="btn pri" id="t-go">${last ? TL('Yeniden yap', 'Take it again') : TL('Başla', 'Start')}</button>
+    ${last ? `<h3>${TL('Son sonuç', 'Last result')} (${last.date}): ${last.score}/${last.total}</h3><p><b>${TL('Bilinmeyen hiragana', 'Unknown hiragana')}:</b> <span class="jp">${unk('h')}</span></p><p><b>${TL('Bilinmeyen katakana', 'Unknown katakana')}:</b> <span class="jp">${unk('k')}</span></p>${(last.unknown && (last.unknown.h.length || last.unknown.k.length)) ? `<button class="btn pri" id="t-train">${TL('Eksik kanaları çalış', 'Practise the missing kana')}</button> ` : ''}<button class="btn" id="t-copy">${TL('Sonucu kopyala', 'Copy result')}</button>` : ''}`;
   },
   bind() {
     const c = $('#t-copy'); if (c) c.onclick = () => { const t = A.S.tests.filter(x => x.type === 'tespit').slice(-1)[0]; A.copyText(`Kana tespiti — ${t.date}: ${t.score}/${t.total}\nBilinmeyen hiragana: ${(t.unknown.h || []).join(' ') || 'yok'}\nBilinmeyen katakana: ${(t.unknown.k || []).join(' ') || 'yok'}`); };
     const tr = $('#t-train'); if (tr) tr.onclick = () => A.kanaTrain();
     $('#t-go').onclick = () => {
-      const base = s => KANA[s].filter(i => !['dak', 'yoon'].includes(ITEM[i].set)), ext = (s, a, b) => shuffle(KANA[s].filter(i => ITEM[i].set === 'dak')).slice(0, a).concat(shuffle(KANA[s].filter(i => ITEM[i].set === 'yoon')).slice(0, b));
-      const qs = [...shuffle(base('h')), ...shuffle(ext('h', 10, 8)), ...shuffle(base('k')), ...shuffle(ext('k', 6, 3))].map(id => Object.assign(A.qKana(id, 'type'), { sayAfter: false }));
-      TESPIT_MC.forEach(q => qs.push(A.qRaw(q, 'g', { sec: 'Temel bilgi', optJp: /[ぁ-ん]/.test(q[1]) })));
-      A.startSession(qs, { title: 'Kana tespiti', mode: 'exam', srs: false, autoSpeak: false, back: '#kana-tespit', doneLabel: 'Sonuca dön', onDone: r => {
-        const res = { type: 'tespit', date: today(), unknown: { h: [], k: [] }, score: r.ok, total: r.n };
-        for (const x of r.res) { if (!x.p.id) continue; const it = A.S.items[x.p.id] || { b: 0, n: 0, e: 0 }; it.n = (it.n || 0) + 1; if (x.ok) { it.b = Math.max(it.b || 0, 3); it.due = A.addDays(today(), 4); } else { it.b = 1; it.e = (it.e || 0) + (x.given === '?' ? 0 : 1); it.due = today(); res.unknown[ITEM[x.p.id].script].push(ITEM[x.p.id].ch); } it.l = today(); A.S.items[x.p.id] = it; }
-        A.S.tests.push(res); A.save();
-        return { pass: r.pct >= 90, html: `${(res.unknown.h.length || res.unknown.k.length) ? '<p class="c"><a class="btn pri" href="#kana-tespit">Eksik kanaları çalışmaya git</a></p>' : ''}<p class="lead c">Bilinmeyen hiragana: <span class="jp">${res.unknown.h.join(' ') || 'yok'}</span><br>Bilinmeyen katakana: <span class="jp">${res.unknown.k.join(' ') || 'yok'}</span></p>` };
-      } });
+      // uyarlanabilir: her satırdan 1 karakter; yanlışsa satırın kalanı; ilk 5'i bilinmeyen alfabe atlanır
+      const groups = sc => { const g = {}; KANA[sc].forEach(id => { const k = ITEM[id].set; (g[k] = g[k] || []).push(id); }); return g; };
+      const G = { h: groups('h'), k: groups('k') }, probe = {}, cut = { h: false, k: false }, seen = { h: 0, k: 0 }, miss = { h: 0, k: 0 };
+      const mk = id => Object.assign(A.qKana(id, 'type'), { sayAfter: false, sc: ITEM[id].script, grp: ITEM[id].set });
+      const first = sc => shuffle(Object.keys(G[sc]).map(k => { const id = shuffle(G[sc][k])[0]; probe[id] = 1; return mk(id); }));
+      const qs = [...first('h'), ...first('k')];
+      A.startSession(qs, { title: TL('Kana tespiti', 'Kana check'), mode: 'exam', srs: false, autoSpeak: false, back: '#kana-tespit', doneLabel: TL('Sonuca dön', 'Back to the result'),
+        onAnswer: (p, ok, s) => {
+          if (!p.sc) return;
+          seen[p.sc]++; if (!ok) miss[p.sc]++;
+          if (seen[p.sc] === 5 && miss[p.sc] === 5) { cut[p.sc] = true; s.qs = s.qs.slice(0, s.i + 1).concat(s.qs.slice(s.i + 1).filter(q => q.sc !== p.sc)); return; }
+          if (!ok && probe[p.id]) { const rest = (p.grp === 'dak' || p.grp === 'yoon' ? shuffle(G[p.sc][p.grp]).slice(0, 6) : G[p.sc][p.grp]).filter(id => id !== p.id); s.qs.splice(s.i + 1, 0, ...rest.map(mk)); }
+        },
+        onDone: r => {
+          const res = { type: 'tespit', date: today(), unknown: { h: [], k: [] }, all: { h: cut.h, k: cut.k }, score: r.ok, total: r.n };
+          for (const x of r.res) { if (!x.p.id) continue; const it = A.S.items[x.p.id] || { b: 0, n: 0, e: 0 }; it.n = (it.n || 0) + 1; if (x.ok) { it.b = Math.max(it.b || 0, 3); it.due = A.addDays(today(), 4); } else { it.b = 1; it.e = (it.e || 0) + (x.given === '?' ? 0 : 1); it.due = today(); res.unknown[ITEM[x.p.id].script].push(ITEM[x.p.id].ch); } it.l = today(); A.S.items[x.p.id] = it; }
+          ['h', 'k'].forEach(sc => { if (cut[sc]) res.unknown[sc] = KANA[sc].filter(id => !['dak', 'yoon'].includes(ITEM[id].set)).map(id => ITEM[id].ch); });
+          A.S.tests.push(res); A.save();
+          const line = sc => cut[sc] ? TL('hepsi — bu alfabeyi baştan öğrenmen önerilir', 'all of them — learn this script from the start') : (res.unknown[sc].join(' ') || TL('yok', 'none'));
+          return { pass: !res.unknown.h.length && !res.unknown.k.length, html: `${(res.unknown.h.length || res.unknown.k.length) ? `<p class="c"><a class="btn pri" href="#kana-tespit">${TL('Eksik kanaları çalışmaya git', 'Go and practise the missing kana')}</a></p>` : ''}<p class="lead c">${TL('Bilinmeyen hiragana', 'Unknown hiragana')}: <span class="jp">${line('h')}</span><br>${TL('Bilinmeyen katakana', 'Unknown katakana')}: <span class="jp">${line('k')}</span></p>` };
+        } });
     };
   }
 };

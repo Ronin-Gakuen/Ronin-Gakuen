@@ -124,6 +124,7 @@ function answer(ok, given, btn) {
   s.res.push({ p, ok, given });
   if (p.id && s.o.srs !== false) A.grade(p.id, ok); else if (p.area) { A.stat(p.area, ok); const L = A.dayLog(); L.r++; if (ok) L.c++; A.save(); }
   if (!ok) { s.wrong.push(p); if (s.o.mode === 'practice' && p.id && !s.requeued.has(p.id)) { s.requeued.add(p.id); s.qs.push(A.qFor(p.id, { listen: p.listen }) || p); } }
+  if (s.o.onAnswer) s.o.onAnswer(p, ok, s);
   $('#stamp').innerHTML = ok ? '<div class="stamp">正</div>' : '<div class="stamp x">✕</div>';
   if (A.sfx) A.sfx(ok ? 'ok' : 'bad');
   if (!p.type) $$('[data-o]').forEach(b => { const v = p.opts[+b.dataset.o]; if (v === p.ans) b.classList.add('good'); else if (b === btn) b.classList.add('bad'); b.disabled = true; });
