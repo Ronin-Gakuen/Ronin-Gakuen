@@ -482,6 +482,65 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .radhow h4{margin:14px 0 4px}
 .kan-try{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
 
+
+/* ---- 道場: sorularla öğreten adımlar ---- */
+.dj{max-width:680px;margin:0 auto;display:flex;flex-direction:column;min-height:calc(100vh - 120px)}
+.dj-top{display:flex;align-items:center;gap:12px;padding:6px 0 14px}
+.dj-x{background:none;border:0;font-size:22px;color:var(--mute);cursor:pointer;padding:4px 8px}
+.dj-bar{flex:1;height:12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.dj-bar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .35s}
+.dj-combo{font-weight:800;color:var(--red);font-size:13px;white-space:nowrap}
+.dj-body{flex:1;padding-bottom:16px}
+.dj-tags{display:flex;gap:6px;min-height:22px;flex-wrap:wrap}
+.dj-tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:2px 8px}
+.dj-tag.new{background:var(--red);border-color:var(--red);color:#fff}.dj-tag.re{color:#b4690e;border-color:#e7a614}
+.dj-q{font-size:22px;margin:10px 0 14px}
+.dj-glyph{text-align:center;margin:8px 0 14px}
+.dj-g{display:inline-block;font-size:44px;line-height:1.5}.dj-g.mid{font-size:32px}.dj-g.big{font-size:72px;font-family:"Klee One","Noto Serif JP",serif}.dj-g.long{font-size:22px;line-height:1.7;text-align:left}
+.dj-pass{margin-bottom:12px}
+.dj-play{display:flex;gap:10px;justify-content:center;margin:6px 0 16px}
+.dj-spk{width:78px;height:78px;border-radius:18px;border:0;background:var(--red);color:#fff;font-size:34px;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--red) 55%,#000)}
+.dj-spk.slow{width:56px;height:56px;font-size:24px;align-self:flex-end;background:color-mix(in srgb,var(--red) 70%,var(--bg))}
+.dj-spk:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--red) 55%,#000)}
+.dj-opts{display:grid;gap:10px}
+@media(min-width:600px){.dj-opts{grid-template-columns:1fr 1fr}}
+.dj-opt{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--bg);color:var(--ink);padding:14px 16px;font-size:17px;text-align:left;cursor:pointer;min-height:56px;line-height:1.4}
+.dj-opt.jp{font-size:22px;text-align:center}
+.dj-opt:hover:not(:disabled){border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.dj-opt.sel{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
+.dj-opt.good{border-color:#2f9e44;background:color-mix(in srgb,#2f9e44 12%,var(--bg))}
+.dj-opt.bad{border-color:#d9480f;background:color-mix(in srgb,#d9480f 12%,var(--bg));animation:djshake .3s}
+.dj-opt:disabled{cursor:default}
+.dj-match .dj-opt.good{opacity:.45}
+@keyframes djshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.dj-match{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dj-match>div{display:grid;gap:10px;align-content:start}
+.dj-ansline{min-height:62px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:14px}
+.dj-bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.dj-tile{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--bg);color:var(--ink);padding:8px 14px;font-size:17px;cursor:pointer}
+.dj-bank.jp .dj-tile,.dj-ansline.jp .dj-tile{font-size:24px;min-width:48px}
+.dj-tile.used{visibility:hidden}
+.dj-hintw{margin-top:14px}.dj-hint{border-left:3px solid #e7a614;background:color-mix(in srgb,#e7a614 10%,var(--bg));padding:10px 12px;border-radius:0 10px 10px 0;font-size:15px;line-height:1.6}
+.dj-foot{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:12px 4px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:5}
+.dj-foot.ok{background:color-mix(in srgb,#2f9e44 12%,var(--bg));border-top-color:#2f9e44}
+.dj-foot.bad{background:color-mix(in srgb,#d9480f 10%,var(--bg));border-top-color:#d9480f}
+.dj-fb:empty{display:none}.dj-fb{max-height:46vh;overflow:auto}
+.dj-verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px}
+.dj-stamp{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 22px/1 "Klee One",serif;transform:rotate(-6deg);flex:none}
+.dj-foot.ok .dj-stamp{background:#2f9e44}.dj-foot.bad .dj-stamp{background:#d9480f}
+.dj-ans{font-size:18px;font-weight:700}.dj-ans.jp{font-size:22px}
+.dj-ex{margin-top:6px;font-size:15px}
+.dj-after{margin-top:8px}
+.dj-acts{display:flex;justify-content:space-between;gap:10px}.dj-acts .btn.pri{min-width:160px;margin-left:auto}
+.dj-learn{display:grid;gap:4px}.dj-w{font-size:30px}.dj-w.big{font-size:54px;font-family:"Klee One",serif}.dj-r{color:var(--mute)}.dj-m{font-weight:700}
+.dj-kc{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;margin-top:4px}.dj-kc b{font-size:18px;color:var(--red)}
+.dj-exs{margin-top:6px;font-size:16px;line-height:1.8}
+.dj-rd{display:flex;gap:16px;flex-wrap:wrap}.dj-rd small{color:var(--mute);font-weight:700}
+.dj-ws{margin:4px 0;padding-left:18px}
+.dj-end .dj-body{text-align:center;padding-top:30px}
+.dj-seal{width:110px;height:110px;margin:0 auto 10px;border-radius:18px;background:var(--red);color:#fff;display:grid;place-items:center;font:700 64px/1 "Klee One",serif;transform:rotate(-6deg);box-shadow:inset 0 0 0 5px color-mix(in srgb,#fff 30%,var(--red))}
+.dj-stats{display:flex;justify-content:center;gap:12px;margin:18px 0;flex-wrap:wrap}
+.dj-stats>div{border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-width:110px}.dj-stats b{display:block;font-size:22px}.dj-stats small{color:var(--mute)}
+@media(max-width:899px){body.djon #nav,body.djon header{display:none}body.djon main{padding-top:8px}.dj{min-height:calc(100vh - 20px)}}
 /* ---- öğrenme yolu: 武者修行 ---- */
 .phero .lvl-tag{font-weight:800}
 .plegend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;padding:0;margin:12px 0 4px;font-size:13px;color:var(--mute)}
@@ -586,6 +645,7 @@ html.calm .pn.cur{animation:none}
 <script src="js/ui.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/heroes.js"></script>
+<script src="js/dojo.js"></script>
 <script src="js/path.js"></script>
 <script src="data/i18n-ui.js"></script>
 <script src="js/i18n-dom.js"></script>

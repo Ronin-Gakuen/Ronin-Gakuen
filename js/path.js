@@ -25,7 +25,7 @@ const lvS = L => (A.S.lv && A.S.lv[L]) || {};
 const sampleW = ids => ids.slice(0, 3).map(id => (A.ITEM[id] || {}).w).filter(Boolean).join('・') + (ids.length > 3 ? '…' : '');
 const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const pDone = id => { const r = st().n[id]; return !!(r && r.p >= PASS); };
+const pDone = id => { const r = st().n[id]; return !!(r && (r.c || r.p >= PASS)); };
 
 /* ---------- yolun kurulması ---------- */
 const CACHE = {};
@@ -36,16 +36,16 @@ function buildN5() {
     const les = A.weekLessons(w), R = Object.values(N5.reading).find(x => x.w === w), D = Object.values(N5.listening).find(x => x.w === w);
     const words = les.flatMap(l => l.words).filter(id => A.ITEM[id]), kanji = les.flatMap(l => l.kanji).map(k => 'kj:' + k).filter(id => A.ITEM[id]);
     const n = [];
-    const ders = l => ({ id: `N5:ders:${l.id}`, t: 'ders', title: `${T('Ders', 'Lesson')} ${l.id}: ${l.title}`, href: '#ders-' + l.id.replace('.', '-'), done: () => A.lessonPassed(l.id) });
+    const ders = l => ({ les: l, id: `N5:ders:${l.id}`, t: 'ders', title: `${T('Ders', 'Lesson')} ${l.id}: ${l.title}`, href: '#ders-' + l.id.replace('.', '-'), done: () => A.lessonPassed(l.id) });
     if (les[0]) n.push(ders(les[0]));
     const wc = chunk(words, Math.max(12, Math.ceil(words.length / 3)));
     if (wc[0]) n.push({ id: `N5:kelime:${w}a`, t: 'kelime', title: T(`${w}. hafta kelimeleri (1/3)`, `Week ${w} words (1/3)`) + ': ' + sampleW(wc[0]), items: wc[0] });
     if (les[1]) n.push(ders(les[1]));
-    if (R) n.push({ id: `N5:okuma:${R.id}`, t: 'okuma', title: `${T('Okuma', 'Reading')}: ${R.title}`, href: '#okuma-' + R.id.toLowerCase(), done: () => A.readingDone(R.id) });
+    if (R) n.push({ rd: R, id: `N5:okuma:${R.id}`, t: 'okuma', title: `${T('Okuma', 'Reading')}: ${R.title}`, href: '#okuma-' + R.id.toLowerCase(), done: () => A.readingDone(R.id) });
     if (kanji.length) n.push({ id: `N5:kanji:${w}`, t: 'kanji', title: T(`${w}. hafta kanjileri`, `Week ${w} kanji`) + `: ${kanji.map(id => id.slice(3)).join(' ')}`, items: kanji });
     if (les[2]) n.push(ders(les[2]));
     if (wc[1]) n.push({ id: `N5:kelime:${w}b`, t: 'kelime', title: T(`${w}. hafta kelimeleri (2/3)`, `Week ${w} words (2/3)`) + ': ' + sampleW(wc[1]), items: wc[1] });
-    if (D) n.push({ id: `N5:dinleme:${D.id}`, t: 'dinleme', title: `${T('Dinleme', 'Listening')}: ${D.title}`, href: '#dinleme-' + D.id.toLowerCase(), done: () => A.listenDone(D.id) });
+    if (D) n.push({ ls: D, id: `N5:dinleme:${D.id}`, t: 'dinleme', title: `${T('Dinleme', 'Listening')}: ${D.title}`, href: '#dinleme-' + D.id.toLowerCase(), done: () => A.listenDone(D.id) });
     rx.slice((w - 1) * rxPer, w * rxPer).forEach(x => n.push({ id: `N5:okux:${x.id}`, t: 'okux', title: `${T('Okuma kütüphanesi', 'Reading library')}: ${x.title}`, href: '#okux-' + x.id, done: () => !!(A.S.rx || {})[x.id] }));
     if (wc[2]) n.push({ id: `N5:kelime:${w}c`, t: 'kelime', title: T(`${w}. hafta kelimeleri (3/3)`, `Week ${w} words (3/3)`) + ': ' + sampleW(wc[2]), items: wc[2].concat(wc.slice(3).flat()) });
     n.push({ id: `N5:sinav:${w}`, t: 'sinav', title: T(`${w}. hafta sınavı`, `Week ${w} exam`), href: '#hafta-' + w, done: () => A.weekPassed(w), check: true });
@@ -72,12 +72,12 @@ function buildLv(L) {
   D.units.forEach((u, ui) => {
     const n = [], ks = kan.slice(ui * kPer * 2, (ui + 1) * kPer * 2), kc = chunk(ks, kPer);
     const wa = nextWords(kc[0] || [], wPer), wb = nextWords(kc[1] || [], wPer);
-    const ders = l => ({ id: `${L}:ders:${l.id}`, t: 'ders', title: `${T('Ders', 'Lesson')}: ${l.title}`, href: `#lv-${lo}-ders-${l.id}`, done: () => !!((lvS(L).les || {})[l.id] && lvS(L).les[l.id].p >= 80) });
+    const ders = l => ({ lvles: l, id: `${L}:ders:${l.id}`, t: 'ders', title: `${T('Ders', 'Lesson')}: ${l.title}`, href: `#lv-${lo}-ders-${l.id}`, done: () => !!((lvS(L).les || {})[l.id] && lvS(L).les[l.id].p >= 80) });
     const extra = [];
     if (kc[0]) extra.push({ id: `${L}:kanji:${ui}a`, t: 'kanji', title: `${T('Kanji talimi', 'Kanji drill')}: ${kc[0].map(id => id.slice(3)).join(' ')}`, items: kc[0] });
     if (wa.length) extra.push({ id: `${L}:kelime:${ui}a`, t: 'kelime', title: T('Kelime talimi', 'Word drill') + ': ' + sampleW(wa), items: wa });
     const lst = (D.listen || [])[ui];
-    if (lst) extra.push({ id: `${L}:dinleme:${lst.id}`, t: 'dinleme', title: `${T('Dinleme', 'Listening')}: ${lst.title}`, href: `#lv-${lo}-dinle-${lst.id}`, done: () => !!(lvS(L).ls || {})[lst.id] });
+    if (lst) extra.push({ lvls: lst, id: `${L}:dinleme:${lst.id}`, t: 'dinleme', title: `${T('Dinleme', 'Listening')}: ${lst.title}`, href: `#lv-${lo}-dinle-${lst.id}`, done: () => !!(lvS(L).ls || {})[lst.id] });
     rx.slice(ui * rxPer, (ui + 1) * rxPer).forEach(x => extra.push({ id: `${L}:okux:${x.id}`, t: 'okux', title: `${T('Okuma', 'Reading')}: ${x.title}`, href: '#okux-' + x.id, done: () => !!(A.S.rx || {})[x.id] }));
     if (kc[1]) extra.push({ id: `${L}:kanji:${ui}b`, t: 'kanji', title: `${T('Kanji talimi', 'Kanji drill')}: ${kc[1].map(id => id.slice(3)).join(' ')}`, items: kc[1] });
     if (wb.length) extra.push({ id: `${L}:kelime:${ui}b`, t: 'kelime', title: T('Kelime talimi', 'Word drill') + ': ' + sampleW(wb), items: wb });
@@ -126,21 +126,17 @@ function qOf(id) {
   if (it.kind === 'kanji') return A.qKanji(id, Math.random() < .55 ? 'mean' : 'read');
   return A.qWord(id, ['jp2tr', 'tr2jp', 'listen', 'jp2tr'][Math.floor(Math.random() * 4)]);
 }
-function intro(node, L) {
-  const items = node.items.filter(id => A.ITEM[id]);
-  const card = id => { const it = A.ITEM[id]; if (it.kind === 'kanji') return `<div class="pi"><span class="jp big" lang="ja">${esc(it.ch)}</span><b>${esc(String(it.tr || '').split(/[;,]/).slice(0, 2).join(','))}</b><small class="jp" lang="ja">${esc([...(it.on || []).slice(0, 2), ...(it.kun || []).slice(0, 2)].join('・'))}</small></div>`;
-    return `<div class="pi"><span class="jp big" lang="ja">${A.fmt(it.w && it.r && it.w !== it.r ? `{${it.w}|${it.r}}` : (it.w || ''))}</span><b>${esc(it.tr)}</b>${A.sayBtn ? A.sayBtn(it.r || it.w) : ''}</div>`; };
-  $('#view').innerHTML = `<div class="pintro"><div class="crumbs"><a href="#yol">${T('Yolculuk', 'Journey')}</a> › ${esc(node.title)}</div>
-   <section class="hero"><div><div class="lvl-tag">JLPT ${L} · <span lang="ja">${ICON[node.t]}</span> ${KIND()[node.t]}</div><h2>${esc(node.title)}</h2>
-   <p class="lead">${node.t === 'tekrar' ? T(`Ünitenin kanji ve kelimelerinden ${Math.min(PER_Q, items.length)} soru. Geçmek için %${PASS}.`, `${Math.min(PER_Q, items.length)} questions from this unit's kanji and words. Pass mark ${PASS}%.`) : T(`Önce kartlara göz at, sonra ${Math.min(PER_Q, items.length)} soruluk talimi yap. Geçmek için %${PASS} doğru gerekir.`, `Look over the cards, then do the ${Math.min(PER_Q, items.length)}-question drill. You need ${PASS}% to pass.`)}</p>
-   <div class="row hero-acts"><button class="btn pri" id="p-go">${T('Talime başla', 'Start the drill')}</button><a class="btn" href="#yol">${T('Yolculuğa dön', 'Back to the journey')}</a></div></div></section>
-   ${node.t === 'tekrar' ? '' : `<div class="pgrid">${items.map(card).join('')}</div>`}</div>`;
-  A.bindSay && A.bindSay($('#view')); window.scrollTo(0, 0);
-  $('#p-go').onclick = () => A.startSession(pickQ(items).map(qOf), {
-    title: node.title, back: '#yol', doneLabel: T('Yolculuğa dön', 'Back to the journey'),
-    onDone: r => { const o = st().n[node.id]; st().n[node.id] = { p: Math.max(r.pct, (o && o.p) || 0), d: today() }; A.save(); const ok = r.pct >= PASS; return { pass: ok, html: `<p class="lead c">${ok ? T('Adım tamamlandı; yolculukta sıradaki adım açıldı.', 'Step complete; the next step of your journey is open.') : T(`Geçmek için %${PASS} gerekiyor. Kartlara bir daha bak ve tekrar dene.`, `You need ${PASS}% to pass. Review the cards and try again.`)}</p>` }; }
-  });
+// adımı doğrudan sorularla başlat (öğretme de sorularla yapılır)
+const dojoable = n => !!(n.items || n.les || n.lvles || n.rd || n.ls || n.lvls);
+function startStep(node) {
+  const review = pDone(node.id) || (node.done && node.done());
+  const qs = node.items ? A.dojoItems(node.items, review || node.t === 'tekrar')
+    : node.les ? A.dojoN5Lesson(node.les) : node.lvles ? A.dojoLvLesson(node.lvles)
+    : node.rd ? A.dojoN5Reading(node.rd) : node.ls ? A.dojoN5Listen(node.ls) : A.dojoLvListen(node.lvls);
+  A.dojo(qs, { title: node.title, back: '#yol', onDone: r => { const o = st().n[node.id]; st().n[node.id] = { p: Math.max(r.pct, (o && o.p) || 0), c: 1, d: today() }; A.save(); return { html: `<p class="c">${T('Yolculukta sıradaki adım açıldı.', 'The next step of your journey is open.')}</p>` }; } });
 }
+A.pathStartStep = startStep;
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-pstart]'); if (!a) return; const x = states(a.dataset.pl); const n = x && x.nodes.find(z => z.id === a.dataset.pstart); if (!n) return; e.preventDefault(); startStep(n); });
 
 /* ---------- görünüm ---------- */
 const KIND = () => ({ ders: T('Ders', 'Lesson'), kelime: T('Kelime talimi', 'Word drill'), kanji: T('Kanji talimi', 'Kanji drill'), okuma: T('Okuma', 'Reading'), okux: T('Okuma metni', 'Reading text'), dinleme: T('Dinleme', 'Listening'), sinav: T('Haftalık sınav', 'Weekly exam'), tekrar: T('Ünite tekrarı', 'Unit review'), deneme: T('Seviye sınavı', 'Level exam') });
@@ -190,7 +186,7 @@ V.yol = {
     if (!expanded) { expanded = LEVELS.find(L => secOpen(L) && section(L) && !secDone(L) && (L === act || LEVELS.indexOf(L) >= LEVELS.indexOf(act))) || act; }
     const ps = A.pathStatus(act) || A.pathStatus('N5');
     return `<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
-      <p class="lead">${T('Eski Japonya’da ronin, ustasını kaybetmiş samuraydı; kendini geliştirmek için yollara düşer, okul okul dolaşıp talim ederdi. Senin yolculuğun da beş bölümden geçer: kapıdan girişten tam aktarıma kadar. Her adım bir ders, okuma, dinleme ya da kısa bir talimdir; bitirdikçe sıradaki açılır.', 'In old Japan a ronin was a samurai without a master who took to the road, training from school to school. Your journey passes through five sections, from entering the gate to full transmission. Each step is a lesson, reading, listening or short drill; finishing one opens the next.')}</p></div>
+      <p class="lead">${T('Eski Japonya’da ronin, ustasını kaybetmiş samuraydı; kendini geliştirmek için yollara düşer, okul okul dolaşıp talim ederdi. Senin yolculuğun da beş bölümden geçer: kapıdan girişten tam aktarıma kadar. Her adım sana sorularla öğretir: yeni kelimeler, kanjiler ve kurallar şıklı sorularla gelir; cevaptan sonra anlamı, okunuşu ve sesi gösterilir. Bitirdikçe sıradaki adım açılır.', 'In old Japan a ronin was a samurai without a master who took to the road, training from school to school. Your journey passes through five sections, from entering the gate to full transmission. Each step teaches you through questions: new words, kanji and rules arrive as multiple-choice questions, and after each answer you see the meaning, reading and audio. Finishing a step opens the next.')}</p></div>
       ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
      <ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul>
      <div id="psecs">${LEVELS.map(secHtml).join('')}</div>
@@ -223,7 +219,7 @@ function pop(btn, e) {
    ${s === 'lock' ? `<span class="sm">${T('Önce önceki adımları tamamla.', 'Finish the previous steps first.')}</span><button class="btn sm" data-go>${T('Yine de aç', 'Open anyway')}</button>` : `<button class="btn ${s === 'cur' ? 'pri' : ''}" data-go>${s === 'done' ? T('Tekrar et', 'Practise again') : T('Başla', 'Start')}</button>`}`;
   btn.parentElement.appendChild(p); btn.parentElement.classList.add('popon');
   p.querySelector('[data-go]').onclick = () => {
-    if (n.items) return intro(n, L);
+    if (dojoable(n)) { p.remove(); return startStep(n); }
     try { sessionStorage.setItem('rgPath', '1'); } catch (er) { }
     location.hash = n.href;
   };
@@ -239,7 +235,7 @@ function backChip() {
 }
 window.addEventListener('hashchange', () => setTimeout(backChip, 50));
 // Bugün sayfasına "yolculukta sıradaki" kartı
-const todayCard = L => { const ps = A.pathStatus(L); if (!ps || !ps.cur) return ''; const i = LEVELS.indexOf(L); return `<a class="card ptoday" href="#yol"><span class="pn cur t-${ps.cur.t}"><span class="pn-ic" lang="ja">${ICON[ps.cur.t]}</span></span><span><small>${secName(i)} <span lang="ja">${SEC[L][0]}</span> · ${T(`${ps.unit + 1}. Ünite`, `Unit ${ps.unit + 1}`)} · ${T('yolculukta sıradaki', 'next on your journey')}</small><b>${esc(ps.cur.title)}</b></span><span class="btn pri sm">${T('Devam et', 'Continue')}</span></a>`; };
+const todayCard = L => { const ps = A.pathStatus(L); if (!ps || !ps.cur) return ''; const i = LEVELS.indexOf(L); return `<a class="card ptoday" href="#yol" ${dojoable(ps.cur) ? `data-pstart="${esc(ps.cur.id)}" data-pl="${L}"` : ''}><span class="pn cur t-${ps.cur.t}"><span class="pn-ic" lang="ja">${ICON[ps.cur.t]}</span></span><span><small>${secName(i)} <span lang="ja">${SEC[L][0]}</span> · ${T(`${ps.unit + 1}. Ünite`, `Unit ${ps.unit + 1}`)} · ${T('yolculukta sıradaki', 'next on your journey')}</small><b>${esc(ps.cur.title)}</b></span><span class="btn pri sm">${T('Devam et', 'Continue')}</span></a>`; };
 if (V.bugun) { const h0 = V.bugun.html; V.bugun.html = function (a) { const h = h0.call(this, a); try { const c = todayCard(A.activeLevel ? A.activeLevel() : 'N5'); return c ? h.replace('</section>', '</section>' + c) : h; } catch (e) { return h; } }; }
 if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => { const h = t0(L); try { const c = todayCard(L); return c ? h.replace('</section>', '</section>' + c) : h; } catch (e) { return h; } }; }
 A.pathInvalidate = () => { for (const k in CACHE) delete CACHE[k]; };
