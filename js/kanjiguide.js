@@ -7,7 +7,7 @@ const A = window.APP, { $, $$, esc, ITEM, today } = A, V = A.V;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let dataP = null;
-const load = () => dataP || (dataP = Promise.all(['data/onkun.js', 'data/radicals.js'].map(src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }))).then(() => { if ((A.S.settings.ui || 'tr') !== 'tr' && window.JD.radicals) JD.radicals.forEach(r => { if (r.me) r.m = r.me; }); }));
+const load = () => dataP || (dataP = Promise.all(['data/onkun.js', 'data/radicals.js'].map(src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); })).concat(window.RG_L10N ? [RG_L10N.load('radicals')] : [])).then(() => { if ((A.S.settings.ui || 'tr') !== 'tr' && window.JD.radicals) { JD.radicals.forEach(r => { if (r.me) r.m = r.me; }); if (JD.kmeanEn) Object.assign(JD.kmean, JD.kmeanEn); if (window.RG_L10N) RG_L10N.apply('radicals', JD); } }));
 const lazy = (v) => ({ html(a) { return `<p class="muted">${T('Yükleniyor…', 'Loading…')}</p>`; }, bind(a) { const want = location.hash; load().then(() => { if (location.hash !== want) return; $('#view').innerHTML = v.html(a); A.bindSay($('#view')); v.bind && v.bind(a); document.body.classList.toggle('nofuri', A.S.settings.furigana === false); }); } });
 const LVL = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const upTo = L => LVL.slice(0, LVL.indexOf(L) + 1);

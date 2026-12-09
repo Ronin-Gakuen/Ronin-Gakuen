@@ -18,8 +18,8 @@ function script(src) {
 }
 A.loadLevel = function (L) {
   if (loaded[L]) return Promise.resolve();
-  return loading[L] || (loading[L] = Promise.all(['words', 'gram', 'listen'].map(p => script(`data/lv-${lo(L)}-${p}.js`)))
-    .then(() => { register(L); loaded[L] = true; })
+  return loading[L] || (loading[L] = Promise.all(['words', 'gram', 'listen'].map(p => script(`data/lv-${lo(L)}-${p}.js`)).concat(window.RG_L10N ? [RG_L10N.load('lv-' + lo(L))] : []))
+    .then(() => { if (window.RG_L10N) { RG_L10N.apply('lv-' + lo(L), JD.lv[L]); RG_L10N.swapMeanings(JD.lv[L].vocab); RG_L10N.swapMeanings(JD.lv[L].kanji); } register(L); loaded[L] = true; })
     .catch(e => { loading[L] = null; throw e; }));
 };
 // sıra önemli: N5 strokes.js JD.strokes'u baştan kurar, seviye dosyaları üzerine ekler
@@ -364,7 +364,7 @@ views.kanjiDetail = (L, ch) => {
   return `${head(L, ch, 'kanji')}
   <div class="kdetail"><div class="kleft"><div id="kd-svg">${A.strokeSvg(ch)}</div><div class="row c"><button class="btn sm" id="kd-replay">${T('Çizgi sırasını oynat', 'Replay strokes')}</button><a class="btn sm ind" href="#yaz-${encodeURIComponent(ch)}-${lo(L)}">✍ ${T('Yaz', 'Write')}</a></div></div>
    <div class="kright"><div class="jp" style="font-size:64px;line-height:1">${esc(ch)}</div>
-    <p><b>${esc(k.tr || k.en)}</b>${k.trMissing ? ' <span class="pill">EN</span>' : `<br><span class="muted sm">EN: ${esc(k.en)}</span>`}</p>
+    <p><b>${esc(k.tr || k.en)}</b>${k.trTR !== undefined ? '' : k.trMissing ? ' <span class="pill">EN</span>' : `<br><span class="muted sm">EN: ${esc(k.en)}</span>`}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
     <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr></table>
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-okuma">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>

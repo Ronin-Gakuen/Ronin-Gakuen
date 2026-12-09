@@ -1,0 +1,1 @@
+window.JD=window.JD||{};JD.L10N=JD.L10N||{};JD.L10N.en=JD.L10N.en||{};JD.L10N.en["common"]={};

@@ -46,6 +46,8 @@ A.HROWS = HROWS;
 A.SIMILAR = ['ぬめあね', 'ねれわ', 'はほけ', 'さちき', 'るろ', 'いり', 'こに', 'シツンソ', 'クケタ', 'ウワフ', 'ナメ', 'ユコヨ', 'ヌス', 'チテ', 'マム', 'ソリン'];
 
 /* ---------- N5 içerik dizinleri ---------- */
+// İngilizce arayüz: içerik çevirileri ve İngilizce anlamlar (js/l10n.js)
+if (window.RG_L10N) { RG_L10N.apply('n5', JD); RG_L10N.apply('common', JD); RG_L10N.swapMeanings(JD.vocab); RG_L10N.swapMeanings(JD.kanji); }
 const N5 = A.N5 = { vocab: {}, kanji: {}, lessons: {}, reading: {}, listening: {}, plan: JD.plan, mock: JD.mock };
 for (const v of JD.vocab) { N5.vocab[v.id] = v; ITEM[v.id] = { id: v.id, kind: 'word', ...v }; }
 for (const k of JD.kanji) { N5.kanji[k.k] = k; ITEM['kj:' + k.k] = { id: 'kj:' + k.k, kind: 'kanji', ch: k.k, ...k }; }
