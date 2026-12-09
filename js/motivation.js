@@ -53,6 +53,20 @@ function counts() {
 const g0 = A.grade;
 A.grade = function (id, ok) { g0(id, ok); const h = new Date().getHours(), H = A.S.hrs || (A.S.hrs = {}); if (h >= 22 || h < 4) H.n = (H.n || 0) + 1; if (h >= 5 && h < 8) H.m = (H.m || 0) + 1; };
 
+/* ---------- rütbe (XP seviyesine göre; yalnız kullanıcının kendi gerçek ilerlemesinden) ---------- */
+const RANKS = [
+  { lv: 1, jp: '見習い', tr: 'Çırak', en: 'Apprentice', ic: '🌱' },
+  { lv: 3, jp: '足軽', tr: 'Piyade', en: 'Foot soldier', ic: '🪵' },
+  { lv: 6, jp: '侍', tr: 'Samuray', en: 'Samurai', ic: '⚔️' },
+  { lv: 10, jp: '浪人', tr: 'Ronin', en: 'Ronin', ic: '🗡️' },
+  { lv: 15, jp: '師範', tr: 'Usta öğretici', en: 'Master instructor', ic: '🥋' },
+  { lv: 22, jp: '剣聖', tr: 'Kılıç ermişi', en: 'Sword saint', ic: '🌸' },
+  { lv: 30, jp: '将軍', tr: 'Şogun', en: 'Shogun', ic: '🏯' }];
+A.rank = function (x) {
+  x = x || A.xp(); let i = 0; RANKS.forEach((r, k) => { if (x.lvl >= r.lv) i = k; });
+  const r = RANKS[i], n = RANKS[i + 1];
+  return { ...r, name: T(r.tr, r.en), idx: i, all: RANKS, next: n ? { ...n, name: T(n.tr, n.en), xp: 60 * (n.lv - 1) ** 2 } : null };
+};
 /* ---------- rozetler ---------- */
 const TIER = ['🥉', '🥈', '🥇', '💎', '👑'];
 function tiered(key, icon, name, value, steps, unit) {
@@ -144,7 +158,8 @@ if (V.ilerleme) {
     const wk = summary(7), mo = summary(30);
     const earned = b.filter(z => z.ok).length;
     const timeline = Object.entries(got).sort((p, q) => q[1].localeCompare(p[1])).slice(0, 12).map(([k, d]) => { const z = b.find(y => y.key === k); return z ? `<li><span class="muted sm">${d}</span> ${z.icon}${z.tier || ''} <b>${esc(z.name)}</b></li>` : ''; }).join('');
-    return `<div class="card fill xpcard"><div class="row between"><b>${T('Seviye', 'Level')} ${x.lvl} · ${x.xp} XP</b><span class="muted sm">${T('sonraki seviye', 'next level')}: ${x.nxt} XP</span></div><div class="bar"><i style="width:${(x.xp - x.cur) / (x.nxt - x.cur) * 100}%;background:#c9a227"></i></div>
+    const rk = A.rank(x);
+    return `<div class="card fill rankcard"><div class="row between"><b>${rk.ic} ${T('Rütbe', 'Rank')}: <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</b><span class="muted sm">${rk.next ? T(`Sonraki rütbe: ${rk.next.ic} ${rk.next.name} (seviye ${rk.next.lv}, ${rk.next.xp} XP)`, `Next rank: ${rk.next.ic} ${rk.next.name} (level ${rk.next.lv}, ${rk.next.xp} XP)`) : T('En yüksek rütbe', 'Highest rank')}</span></div><div class="ranks">${rk.all.map((r, k) => `<span class="rk ${k <= rk.idx ? 'on' : ''}" title="${esc(T(r.tr, r.en))} · ${T('seviye', 'level')} ${r.lv}">${r.ic}<small>${T('Sv.', 'Lv.')} ${r.lv}</small></span>`).join('')}</div><p class="muted sm">${T('Rütbe XP seviyenden gelir: XP kazandıkça yükselirsin. Hesaplama yalnızca bu cihazdaki kendi ilerlemene dayanır.', 'Your rank comes from your XP level: you rise as you earn XP. It is based only on your own progress on this device.')}</p></div><div class="card fill xpcard"><div class="row between"><b>${T('Seviye', 'Level')} ${x.lvl} · ${x.xp} XP</b><span class="muted sm">${T('sonraki seviye', 'next level')}: ${x.nxt} XP</span></div><div class="bar"><i style="width:${(x.xp - x.cur) / (x.nxt - x.cur) * 100}%;background:#c9a227"></i></div>
       <p class="muted sm">${T('XP; doğru/yanlış cevaplardan, çalışma süresinden, tamamlanan derslerden, sınavlardan ve yazma alıştırmalarından hesaplanır.', 'XP from answers, time, lessons, exams and writing.')}</p></div>
      <div class="grid"><div class="card"><b>${T('Bu hafta', 'This week')}</b><p>${T(`${wk.k} kanji ve ${wk.w} kelime öğrendin; ${wk.r} soru çözdün (%${pc(wk.c, wk.r)} doğru), ${wk.min} dk çalıştın.`, `${wk.k} kanji, ${wk.w} words, ${wk.r} answers, ${wk.min} min.`)}</p></div>
       <div class="card"><b>${T('Son 30 gün', 'Last 30 days')}</b><p>${T(`${mo.k} kanji ve ${mo.w} kelime öğrendin; ${mo.r} soru çözdün (%${pc(mo.c, mo.r)} doğru), ${mo.min} dk çalıştın.`, `${mo.k} kanji, ${mo.w} words, ${mo.r} answers, ${mo.min} min.`)}</p></div></div>
