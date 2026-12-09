@@ -76,7 +76,8 @@ function migrate(o) { return uiTrEn(migrate0(o)); }
 // 9 Ara (kullanıcı kararı): şimdilik yalnız Türkçe ve İngilizce seçilebilir; diğer 8 dil paketi silinmedi, gizlendi.
 // Bu dillerden birini seçmiş olanlar İngilizceye geçer.
 const UI_LANGS = ['tr', 'en'];
-function uiTrEn(s) { if (s && s.settings && s.settings.ui && !UI_LANGS.includes(s.settings.ui)) s.settings.ui = 'en'; return s; }
+const devUi = () => { try { return localStorage.getItem('rg-ui'); } catch (e) { return null; } };
+function uiTrEn(s) { const d = devUi(); if (s && s.settings && d) s.settings.ui = d; if (s && s.settings && s.settings.ui && !UI_LANGS.includes(s.settings.ui)) s.settings.ui = 'en'; return s; }
 function migrate0(o) {
   if (!o || typeof o !== 'object') return blank();
   if (o.v === 2) { const b = blank(); const s = Object.assign(b, o); s.settings = Object.assign(blank().settings, o.settings || {}); s.lv = Object.assign({}, o.lv || {}); for (const L of ['N5', 'N4', 'N3', 'N2', 'N1']) s.lv[L] = Object.assign(blankLevel(), (o.lv || {})[L] || {}); return s; }
@@ -135,7 +136,7 @@ A.flushNow = async () => { clearTimeout(saveT); saveT = null; if (dirty) await f
 // Kayıt yerini değiştir (hesaba giriş / çıkış). Yerel önbellek anahtarı + uzak belge.
 A.switchStore = function (key) {
   clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key;
-  S = loadLocal(key) || blank();
+  S = loadLocal(key) || uiTrEn(blank());
 };
 // Uzak belgeyi bağla; yerel ile karşılaştırıp yeni olanı kullan.
 A.attachRemote = async function (ref, onLoaded) {

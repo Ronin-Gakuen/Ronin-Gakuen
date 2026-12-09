@@ -652,7 +652,7 @@ if (V.ayarlar) {
     ab && ab.call(this, a);
     $('#st-theme').onchange = e => { A.S.settings.theme = e.target.value; A.save(); applyTheme(); };
     $('#st-mg').onchange = e => { A.S.settings.masteryGoal = +e.target.value; A.save(); A.toast(T('Kaydedildi', 'Saved')); };
-    $('#st-ui').onchange = e => { A.S.settings.ui = e.target.value; A.save(); location.reload(); };
+    $('#st-ui').onchange = e => { A.S.settings.ui = e.target.value; try { localStorage.setItem('rg-ui', e.target.value); } catch (er) { } A.save(); location.reload(); };
   };
 }
 

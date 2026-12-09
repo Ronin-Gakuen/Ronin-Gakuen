@@ -3,8 +3,8 @@
    Oradaki değerleri aşağıya yapıştır. Boş bırakılırsa site hesapsız (misafir) modda çalışır.
    Not: Bu değerler gizli değildir; Firebase web uygulamalarında herkese açık olması normaldir. Güvenliği firestore.rules sağlar. */
 window.RG_FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyBEyJY9JyDJa-L0dcS3ZebGuJqnxXCuOwg",
+  authDomain: "roningakuen.firebaseapp.com",
+  projectId: "roningakuen",
+  appId: "1:291623320624:web:05f89f880e67d3dc7881f5"
 };

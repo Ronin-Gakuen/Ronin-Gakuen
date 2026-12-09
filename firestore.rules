@@ -1,0 +1,74 @@
+rules_version = '2';
+// Ronin Gakuen — Firestore güvenlik kuralları
+// Her kullanıcı yalnızca kendi ilerlemesini ve profilini okuyup yazabilir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // İlerleme: progress/{uid} = { state: "<JSON metni>", upd: sayı, v: 2, updatedAt }
+    match /progress/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'upd', 'v', 'updatedAt'])
+        && request.resource.data.state is string
+        && request.resource.data.state.size() < 900000
+        && request.resource.data.upd is number;
+    }
+
+    // Profil: profiles/{uid} = { username, updated }
+    match /profiles/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'updated'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    // Kullanıcı adı rezervasyonu: usernames/{ad} = { uid }  (yalnızca uid tutulur, e-posta tutulmaz)
+    match /usernames/{name} {
+      allow get: if true; // kayıt sırasında "bu ad boş mu?" kontrolü
+      allow list: if false;
+      allow create: if request.auth != null
+        && name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Herkese açık özet (sosyal): pub/{uid} = { u, xp, lvl, st, d, hide, upd, wx_<yıl>_W<hafta> }
+    // Giriş yapmış herkes okuyabilir; yalnız sahibi yazar ve u, sahibinin aldığı kullanıcı adı olmalıdır.
+    match /pub/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.u is string
+        && request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
+        && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid
+        && request.resource.data.xp is int && request.resource.data.xp >= 0
+        && request.resource.data.lvl is int && request.resource.data.lvl >= 1
+        && request.resource.data.st is int && request.resource.data.st >= 0
+        && request.resource.data.d is list && request.resource.data.d.size() <= 60
+        && request.resource.data.hide is bool
+        && request.resource.data.upd is int
+        && request.resource.data.keys().hasAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd'])
+        && request.resource.data.keys().size() <= 8;
+    }
+
+    // Takip: follows/{a_b} = { a, b, t } — a, b'yi takip ediyor
+    // Giriş yapmış herkes okuyabilir (takipçi/takip listeleri). Yalnız a oluşturur; a ya da b silebilir.
+    match /follows/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['a', 'b', 't'])
+        && request.resource.data.a == request.auth.uid
+        && request.resource.data.b is string
+        && request.resource.data.b != request.auth.uid
+        && id == request.resource.data.a + '_' + request.resource.data.b
+        && exists(/databases/$(database)/documents/pub/$(request.resource.data.b))
+        && request.resource.data.t is int;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+    }
+  }
+}
