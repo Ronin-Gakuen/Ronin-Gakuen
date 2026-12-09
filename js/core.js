@@ -103,7 +103,7 @@ let S = blank();
 const GUEST = 'jpn-defter-v1'; // misafir / bu cihaz (önceki sürümlerle aynı anahtar: eski ilerleme korunur)
 let LK = GUEST;
 const loadLocal = k => { try { const raw = localStorage.getItem(k); if (raw) return migrate(JSON.parse(raw)); } catch (e) { } return null; };
-S = loadLocal(LK) || blank();
+S = loadLocal(LK) || uiTrEn(blank());
 Object.defineProperty(A, 'S', { get: () => S, set: v => { S = v; } });
 A.lv = () => S.lv.N5; // N5 programı her zaman N5 kaydını kullanır (aktif seviye ayrı)
 A.GUEST_KEY = GUEST;
