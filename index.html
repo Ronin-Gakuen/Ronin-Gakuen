@@ -724,6 +724,8 @@ html.calm .pn.cur{animation:none}
 <nav id="nav" aria-label="Bölümler"></nav>
 <main id="view"><p>Yükleniyor…</p></main>
 <div id="toast" class="toast" hidden role="status"></div>
+<script>/* yüklenemeyen (404, ağ kesintisi) ya da yerine HTML gelen uygulama dosyalarını kaydet; boot.js sayfayı bir kez yeniler */
+window.RG_BAD = []; addEventListener('error', function (e) { var t = e.target, f = (t && t.tagName === 'SCRIPT' && t.src) || e.filename || ''; if (/\/(js|data)\/[^\/]+\.js(\?|$)/.test(f) && (t !== window || /SyntaxError|Unexpected token/.test(e.message || ''))) RG_BAD.push(f.split('/').slice(-2).join('/')); }, true);</script>
 <script src="data/n5-vocab.js"></script>
 <script src="data/n5-kanji.js"></script>
 <script src="data/n5-lessons.js"></script>
