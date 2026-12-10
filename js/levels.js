@@ -266,8 +266,19 @@ views.kelime = L => {
   ${trNote(L)}
   <div class="card fill"><div class="row between"><b>${T('Günlük hedef', 'Daily goal')}: ${lg.r}/${goal} ${T('cevap', 'answers')}</b><span class="muted sm">${T('Öğrenilen', 'Learned')} ${p.wl} · ${T('başlanan', 'started')} ${p.ws}</span></div>${bar(lg.r / goal * 100, 'var(--green)')}
    <div class="row" style="margin-top:10px"><button class="btn pri" id="k-new">${T('10 yeni kelime öğren', 'Learn 10 new words')}</button><button class="btn" id="k-due">${T('Tekrarı gelenler', 'Due reviews')} (${A.dueIds().filter(id => ITEM[id].kind === 'word' && lvOf(id) === L).length})</button><button class="btn" id="k-wrong">${T('Yanlış yaptıklarım', 'My mistakes')}</button><button class="btn" id="k-favq">☆ ${T('Favoriler', 'Favorites')}</button></div></div>
-  <div class="card"><b>${T('Sınav modları', 'Quiz modes')}</b> <span class="muted sm">${T('(başladığın ya da listelenen kelimelerden 15 soru)', '(15 questions)')}</span>
-   <div class="row" style="margin-top:8px">${[['jp2tr', T('Anlamını seç', 'Pick meaning')], ['tr2jp', T('Japoncasını seç', 'Pick Japanese')], ['read', T('Okunuşu seç', 'Pick reading')], ['listen', T('Dinle ve seç', 'Listen & pick')], ['type', T('Okunuşu yaz', 'Type reading')], ['mix', T('Karışık', 'Mixed')]].map(([m, t]) => `<button class="btn sm" data-qm="${m}">${t}</button>`).join('')}</div></div>
+  <div class="card kq"><b>${T('Kendini dene', 'Test yourself')}</b> <span class="muted sm">${T('15 soruluk kısa sınav. Önce soru türünü, sonra hangi kelimelerden soru geleceğini seç.', 'A short 15-question quiz. Pick the question type, then which words to use.')}</span>
+   <p class="kq-h">${T('1. Soru türü', '1. Question type')}</p>
+   <div class="kq-modes" role="radiogroup" aria-label="${T('Soru türü', 'Question type')}">${[
+     ['mix', T('Karışık', 'Mixed'), T('Aşağıdakilerin hepsinden biraz. Önerilen.', 'A bit of everything below. Recommended.'), ''],
+     ['jp2tr', T('Anlamı', 'Meaning'), T('Japonca kelimeyi görürsün, anlamını seçersin.', 'You see the Japanese word and pick its meaning.'), `食べる → ${T('yemek', 'to eat')}`],
+     ['tr2jp', T('Japoncası', 'Japanese'), T('Anlamı görürsün, Japonca kelimeyi seçersin.', 'You see the meaning and pick the Japanese word.'), `${T('yemek', 'to eat')} → 食べる`],
+     ['read', T('Okunuşu', 'Reading'), T('Kanjili kelimeyi görürsün, nasıl okunduğunu seçersin.', 'You see a kanji word and pick how it is read.'), '食べる → たべる'],
+     ['listen', T('Dinleme', 'Listening'), T('Kelimeyi duyarsın, anlamını seçersin.', 'You hear the word and pick its meaning.'), `🔊 → ${T('yemek', 'to eat')}`],
+     ['type', T('Yazma', 'Writing'), T('Anlamı görürsün, Japoncasını kana ile yazarsın.', 'You see the meaning and type the Japanese in kana.'), `${T('yemek', 'to eat')} → たべる ⌨`]
+   ].map(([m, t, d, ex], i) => `<label class="kq-m"><input type="radio" name="kqm" value="${m}" ${i === 0 ? 'checked' : ''}><span><b>${t}</b>${ex ? ` <span class="jp kq-ex" lang="ja">${ex}</span>` : ''}<small>${d}</small></span></label>`).join('')}</div>
+   <p class="kq-h">${T('2. Hangi kelimelerden?', '2. Which words?')}</p>
+   <select id="kq-src" aria-label="${T('Hangi kelimelerden?', 'Which words?')}"></select>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="kq-go">${T('Sınavı başlat', 'Start quiz')}</button></div></div>
   <div class="row filters"><input type="search" id="k-q" placeholder="${T('Ara: kanji, kana, anlam', 'Search')}" value="${esc(kv.q)}" aria-label="${T('Ara', 'Search')}">
    <select id="k-c" aria-label="${T('Tür', 'Type')}"><option value="">${T('Tüm türler', 'All types')}</option>${cats.map(c => `<option value="${esc(c)}" ${kv.c === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
    <select id="k-f" aria-label="${T('Filtre', 'Filter')}">${[['all', T('Hepsi', 'All')], ['new', T('Yeni', 'New')], ['learn', T('Öğrenilen', 'Learned')], ['fav', T('Favoriler', 'Favorites')], ['wrong', T('Yanlışlar', 'Mistakes')]].map(([v, t]) => `<option value="${v}" ${kv.f === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -315,13 +326,29 @@ views.kelimeBind = L => {
   $('#k-wrong').onclick = () => { const ids = D.vocab.filter(v => (A.S.items[v.id] || {}).e > 0).map(v => v.id); if (!ids.length) return A.toast(T('Henüz yanlış kaydın yok', 'No mistakes yet')); A.startSession(sample(ids, 20).map(id => wordQ(id, 'mix')), { title: T('Yanlışlar', 'Mistakes'), back }); };
   $('#k-favq').onclick = () => { const ids = D.vocab.filter(v => A.isFav(v.id)).map(v => v.id); if (!ids.length) return A.toast(T('Favori eklemek için listedeki ☆ işaretine dokun', 'Tap ☆ to add favorites')); flash(L, ids, T('Favoriler', 'Favorites'), false); };
   $('#k-cards').onclick = () => { const ids = wordList(L).slice(0, 50).map(v => v.id); if (!ids.length) return A.toast(T('Liste boş', 'List is empty')); flash(L, ids, T('Kartlar', 'Cards'), false); };
-  $$('[data-qm]').forEach(b => b.onclick = () => {
-    let pool = D.vocab.filter(v => A.S.items[v.id]).map(v => v.id);
-    if (pool.length < 15) { const lst = wordList(L).map(v => v.id); pool = lst.length >= 15 ? lst : D.vocab.map(v => v.id); }
-    pool = pool.filter(id => !/〜/.test(ITEM[id].w));
-    if (pool.length < 4) return A.toast(T('Yeterli kelime yok', 'Not enough words'));
-    A.startSession(sample(pool, 15).map(id => wordQ(id, b.dataset.qm)), { title: b.textContent, back });
-  });
+  const pools = () => {
+    const ok = id => !/〜/.test(ITEM[id].w);
+    return {
+      studied: D.vocab.filter(v => A.S.items[v.id]).map(v => v.id).filter(ok),
+      list: wordList(L).map(v => v.id).filter(ok),
+      all: D.vocab.map(v => v.id).filter(ok)
+    };
+  };
+  const fillSrc = () => {
+    const sel = $('#kq-src'); if (!sel) return; const P = pools(), cur = sel.value;
+    const opts = [['studied', T('Çalışmaya başladığım kelimeler', 'Words I have started')], ['list', T('Aşağıdaki listede görünenler (arama ve filtreye göre)', 'Words shown in the list below (search and filters)')], ['all', T(`Bütün ${L} kelimeleri`, `All ${L} words`)]];
+    sel.innerHTML = opts.map(([k, t]) => `<option value="${k}" ${P[k].length < 4 ? 'disabled' : ''}>${t} — ${P[k].length}</option>`).join('');
+    const pick = [cur, P.studied.length >= 4 ? 'studied' : 'all'].find(k => k && P[k] && P[k].length >= 4) || 'all';
+    sel.value = pick;
+  };
+  fillSrc();
+  ['#k-q', '#k-c', '#k-f'].forEach(q => { const el = $(q); if (el) el.addEventListener(q === '#k-q' ? 'input' : 'change', () => setTimeout(fillSrc, 260)); });
+  const go = $('#kq-go'); if (go) go.onclick = () => {
+    const m = ($('input[name=kqm]:checked') || {}).value || 'mix', src = $('#kq-src').value, pool = pools()[src] || [];
+    if (pool.length < 4) return A.toast(T('Bu seçimde yeterli kelime yok', 'Not enough words for this choice'));
+    const lab = $('input[name=kqm]:checked').closest('label').querySelector('b').textContent;
+    A.startSession(sample(pool, Math.min(15, pool.length)).map(id => wordQ(id, m)), { title: T('Kendini dene', 'Test yourself') + ' · ' + lab, back });
+  };
 };
 
 // kelimedeki kanjiler: kısa anlamlarıyla (kelimeyi tek başına öğretirken yardımcı)
