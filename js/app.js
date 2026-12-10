@@ -182,7 +182,7 @@ async function kanjiModal(ch) {
 }
 /* okuma blokları (ders içi ve okuma dersleri ortak) */
 function readBlock(r, key) {
-  return `<div class="card"><div class="text jp">${A.fmt(r.jp)}</div><div class="row">${A.sayBtn(r.jp, 'Dinle')}<button class="btn sm" data-showtr>Çeviriyi göster</button></div>
+  return `<div class="card">${r.jp ? `<div class="text jp">${A.fmt(r.jp)}</div>` : ''}<div class="row">${(r.say || r.jp) ? A.sayBtn(r.say || r.jp, 'Dinle') : ''}<button class="btn sm" data-showtr>Çeviriyi göster</button></div>
    <div class="muted trhid" hidden>${A.fmt(r.tr)}</div>
    ${r.q.map((q, k) => `<div class="rq" data-rq="${key}:${k}"><p><b>${k + 1}.</b> ${A.fmt(q[0])}</p><div class="opts">${shuffle(q[2]).map(o => `<button class="btn opt" data-v="${esc(o)}">${A.fmt(o)}</button>`).join('')}</div><div class="fb"></div></div>`).join('')}</div>`;
 }
@@ -300,7 +300,7 @@ V.okumaders = {
       ${A.paperHtml ? A.paperHtml(t.type, t.jp) : `<div class="card"><div class="text jp">${A.fmt(t.jp)}</div></div>`}<div class="row rxbar">${A.sayBtn(t.jp, 'Dinle')}<button class="btn sm" data-gl>📘 ${TL('Sözlükçe', 'Glossary')}</button></div><div class="card glbox gl" hidden>📘 ${A.fmt(t.gl)}</div>
       <h4 class="step"><span>2</span>${TL('Önce çevir', 'Translate first')}</h4>${t.trans.map((x, k) => A.transBlock(x, `${R.id}:${i}:${k}`)).join('')}
       <details class="card"><summary>${TL('Metnin tam model çevirisi', 'Full model translation of the text')}</summary><p>${A.fmt(t.tr)}</p></details>
-      <h4 class="step"><span>3</span>${TL('Anlama soruları', 'Comprehension questions')}</h4><div class="rqwrap">${readBlock({ jp: '', tr: t.tr, q: t.q }, `${R.id}:${i}`).replace('<div class="text jp"></div>', '')}</div></section>`).join('')}`;
+      <h4 class="step"><span>3</span>${TL('Anlama soruları', 'Comprehension questions')}</h4><div class="rqwrap">${readBlock({ jp: '', say: t.jp, tr: t.tr, q: t.q }, `${R.id}:${i}`)}</div></section>`).join('')}`;
   },
   bind(id) {
     const R = N5.reading[id]; if (!R) return;
