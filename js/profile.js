@@ -94,6 +94,60 @@ A.route = function () {
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'profil'));
   $('#view').innerHTML = V.profil.html(); V.profil.bind(); window.scrollTo(0, 0);
 };
+// Başka bir kullanıcının profili (#u-ad): arkadaşlar/sıralamadan açılır. Yalnız herkese açık özet (pub/{uid}) kullanılır:
+// kullanıcı adı, XP, seviye, seri, son 60 çalışma günü ve haftalık XP. Yeni veri paylaşılmaz.
+function heatDays(set, weeks) {
+  const end = today(), start = A.addDays(end, -weeks * 7 + 1), cells = [];
+  const dow = (new Date(start + 'T12:00:00').getDay() + 6) % 7;
+  for (let i = 0; i < dow; i++) cells.push('<i class="ph-x"></i>');
+  for (let d = start; d <= end; d = A.addDays(d, 1)) cells.push(`<i class="${set.has(d) ? 'ph3' : 'ph0'}" title="${d}"></i>`);
+  return `<div class="pheat" role="img" aria-label="${T(`Son ${weeks} haftanın çalışma günleri`, `Study days in the last ${weeks} weeks`)}">${cells.join('')}</div>`;
+}
+const uprofNew = {
+  html() {
+    const go = A.account && A.account.user;
+    if (!go) return `<h2>${T('Profil', 'Profile')}</h2><div class="card"><p>${T('Başkalarının profilini görmek için giriş yapman gerekiyor.', 'Sign in to see other learners\' profiles.')}</p><a class="btn pri" href="#giris">${T('Giriş yap', 'Sign in')}</a></div>`;
+    return `<div class="crumbs"><a href="#sosyal">${T('Arkadaşlar', 'Friends')}</a></div><div id="up-body"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
+  },
+  async bind(name) {
+    const me = A.account && A.account.user, So = A.social, z = $('#up-body');
+    if (!me || !z || !So) return;
+    try {
+      const uid = await So.uidOf(name), P = uid && await So.pub(uid);
+      if (!P || !P.u) { z.innerHTML = `<div class="card"><p>${T('Bu kullanıcı bulunamadı.', 'User not found.')}</p></div>`; return; }
+      const self = uid === me.uid;
+      const [myF, myR, hisF, hisR] = await Promise.all([So.following(me.uid), So.followers(me.uid), So.following(uid), So.followers(uid)]);
+      const iFollow = myF.includes(uid), followsMe = myR.includes(uid), friends = iFollow && followsMe;
+      const mine = (await So.pub(me.uid)) || So.snapshot();
+      const fs = friends ? So.friendStreak(mine.d, P.d) : 0;
+      const lvl = P.lvl || 1, xp = P.xp || 0, rk = A.rank ? A.rank({ lvl }) : null;
+      const cur = 60 * (lvl - 1) ** 2, nxt = 60 * lvl ** 2, lvp = Math.max(0, Math.min(100, Math.round((xp - cur) / Math.max(1, nxt - cur) * 100)));
+      const wk = P['wx_' + So.weekKey()] || 0, days = new Set(P.d || []), myDays = new Set(mine.d || []);
+      const d30 = [...days].filter(d => d > A.addDays(today(), -30)).length;
+      const both = [...days].filter(d => myDays.has(d) && d > A.addDays(today(), -30)).length;
+      const tags = `${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill">${T('Sv.', 'Lv.')} ${lvl}</span>${self ? `<span class="pill">${T('sen', 'you')}</span>` : ''}${friends ? `<span class="pill green">${T('arkadaş', 'friend')}</span>` : followsMe ? `<span class="pill">${T('seni takip ediyor', 'follows you')}</span>` : ''}`;
+      z.innerHTML = `<section class="phero2"><span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>
+        <div class="pid"><h2>@${esc(P.u)}</h2><div class="ptags">${tags}</div>
+         <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${xp.toLocaleString()} XP${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
+         ${self ? `<p class="sm"><a href="#profil">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>
+       <div class="pstats">
+        <div class="pst fire"><b>🔥 ${P.st || 0}</b><span>${T('günlük seri', 'day streak')}</span></div>
+        <div class="pst"><b>⭐ ${wk.toLocaleString()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${xp.toLocaleString()}</small></div>
+        ${friends ? `<div class="pst"><b>🤝🔥 ${fs}</b><span>${T('dostluk serisi', 'friend streak')}</span></div>` : `<div class="pst"><b>📅 ${d30}</b><span>${T('son 30 günde çalıştı', 'study days, last 30')}</span></div>`}
+        <div class="pst"><b>${hisR.length}</b><span>${T('takipçi', 'followers')}</span></div>
+        <div class="pst"><b>${hisF.length}</b><span>${T('takip', 'following')}</span></div>
+        ${self ? '' : `<div class="pst"><b>👥 ${both}</b><span>${T('son 30 günde birlikte çalıştığınız gün', 'days you both studied, last 30')}</span></div>`}
+       </div>
+       <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heatDays(days, 9)}<p class="sm muted">${T('Son çalışma günleri (en fazla 60 gün gösterilir).', 'Recent study days (up to 60 days shown).')}</p></section>
+       <p class="sm muted">🔒 ${T('Burada yalnız herkese açık özet görünür: kullanıcı adı, XP, seviye, seri ve çalışma günleri. E-posta ve ayrıntılı ilerleme görünmez.', 'Only the public summary is shown here: username, XP, level, streak and study days. Email and detailed progress stay private.')}</p>`;
+      const act = (sel, fn, msg) => { const b = $(sel); if (b) b.onclick = async () => { b.disabled = true; try { await fn(uid); A.toast(msg); A.route(); } catch (e) { b.disabled = false; A.toast(T('İşlem yapılamadı; bağlantını kontrol et.', "Couldn't do that; check your connection.")); } }; };
+      act('#up-fol', So.follow, T('Takip edildi', 'Following')); act('#up-unf', So.unfollow, T('Takip bırakıldı', 'Unfollowed')); act('#up-rmf', So.removeFollower, T('Takipçi kaldırıldı', 'Follower removed'));
+    } catch (e) { z.innerHTML = `<div class="card"><p class="fb show">${T('Profil yüklenemedi; bağlantını kontrol et.', "Couldn't load the profile; check your connection.")}</p></div>`; }
+  }
+};
+// hesap modülü V.uprof'u sonradan tanımlıyor; yeni sürüm (A.social.pub varsa) onun yerine geçer
+{ let orig = V.uprof; Object.defineProperty(V, 'uprof', { configurable: true, enumerable: true, get: () => (A.social && A.social.pub ? uprofNew : orig), set: v => { orig = v; } }); }
+
 // üst çubuktaki isim (userchip): giriş yapılmışsa küçük menü aç — Profil, Hesabım, Çıkış yap
 let um = null;
 const umClose = () => { if (um) { um.remove(); um = null; const c = $('#userchip'); if (c) c.setAttribute('aria-expanded', 'false'); } };
