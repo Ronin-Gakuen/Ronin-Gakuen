@@ -94,5 +94,39 @@ A.route = function () {
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'profil'));
   $('#view').innerHTML = V.profil.html(); V.profil.bind(); window.scrollTo(0, 0);
 };
+// üst çubuktaki isim (userchip): giriş yapılmışsa küçük menü aç — Profil, Hesabım, Çıkış yap
+let um = null;
+const umClose = () => { if (um) { um.remove(); um = null; const c = $('#userchip'); if (c) c.setAttribute('aria-expanded', 'false'); } };
+const umOpen = chip => {
+  umClose();
+  um = document.createElement('div'); um.id = 'usermenu'; um.className = 'usermenu'; um.setAttribute('role', 'menu');
+  um.innerHTML = `<a role="menuitem" href="#profil"><span aria-hidden="true">👤</span>${T('Profil', 'Profile')}</a>
+   <a role="menuitem" href="#hesap"><span aria-hidden="true">⚙️</span>${T('Hesabım', 'My account')}</a>
+   <button role="menuitem" type="button" class="um-lo"><span aria-hidden="true">🚪</span>${T('Çıkış yap', 'Sign out')}</button>`;
+  document.body.appendChild(um);
+  const r = chip.getBoundingClientRect();
+  um.style.top = Math.round(r.bottom + 6) + 'px';
+  um.style.left = Math.round(Math.min(Math.max(8, r.left), window.innerWidth - um.offsetWidth - 8)) + 'px';
+  chip.setAttribute('aria-expanded', 'true');
+  um.querySelectorAll('a').forEach(a => a.addEventListener('click', umClose));
+  um.querySelector('.um-lo').onclick = async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await A.accountOps.logout(); umClose(); }
+    catch (err) { b.disabled = false; A.toast && A.toast(T('Çıkış yapılamadı. Tekrar dene.', 'Could not sign out. Try again.')); }
+  };
+  (um.querySelector('a') || um).focus();
+};
+document.addEventListener('click', e => {
+  const chip = e.target.closest && e.target.closest('#userchip');
+  if (chip) {
+    if (!(A.account && A.account.user) || !A.accountOps) return; // misafir: "Giriş yap" bağlantısı olduğu gibi çalışsın
+    e.preventDefault(); um ? umClose() : umOpen(chip); return;
+  }
+  if (um && !um.contains(e.target)) umClose();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && um) { umClose(); const c = $('#userchip'); c && c.focus(); } });
+['hashchange', 'resize'].forEach(ev => window.addEventListener(ev, umClose));
+window.addEventListener('scroll', umClose, { passive: true });
+(() => { const c = $('#userchip'); if (c) { c.setAttribute('aria-haspopup', 'menu'); c.setAttribute('aria-expanded', 'false'); } })();
 document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#hstats'); if (s && !document.body.classList.contains('authscreen')) location.hash = '#profil'; });
 })();
