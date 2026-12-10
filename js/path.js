@@ -142,10 +142,10 @@ document.addEventListener('click', e => { const a = e.target.closest && e.target
 const KIND = () => ({ ders: T('Ders', 'Lesson'), kelime: T('Kelime talimi', 'Word drill'), kanji: T('Kanji talimi', 'Kanji drill'), okuma: T('Okuma', 'Reading'), okux: T('Okuma metni', 'Reading text'), dinleme: T('Dinleme', 'Listening'), sinav: T('Haftalık sınav', 'Weekly exam'), tekrar: T('Ünite tekrarı', 'Unit review'), deneme: T('Seviye sınavı', 'Level exam') });
 const KNUM = n => { const d = '〇一二三四五六七八九'; if (n <= 10) return n === 10 ? '十' : d[n]; if (n < 20) return '十' + d[n - 10]; return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : ''); };
 const X = [0, 46, 70, 46, 0, -46, -70, -46];
-let expanded = null;
+let expanded = null; const openU = new Set(), closedU = new Set();
 function nodeHtml(n, s, i) {
   const lab = `${esc(n.title)} — ${s === 'done' ? T('tamamlandı', 'complete') : s === 'lock' ? T('kilitli', 'locked') : T('sıradaki', 'next')}`;
-  return `<div class="pn-row" style="--x:${X[i % X.length]}px"><button type="button" class="pn ${s} t-${n.t} ${n.check ? 'chk' : ''}" data-i="${i}" aria-label="${lab}" title="${esc(n.title)}"><span class="pn-ic" lang="ja" aria-hidden="true">${ICON[n.t]}</span></button>${s === 'cur' ? `<span class="pn-start" aria-hidden="true">${T('Başla', 'Start')}</span>` : ''}</div>`;
+  return `<div class="pn-row" style="--x:${X[i % X.length]}px"><button type="button" class="pn ${s} t-${n.t} ${n.check ? 'chk' : ''}" data-i="${i}" aria-label="${lab}" title="${esc(n.title)}"><span class="pn-ic" lang="ja" aria-hidden="true">${ICON[n.t]}</span></button>${s === 'cur' ? `<span class="pn-start" aria-hidden="true">${T('Başla', 'Start')}</span>` : ''}<span class="pn-cap ${s}" aria-hidden="true">${esc(String(n.title).replace(/^(Ders|Lesson) [\d.]+:\s*/, ''))}</span></div>`;
 }
 const secName = i => T(`${i + 1}. Bölüm`, `Section ${i + 1}`);
 function secHead(L, i, open, body, act) {
@@ -165,8 +165,9 @@ function secHtml(L, i) {
   const act = `<button class="btn ${exp ? '' : 'pri'}" data-tog="${L}">${exp ? T('Kapat', 'Collapse') : (d ? T('Devam et', 'Continue') : T('Başla', 'Start'))}</button>${open ? '' : test}`;
   return `<section class="psec ${open ? '' : 'locked'} ${exp ? 'exp' : ''}" data-l="${L}">${secHead(L, i, open, body, act)}
     ${exp ? x.units.map((u, ui) => { const ns = u.nodes, ud = ns.filter(n => x.s[x.nodes.indexOf(n)] === 'done').length, full = ud === ns.length;
-      return `<div class="punit" id="pu-${L}-${ui}"><div class="punit-h ${full ? 'full' : ''}"><span class="punit-n" lang="ja" aria-hidden="true">第${KNUM(ui + 1)}課</span><div class="punit-t"><small>${secName(i)} · ${T(`${ui + 1}. Ünite`, `Unit ${ui + 1}`)}</small><b>${esc(u.title)}</b>${u.sub ? `<span>${esc(u.sub)}</span>` : ''}</div><span class="punit-c">${full ? '<span lang="ja">皆</span> ' : ''}${ud}/${ns.length}</span></div>
-      <div class="ppath"><svg class="pline" aria-hidden="true"></svg>${ns.map(n => { const gi = x.nodes.indexOf(n); return nodeHtml(n, x.s[gi], gi); }).join('')}</div></div>`; }).join('') : ''}
+      const curU = x.cur >= 0 && x.nodes[x.cur].ui === ui, uo = openU.has(L + ui) || (curU && !closedU.has(L + ui));
+      return `<div class="punit ${uo ? 'uopen' : 'ushut'} ${curU ? 'ucur' : ''}" id="pu-${L}-${ui}"><div class="punit-h ${full ? 'full' : ''}" role="button" tabindex="0" aria-expanded="${uo}" data-unit="${L}|${ui}"><span class="punit-n" lang="ja" aria-hidden="true">第${KNUM(ui + 1)}課</span><div class="punit-t"><small>${secName(i)} · ${T(`${ui + 1}. Ünite`, `Unit ${ui + 1}`)}</small><b>${esc(u.title)}</b>${u.sub ? `<span>${esc(u.sub)}</span>` : ''}</div><span class="punit-c">${full ? '<span lang="ja">皆</span> ' : ''}${ud}/${ns.length}<i class="punit-ar" aria-hidden="true">${uo ? '▴' : '▾'}</i></span><div class="punit-bar"><i style="width:${Math.round(ud / ns.length * 100)}%"></i></div></div>
+      ${uo ? '' : ''}<div class="ppath" ${uo ? '' : 'hidden'}><svg class="pline" aria-hidden="true"></svg>${ns.map(n => { const gi = x.nodes.indexOf(n); return nodeHtml(n, x.s[gi], gi); }).join('')}</div></div>`; }).join('') : ''}
    </section>`;
 }
 // durakları birleştiren mürekkep patika
@@ -186,9 +187,10 @@ V.yol = {
     if (!expanded) { expanded = LEVELS.find(L => secOpen(L) && section(L) && !secDone(L) && (L === act || LEVELS.indexOf(L) >= LEVELS.indexOf(act))) || act; }
     const ps = A.pathStatus(act) || A.pathStatus('N5');
     return `<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
-      <p class="lead">${T('Eski Japonya’da ronin, ustasını kaybetmiş samuraydı; kendini geliştirmek için yollara düşer, okul okul dolaşıp talim ederdi. Senin yolculuğun da beş bölümden geçer: kapıdan girişten tam aktarıma kadar. Her adım sana sorularla öğretir: yeni kelimeler, kanjiler ve kurallar şıklı sorularla gelir; cevaptan sonra anlamı, okunuşu ve sesi gösterilir. Bitirdikçe sıradaki adım açılır.', 'In old Japan a ronin was a samurai without a master who took to the road, training from school to school. Your journey passes through five sections, from entering the gate to full transmission. Each step teaches you through questions: new words, kanji and rules arrive as multiple-choice questions, and after each answer you see the meaning, reading and audio. Finishing a step opens the next.')}</p></div>
+      <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun da beş bölümden geçer: kana ile başlar, N1 ile biter. Her adım sorularla öğretir; bitirdikçe sıradaki açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections, from kana to N1. Each step teaches through questions; finish one and the next opens.')}</p></div>
       ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
-     <ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul>
+     ${ps && ps.cur ? todayCard(A.pathStatus(act) ? act : 'N5') : ''}
+     <details class="plegd"><summary>${T('Simgeler ne anlama geliyor?', 'What do the symbols mean?')}</summary><ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul></details>
      <div id="psecs">${LEVELS.map(secHtml).join('')}</div>
      <p class="muted sm">${T('Kanji ve kelime talimleri, seviyenin en sık kullanılan kanjilerinden ve onları içeren kelimelerden seçilir; seviyenin tam listeleri Kanji ve Kelime sayfalarındadır.', 'Kanji and word drills use the most frequent kanji of the level and words containing them; the full lists are on the Kanji and Words pages.')}</p>`;
   },
@@ -199,6 +201,7 @@ V.yol = {
       $$('[data-tog]').forEach(b => b.onclick = () => { const L = b.dataset.tog; expanded = expanded === L ? '' : L; re(); if (expanded) setTimeout(() => focusCur(L), 50); });
       $$('[data-load]').forEach(b => b.onclick = () => { const L = b.dataset.load; b.disabled = true; b.textContent = T('Yükleniyor…', 'Loading…'); A.loadLevel(L).then(() => { expanded = L; re(); setTimeout(() => focusCur(L), 50); }).catch(() => { b.disabled = false; A.toast(T('Bölüm yüklenemedi', 'Could not load section')); }); });
       $$('#psecs .pn').forEach(b => b.onclick = e => pop(b, e));
+      $$('[data-unit]').forEach(h => { const tg = () => { const k = h.dataset.unit.replace('|', ''); const u = h.parentElement, on = u.classList.contains('uopen'); if (on) { openU.delete(k); closedU.add(k); } else { openU.add(k); closedU.delete(k); } re(); }; h.onclick = tg; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(); } }; });
       requestAnimationFrame(drawLines);
     };
     wire();

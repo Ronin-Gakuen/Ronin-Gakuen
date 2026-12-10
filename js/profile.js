@@ -1,0 +1,98 @@
+/* Ronin Gakuen — Profil (#profil): kişisel gelişim sayfası.
+   Hesaplı ya da misafir herkes için çalışır; veriler cihazdaki ilerlemeden hesaplanır (hesapta bulutla eşitlenir).
+   Avatar seçimi A.S.prof.av içinde tutulur (kişinin kendi ilerleme kaydı; herkese açık değildir). */
+(function () {
+'use strict';
+const A = window.APP, V = A.V || window.V;
+const T = (a, b) => (A.T ? A.T(a, b) : a);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = () => new Date().toLocaleDateString('sv-SE');
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+// hazır avatarlar: kanji mührü + renk (fotoğraf yok; denetim gerektirmez)
+const AV = [['kitsune', '狐', '#e0663f', 'Tilki', 'Fox'], ['tanuki', '狸', '#8a6a44', 'Tanuki', 'Tanuki'], ['samurai', '侍', '#3d4f7a', 'Samuray', 'Samurai'], ['sakura', '桜', '#d9628f', 'Sakura', 'Sakura'],
+  ['tsuki', '月', '#6b6fb8', 'Ay', 'Moon'], ['yama', '山', '#4f8a5b', 'Dağ', 'Mountain'], ['nami', '波', '#2f7fa8', 'Dalga', 'Wave'], ['ryu', '竜', '#2fa38a', 'Ejderha', 'Dragon'],
+  ['neko', '猫', '#a65f9c', 'Kedi', 'Cat'], ['tsuru', '鶴', '#c0392b', 'Turna', 'Crane'], ['take', '竹', '#5c8a2f', 'Bambu', 'Bamboo'], ['hi', '火', '#d35400', 'Ateş', 'Fire']];
+const prof = () => (A.S.prof = A.S.prof || {});
+const avOf = k => AV.find(a => a[0] === k) || AV[0];
+A.avatarHtml = (cls) => { const a = avOf(prof().av); return `<span class="pavatar ${cls || ''}" style="--ac:${a[2]}" lang="ja" aria-hidden="true">${a[1]}</span>`; };
+
+const actDays = () => Object.keys(A.S.log || {}).filter(d => A.S.log[d] && (A.S.log[d].r || A.S.log[d].s >= 60)).sort();
+function longest(days) { let best = 0, run = 0, prev = null; for (const d of days) { run = prev && A.addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; } return best; }
+const dayXp = L => L ? (L.c || 0) * 2 + ((L.r || 0) - (L.c || 0)) + Math.floor((L.s || 0) / 60) : 0;
+const weekXp = () => [...Array(7)].reduce((a, _, i) => a + dayXp((A.S.log || {})[A.addDays(today(), -i)]), 0);
+function counts() {
+  const S = A.S, items = Object.keys(S.items || {});
+  const kanji = items.filter(id => id.startsWith('kj:') && A.isLearned(id)).length;
+  const words = items.filter(id => A.ITEM[id] && A.ITEM[id].kind === 'word' && A.isLearned(id)).length;
+  const les = Object.values(((S.lv || {}).N5 || {}).les || {}).filter(x => x && x.pass).length + ['N4', 'N3', 'N2', 'N1'].reduce((a, L) => a + Object.values(((S.lv || {})[L] || {}).les || {}).filter(x => x && x.p >= 80).length, 0);
+  const mins = Math.round(Object.values(S.log || {}).reduce((a, L) => a + (L.s || 0), 0) / 60);
+  return { kanji, words, les, mins, answers: Object.values(S.log || {}).reduce((a, L) => a + (L.r || 0), 0) };
+}
+const lvPct = L => { try { if (L === 'N5') return A.n5Progress().pct; const p = A.levelProgress && A.levelProgress(L); if (p) return p.pct; const ps = A.pathStatus && A.pathStatus(L); return ps ? Math.round(ps.done / ps.total * 100) : null; } catch (e) { return null; } };
+// son 16 haftanın çalışma ısı haritası
+function heat() {
+  const end = today(), start = A.addDays(end, -16 * 7 + 1), cells = [];
+  const dow = (new Date(start + 'T12:00:00').getDay() + 6) % 7; // Pazartesi=0
+  for (let i = 0; i < dow; i++) cells.push('<i class="ph-x"></i>');
+  for (let d = start; d <= end; d = A.addDays(d, 1)) { const L = (A.S.log || {})[d], m = L ? Math.round((L.s || 0) / 60) : 0, lv = !L || (!L.r && m < 1) ? 0 : m < 10 ? 1 : m < 20 ? 2 : m < 40 ? 3 : 4; cells.push(`<i class="ph${lv}" title="${d}: ${m} ${T('dk', 'min')}"></i>`); }
+  return `<div class="pheat" role="img" aria-label="${T('Son 16 haftanın çalışma günleri', 'Study days in the last 16 weeks')}">${cells.join('')}</div><div class="pheat-k sm muted">${T('Az', 'Less')} <i class="ph1"></i><i class="ph2"></i><i class="ph3"></i><i class="ph4"></i> ${T('Çok', 'More')}</div>`;
+}
+
+V.profil = {
+  html() {
+    const x = A.xp(), rk = A.rank ? A.rank(x) : null, c = counts(), days = actDays(), st = A.streak(), lg = longest(days);
+    const acc = A.account && A.account.user, name = (A.account && A.account.profile && A.account.profile.username) || '';
+    const bd = A.badges ? A.badges() : [], got = bd.filter(b => b.ok), next = bd.filter(b => !b.ok && b.prog > 0).sort((a, b) => b.prog - a.prog).slice(0, 3);
+    const lvp = Math.round((x.xp - x.cur) / Math.max(1, x.nxt - x.cur) * 100), act = A.activeLevel ? A.activeLevel() : 'N5';
+    const tails = (() => { try { const S = A.S.story || {}; return Object.keys(S).length; } catch (e) { return 0; } })();
+    const pub = acc && !(A.S.settings && A.S.settings.lbHide);
+    return `<section class="phero2"><button class="pav-btn" id="pav" type="button" aria-label="${T('Avatarı değiştir', 'Change avatar')}">${A.avatarHtml('xl')}<span class="pav-edit" aria-hidden="true">✎</span></button>
+      <div class="pid"><h2>${acc && name ? '@' + esc(name) : T('Misafir öğrenci', 'Guest learner')}</h2>
+       <div class="ptags">${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill red">JLPT ${act}</span><span class="pill">${T('Sv.', 'Lv.')} ${x.lvl}</span></div>
+       <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${x.xp} XP · ${T(`sonraki seviyeye ${x.nxt - x.xp} XP`, `${x.nxt - x.xp} XP to next level`)}${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
+       ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#giris">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
+     <div id="pavpick" class="card pavpick" hidden><b>${T('Avatar seç', 'Choose an avatar')}</b><div class="pavgrid">${AV.map(a => `<button type="button" class="pav-o ${prof().av === a[0] || (!prof().av && a[0] === 'kitsune') ? 'on' : ''}" data-av="${a[0]}" title="${esc(T(a[3], a[4]))}"><span class="pavatar" style="--ac:${a[2]}" lang="ja">${a[1]}</span><small>${esc(T(a[3], a[4]))}</small></button>`).join('')}</div>
+      <p class="sm muted">${T('Avatar yalnız senin ilerleme kaydında tutulur.', 'The avatar is stored only in your own progress record.')}</p></div>
+     <div class="pstats">
+      <div class="pst fire"><b>🔥 ${st}</b><span>${T('günlük seri', 'day streak')}</span><small>${T('en uzun', 'longest')}: ${lg}</small></div>
+      <div class="pst"><b>⭐ ${weekXp()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${x.xp}</small></div>
+      <div class="pst"><b lang="ja">語 ${c.words}</b><span>${T('öğrenilen kelime', 'words learned')}</span></div>
+      <div class="pst"><b lang="ja">漢 ${c.kanji}</b><span>${T('öğrenilen kanji', 'kanji learned')}</span></div>
+      <div class="pst"><b>📘 ${c.les}</b><span>${T('tamamlanan ders', 'lessons completed')}</span></div>
+      <div class="pst"><b>⏱ ${c.mins >= 60 ? Math.floor(c.mins / 60) + T(' sa', ' h') : c.mins + T(' dk', ' min')}</b><span>${T('toplam çalışma', 'total study')}</span><small>${days.length} ${T('gün', 'days')}</small></div>
+     </div>
+     <div class="prgrid">
+      <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heat()}</section>
+      <section class="card"><h3>${T('JLPT yolculuğu', 'JLPT journey')}</h3><ul class="plv">${LEVELS.map(L => { const p = lvPct(L); return `<li class="${L === act ? 'on' : ''}"><span class="pill">${L}</span><div class="bar"><i style="width:${p || 0}%"></i></div><b>${p == null ? '—' : '%' + p}</b></li>`; }).join('')}</ul>
+       <p class="sm"><a href="#hikaye">🦊 ${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a> · ${T(`${tails}/20 bölüm okundu`, `${tails}/20 chapters read`)}</p></section>
+     </div>
+     <section class="card"><div class="row between"><h3>${T('Rozetler', 'Badges')} <span class="muted sm">${got.length}/${bd.length}</span></h3><a class="btn sm" href="#ilerleme">${T('Ayrıntılı ilerleme', 'Detailed progress')}</a></div>
+      ${got.length ? `<div class="pbadges">${got.map(b => `<span class="pbd" title="${esc(b.desc)}"><i>${b.tier || ''}${esc(b.icon)}</i><small>${esc(b.name)}</small></span>`).join('')}</div>` : `<p class="muted sm">${T('İlk rozetin ilk cevabında gelir. 🌱', 'Your first badge comes with your first answer. 🌱')}</p>`}
+      ${next.length ? `<h4 class="sm">${T('Yaklaşanlar', 'Up next')}</h4><ul class="pnext">${next.map(b => `<li><span>${esc(b.icon)} ${esc(b.name)} <small class="muted">${esc(b.desc)}</small></span><div class="bar"><i style="width:${Math.round(b.prog * 100)}%"></i></div></li>`).join('')}</ul>` : ''}</section>
+     <section class="card pprivacy"><h3>🔒 ${T('Gizlilik', 'Privacy')}</h3><p class="sm">${acc ? (pub ? T('Sıralamada başkaları yalnız kullanıcı adını, XP\'ni, seviyeni, serini ve haftalık puanını görür. E-postan ve çalışma ayrıntıların görünmez.', 'On the leaderboard others only see your username, XP, level, streak and weekly points. Your email and study details are never shown.') : T('Sıralamada gizlisin; başkaları ilerlemeni görmez.', 'You are hidden from the leaderboard; others cannot see your progress.')) : T('Misafir modunda hiçbir bilgin başkalarına görünmez.', 'In guest mode nothing about you is visible to others.')} <a href="#ayarlar">${T('Ayarlar', 'Settings')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></p></section>`;
+  },
+  bind() {
+    const b = $('#pav'), pk = $('#pavpick');
+    if (b && pk) b.onclick = () => { pk.hidden = !pk.hidden; };
+    $$('[data-av]').forEach(o => o.onclick = () => { prof().av = o.dataset.av; A.save(); A.route(); });
+  }
+};
+// menüye ekle (İlerleme'nin önüne) ve üst çubuktaki istatistiklere tıklayınca profile git
+function addNav() {
+  const nav = document.getElementById('nav'); if (!nav || nav.querySelector('a[data-h="profil"]')) return;
+  const a = document.createElement('a'); a.href = '#profil'; a.dataset.h = 'profil'; a.textContent = T('Profil', 'Profile');
+  const ref = nav.querySelector('a[data-h="ilerleme"]'); if (ref) nav.insertBefore(a, ref); else nav.appendChild(a);
+}
+addNav(); setTimeout(addNav, 0);
+const r0 = A.route;
+A.route = function () {
+  const h = (location.hash || '').slice(1);
+  if (h !== 'profil') return r0.apply(this, arguments);
+  if (A.sess) return;
+  A.stopSpeak && A.stopSpeak(); addNav();
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'profil'));
+  $('#view').innerHTML = V.profil.html(); V.profil.bind(); window.scrollTo(0, 0);
+};
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#hstats'); if (s && !document.body.classList.contains('authscreen')) location.hash = '#profil'; });
+})();

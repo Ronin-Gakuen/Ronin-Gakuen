@@ -95,7 +95,7 @@ function renderQ() {
    <p class="prompt"><b>${esc(s.o.title)}</b>${p.sec ? ' · ' + esc(p.sec) : ''} · ${esc(p.prompt)}</p>
    ${p.passage ? `<div class="passage jp">${A.fmt(p.passage)}</div>` : ''}
    <div class="genko ${p.cls === 'long' ? 'wide' : ''}"><div class="g ${p.cls || ''}">${p.glyph}</div><div id="stamp"></div></div>
-   ${p.listen ? `<div class="row c"><button class="btn" id="s-say">🔊 Tekrar dinle</button></div>` : ''}
+   ${p.listen ? `<div class="row c"><button class="btn" id="s-say">🔊 ${A.T ? A.T('Tekrar dinle', 'Replay') : 'Tekrar dinle'}</button></div>` : ''}
    ${p.type ? `<form id="s-f" class="row nowrap"><input type="text" id="s-in" autocomplete="off" autocapitalize="off" spellcheck="false" ${p.type === 'romaji' ? 'lang="en"' : 'lang="ja"'} aria-label="Cevap"><button class="btn pri" type="submit">Kontrol</button></form>
      <div class="row c" style="margin-top:10px"><button class="btn" id="s-idk">Bilmiyorum</button></div>`
      : `<div class="opts">${p.opts.map((o, k) => optHtml(p, o, k)).join('')}</div>${exam || s.o.tespit ? '' : ''}<div class="row c" style="margin-top:10px"><button class="btn sm" id="s-idk">Bilmiyorum</button></div>`}

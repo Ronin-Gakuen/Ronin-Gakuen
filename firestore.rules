@@ -7,12 +7,14 @@ service cloud.firestore {
     // Tek geliştirici hesabı (kullanıcı adı: murasaki). Bildirimleri yalnız bu hesap okuyabilir/yönetebilir.
     function isAdmin() { return request.auth != null && request.auth.uid == 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1'; }
     // Ayrılmış kullanıcı adları: yalnız geliştirici alabilir.
+    // Uygunsuz kullanıcı adı (sunucu tarafı ilk süzgeç; istemcideki liste daha geniştir)
+    function badName(n) { return n.matches('.*(fuck|shit|bitch|cunt|whore|slut|nigg|fagg|porn|hitler|nazi|penis|vagina|pussy|orospu|orosbu|yarrak|siktir|sikis|sikik|amcik|amina|pezevenk|kahpe|gavat|yavsak|ibne|dalyarak|kaltak).*'); }
     function reserved(n) { return n in ['murasaki', 'admin', 'administrator', 'yonetici', 'gelistirici', 'developer', 'moderator', 'destek', 'support', 'roningakuen', 'ronin_gakuen', 'sistem', 'system']; }
 
     // Anlık kullanım (anonim): presence/{cihaz} = { t, f, p, ui, a, s, v } — kimlik rastgele, kişisel veri yok.
     // Herkes (misafir dahil) yalnız kendi cihaz belgesini yazar; okuma ve silme yalnız geliştiricide.
     match /presence/{dev} {
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin();   // toplu silme yok (10 Ara: veri silen yönetim özellikleri kaldırıldı)
       allow create, update: if dev.matches('^[a-z0-9]{16}$')
         && request.resource.data.keys().hasOnly(['t', 'f', 'p', 'ui', 'a', 's', 'v'])
         && request.resource.data.t is int
@@ -42,6 +44,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['username', 'updated'])
         && request.resource.data.username is string
         && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && !badName(request.resource.data.username)
         && (!reserved(request.resource.data.username) || isAdmin());
     }
 
@@ -51,6 +54,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if request.auth != null
         && name.matches('^[a-z0-9_]{3,20}$')
+        && !badName(name)
         && (!reserved(name) || isAdmin())
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
@@ -67,9 +71,9 @@ service cloud.firestore {
         && request.resource.data.u is string
         && request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
         && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid
-        && request.resource.data.xp is int && request.resource.data.xp >= 0
-        && request.resource.data.lvl is int && request.resource.data.lvl >= 1
-        && request.resource.data.st is int && request.resource.data.st >= 0
+        && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 5000000
+        && request.resource.data.lvl is int && request.resource.data.lvl >= 1 && request.resource.data.lvl <= 1000
+        && request.resource.data.st is int && request.resource.data.st >= 0 && request.resource.data.st <= 4000
         && request.resource.data.d is list && request.resource.data.d.size() <= 60
         && request.resource.data.hide is bool
         && request.resource.data.upd is int
@@ -111,7 +115,7 @@ service cloud.firestore {
         && request.resource.data.el is string && request.resource.data.el.size() <= 300
         && request.resource.data.st == 'new'
         && request.resource.data.t is int;
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin();   // bildirimler silinmez; yalnız durum değişir
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
         && request.resource.data.st in ['new', 'seen', 'done'];
     }

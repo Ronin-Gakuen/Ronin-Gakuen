@@ -24,9 +24,9 @@ window.addEventListener('hashchange', () => setOpen(false));
 // üst çubuk: seri ve XP
 function stats() {
   const hd = document.querySelector('header'); if (!hd) return;
-  let w = $('#hstats'); if (!w) { w = document.createElement('a'); w.id = 'hstats'; w.href = '#ilerleme'; const s = $('#sync'); hd.insertBefore(w, s ? s.nextSibling : null); }
+  let w = $('#hstats'); if (!w) { w = document.createElement('a'); w.id = 'hstats'; w.href = '#profil'; const s = $('#sync'); hd.insertBefore(w, s ? s.nextSibling : null); }
   let st = 0, x = { xp: 0, lvl: 1 }; try { st = A.streak(); x = A.xp(); } catch (e) { }
-  w.innerHTML = `<span class="hs" title="${T('Günlük seri', 'Day streak')}"><b>🔥 ${st}</b><small>${T('gün', 'days')}</small></span><span class="hs" title="XP"><b>⭐ ${x.xp}</b><small>${T('Sv.', 'Lv.')} ${x.lvl}</small></span>${A.rank ? (r => `<span class="hs" title="${T('Rütbe', 'Rank')}: ${r.name}"><b>${r.ic}</b><small>${r.name}</small></span>`)(A.rank(x)) : ''}`;
+  w.innerHTML = `<span class="hs" title="${T('Günlük seri', 'Day streak')}"><b>🔥 ${st}</b><small>${T('gün', 'days')}</small></span><span class="hs" title="XP"><b>⭐ ${x.xp}</b><small>${T('Sv.', 'Lv.')} ${x.lvl}</small></span>${A.rank ? (r => `<span class="hs hs-rk" title="${T('Rütbe', 'Rank')}: ${r.name}"><b>${r.ic}</b><small>${r.name}</small></span>`)(A.rank(x)) : ''}`;
   w.setAttribute('aria-label', `${T('Seri', 'Streak')} ${st}, XP ${x.xp}`);
 }
 // görünüm ayarları

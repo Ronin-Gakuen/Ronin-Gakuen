@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ronin-gakuen.github.io/Ronin-Gakuen/sitemap.xml

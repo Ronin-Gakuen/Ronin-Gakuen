@@ -158,7 +158,7 @@ views.todayBind = L => {
 /* ================= GRAMER DERSİ (12 bölüm) ================= */
 const KIND = { olumlu: '＋', olumsuz: '－', soru: '？', 'günlük': '〜', resmî: '敬', resmi: '敬' };
 views.ders = (L, id) => {
-  const D = JD.lv[L], l = D.les[id]; if (!l) return `${head(L, '', '')}<p>${T('Ders bulunamadı.', 'Lesson not found.')}</p>`;
+  const D = JD.lv[L], l = D.les[id]; if (!l) return views.hub(L);
   const i = D.lesOrder.indexOf(id), prev = D.lesOrder[i - 1], next = D.lesOrder[i + 1];
   const r = lvS(L).les[id];
   const sec = (n, t, body) => `<section class="lsec"><h3><span class="secn">${n}</span>${t}</h3>${body}</section>`;
@@ -180,7 +180,7 @@ views.ders = (L, id) => {
   </article>`;
 };
 views.dersBind = (L, id) => {
-  const D = JD.lv[L], l = D.les[id]; if (!l) return;
+  const D = JD.lv[L], l = D.les[id]; if (!l) return views.hubBind(L);
   const host = $('#l-player'); if (host) A.bindPlayer(host, (l.ex || []).map(e => ({ say: e.jp, html: `<div class="jp">${A.fmt(e.jp)}</div><div class="muted sm">${esc(e.tr)}</div>` })));
   bindShadow($('#view'));
   $('#l-quiz').onclick = () => A.startSession(l.quiz.map((q, k) => A.qGram(`q:${id}:${k}`)), {
@@ -448,9 +448,26 @@ views.dinle = L => {
   const D = JD.lv[L], s = lvS(L);
   return `${levelChips('dinleme', L)}${head(L, T('Dinleme', 'Listening'), 'dinle')}<h2>${L} ${T('dinleme ve konuşma laboratuvarı', 'listening & speaking lab')}</h2>
   <p class="lead">${T('Her diyalogda: önce metni görmeden dinle, soruları cevapla, sonra metni ve çeviriyi aç, en son gölgeleme yap.', 'Listen without text, answer, reveal transcript, then shadow.')}</p>
+  <div class="card fill lsdrill"><b>🎧 ${T('Cümle dinleme pratiği', 'Sentence listening practice')}</b><p class="muted sm">${T(`${L} kelimelerinin örnek cümlelerinden 10 soru: cümleyi metni görmeden dinle, anlamını seç. Cevaptan sonra cümle ve çevirisi görünür.`, `10 questions from ${L} example sentences: listen without the text and pick the meaning. The sentence and translation appear after you answer.`)}</p>
+   <div class="row"><button class="btn pri" id="ls-drill">▶ ${T('Başla', 'Start')}</button><label class="sm"><input type="checkbox" id="ls-mine"> ${T('Yalnız çalıştığım kelimelerden', 'Only words I have studied')}</label></div></div>
   <div class="grid">${D.listen.map(d => `<a class="card lcard" href="#lv-${lo(L)}-dinle-${d.id}"><b>${esc(d.title)}</b><p class="muted sm">${esc(d.sc || '')} · ${d.lines.length} ${T('replik', 'lines')}</p>${s.ls[d.id] ? `<span class="pill green">%${s.ls[d.id].p}</span>` : ''}</a>`).join('')}</div>`;
 };
 const voiceMap = d => { const sp = []; d.lines.forEach(l => { if (!sp.includes(l.who)) sp.push(l.who); }); return who => [2, 11, 8, 10][sp.indexOf(who) % 4]; };
+views.dinleBind = L => {
+  const b = $('#ls-drill'); if (!b) return;
+  b.onclick = () => {
+    const mine = $('#ls-mine') && $('#ls-mine').checked;
+    const pool = JD.lv[L].vocab.map(v => JD.lv[L].byId[v.id] || ITEM[v.id]).filter(v => v && v.ex && v.et && plainLen(v.ex) >= 6 && plainLen(v.ex) <= 40 && (!mine || A.S.items[v.id]));
+    if (pool.length < 8) return A.toast(T('Bu seçimde yeterli örnek cümle yok', 'Not enough example sentences for this choice'));
+    const pick = sample(pool, 10), qs = pick.map(v => {
+      const others = sample(pool.filter(o => o !== v && o.et !== v.et), 3).map(o => o.et);
+      return { id: null, area: 'ls', glyph: '🔊', prompt: T('Duyduğun cümlenin anlamı ne?', 'What does the sentence you heard mean?'), opts: shuffle([v.et, ...others]), ans: v.et, say: v.ex, listen: true,
+        after: `<div class="jp" lang="ja" style="font-size:20px">${A.fmt(v.ex)}</div><div class="muted">${esc(v.et)}</div><div class="sm muted">${T('Kelime', 'Word')}: <span class="jp" lang="ja">${esc(v.w)}</span> — ${esc(v.tr)}</div>` };
+    });
+    A.startSession(qs, { title: T(`${L} cümle dinleme`, `${L} sentence listening`), back: `#lv-${lo(L)}-dinle` });
+  };
+};
+const plainLen = s => A.plain(String(s)).replace(/\s/g, '').length;
 views.dinleDetail = (L, id) => {
   const D = JD.lv[L], d = D.listen.find(x => x.id === id); if (!d) return `${head(L, '', 'dinle')}<p>—</p>`;
   const vf = voiceMap(d);
