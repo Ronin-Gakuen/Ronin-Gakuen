@@ -214,7 +214,7 @@ function kanaGrid(script) {
 }
 V.kana = {
   html() {
-    return `<h2>Hiragana ve katakana</h2><p class="lead">Okuma testi (karakter → romaji), yazma testi (romaji → kana, Japonca klavye ile) ve dinleme. Kareye dokununca ses ve çizgi sırası açılır.</p>
+    return `<h2>Hiragana ve katakana</h2><p class="lead">${TL('Okuma testi (karakter → romaji), yazma testi (romaji yazarsın, kendiliğinden kanaya çevrilir; Japonca klavye gerekmez) ve dinleme. Kareye dokununca ses ve çizgi sırası açılır.', 'Reading test (character → romaji), writing test (type romaji and it turns into kana automatically; no Japanese keyboard needed) and listening. Tap a square for its sound and stroke order.')}</p>
     <div class="card fill row between"><div><b>Kana tespiti</b><div class="muted sm">Hangi hiragana/katakanaları bilmediğini bul, sonra yalnızca onlarla çalış.</div></div><a class="btn pri sm" href="#kana-tespit">Tespit et</a></div>
     <div class="row" role="group" aria-label="Alfabe"><label class="chk"><input type="radio" name="sc" value="h" checked>Hiragana</label><label class="chk"><input type="radio" name="sc" value="k">Katakana</label><label class="chk"><input type="radio" name="sc" value="hk">Karışık</label></div>
     <h3>Setler</h3><div class="row" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked><span class="jp" lang="ja" data-row="${esc(r[1].replace(/_/g, ''))}">${r[1].replace(/_/g, '')}</span></label>`).join('')}<label class="chk"><input type="checkbox" value="dak"><span class="jp" lang="ja" data-row="がぱ">゛゜</span></label><label class="chk"><input type="checkbox" value="yoon"><span class="jp" lang="ja" data-row="きゃ">きゃ…</span></label></div>
@@ -299,7 +299,7 @@ V.okumaders = {
     ${R.texts.map((t, i) => `<section class="rtext" data-ti="${i}"><h3 class="rtitle"><span class="muted sm">${TL('Metin', 'Text')} ${i + 1}/${R.texts.length}</span> ${esc(t.type)}</h3><h4 class="step"><span>1</span>${TL('Oku ve dinle', 'Read and listen')}</h4>
       ${A.paperHtml ? A.paperHtml(t.type, t.jp) : `<div class="card"><div class="text jp">${A.fmt(t.jp)}</div></div>`}<div class="row rxbar">${A.sayBtn(t.jp, 'Dinle')}<button class="btn sm" data-gl>📘 ${TL('Sözlükçe', 'Glossary')}</button></div><div class="card glbox gl" hidden>📘 ${A.fmt(t.gl)}</div>
       <h4 class="step"><span>2</span>${TL('Önce çevir', 'Translate first')}</h4>${t.trans.map((x, k) => A.transBlock(x, `${R.id}:${i}:${k}`)).join('')}
-      <details class="card"><summary>Metnin tam model çevirisi</summary><p>${A.fmt(t.tr)}</p></details>
+      <details class="card"><summary>${TL('Metnin tam model çevirisi', 'Full model translation of the text')}</summary><p>${A.fmt(t.tr)}</p></details>
       <h4 class="step"><span>3</span>${TL('Anlama soruları', 'Comprehension questions')}</h4><div class="rqwrap">${readBlock({ jp: '', tr: t.tr, q: t.q }, `${R.id}:${i}`).replace('<div class="text jp"></div>', '')}</div></section>`).join('')}`;
   },
   bind(id) {

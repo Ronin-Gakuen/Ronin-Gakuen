@@ -105,7 +105,7 @@ function render() {
    <div class="opts">${q.opts.map((o, k) => `<button class="opt" data-o="${k}"><span class="${q.optJp || /[぀-ヿ一-鿿]/.test(o) ? 'jp' : ''}">${A.fmt(String(o))}</span></button>`).join('')}</div>
    <div class="row c" style="margin-top:10px"><button class="btn sm" id="pl-idk">${T('Bilmiyorum', "I don't know")}</button></div>
    <p class="kbd">${T('Sınav boyunca doğru/yanlış gösterilmez; sonuçlar sonda.', 'No feedback during the test; results at the end.')}</p></div>`;
-  if (q.listen) { setTimeout(() => A.speak(q.say), 250); $('#pl-say').onclick = () => A.speak(q.say); }
+  if (q.listen) { A.speak(q.say); $('#pl-say').onclick = () => A.speak(q.say); }
   $$('[data-o]').forEach(b => b.onclick = () => answer(q.opts[+b.dataset.o]));
   $('#pl-idk').onclick = () => answer('?');
   $('#pl-x').onclick = () => { if (confirm(T('Sınavdan çıkılsın mı? Sonuç kaydedilmez.', 'Quit? Result will not be saved.'))) { run = null; location.hash = '#seviye-tespit'; A.route(); } };

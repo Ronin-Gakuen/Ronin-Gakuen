@@ -28,7 +28,7 @@ const wordRuby = v => hasKanji(v.w) ? `{${v.w.replace(/〜/g, '')}|${v.r.replace
 A.qKana = function (id, mode) {
   const it = ITEM[id], big = it.ch.length > 1 ? 'mid' : '';
   if (mode === 'type') return { id, area: 'kn', glyph: esc(it.ch), cls: big, prompt: 'Okunuşunu romaji ile yaz', type: 'romaji', ans: it.ro, say: it.ch, sayAfter: true };
-  if (mode === 'write') return { id, area: 'kn', glyph: esc(it.ro[0]), cls: 'mid', prompt: (it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz (Japonca klavye)', type: 'kana', ans: [it.ch], say: it.ch, sayAfter: true, after: `<span class="jp big">${esc(it.ch)}</span> <button class="btn sm" data-stroke="${esc(it.ch)}">Çizgi sırası</button>` };
+  if (mode === 'write') return { id, area: 'kn', glyph: esc(it.ro[0]), cls: 'mid', prompt: A.T ? A.T((it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', 'Write it in ' + (it.script === 'h' ? 'hiragana' : 'katakana')) : (it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', type: 'kana', kanaScript: it.script, ans: [it.ch], say: it.ch, sayAfter: true, after: `<span class="jp big">${esc(it.ch)}</span> <button class="btn sm" data-stroke="${esc(it.ch)}">Çizgi sırası</button>` };
   if (mode === 'listen') return { id, area: 'kn', glyph: '🔊', prompt: 'Duyduğun karakteri seç', opts: shuffle([it.ch, ...distract(id, x => x.ch, 3)]), ans: it.ch, optJp: true, say: it.ch, listen: true };
   return { id, area: 'kn', glyph: esc(it.ch), cls: big, prompt: 'Okunuşu hangisi?', opts: shuffle([it.ro[0], ...distract(id, x => x.ro[0], 3)]), ans: it.ro[0], say: it.ch, sayAfter: true };
 };
@@ -103,19 +103,27 @@ function renderQ() {
    <div class="row c"><button class="btn ind" id="s-next" hidden>Sonraki →</button></div>
    <p class="kbd">${p.type ? 'Enter: kontrol / sonraki' : '1–4: şık seç · 0: bilmiyorum · Enter: sonraki'}${p.say ? ' · R: dinle' : ''} · Esc: çık · ?: kısayollar</p></div>`;
   $('#s-x').onclick = () => { if (exam && !confirmAbort()) return; endSession(true); };
-  if (p.listen) { setTimeout(() => A.speak(p.say), 300); $('#s-say').onclick = () => A.speak(p.say); }
+  if (p.listen) { A.speak(p.say); $("#s-say").onclick = () => A.speak(p.say); } // hemen: iOS zamanlayıcıyla başlayan sesi engeller
   if (p.type) {
-    const inp = $('#s-in'); inp.focus();
+    const inp = $('#s-in');
+    if (p.type === 'kana' && A.attachKanaIME) A.attachKanaIME(inp, { mode: p.kanaScript || (/katakana/i.test(p.prompt || '') ? 'k' : undefined), before: false });
+    inp.focus();
     $('#s-f').onsubmit = ev => { ev.preventDefault(); if (s.ans === null) { if (!inp.value.trim()) return; answer(matchAns(p, inp.value), inp.value); } else next(); };
   } else $$('[data-o]').forEach(b => b.onclick = () => { if (s.ans !== null) return; const v = p.opts[+b.dataset.o]; answer(v === p.ans, v, b); });
   $('#s-idk').onclick = () => { if (s.ans === null) answer(false, '?'); };
   $('#s-next').onclick = next;
 }
 function matchAns(p, v) {
+  p._scriptMiss = false;
   if (p.type === 'romaji') { const n = x => x.trim().toLowerCase().replace(/\s+/g, ''); return p.ans.map(n).includes(n(v)); }
-  const n = x => A.toH(A.plain(x)).replace(/[\s。、！？!?.,「」・〜ー]/g, '');
-  const m = x => A.toH(A.reading(x)).replace(/[\s。、！？!?.,「」・〜ー]/g, '');
-  return p.ans.some(a => n(a) === n(v) || m(a) === n(v));
+  if (A.romajiToKana && /[a-z]/i.test(v)) v = A.romajiToKana(v, true, 'h');
+  // hiragana ile katakana AYRI sayılır; uzun ünlü işareti ー de önemlidir
+  const strip = x => String(x).replace(/[\s。、！？!?.,「」・〜]/g, '');
+  const n = x => strip(A.plain(x)), m = x => strip(A.reading(x));
+  if (p.ans.some(a => n(a) === n(v) || m(a) === n(v))) return true;
+  const h = x => A.toH(x);
+  if (p.ans.some(a => h(n(a)) === h(n(v)) || h(m(a)) === h(n(v)))) p._scriptMiss = true; // yalnız yazı türü yanlış
+  return false;
 }
 let abortArmed = 0;
 function confirmAbort() { if (Date.now() - abortArmed < 4000) return true; abortArmed = Date.now(); A.toast('Çıkmak için ✕ işaretine tekrar bas (sonuç kaydedilmez)'); return false; }
@@ -131,7 +139,7 @@ function answer(ok, given, btn) {
   const ansTxt = Array.isArray(p.ans) ? p.ans.join(' / ') : p.ans;
   const fb = $('#s-fb'); fb.classList.add('show');
   fb.innerHTML = `${ok ? '<div class="okc">Doğru!</div>' : `<div><span class="muted">Doğru cevap:</span> <span class="ans ${p.optJp ? 'jp' : ''}">${/\{/.test(ansTxt) ? A.fmt(ansTxt) : esc(ansTxt)}</span></div>`}
-   ${p.ex ? `<div class="ex">💡 ${A.fmt(p.ex)}</div>` : ''}${p.after ? `<div class="after">${p.after}</div>` : ''}
+   ${!ok && p._scriptMiss ? `<div class="ex">✍ ${A.T ? A.T('Kelime doğru ama yazı türü yanlış: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' bekleniyordu.', 'Right word, wrong script: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' was expected.') : ''}</div>` : ''}   ${p.ex ? `<div class="ex">💡 ${A.fmt(p.ex)}</div>` : ''}${p.after ? `<div class="after">${p.after}</div>` : ''}
    ${p.say && !p.listen && A.canSpeak() ? `<button class="btn sm" data-say="${esc(p.say)}">🔊 Dinle</button>` : ''}`;
   A.bindSay(fb); bindStroke(fb);
   if (p.sayAfter && p.say && s.o.autoSpeak !== false && A.canSpeak()) A.speak(p.say);
@@ -275,7 +283,7 @@ A.mockScore = function (r) {
 
 /* ---------- çeviri denetleyici ---------- */
 const foldTR = s => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c])).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ');
-const normJP = s => A.toH(String(s)).replace(/[\s。、！？!?.,「」・『』（）()]/g, '');
+const normJP = s => String(s).replace(/[\s。、！？!?.,「」・『』（）()]/g, ''); // hiragana ≠ katakana
 A.checkTrans = function (t, input) {
   const pts = t.kp.map(alts => {
     let ok;
@@ -291,13 +299,14 @@ A.transBlock = function (t, key) { // key: kaydetme anahtarı
   return `<div class="card trans" data-tk="${esc(key)}">
    <div class="row"><span class="pill">${t.d === 'jt' ? 'Japonca → Türkçe' : 'Türkçe → Japonca'}</span></div>
    ${src}
-   <textarea class="ta" ${t.d === 'tj' ? 'lang="ja" placeholder="Japonca yaz (kana veya kanji)"' : 'placeholder="Türkçe çevirini yaz"'}></textarea>
+   <textarea class="ta" ${t.d === 'tj' ? `lang="ja" placeholder="${A.T ? A.T('Japonca yaz (kana veya kanji)', 'Write in Japanese (kana or kanji)') : 'Japonca yaz (kana veya kanji)'}"` : `placeholder="${A.T ? A.T('Türkçe çevirini yaz', 'Write your translation') : 'Türkçe çevirini yaz'}"`}></textarea>
    <div class="row"><button class="btn ind" data-chk>Önce kendin çevir, sonra kontrol et</button></div>
    <div class="fb tfb"></div></div>`;
 };
 A.bindTrans = function (root, tasks, onScore) {
   root.querySelectorAll('.trans').forEach(card => {
     const key = card.dataset.tk, t = tasks[key]; if (!t) return;
+    if (t.d === 'tj' && A.attachKanaIME) A.attachKanaIME(card.querySelector('.ta'), { kanji: true });
     card.querySelector('[data-chk]').onclick = () => {
       const val = card.querySelector('.ta').value.trim(); if (!val) return A.toast('Önce çevirini yaz');
       const r = A.checkTrans(t, val);

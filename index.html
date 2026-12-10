@@ -109,6 +109,7 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 /* ---- v2 ek stiller ---- */
 [hidden]{display:none!important}
 .authscreen #nav{display:none}
+body.authscreen #hstats,body.authscreen #lvpick-btn,body.authscreen .lvpick,body.authscreen #furi-btn,body.authscreen .furibtn,body.authscreen #sync{display:none!important}
 .userchip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-weight:700;font-size:14px;min-height:40px}
 .av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;flex:none}.av.big{width:56px;height:56px;font-size:24px}
 .userchip .un{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -358,6 +359,19 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(-
 ol.blocks li.optional{opacity:.8;border-style:dashed}
 .lvtiles{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 
+
+/* ---- Kitsune'nin Yolu ---- */
+.storyban{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--ink);border:1px solid color-mix(in srgb,#c0392b 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,#c0392b 8%,var(--bg)),var(--bg));margin:14px 0}
+.storyban .sb-fox{font-size:40px;line-height:1}.storyban .sb-t{display:flex;flex-direction:column;gap:4px;flex:1}.storyban .sb-p{text-align:center;font-size:22px}.storyban .sb-p small{font-size:12px;color:var(--mute)}
+.sb-tails{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:120px}.sb-tails b{font-size:44px;line-height:1}.tailrow{display:flex;gap:3px}.tailrow i{width:10px;height:22px;border-radius:6px 6px 10px 10px;background:var(--line)}.tailrow i.on{background:linear-gradient(#f39c12,#e0663f)}
+.sb-part{margin-top:22px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sbgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.sbc{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);position:relative;padding-left:48px}
+.sbc .sbn{position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--paper);border:1px solid var(--line)}
+.sbc.done .sbn{background:var(--green,#2e8b57);color:#fff;border-color:transparent}.sbc.next{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 25%,transparent)}.sbc.locked{opacity:.55}
+.sline.dlg{border-left:3px solid var(--sc);padding-left:10px;margin-left:2px}.swho{display:inline-flex;gap:6px;align-items:baseline;font:700 12px "Noto Sans JP",sans-serif;color:var(--sc)}.swho small{font-weight:600;color:var(--mute)}
+.sline.playing{background:color-mix(in srgb,#f39c12 14%,transparent);border-radius:8px}
+.sb-reward{font-size:20px;font-weight:700;margin:0 0 6px}
+.storypaper .rxtext{line-height:2.2}
 /* ---- okuma tasarımı ---- */
 .chip.on{background:var(--red);border-color:var(--red);color:#fff}
 .chip small{opacity:.7;font-weight:600;margin-left:2px}
@@ -499,6 +513,32 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .kan-try{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
 
 
+/* ---- kelime kartları: kelime tek başına, örnek dokununca ---- */
+.wcards{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.wcards>li.wc{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.wc>.star{grid-column:1;grid-row:1;margin-top:6px}
+.wc-main{grid-column:2;grid-row:1;appearance:none;background:none;border:0;text-align:left;color:var(--ink);cursor:pointer;padding:0;display:flex;flex-direction:column;gap:2px;font:inherit;min-width:0}
+.wc-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wc-w{font-size:26px;line-height:1.45}.wc-w.lng{font-size:21px}@media (max-width:600px){.wc-w.lng{font-size:18px}.wc-w{font-size:23px}}
+.wc-r{color:var(--mute);font-size:14px}
+.wc-m{font-weight:700;font-size:16px}
+.wc-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;margin-top:2px}
+.wc-more{color:var(--red);font-weight:700}
+.wc-say{grid-column:3;grid-row:1;display:flex;gap:4px}
+.wc-ex{grid-column:1/-1;grid-row:2;border-top:1px dashed var(--line);padding-top:8px}
+.flash .front .jp.big.lng{font-size:40px}
+.wc-kc{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:14px;margin:6px 0}.wc-kc b{color:var(--red);font-size:18px}
+.flash .fc-r{font-size:20px;color:var(--mute)}.flash .fc-m{font-size:22px;font-weight:800;margin:6px 0}
+/* ---- romaji → kana yazma ---- */
+.kime{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:8px 0 4px}.kime-tip{flex-basis:100%;text-align:center}
+.kime button{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:5px 12px;font:700 15px "Noto Sans JP",sans-serif;cursor:pointer;min-height:36px}
+.kime button small{font-weight:600;font-size:11px;color:var(--mute)}
+.kime button.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg));color:var(--red)}
+.kime-tip{font-size:12px;color:var(--mute)}
+.kime-c{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.kime-c button{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:4px 10px;font:600 18px "Noto Sans JP",sans-serif;cursor:pointer;min-height:38px}
+.kime-c button.on,.kime-c button:hover{border-color:var(--red);color:var(--red)}
+.kime-ck{color:var(--mute);font-size:14px}.kime-ch{flex-basis:100%;font-size:11px;color:var(--mute)}
 /* ---- 道場: sorularla öğreten adımlar ---- */
 .dj{max-width:680px;margin:0 auto;display:flex;flex-direction:column;min-height:calc(100vh - 120px)}
 .dj-top{display:flex;align-items:center;gap:12px;padding:6px 0 14px}
@@ -646,6 +686,7 @@ html.calm .pn.cur{animation:none}
 <script src="js/core.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/kanaime.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/mastery.js"></script>
 <script src="js/plan.js"></script>
@@ -657,6 +698,7 @@ html.calm .pn.cur{animation:none}
 <script src="js/kanjiguide.js"></script>
 <script src="js/today.js"></script>
 <script src="js/readx.js"></script>
+<script src="js/story.js"></script>
 <script src="js/lvmock.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/settings.js"></script>

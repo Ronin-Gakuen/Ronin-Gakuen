@@ -163,7 +163,8 @@ A.dojoN5Reading = function (R) {
   const out = [];
   (R.texts || []).forEach(tx => (tx.q || []).forEach(q => { const z = quizQ(q, '', tx.type); z.passage = tx.jp; z.prompt = T('Metni oku ve cevapla', 'Read the text and answer'); z.glyph = `<span class="dj-g long">${esc(q[0])}</span>`; z.area = 'rd'; out.push(z); }));
   const sn = (R.texts || []).flatMap(tx => { const j = String(tx.jp).split('\n'), t = String(tx.tr).split('\n'); return j.length === t.length && j.length > 1 ? j.map((x, i) => ({ jp: x.replace(/^[A-ZＡ-Ｚ][:：]\s*/, ''), tr: t[i].replace(/^[A-Z][:：]\s*/, '') })) : []; });
-  pick(sn, 2).forEach((s, i) => out.push(i ? buildQ(s, sn) : sentQ(s, sn, true)));
+  // okuma adımı yalnız okumayı ölçer: ses ile soru yok (cümle gösterilir, anlamı sorulur / çevirisi kurulur)
+  pick(sn, 2).forEach((s, i) => { const q = i ? buildQ(s, sn) : sentQ(s, sn, false); if (q) { q.audio = ''; q.voice = null; q.tag = T('Okuma', 'Reading'); out.push(q); } });
   return out.filter(Boolean);
 };
 A.dojoLvListen = function (d) {
@@ -199,7 +200,7 @@ function render() {
     ${q.glyph ? `<div class="dj-glyph">${q.glyph}</div>` : ''}${q.audio || q.dialog ? `<div class="dj-play"><button class="dj-spk" id="dj-say" aria-label="${T('Dinle', 'Listen')}">🔊</button>${q.audio ? `<button class="dj-spk slow" id="dj-slow" aria-label="${T('Yavaş dinle', 'Listen slowly')}">🐢</button>` : ''}</div>` : ''}
     <div class="dj-opts">${q.opts.map((x, k) => `<button class="dj-opt ${x.jp ? 'jp' : ''}" data-k="${k}" ${x.jp ? 'lang="ja"' : ''}>${x.html}</button>`).join('')}</div>`;
   else if (q.t === 'match') body = `<div class="dj-match"><div>${q.L.map((x, k) => `<button class="dj-opt jp" lang="ja" data-l="${k}">${x.html}</button>`).join('')}</div><div>${q.R.map((x, k) => `<button class="dj-opt" data-r="${k}">${x.html}</button>`).join('')}</div></div>`;
-  else body = `${q.glyph ? `<div class="dj-glyph">${q.glyph}</div>` : ''}<div class="dj-play"><button class="dj-spk" id="dj-say" aria-label="${T('Dinle', 'Listen')}">🔊</button><button class="dj-spk slow" id="dj-slow" aria-label="${T('Yavaş dinle', 'Listen slowly')}">🐢</button></div>
+  else body = `${q.glyph ? `<div class="dj-glyph">${q.glyph}</div>` : ''}${q.audio ? `<div class="dj-play"><button class="dj-spk" id="dj-say" aria-label="${T('Dinle', 'Listen')}">🔊</button><button class="dj-spk slow" id="dj-slow" aria-label="${T('Yavaş dinle', 'Listen slowly')}">🐢</button></div>` : ''}
     <div class="dj-ansline ${q.t === 'spell' ? 'jp' : ''}" id="dj-line" ${q.t === 'spell' ? 'lang="ja"' : ''}></div><div class="dj-bank ${q.t === 'spell' ? 'jp' : ''}" id="dj-bank" ${q.t === 'spell' ? 'lang="ja"' : ''}>${q.tiles.map((w, k) => `<button class="dj-tile" data-t="${k}">${esc(w)}</button>`).join('')}</div>`;
   $('#view').innerHTML = `<div class="dj">
    <div class="dj-top"><button class="dj-x" id="dj-x" aria-label="${T('Çık', 'Quit')}">✕</button><div class="dj-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="dj-combo" ${D.combo >= 3 ? '' : 'hidden'}>${D.combo} ${T('seri', 'in a row')}</span></div>
@@ -212,7 +213,8 @@ function render() {
   $('#dj-x').onclick = () => { if (D.i < 2 || Date.now() - xArm < 4000) { const back = D.o.back || '#yol'; exitDojo(); location.hash === back ? (A.route ? A.route() : location.reload()) : (location.hash = back); return; } xArm = Date.now(); A.toast(T('Çıkmak için ✕ işaretine tekrar bas (ilerleme kaydedilmez)', 'Tap ✕ again to quit (progress is not saved)')); };
   const sb = $('#dj-say'); if (sb) { sb.onclick = () => q.dialog ? playDialog(q.dialog) : say(q.audio, q.voice); }
   const sl = $('#dj-slow'); if (sl) sl.onclick = () => A.speak(q.audio, Object.assign({ rate: 0.7 }, q.voice ? { voice: q.voice } : {}));
-  if (q.audio && !q.dialog) setTimeout(() => D && D.qs[D.i] === q && say(q.audio, q.voice), 250);
+  // ses, dokunuşun içinde hemen başlatılır (iOS/Safari zamanlayıcıyla başlatılan sesi engeller)
+  if (q.audio && !q.dialog) say(q.audio, q.voice);
   const hb = $('#dj-hint'); if (hb) hb.onclick = () => { $('#dj-hintb').hidden = false; hb.remove(); D.hintUsed = true; };
   const sk = $('#dj-skip'); if (sk) sk.onclick = () => { if (!D.done) grade(false, null); };
   const go = $('#dj-go');
@@ -259,7 +261,7 @@ function grade(ok, selK, matchDone) {
   A.bindSay && A.bindSay(foot); A.bindStroke && A.bindStroke(foot);
   const sk = $('#dj-skip'); if (sk) sk.remove();
   const go = $('#dj-go'); go.hidden = false; go.disabled = false; go.textContent = T('Devam', 'Continue'); go.focus();
-  if (q.say && !q.audio) say(q.say); else if (q.t === 'build' && ok) say(q.audio, q.voice);
+  if (q.say && !q.audio) say(q.say); else if (q.t === 'build' && ok && q.audio) say(q.audio, q.voice);
   if (q.t === 'match') $('#dj-skip') && $('#dj-skip').remove();
   if (A.save) A.save();
 }

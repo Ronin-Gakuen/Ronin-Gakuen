@@ -232,7 +232,7 @@ A.showTour = function (k = 0) {
    <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
    <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
   document.body.appendChild(el);
-  const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.save(); };
+  const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.S.tourSeen = 1; A.save(); };
   el.querySelector('#t-next').onclick = () => k < STEPS.length - 1 ? A.showTour(k + 1) : close();
   const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
   const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
@@ -248,10 +248,40 @@ V.rehber = {
   },
   bind() { $('#rh-tour').onclick = () => A.showTour(0); }
 };
-// menüye Rehber bağlantısı + ilk açılışta tur
+// menüye Rehber bağlantısı
 setTimeout(() => {
   const nav = $('#nav'); if (nav && !nav.querySelector('[data-h="rehber"]')) { const a = document.createElement('a'); a.href = '#rehber'; a.dataset.h = 'rehber'; a.textContent = T('Rehber', 'Guide'); nav.appendChild(a); }
-  const fresh = !A.S.onb && !Object.keys(A.S.items || {}).length;
-  if ((fresh || (typeof A.S.onb === 'string' && (A.S.onbV || 1) < 2)) && !/^#(seviye-tespit|rehber|ders|okumaders|dinlemeders|hafta|deneme)/.test(location.hash) && !document.querySelector('.celebrate')) A.showTour(fresh ? 0 : 2);
 }, 600);
+/* Tanıtım turu: hesap (ya da misafir) başına yalnız BİR kez, her zaman 1. sayfadan.
+   Giriş ekranında, kullanıcı adı seçilmeden, bir pencere/oturum açıkken ya da ders içindeyken gösterilmez.
+   "Görüldü" bilgisi ilerleme verisinde (A.S.onb) durur; hesaba kaydedildiği için başka cihazda da tekrar çıkmaz.
+   Daha önce turu görmüş herkes (onb dolu) bir daha görmez. */
+let tourT = null;
+A.maybeTour = function () {
+  try {
+    if (!A.S || A.S.onb || A.S.tourSeen) return false;
+    try { if (localStorage.getItem('rg-tour')) return false; } catch (e) { }
+    if (document.querySelector('#tour, .celebrate') || A.sess || (A._dj && A._dj())) return false;
+    if (document.body.classList.contains('authscreen')) return false;
+    const h = (location.hash || '#bugun').slice(1);
+    if (/^(giris|sifre-yenile|seviye-tespit|rehber|ders|okumaders|dinlemeders|hafta|deneme|kana-tespit|gelistirici)/.test(h)) return false;
+    const m = $('#modal'); if (m && !m.hidden) return false;           // ör. kullanıcı adı seçme penceresi açık
+    if (A.accountsOn) {
+      const u = A.account && A.account.user, guest = (() => { try { return !!localStorage.getItem('rg-guest'); } catch (e) { return false; } })();
+      if (!u && !guest) return false;                                   // henüz giriş yok
+      if (u && !(A.account.profile && A.account.profile.username)) return false; // kullanıcı adı seçilmeden değil
+      if (u && !A.remoteLoaded) return false;                             // hesaptaki ilerleme gelmeden değil (başka cihazda görmüş olabilir)
+    }
+    A.S.tourSeen = 1; A.save(); try { localStorage.setItem('rg-tour', '1'); } catch (e) { }                                          // açıldığı anda işaretle: yarıda kapatılsa da tekrar çıkmaz
+    A.showTour(0); return true;
+  } catch (e) { return false; }
+};
+const tourCheck = () => { clearTimeout(tourT); tourT = setTimeout(A.maybeTour, 900); };
+window.addEventListener('rg-auth-ready', tourCheck);
+window.addEventListener('hashchange', tourCheck);
+// kullanıcı adı penceresi kapanınca / misafir seçilince de denenir
+new MutationObserver(tourCheck).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+document.addEventListener('click', e => { if (e.target && (e.target.id === 'guest' || e.target.closest && e.target.closest('#modal'))) tourCheck(); }, true);
+tourCheck();
+const tourPoll = setInterval(() => { if (A.S && (A.S.onb || A.S.tourSeen)) return clearInterval(tourPoll); A.maybeTour(); }, 3000);
 })();

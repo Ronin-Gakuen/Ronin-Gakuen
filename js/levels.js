@@ -133,7 +133,8 @@ views.today = L => {
     due.length ? { k: 'due', t: T(`Tekrarlar: ${due.length} öğe`, `Reviews: ${due.length}`), m: Math.max(2, Math.round(Math.min(due.length, 40) * 0.2)), why: T('Unutmadan önce hatırlamak, öğrenmeyi en çok güçlendiren adımdır.', 'Retrieval before forgetting builds memory.') } : null,
     next ? { k: 'les', t: `${T('Ders', 'Lesson')}: ${D.les[next].title}`, m: +D.les[next].mins || 15, href: `#lv-${lo(L)}-ders-${next}`, why: T('Günde bir yeni dilbilgisi kalıbı yeterli.', 'One new pattern a day is enough.') } : null,
     newW ? { k: 'new', t: T('10 yeni kelime', '10 new words'), m: 7, why: T('Kartları çevir, ardından kısa sınav.', 'Cards, then a short quiz.') } : null,
-    (nextL || nextR) ? { k: 'lr', t: nextL ? `${T('Dinleme', 'Listening')}: ${nextL.title}` : `${T('Okuma', 'Reading')}: ${nextR.title}`, m: 8, href: nextL ? `#lv-${lo(L)}-dinle-${nextL.id}` : `#lv-${lo(L)}-oku-${nextR.id}` } : null
+    nextL ? { k: 'ls', t: `${T('Dinleme', 'Listening')}: ${nextL.title}`, m: 8, href: `#lv-${lo(L)}-dinle-${nextL.id}` } : null,
+    nextR ? { k: 'rd', t: `${T('Okuma', 'Reading')}: ${nextR.title}`, m: 8, href: `#lv-${lo(L)}-oku-${nextR.id}` } : null
   ].filter(Boolean);
   { let cum = 0; const g = A.S.settings.minutes || 30; tasks.forEach((t, k) => { cum += t.m; if (k > 0 && cum > g + 5) t.opt = true; }); }
   const total = tasks.filter(t => !t.opt).reduce((a, t) => a + t.m, 0);
@@ -233,30 +234,42 @@ A.shadowRow = shadowRow; A.bindShadow = bindShadow;
 const kv = { q: '', c: '', f: 'all', page: 0 };
 const PER = 40;
 const wordRuby = v => /[一-鿿]/.test(v.w) ? `{${v.w.replace(/〜/g, '')}|${v.r.replace(/〜/g, '')}}` : v.w;
+// N5 ve N4–N1 aynı kelime görünümünü kullanır (veri kaynağı farklı)
+let N5ORDER = null; // N5: derslerde geçiş sırası, sonra kalanlar
+const vocabOf = L => {
+  if (L !== 'N5') return JD.lv[L].vocab.map(v => JD.lv[L].byId[v.id] || ITEM[v.id]).filter(Boolean);
+  if (!N5ORDER) { const seen = new Set(), out = []; A.N5.lessonOrder.forEach(id => (A.N5.lessons[id].words || []).forEach(w => { if (!seen.has(w)) { seen.add(w); out.push(w); } })); Object.keys(A.N5.vocab).forEach(w => { if (!seen.has(w)) { seen.add(w); out.push(w); } }); N5ORDER = out; }
+  return N5ORDER.map(id => ITEM[id]).filter(v => v && v.kind === 'word');
+};
+const lvOf = id => ITEM[id] && (ITEM[id].lv || 'N5');
+const kelimeBack = L => L === 'N5' ? '#kelime' : '#lv-' + lo(L) + '-kelime';
 function wordList(L) {
-  const D = JD.lv[L], q = kv.q.trim().toLowerCase();
-  return D.vocab.map(v => D.byId[v.id]).filter(v => {
+  const q = kv.q.trim().toLowerCase();
+  return vocabOf(L).filter(v => {
     if (kv.c && v.c !== kv.c) return false;
     if (kv.f === 'fav' && !A.isFav(v.id)) return false;
     if (kv.f === 'wrong' && !((A.S.items[v.id] || {}).e > 0)) return false;
     if (kv.f === 'new' && A.S.items[v.id]) return false;
     if (kv.f === 'learn' && A.box(v.id) < 2) return false;
-    if (q && !(v.w.includes(q) || v.r.includes(q) || (v.tr || '').toLowerCase().includes(q) || (v.en || '').toLowerCase().includes(q))) return false;
+    if (q && !(v.w.includes(q) || v.r.includes(q) || (v.tr || '').toLowerCase().includes(q) || (v.en || '').toLowerCase().includes(q) || (A.romajiToKana && v.r.includes(A.romajiToKana(q, true, 'h'))))) return false;
     return true;
   });
 }
+const catName = c => (A.N5 && A.N5.CATS && A.N5.CATS[c]) || c || '';
 views.kelime = L => {
-  const D = JD.lv[L], p = levelProgress(L), cats = [...new Set(D.vocab.map(v => v.c).filter(Boolean))].sort();
+  const VV = vocabOf(L), cats = [...new Set(VV.map(v => v.c).filter(Boolean))].sort();
+  const p = { wl: VV.filter(v => A.box(v.id) >= 3).length, ws: VV.filter(v => A.S.items[v.id]).length };
   const lg = A.dayLog(), goal = A.S.settings.reviewGoal || 30;
   return `${levelChips('kelime', L)}${head(L, T('Kelime', 'Vocabulary'), 'kelime')}
-  <h2>${L} ${T('kelimeleri', 'vocabulary')} <span class="muted sm">(${D.vocab.length})</span></h2>
+  <h2>${L} ${T('kelimeleri', 'vocabulary')} <span class="muted sm">(${VV.length})</span></h2>
+  <p class="muted sm">${T('Her kelimeyi önce tek başına öğren: yazılışı, okunuşu, anlamı ve sesi. Örnek cümleyi görmek istersen kelimeye dokun.', 'Learn each word on its own first: spelling, reading, meaning and sound. Tap a word if you want to see an example sentence.')}</p>
   ${trNote(L)}
   <div class="card fill"><div class="row between"><b>${T('Günlük hedef', 'Daily goal')}: ${lg.r}/${goal} ${T('cevap', 'answers')}</b><span class="muted sm">${T('Öğrenilen', 'Learned')} ${p.wl} · ${T('başlanan', 'started')} ${p.ws}</span></div>${bar(lg.r / goal * 100, 'var(--green)')}
-   <div class="row" style="margin-top:10px"><button class="btn pri" id="k-new">${T('10 yeni kelime öğren', 'Learn 10 new words')}</button><button class="btn" id="k-due">${T('Tekrarı gelenler', 'Due reviews')} (${A.dueIds().filter(id => ITEM[id].kind === 'word' && ITEM[id].lv === L).length})</button><button class="btn" id="k-wrong">${T('Yanlış yaptıklarım', 'My mistakes')}</button><button class="btn" id="k-favq">☆ ${T('Favoriler', 'Favorites')}</button></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="k-new">${T('10 yeni kelime öğren', 'Learn 10 new words')}</button><button class="btn" id="k-due">${T('Tekrarı gelenler', 'Due reviews')} (${A.dueIds().filter(id => ITEM[id].kind === 'word' && lvOf(id) === L).length})</button><button class="btn" id="k-wrong">${T('Yanlış yaptıklarım', 'My mistakes')}</button><button class="btn" id="k-favq">☆ ${T('Favoriler', 'Favorites')}</button></div></div>
   <div class="card"><b>${T('Sınav modları', 'Quiz modes')}</b> <span class="muted sm">${T('(başladığın ya da listelenen kelimelerden 15 soru)', '(15 questions)')}</span>
    <div class="row" style="margin-top:8px">${[['jp2tr', T('Anlamını seç', 'Pick meaning')], ['tr2jp', T('Japoncasını seç', 'Pick Japanese')], ['read', T('Okunuşu seç', 'Pick reading')], ['listen', T('Dinle ve seç', 'Listen & pick')], ['type', T('Okunuşu yaz', 'Type reading')], ['mix', T('Karışık', 'Mixed')]].map(([m, t]) => `<button class="btn sm" data-qm="${m}">${t}</button>`).join('')}</div></div>
   <div class="row filters"><input type="search" id="k-q" placeholder="${T('Ara: kanji, kana, anlam', 'Search')}" value="${esc(kv.q)}" aria-label="${T('Ara', 'Search')}">
-   <select id="k-c" aria-label="${T('Tür', 'Type')}"><option value="">${T('Tüm türler', 'All types')}</option>${cats.map(c => `<option ${kv.c === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+   <select id="k-c" aria-label="${T('Tür', 'Type')}"><option value="">${T('Tüm türler', 'All types')}</option>${cats.map(c => `<option value="${esc(c)}" ${kv.c === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
    <select id="k-f" aria-label="${T('Filtre', 'Filter')}">${[['all', T('Hepsi', 'All')], ['new', T('Yeni', 'New')], ['learn', T('Öğrenilen', 'Learned')], ['fav', T('Favoriler', 'Favorites')], ['wrong', T('Yanlışlar', 'Mistakes')]].map(([v, t]) => `<option value="${v}" ${kv.f === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
    <button class="btn sm" id="k-cards">${T('Listeyi kartla çalış', 'Flashcards from list')}</button></div>
   <div id="k-list"></div>`;
@@ -265,14 +278,19 @@ function renderWordList(L) {
   const list = wordList(L), pages = Math.max(1, Math.ceil(list.length / PER)); kv.page = Math.min(kv.page, pages - 1);
   const part = list.slice(kv.page * PER, kv.page * PER + PER);
   $('#k-list').innerHTML = `<p class="muted sm">${list.length} ${T('kelime', 'words')}</p>
-  <ul class="wlist">${part.map(v => `<li><button class="star ${A.isFav(v.id) ? 'on' : ''}" data-fav="${v.id}" aria-label="${T('Favori', 'Favorite')}">${A.isFav(v.id) ? '★' : '☆'}</button>
-   <details><summary><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${v.trMissing ? '<span class="pill">EN</span>' : ''} <span class="pill">${esc(v.c || '')}</span>${A.S.items[v.id] ? ' ' + A.masteryBadge(v.id) : ''}</summary>
-   ${v.trMissing ? '' : `<p class="sm muted">EN: ${esc(v.en)}</p>`}
-   ${v.ex ? `<div class="exs"><div class="jp">${A.fmt(v.ex)}</div><div class="muted sm">${esc(exTr(v))}</div>${A.sayBtn(v.ex)}</div><p class="muted sm">${T('Örnek', 'Example')}: Tatoeba #${esc((v.src || '').split(':')[1] || '')} (CC BY 2.0 FR)</p>` : ''}</details>
-   ${A.sayBtn(v.r.replace(/〜/g, ''))}</li>`).join('')}</ul>
+  <ul class="wlist wcards">${part.map(v => `<li class="wc">
+   <button class="star ${A.isFav(v.id) ? 'on' : ''}" data-fav="${v.id}" aria-label="${T('Favori', 'Favorite')}">${A.isFav(v.id) ? '★' : '☆'}</button>
+   <button type="button" class="wc-main" data-wx="${v.id}" aria-expanded="false">
+     <span class="wc-top"><span class="wc-w jp${v.w.length > 6 ? ' lng' : ''}" lang="ja">${A.fmt(wordRuby(v))}</span>${v.r !== v.w ? `<span class="wc-r jp" lang="ja">${esc(v.r.replace(/〜/g, '～'))}</span>` : ''}</span>
+     <span class="wc-m">${esc(v.tr)}${v.trMissing ? ' <span class="pill">EN</span>' : ''}</span>
+     <span class="wc-meta">${v.c ? `<span class="pill">${esc(catName(v.c))}</span>` : ''}${A.S.items[v.id] ? ' ' + A.masteryBadge(v.id) : ''}${v.ex ? `<span class="wc-more">${T('örnek', 'example')} ▾</span>` : ''}</span>
+   </button>
+   <span class="wc-say">${A.sayBtn(v.r.replace(/〜/g, ''))}</span>
+   <div class="wc-ex" id="wx-${v.id}" hidden>${v.ex ? `<div class="exs"><div class="jp" lang="ja">${A.fmt(v.ex)}</div><div class="muted sm">${esc(exTr(v) || v.et || '')}</div>${A.sayBtn(v.ex)}</div>${v.src ? `<p class="muted sm">${T('Örnek', 'Example')}: Tatoeba #${esc((v.src || '').split(':')[1] || '')} (CC BY 2.0 FR)</p>` : ''}` : ''}${v.en && !v.trMissing && A.S.settings.ui !== 'en' ? `<p class="sm muted">EN: ${esc(v.en)}</p>` : ''}</div></li>`).join('')}</ul>
   ${pages > 1 ? `<div class="row c"><button class="btn sm" id="k-prev" ${kv.page ? '' : 'disabled'}>←</button><span class="muted">${kv.page + 1} / ${pages}</span><button class="btn sm" id="k-next" ${kv.page < pages - 1 ? '' : 'disabled'}>→</button></div>` : ''}`;
   A.bindSay($('#k-list'));
   $$('[data-fav]').forEach(b => b.onclick = () => { const on = A.toggleFav(b.dataset.fav); b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); });
+  $$('[data-wx]').forEach(b => b.onclick = () => { const x = $('#wx-' + b.dataset.wx); if (!x || !x.innerHTML.trim()) { A.speak(ITEM[b.dataset.wx].r); return; } x.hidden = !x.hidden; b.setAttribute('aria-expanded', String(!x.hidden)); if (!x.hidden) A.speak(ITEM[b.dataset.wx].r); });
   const pv = $('#k-prev'), nx = $('#k-next');
   if (pv) pv.onclick = () => { kv.page--; renderWordList(L); window.scrollTo(0, $('#k-list').offsetTop - 60); };
   if (nx) nx.onclick = () => { kv.page++; renderWordList(L); window.scrollTo(0, $('#k-list').offsetTop - 60); };
@@ -286,14 +304,14 @@ function wordQ(id, m) {
   return A.qWord(id, m);
 }
 views.kelimeBind = L => {
-  const D = JD.lv[L];
+  const D = { vocab: vocabOf(L) };
   renderWordList(L);
   let t; $('#k-q').oninput = e => { clearTimeout(t); t = setTimeout(() => { kv.q = e.target.value; kv.page = 0; renderWordList(L); }, 200); };
   $('#k-c').onchange = e => { kv.c = e.target.value; kv.page = 0; renderWordList(L); };
   $('#k-f').onchange = e => { kv.f = e.target.value; kv.page = 0; renderWordList(L); };
-  const back = '#lv-' + lo(L) + '-kelime';
+  const back = kelimeBack(L);
   $('#k-new').onclick = () => { const ids = D.vocab.filter(v => !A.S.items[v.id] && !/^〜|〜$/.test(v.w)).slice(0, 10).map(v => v.id); if (!ids.length) return A.toast(T('Yeni kelime kalmadı', 'No new words left')); flash(L, ids, T('Yeni kelimeler', 'New words'), true); };
-  $('#k-due').onclick = () => { const ids = A.dueIds().filter(id => ITEM[id].kind === 'word' && ITEM[id].lv === L); if (!ids.length) return A.toast(T('Şu an tekrar zamanı gelen kelime yok', 'Nothing due')); A.startSession(ids.slice(0, 40).map(id => wordQ(id, 'mix')), { title: T('Tekrar', 'Review'), back }); };
+  $('#k-due').onclick = () => { const ids = A.dueIds().filter(id => ITEM[id].kind === 'word' && lvOf(id) === L); if (!ids.length) return A.toast(T('Şu an tekrar zamanı gelen kelime yok', 'Nothing due')); A.startSession(ids.slice(0, 40).map(id => wordQ(id, 'mix')), { title: T('Tekrar', 'Review'), back }); };
   $('#k-wrong').onclick = () => { const ids = D.vocab.filter(v => (A.S.items[v.id] || {}).e > 0).map(v => v.id); if (!ids.length) return A.toast(T('Henüz yanlış kaydın yok', 'No mistakes yet')); A.startSession(sample(ids, 20).map(id => wordQ(id, 'mix')), { title: T('Yanlışlar', 'Mistakes'), back }); };
   $('#k-favq').onclick = () => { const ids = D.vocab.filter(v => A.isFav(v.id)).map(v => v.id); if (!ids.length) return A.toast(T('Favori eklemek için listedeki ☆ işaretine dokun', 'Tap ☆ to add favorites')); flash(L, ids, T('Favoriler', 'Favorites'), false); };
   $('#k-cards').onclick = () => { const ids = wordList(L).slice(0, 50).map(v => v.id); if (!ids.length) return A.toast(T('Liste boş', 'List is empty')); flash(L, ids, T('Kartlar', 'Cards'), false); };
@@ -306,10 +324,15 @@ views.kelimeBind = L => {
   });
 };
 
+// kelimedeki kanjiler: kısa anlamlarıyla (kelimeyi tek başına öğretirken yardımcı)
+const kanjiChipsW = w => { const ks = [...new Set([...String(w || '')].filter(c => /[一-鿿]/.test(c)))].map(c => ITEM['kj:' + c]).filter(Boolean); return ks.length ? `<div class="wc-kc">${ks.map(k => `<span><b class="jp" lang="ja">${esc(k.ch)}</b> ${esc(String(k.tr || '').split(/[;,]/)[0])}</span>`).join('')}</div>` : ''; };
+// N5 kelime sekmesi de N4–N1 ile aynı düzeni kullanır
+if (V.kelime) { V.kelime = { html: () => views.kelime('N5'), bind: () => views.kelimeBind('N5') }; }
+
 /* ---------- kartlar: çevir, kendini değerlendir → SRS ---------- */
 function flash(L, ids, title, thenQuiz) {
   let i = 0; const res = [];
-  const back = '#lv-' + lo(L) + '-kelime';
+  const back = kelimeBack(L);
   const show = () => {
     if (i >= ids.length) {
       const ok = res.filter(Boolean).length;
@@ -321,13 +344,14 @@ function flash(L, ids, title, thenQuiz) {
     }
     const v = ITEM[ids[i]];
     $('#view').innerHTML = `<div class="sess"><div class="shead"><a class="btn sm" href="${back}" aria-label="${T('Bitir', 'Close')}">✕</a><div class="bar"><i style="width:${i / ids.length * 100}%;background:var(--indigo)"></i></div><span class="muted">${i + 1}/${ids.length}</span></div>
-     <div class="flash" id="f-card" tabindex="0" role="button" aria-label="${T('Kartı çevir', 'Flip card')}"><div class="front"><div class="jp big">${esc(v.w)}</div><p class="muted sm">${T('Anlamını hatırla, sonra çevir', 'Recall, then flip')}</p></div>
-      <div class="back" hidden><div class="jp" style="font-size:28px">${A.fmt(wordRuby(v))}</div><div class="muted">${esc(v.r)}</div><p><b>${esc(v.tr)}</b>${v.trMissing ? ' <span class="pill">EN</span>' : ''}</p>${v.ex ? `<div class="exs jp">${A.fmt(v.ex)}<br><span class="muted sm">${esc(exTr(v))}</span></div>` : ''}</div></div>
+     <div class="flash" id="f-card" tabindex="0" role="button" aria-label="${T('Kartı çevir', 'Flip card')}"><div class="front"><div class="jp big ${v.w.length > 5 ? 'lng' : ''}">${esc(v.w)}</div><p class="muted sm">${T('Anlamını hatırla, sonra çevir', 'Recall, then flip')}</p></div>
+      <div class="back" hidden>${v.r !== v.w ? `<div class="fc-r jp" lang="ja">${esc(v.r.replace(/〜/g, '～'))}</div>` : ''}<div class="fc-m">${esc(v.tr)}${v.trMissing ? ' <span class="pill">EN</span>' : ''}</div>${v.c ? `<div><span class="pill">${esc(catName(v.c))}</span></div>` : ''}${kanjiChipsW(v.w)}${v.ex ? `<button type="button" class="btn sm" id="f-ex">${T('Örnek cümleyi göster', 'Show an example sentence')}</button><div class="exs jp" id="f-exb" hidden>${A.fmt(v.ex)}<br><span class="muted sm">${esc(exTr(v) || v.et || '')}</span> ${A.sayBtn(v.ex)}</div>` : ''}</div></div>
      <div class="row c"><button class="btn" id="f-say">🔊</button><button class="btn" id="f-flip">${T('Çevir', 'Flip')}</button></div>
      <div class="row c" id="f-grade" hidden><button class="btn" id="f-no">✕ ${T('Bilmiyordum', 'Didn\'t know')}</button><button class="btn pri" id="f-yes">✓ ${T('Biliyordum', 'Knew it')}</button></div>
      <p class="kbd">${T('Boşluk: çevir · 1: bilmiyordum · 2: biliyordum', 'Space: flip · 1: no · 2: yes')}</p></div>`;
     const flip = () => { $('#f-card .back').hidden = false; $('#f-grade').hidden = false; A.speak(v.r); };
-    $('#f-card').onclick = flip; $('#f-flip').onclick = flip; $('#f-say').onclick = () => A.speak(v.r);
+    $('#f-card').onclick = e => { if (e.target.closest('#f-ex, #f-exb')) return; flip(); }; $('#f-flip').onclick = flip; $('#f-say').onclick = () => A.speak(v.r);
+    const fx = $('#f-ex'); if (fx) fx.onclick = e => { e.stopPropagation(); $('#f-exb').hidden = false; fx.remove(); A.bindSay($('#f-exb')); };
     const g = ok => { A.grade(v.id, ok); if (A.sfx) A.sfx(ok ? 'ok' : 'bad'); res.push(ok); i++; show(); };
     $('#f-no').onclick = () => g(false); $('#f-yes').onclick = () => g(true);
   };
@@ -470,7 +494,7 @@ views.sinav = L => {
    <label><input type="checkbox" id="x-t" checked> ${T('Süreli (soru başına 45 sn)', 'Timed (45 s per question)')}</label></div>
    <p class="sm muted">${T('Bölümler: kelime (文字・語彙), kanji, gramer (文法), okuma (読解), dinleme (聴解). Sonunda bölüm bölüm sonuç ve yanlışların açıklamaları gösterilir.', 'Sections: vocabulary, kanji, grammar, reading, listening. Results with explanations at the end.')}</p>
    <button class="btn pri" id="x-go">${T('Sınavı başlat', 'Start exam')}</button></div>
-  ${past.length ? `<h3>${T('Geçmiş sonuçlar', 'Past results')}</h3><table class="atable"><thead><tr><th>${T('Tarih', 'Date')}</th><th class="num">${T('Soru', 'Qs')}</th><th class="num">%</th><th>${T('Süre', 'Time')}</th></tr></thead><tbody>${past.map(m => `<tr class="${m.pct < 60 ? 'weak' : ''}"><td>${esc(m.d)}</td><td class="num">${m.n}</td><td class="num">${m.pct}</td><td>${m.timed ? T('süreli', 'timed') : T('süresiz', 'untimed')}</td></tr>`).join('')}</tbody></table>` : ''}`;
+  ${past.length ? `<h3>${T('Geçmiş sonuçlar', 'Past results')}</h3><table class="atable"><thead><tr><th>${T('Tarih', 'Date')}</th><th class="num">${T('Soru', 'Qs')}</th><th class="num">%</th><th>${T('Süre', 'Time')}</th></tr></thead><tbody>${past.map(m => `<tr class="${m.pct < 60 ? 'weak' : ''}"><td>${esc(m.d)}</td><td class="num">${m.n}</td><td class="num">${m.pct}</td><td>${m.timed ? T('süreli', 'timed') : T('süresiz', 'untimed')}</td></tr>`).join('')}</tbody></table>` : ''}${otherLvNote()}${A.generalTests()}`;
 };
 function buildExam(L, n) {
   const D = JD.lv[L], qs = [];
@@ -505,13 +529,20 @@ views.sinavBind = L => {
 };
 
 
-/* ================= SINAVLAR: tüm seviyeler ================= */
+/* ================= SINAVLAR: yalnız seçili seviye =================
+   N5'te bu sayfa (haftalık sınavlar + N5 denemesi), N4–N1'de o seviyenin sınav sayfası gösterilir (TAB2SEC → 'sinav').
+   Seviye tespiti ve kana tespiti her seviyede sayfanın sonunda "Genel testler" olarak durur. */
+const otherLvNote = () => `<p class="muted sm">${T('Başka bir seviyenin sınavları için sağ üstteki seviye seçiciyi kullan.', 'For another level\'s exams, use the level picker at the top right.')}</p>`;
+A.generalTests = () => `<h3>${T('Genel testler', 'General tests')}</h3><div class="grid2"><a class="card lcard" href="#seviye-tespit"><b>${T('Seviye tespit sınavı', 'Placement test')}</b><span class="muted sm">${T('ひ → カ → N5 → … → N1: hangi seviyeden başlamalısın?', 'ひ → カ → N5 → … → N1: where should you start?')}</span></a><a class="card lcard" href="#kana-tespit"><b>${T('Kana tespiti', 'Kana check')}</b><span class="muted sm">${T('Bilmediğin hiragana ve katakanaları bulur.', 'Finds the hiragana and katakana you don\'t know.')}</span></a></div>`;
 if (V.sinavlar) {
   const sh = V.sinavlar.html;
   V.sinavlar.html = function (a) {
-    const card = L => { const st = L === 'N5' ? null : (A.S.lv[L].mock || []).slice(-1)[0]; return `<a class="card lcard" href="${L === 'N5' ? '#deneme' : `#lv-${lo(L)}-sinav`}"><b>JLPT ${L} ${T('deneme sınavı', 'practice exam')}</b><span class="muted sm">${st ? `${T('son', 'last')} %${st.pct} · ${st.d}` : T('rastgele sorular, süreli/süresiz', 'random questions, timed/untimed')}</span>${L === A.activeLevel() ? `<span class="pill green">${T('aktif seviye', 'active')}</span>` : ''}</a>`; };
-    return `<h2>${T('Tüm seviyelerin sınavları', 'Exams for all levels')}</h2><p class="lead">${T('Hangi seviyede olursan ol, istediğin sınava girebilirsin.', 'Take any level exam at any time.')}</p>
-    <div class="grid">${['N5', ...LVS].map(card).join('')}</div><hr>` + sh.call(this, a);
+    let h = sh.call(this, a);
+    h = h.replace(/<h2>[^<]*<\/h2>/, `<h2>JLPT N5 ${T('sınavları', 'exams')}</h2>`);
+    // genel testler (seviye/kana tespiti) sona, ortak kartla
+    const cut = h.indexOf('<h3>Seviye tespit sınavı</h3>');
+    if (cut > 0) h = h.slice(0, cut);
+    return h + otherLvNote() + A.generalTests();
   };
 }
 
@@ -523,7 +554,7 @@ A.setLevel = function (L) {
   A.toast(`${T('Aktif seviye', 'Active level')}: ${L}`);
 };
 // sekme → seviye görünümü eşlemesi (aktif seviye N5 değilse)
-const TAB2SEC = { bugun: 'today', program: 'hub', dersler: 'hub', kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' };
+const TAB2SEC = { bugun: 'today', program: 'hub', dersler: 'hub', kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle', sinavlar: 'sinav' };
 // örnek cümle çevirisi: Türkçe arayüzde Türkçe (madde 7), yoksa Tatoeba İngilizcesi
 const exTr = v => ((!A.S.settings.ui || A.S.settings.ui === 'tr') && v.etr) ? v.etr : (v.ee || '');
 A.exTr = exTr;

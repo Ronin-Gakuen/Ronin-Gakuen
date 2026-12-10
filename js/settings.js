@@ -58,6 +58,7 @@ V.ayarlar = {
       <div class="row"><button class="btn sm" id="st-keys">⌨ ${T('Klavye kısayolları', 'Keyboard shortcuts')}</button></div>
       <details class="set-more danger"><summary>${T('Tüm ilerlemeyi sıfırla', 'Reset all progress')}</summary><p class="muted sm">${T('Geri alınamaz. Önce yedek indir. Onay için SIFIRLA yaz.', 'Can\'t be undone. Download a backup first. Type RESET to confirm.')}</p>
         <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>
+      <div class="row"><a class="btn sm" href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">🔒 ${T('Gizlilik politikası', 'Privacy policy')}</a></div>
       <details class="set-more"><summary>${T('Kaynaklar ve lisanslar', 'Sources and licences')}</summary>
        <p class="muted sm">${T('Bu veriler açık lisanslıdır; lisansları kaynağın belirtilmesini istediği için hepsi burada tek yerde listelenir.', 'These datasets are openly licensed and their licences require attribution, so they are all listed here in one place.')}</p>
        <ul class="srclist sm">

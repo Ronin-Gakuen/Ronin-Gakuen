@@ -120,7 +120,7 @@ A.setSync = setSync;
 A.save = function () {
   S.upd = Date.now();
   try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { }
-  dirty = true; if (!saveT) saveT = setTimeout(() => { saveT = null; flush(); }, 30000); // buluta en fazla ~30 sn'de bir yazma (ücretsiz kotayı korur); sekme kapanınca hemen yazılır
+  dirty = true; if (!saveT) saveT = setTimeout(() => { saveT = null; flush(); }, 120000); // buluta en fazla ~2 dk'da bir yazma (ücretsiz kotayı korur); sekme kapanınca hemen yazılır
 };
 // sekme kapanırken / arka plana geçerken bekleyen kaydı hemen gönder
 addEventListener('pagehide', () => { A.flushNow(); });
@@ -135,7 +135,7 @@ async function flush() {
 A.flushNow = async () => { clearTimeout(saveT); saveT = null; if (dirty) await flush(); };
 // Kayıt yerini değiştir (hesaba giriş / çıkış). Yerel önbellek anahtarı + uzak belge.
 A.switchStore = function (key) {
-  clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key;
+  clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key; A.remoteLoaded = null;
   S = loadLocal(key) || uiTrEn(blank());
 };
 // Uzak belgeyi bağla; yerel ile karşılaştırıp yeni olanı kullan.
@@ -145,6 +145,7 @@ A.attachRemote = async function (ref, onLoaded) {
   if (ref !== docRef) return;
   const r = snap.exists ? snap.data() : null;
   if (r && (r.upd || 0) > (S.upd || 0)) { S = migrate(JSON.parse(JSON.stringify(r))); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } onLoaded && onLoaded(); }
+  A.remoteLoaded = ref; // buluttaki ilerleme okundu (tanıtım turu bunu bekler)
   if (!r || r.v !== 2 || (S.upd || 0) > (r.upd || 0)) { dirty = true; await flush(); }
   else setSync(A.syncOk || '☁️ Bulutla eşitlendi');
   return r;

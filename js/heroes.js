@@ -57,10 +57,7 @@ wrap(V.kanji, () => {
     actions: [due ? `<span class="pill red">${due} ${T('kanjinin tekrar zamanı geldi', 'kanji due')}</span>` : '']
   };
 });
-wrap(V.kelime, () => {
-  const p = prog().parts;
-  return { tag: 'JLPT N5 · 語彙', ring: { p: pc(p.vocab.done, p.vocab.total), b: p.vocab.done, s: '/' + p.vocab.total + ' ' + T('kelime', 'words') } };
-});
+// N5 kelime sayfası artık levels.js görünümünü kullanır; başlık aşağıdaki lvw('kelime') ile gelir.
 wrap(V.dinleme, () => {
   const L = Object.values(N5.listening), d = L.filter(x => A.listenDone(x.id)).length, n = L.find(x => !A.listenDone(x.id));
   return {
@@ -83,7 +80,7 @@ if (LV) {
   const lvw = (key, fn) => { const f = LV[key]; if (!f || f._hero) return; LV[key] = (L, a) => { const h = f(L, a); try { return heroize(h, fn(L, a)); } catch (e) { console.error(e); return h; } }; LV[key]._hero = true; };
   const lp = L => A.levelProgress(L);
   lvw('kanji', L => { const p = lp(L); return { tag: `JLPT ${L} · 漢字`, ring: { p: pc(p.kl, p.kanji), b: p.kl, s: '/' + p.kanji + ' kanji' }, lead: T('Karta dokun: çizgi sırası, okunuşlar ve kelimeler içinde kullanım.', 'Tap a card: stroke order, readings and use in words.') }; });
-  lvw('kelime', L => { const p = lp(L); return { tag: `JLPT ${L} · 語彙`, ring: { p: pc(p.wl, p.words), b: p.wl, s: '/' + p.words + ' ' + T('kelime', 'words') }, lead: T('Kartlarla yeni kelime öğren, tekrarlarını yap ve sınav modlarıyla kendini dene.', 'Learn new words with cards, review them and test yourself.') }; });
+  lvw('kelime', L => { const p = L === 'N5' ? (q => ({ wl: q.done, words: q.total }))(prog().parts.vocab) : lp(L); return { tag: `JLPT ${L} · 語彙`, ring: { p: pc(p.wl, p.words), b: p.wl, s: '/' + p.words + ' ' + T('kelime', 'words') }, lead: T('Kartlarla yeni kelime öğren, tekrarlarını yap ve sınav modlarıyla kendini dene.', 'Learn new words with cards, review them and test yourself.') }; });
   lvw('dinle', L => { const p = lp(L), D = JD.lv[L], n = D.listen.find(d => !(A.S.lv[L] && A.S.lv[L].ls && A.S.lv[L].ls[d.id])); return { tag: `JLPT ${L} · 聴解`, ring: { p: pc(p.ls, p.lsN), b: p.ls, s: '/' + p.lsN + ' ' + T('diyalog', 'dialogues') }, actions: [n ? `<a class="btn pri" href="#lv-${L.toLowerCase()}-dinle-${n.id}">${T('Sıradaki dinleme', 'Next listening')}: ${esc(n.title)}</a>` : ''] }; });
   lvw('sinav', L => { const last = ((A.S.lv[L] || {}).mock || []).slice(-1)[0]; return { tag: `JLPT ${L} · 試験`, ring: last ? { p: last.pct, b: '%' + last.pct, s: T('son deneme', 'last exam') } : null, lead: T('JLPT biçiminde ya da hızlı karışık deneme sınavı çöz; sonunda bölüm bölüm sonuç görürsün.', 'Take a JLPT-format or quick mixed practice exam and see results by section.') }; });
 }
