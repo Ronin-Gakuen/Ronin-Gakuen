@@ -212,7 +212,7 @@ A.route = function () {
 // Kanji sayfalarının üstüne rehber kartları
 const guideCards = () => `<div class="grid2 kguide"><a class="card lcard" href="#kanji-okuma"><b>📖 ${T("On'yomi mi kun'yomi mi?", 'On or kun?')}</b><span class="muted sm">${T('Kanjinin hangi okunuşunun ne zaman kullanıldığını öğren', 'Learn which reading to use')}</span></a><a class="card lcard" href="#radikal"><b>🧩 ${T('Radikaller', 'Radicals')}</b><span class="muted sm">${T('Kanjileri parçalarından tanı, anlamını tahmin et', 'Recognize kanji by parts')}</span></a></div>`;
 A.kanjiGuideCards = guideCards;
-if (V.kanji) { const h0 = V.kanji.html; V.kanji.html = function (a) { const s = h0.call(this, a); return s.replace(/(<\/div>)/, '$1' + guideCards()); }; }
+// N5 kanji sayfası da levels.js görünümünü kullandığından kılavuz kartları orada (A.kanjiGuideCards) eklenir.
 
 /* ================= BAŞLANGIÇ REHBERİ (ilk açılış + #rehber) ================= */
 const STEPS = [

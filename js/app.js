@@ -240,22 +240,8 @@ V.kana = {
 const SPECIAL = [['きって', 'kitte', 'kite', 'kiite', 'kitto'], ['おばあさん', 'obaasan', 'obasan', 'oobasan', 'obaasaan'], ['おばさん', 'obasan', 'obaasan', 'obassan', 'oobasan'], ['がっこう', 'gakkou', 'gakou', 'gakko', 'gakkuu'], ['しゃしん', 'shashin', 'shiyashin', 'sashin', 'shashiin'], ['きょう', 'kyou', 'kiyou', 'kyo', 'kyuu'], ['びょういん', 'byouin', 'biyouin', 'byoin', 'byuuin'], ['ちょっと', 'chotto', 'choto', 'chiyotto', 'chottoo'], ['コーヒー', 'koohii', 'kohi', 'koohi', 'kohii'], ['パーティー', 'paatii', 'pati', 'paati', 'patii'], ['せんせい', 'sensei', 'sense', 'sennsei', 'senseii'], ['いっしょ', 'issho', 'isho', 'ishsho', 'iisho']];
 
 /* ================= KANJİ ================= */
-V.kanji = {
-  html() {
-    const all = Object.values(N5.kanji);
-    return `<h2>N5 kanji programı (${all.length})</h2><p class="lead">${TL(`${all.filter(k => k.lv === 'N5').length} temel N5 kanjisi ve N5 kelimelerinde sık geçen ${all.filter(k => k.lv !== 'N5').length} ek kanji. Karta dokun: çizgi sırası, okunuşlar ve kelimeler içinde kullanım.`, `${all.filter(k => k.lv === 'N5').length} core N5 kanji plus ${all.filter(k => k.lv !== 'N5').length} extra kanji common in N5 words. Tap a card: stroke order, readings and use in words.`)}</p>
-    ${A.kanjiManage(N5.kanjiIds, 'N5')}
-    <div class="row"><button class="btn pri" id="kj-due">Günü gelen kanjiler</button><button class="btn" id="kj-all">Karışık 20 soru</button></div>${LEG}
-    ${[...new Set(all.map(k => k.l))].map(l => `<h3>Ders ${l} <button class="btn sm" data-kl="${l}">Test</button></h3><div class="kgrid2">${all.filter(k => k.l === l).map(k => `<button class="kc b${A.box('kj:' + k.k)} ${A.isLearned('kj:' + k.k) ? 'learned' : ''}" data-kanji="${k.k}">${k.k}<small>${esc(k.tr.split(/[;,]/)[0])}</small>${A.masteryBadge('kj:' + k.k)}</button>`).join('')}</div>`).join('')}`;
-  },
-  bind() {
-    bindKanjiCards($('#view'));
-    $$('[data-kl]').forEach(b => b.onclick = () => { const ks = Object.values(N5.kanji).filter(k => k.l === b.dataset.kl); A.startSession(shuffle(ks.flatMap(k => [A.qKanji('kj:' + k.k, 'mean'), A.qKanji('kj:' + k.k, 'read')])), { title: 'Kanji testi', back: '#kanji' }); });
-    A.bindKanjiManage(N5.kanjiIds, '#kanji');
-    $('#kj-all').onclick = () => A.startSession(A.mixPool(N5.kanjiIds, 20).map(id => A.qKanji(id, Math.random() < .5 ? 'mean' : 'read')), { title: 'Kanji karışık', back: '#kanji' });
-    $('#kj-due').onclick = () => { const ids = A.dueIds().filter(id => id.startsWith('kj:')); if (!ids.length) return A.toast('Günü gelen kanji yok'); A.startSession(ids.slice(0, 25).map(id => A.qKanji(id)), { title: 'Kanji tekrarı', back: '#kanji' }); };
-  }
-};
+// N5 kanji sayfası N4–N1 ile aynı düzeni kullanır: görünüm levels.js'te (views.kanji('N5')). Karta dokununca N5 kanji kartı (kanjiModal) açılır.
+A.kanjiModal = kanjiModal;
 
 /* ================= KELİME ================= */
 let vocFilter = { cat: '', q: '' };

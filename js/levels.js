@@ -74,7 +74,7 @@ function subnav(L, on) {
   const items = [['', T('Dersler', 'Lessons')], ['kelime', T('Kelime', 'Vocabulary')], ['kanji', 'Kanji'], ['dinle', T('Dinleme', 'Listening')], ['oku', T('Okuma', 'Reading')], ['sinav', T('Sınav', 'Exam')]];
   return `<div class="lvnav" role="tablist">${items.map(([k, t]) => `<a class="btn sm ${on === k ? 'on' : ''}" ${on === k ? 'aria-current="page"' : ''} href="#lv-${l}${k ? '-' + k : ''}">${t}</a>`).join('')}</div>`;
 }
-const head = (L, title, on) => `<p class="crumb crumbs"><a href="#lv-${lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>`; // bölüm sekmeleri kaldırıldı: sol menü (ve telefonda alt menü) aktif seviyenin bölümlerini zaten açıyor
+const head = (L, title, on) => `<p class="crumb crumbs"><a href="${L === 'N5' ? '#dersler' : '#lv-' + lo(L)}">${L}</a>${title ? ' › ' + esc(title) : ''}</p>`; // bölüm sekmeleri kaldırıldı: sol menü (ve telefonda alt menü) aktif seviyenin bölümlerini zaten açıyor
 
 /* ================= SEVİYE MERKEZİ ================= */
 V.seviyeler = {
@@ -389,23 +389,31 @@ function flash(L, ids, title, thenQuiz) {
 A.flashcards = flash;
 
 /* ================= KANJİ ================= */
+// N5 ve N4–N1 aynı kanji görünümünü kullanır (veri kaynağı farklı). N5'te karta dokununca N5 kanji kartı (mnemonik, ders) açılır.
+const kanjiOf = L => L === 'N5' ? JD.kanji : JD.lv[L].kanji;
+const kanjiBack = L => L === 'N5' ? '#kanji' : '#lv-' + lo(L) + '-kanji';
 views.kanji = L => {
-  const D = JD.lv[L];
-  return `${levelChips('kanji', L)}${head(L, 'Kanji', 'kanji')}<h2>${L} kanji <span class="muted sm">(${D.kanji.length})</span></h2>${trNote(L)}
+  const KS = kanjiOf(L), n5 = L === 'N5';
+  return `${levelChips('kanji', L)}${head(L, 'Kanji', 'kanji')}<h2>${L} kanji <span class="muted sm">(${KS.length})</span></h2>${trNote(L)}
   ${A.kanjiGuideCards ? A.kanjiGuideCards() : ''}
-  ${A.kanjiManage(D.kanji.map(k => 'kj:' + k.k).filter(id => ITEM[id]), L)}
+  ${A.kanjiManage(KS.map(k => 'kj:' + k.k).filter(id => ITEM[id]), L)}
   <div class="row"><button class="btn pri sm" id="kj-q1">${T('Anlam sınavı', 'Meaning quiz')}</button><button class="btn sm" id="kj-q2">${T('Okunuş sınavı', 'Reading quiz')}</button><button class="btn sm" id="kj-w">✍ ${T('Rastgele yazma', 'Random writing')}</button></div>
-  <div class="kgrid">${D.kanji.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="#lv-${lo(L)}-kanji-${encodeURIComponent(k.k)}" title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>`;
+  <div class="kgrid">${KS.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="${n5 ? '#n5-kanji' : `#lv-${lo(L)}-kanji-${encodeURIComponent(k.k)}`}"${n5 ? ` data-kanji="${esc(k.k)}" role="button"` : ''} title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(n5 ? /[;,]/ : ',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>`;
 };
 views.kanjiBind = L => {
-  const D = JD.lv[L], back = '#lv-' + lo(L) + '-kanji';
-  const allIds = D.kanji.map(k => 'kj:' + k.k).filter(id => ITEM[id]);
+  const KS = kanjiOf(L), back = kanjiBack(L);
+  const allIds = KS.map(k => 'kj:' + k.k).filter(id => ITEM[id]);
   A.bindKanjiManage(allIds, back);
   const pool = () => { const st = allIds.filter(id => A.S.items[id] && !A.isLearned(id)); return st.length >= 10 ? st : A.mixPool(allIds, 40); };
   $('#kj-q1').onclick = () => A.startSession(sample(pool(), 15).map(id => A.qKanji(id, 'mean')), { title: T('Kanji anlamı', 'Kanji meaning'), back });
   $('#kj-q2').onclick = () => { const ids = pool().filter(id => (ITEM[id].ws || []).some(w => ITEM[w] && /[一-鿿]/.test(ITEM[w].w))); A.startSession(sample(ids, 15).map(id => A.qKanji(id, 'read')), { title: T('Kanji okunuşu', 'Kanji reading'), back }); };
-  $('#kj-w').onclick = () => { location.hash = `#yaz-${encodeURIComponent(sample(D.kanji, 1)[0].k)}-${lo(L)}`; };
+  $('#kj-w').onclick = () => { location.hash = `#yaz-${encodeURIComponent(sample(KS, 1)[0].k)}-${lo(L)}`; };
+  if (L === 'N5') {
+    document.querySelectorAll('#view .kcell[data-kanji]').forEach(a => a.onclick = e => { e.preventDefault(); A.kanjiModal(a.dataset.kanji); });
+    const due = $('#kj-due'); if (due) due.onclick = () => { const ids = A.dueIds().filter(id => id.startsWith('kj:')); if (!ids.length) return A.toast(T('Günü gelen kanji yok', 'No kanji due')); A.startSession(ids.slice(0, 25).map(id => A.qKanji(id)), { title: T('Kanji tekrarı', 'Kanji review'), back }); };
+  }
 };
+V.kanji = { html: () => views.kanji('N5'), bind: () => views.kanjiBind('N5') };
 views.kanjiDetail = (L, ch) => {
   const D = JD.lv[L], k = D.kanji.find(x => x.k === ch);
   if (!k) {
