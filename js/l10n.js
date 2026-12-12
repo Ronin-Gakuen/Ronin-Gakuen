@@ -9,7 +9,9 @@
   const W = window; W.JD = W.JD || {};
   let ui = 'tr';
   // arayüz dili cihaz ayarıdır (rg-ui): hesapla girince de aynı dil kalır
-  try { ui = localStorage.getItem('rg-ui') || ''; if (!ui) { const s = JSON.parse(localStorage.getItem('jpn-defter-v1') || '{}'); ui = (s.settings && s.settings.ui) || 'tr'; } localStorage.setItem('rg-ui', ui); } catch (e) { ui = ui || 'tr'; }
+  // Henüz seçilmemişse sistem/tarayıcı diline bakılır: Türkçe ise Türkçe, başka her dilde İngilizce.
+  const sysUi = () => { try { const n = navigator, l = (n.languages && n.languages[0]) || n.language || n.userLanguage || ''; return /^tr\b/i.test(l) ? 'tr' : 'en'; } catch (e) { return 'en'; } };
+  try { ui = localStorage.getItem('rg-ui') || ''; if (!ui) { const s = JSON.parse(localStorage.getItem('jpn-defter-v1') || '{}'); ui = (s.settings && s.settings.ui) || sysUi(); } localStorage.setItem('rg-ui', ui); } catch (e) { ui = ui || sysUi(); }
   if (ui !== 'tr' && ui !== 'en') ui = 'en';   // şimdilik yalnız tr/en seçilebilir (core.js ile aynı kural)
   const L = W.RG_L10N = { ui, packs: {} };
   JD.L10N = JD.L10N || {};
