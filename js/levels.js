@@ -392,13 +392,15 @@ A.flashcards = flash;
 // N5 ve N4–N1 aynı kanji görünümünü kullanır (veri kaynağı farklı). N5'te karta dokununca N5 kanji kartı (mnemonik, ders) açılır.
 const kanjiOf = L => L === 'N5' ? JD.kanji : JD.lv[L].kanji;
 const kanjiBack = L => L === 'N5' ? '#kanji' : '#lv-' + lo(L) + '-kanji';
+const kanjiHref = (L, ch) => L === 'N5' ? `#n5-kanji-${encodeURIComponent(ch)}` : `#lv-${lo(L)}-kanji-${encodeURIComponent(ch)}`;
+A.kanjiHref = kanjiHref;
 views.kanji = L => {
   const KS = kanjiOf(L), n5 = L === 'N5';
   return `${levelChips('kanji', L)}${head(L, 'Kanji', 'kanji')}<h2>${L} kanji <span class="muted sm">(${KS.length})</span></h2>${trNote(L)}
   ${A.kanjiGuideCards ? A.kanjiGuideCards() : ''}
   ${A.kanjiManage(KS.map(k => 'kj:' + k.k).filter(id => ITEM[id]), L)}
   <div class="row"><button class="btn pri sm" id="kj-q1">${T('Anlam sınavı', 'Meaning quiz')}</button><button class="btn sm" id="kj-q2">${T('Okunuş sınavı', 'Reading quiz')}</button><button class="btn sm" id="kj-w">✍ ${T('Rastgele yazma', 'Random writing')}</button></div>
-  <div class="kgrid">${KS.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="${n5 ? '#n5-kanji' : `#lv-${lo(L)}-kanji-${encodeURIComponent(k.k)}`}"${n5 ? ` data-kanji="${esc(k.k)}" role="button"` : ''} title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(n5 ? /[;,]/ : ',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>`;
+  <div class="kgrid">${KS.map(k => { const id = 'kj:' + k.k, b = A.box(id); return `<a class="kcell ${A.isLearned(id) ? 'learned' : b ? 'started' : ''}" href="${kanjiHref(L, k.k)}" title="${esc(k.tr || k.en)}"><span class="jp">${esc(k.k)}</span><small>${esc((k.tr || k.en || '').split(n5 ? /[;,]/ : ',')[0])}</small>${A.masteryBadge(id)}</a>`; }).join('')}</div>`;
 };
 views.kanjiBind = L => {
   const KS = kanjiOf(L), back = kanjiBack(L);
@@ -409,18 +411,18 @@ views.kanjiBind = L => {
   $('#kj-q2').onclick = () => { const ids = pool().filter(id => (ITEM[id].ws || []).some(w => ITEM[w] && /[一-鿿]/.test(ITEM[w].w))); A.startSession(sample(ids, 15).map(id => A.qKanji(id, 'read')), { title: T('Kanji okunuşu', 'Kanji reading'), back }); };
   $('#kj-w').onclick = () => { location.hash = `#yaz-${encodeURIComponent(sample(KS, 1)[0].k)}-${lo(L)}`; };
   if (L === 'N5') {
-    document.querySelectorAll('#view .kcell[data-kanji]').forEach(a => a.onclick = e => { e.preventDefault(); A.kanjiModal(a.dataset.kanji); });
     const due = $('#kj-due'); if (due) due.onclick = () => { const ids = A.dueIds().filter(id => id.startsWith('kj:')); if (!ids.length) return A.toast(T('Günü gelen kanji yok', 'No kanji due')); A.startSession(ids.slice(0, 25).map(id => A.qKanji(id)), { title: T('Kanji tekrarı', 'Kanji review'), back }); };
   }
 };
 V.kanji = { html: () => views.kanji('N5'), bind: () => views.kanjiBind('N5') };
+const kanjiDetailN5 = { html: ch => views.kanjiDetail('N5', ch), bind: ch => views.kanjiDetailBind('N5', ch) };
 views.kanjiDetail = (L, ch) => {
-  const D = JD.lv[L], k = D.kanji.find(x => x.k === ch);
+  const k = kanjiOf(L).find(x => x.k === ch);
   if (!k) {
     // kanji başka bir seviyede olabilir: oraya yönlendir
     const n5 = (JD.kanji || []).some(x => x.k === ch);
     const other = n5 ? 'N5' : Object.keys(JD.lvIndex || {}).find(l => (JD.lvIndex[l].kanji || '').includes(ch));
-    const link = !other ? '' : other === 'N5' ? `<a class="btn pri" href="#kanji">${T('N5 kanji listesine git', 'Go to N5 kanji')}</a>` : `<a class="btn pri" href="#lv-${lo(other)}-kanji-${encodeURIComponent(ch)}">${T(`${other} seviyesinde aç`, `Open in ${other}`)}</a>`;
+    const link = !other ? '' : `<a class="btn pri" href="${kanjiHref(other, ch)}">${T(`${other} seviyesinde aç`, `Open in ${other}`)}</a>`;
     return `${head(L, ch, 'kanji')}<p>${other ? T(`${ch} kanjisi ${L} listesinde değil, ${other} seviyesinde.`, `${ch} is not in the ${L} list; it is ${other}.`) : T('Bu kanji uygulamanın N5–N1 listelerinde yok.', 'This kanji is not in the N5–N1 lists.')}</p>${link}`;
   }
   const kx = (JD.kx || {})[ch] || {}, ws = (k.ws || []).map(id => ITEM[id]).filter(Boolean);
@@ -430,12 +432,13 @@ views.kanjiDetail = (L, ch) => {
    <div class="kright"><div class="jp" style="font-size:64px;line-height:1">${esc(ch)}</div>
     <p><b>${esc(k.tr || k.en)}</b>${k.trTR !== undefined ? '' : k.trMissing ? ' <span class="pill">EN</span>' : `<br><span class="muted sm">EN: ${esc(k.en)}</span>`}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
-    <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr></table>
+    <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || k.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr>${k.l ? `<tr><th>${T('Ders', 'Lesson')}</th><td><a href="#ders-${k.l.replace('.', '-')}">${esc(k.l)}</a>${k.lv === 'ek' ? ` <span class="muted sm">${T('(N5 kelimelerinde geçen ek kanji)', '(extra kanji used in N5 words)')}</span>` : ''}</td></tr>` : ''}</table>
+    ${k.mn ? `<p class="sm mn">🧠 ${esc(k.mn)}</p>` : ''}
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-okuma">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>
     <div class="sm">${T('Ustalık', 'Mastery')}: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="kd-unl">${T('Öğrenildi işaretini kaldır', 'Unmark learned')}</button>` : ''}</div></div>
   <div id="kan-here"></div>
-  <h3>${T('Örnek kelimeler', 'Example words')}</h3>${ws.length ? `<ul class="wlist">${ws.map(v => `<li><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r.replace(/〜/g, ''))}</li>`).join('')}</ul>` : `<p class="muted">${T('Bu seviyenin kelime listesinde örnek yok.', 'No example word in this level list.')}</p>`}
-  <h3>${T('Benzer bileşenli kanji', 'Kanji with shared components')}</h3><div class="row">${(kx.sim || []).map(c => { const l = where(c); return l && l !== 'N5' ? `<a class="btn sm jp" href="#lv-${lo(l)}-kanji-${encodeURIComponent(c)}">${esc(c)} <small>${l}</small></a>` : `<span class="btn sm jp" aria-disabled="true">${esc(c)} <small>${l || ''}</small></span>`; }).join('') || '—'}</div>
+  <h3>${T('Örnek kelimeler', 'Example words')}</h3>${ws.length ? `<ul class="wlist">${ws.map(v => `<li><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r.replace(/〜/g, ''))}${L === 'N5' && v.ex ? `<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et || '')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${T('Bu seviyenin kelime listesinde örnek yok.', 'No example word in this level list.')}</p>`}
+  <h3>${T('Benzer bileşenli kanji', 'Kanji with shared components')}</h3><div class="row">${(kx.sim || []).map(c => { const l = where(c); return l ? `<a class="btn sm jp" href="${kanjiHref(l, c)}">${esc(c)} <small>${l}</small></a>` : `<span class="btn sm jp" aria-disabled="true">${esc(c)} <small>${l || ''}</small></span>`; }).join('') || '—'}</div>
   <p class="muted sm">${T('Benzerlik KanjiVG bileşen bilgisine göre hesaplanır; karıştırılmaya yatkın kanjileri birlikte çalış.', 'Similarity is computed from KanjiVG components.')}</p>`;
 };
 views.kanjiDetailBind = (L, ch) => {
@@ -447,7 +450,7 @@ views.kanjiDetailBind = (L, ch) => {
 
 /* ================= YAZMA ALIŞTIRMASI ================= */
 V.yaz = {
-  html(a) { return `<p class="crumb">${a.L ? `<a href="#lv-${lo(a.L)}-kanji-${encodeURIComponent(a.ch)}">← ${esc(a.ch)}</a>` : `<a href="#kana" onclick="if(history.length>1){history.back();return false}">← ${T('Geri', 'Back')}</a>`}</p><h2>✍ ${T('Yazma alıştırması', 'Writing practice')}: <span class="jp">${esc(a.ch)}</span></h2><div id="wpad"></div>`; },
+  html(a) { return `<p class="crumb">${a.L || A.N5.kanji[a.ch] ? `<a href="${kanjiHref(a.L || 'N5', a.ch)}">← ${esc(a.ch)}</a>` : `<a href="#kana" onclick="if(history.length>1){history.back();return false}">← ${T('Geri', 'Back')}</a>`}</p><h2>✍ ${T('Yazma alıştırması', 'Writing practice')}: <span class="jp">${esc(a.ch)}</span></h2><div id="wpad"></div>`; },
   bind(a) { (a.L ? A.loadLevelStrokes(a.L) : A.loadStrokes()).then(() => A.writePad($('#wpad'), a.ch, a.L)); }
 };
 
@@ -640,6 +643,14 @@ A.route = function () {
     if (L !== A.activeLevel()) { A.S.settings.level = L; A.save(); syncLevelUi(); }
     const tab = { hub: 'dersler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
     return showLevel(L, sec, m[3], tab);
+  }
+  // #n5-kanji-<字>: N5 kanji ayrıntı sayfası (N4–N1 ile aynı görünüm)
+  m = h.match(/^n5-kanji-(.+)$/);
+  if (m) {
+    if (A.activeLevel() !== 'N5') { A.S.settings.level = 'N5'; A.save(); syncLevelUi(); }
+    const want = location.hash;
+    A.loadStrokes().then(() => { if (location.hash !== want || A.sess) return; renderView(kanjiDetailN5, m[1], 'kanji'); document.body.classList.toggle('nofuri', !A.S.settings.furigana); });
+    return;
   }
   // #n5-kanji gibi: aktif seviye ne olursa olsun N5 görünümünü aç
   m = h.match(/^n5-(\w+)$/);
