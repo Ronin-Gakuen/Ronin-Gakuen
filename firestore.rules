@@ -10,6 +10,14 @@ service cloud.firestore {
     // Uygunsuz kullanıcı adı (sunucu tarafı ilk süzgeç; istemcideki liste daha geniştir)
     function badName(n) { return n.matches('.*(fuck|shit|bitch|cunt|whore|slut|nigg|fagg|porn|hitler|nazi|penis|vagina|pussy|orospu|orosbu|yarrak|siktir|sikis|sikik|amcik|amina|pezevenk|kahpe|gavat|yavsak|ibne|dalyarak|kaltak).*'); }
     function reserved(n) { return n in ['murasaki', 'admin', 'administrator', 'yonetici', 'gelistirici', 'developer', 'moderator', 'destek', 'support', 'roningakuen', 'ronin_gakuen', 'sistem', 'system']; }
+    // 13 Ara: pub belgesindeki tek serbest alan haftalık puan olmalı: ad wx_YYYY_Www, değer 0–200000 arası tam sayı.
+    // (Önceden bu alanın adı ve değeri denetlenmiyordu: haftalık sıralamada hile ve büyük veri yazılabiliyordu.)
+    function weekOk(d) {
+      let extra = d.keys().removeAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd']);
+      return extra.size() == 0
+        || (extra.size() == 1 && extra[0].matches('^wx_[0-9]{4}_W[0-9]{2}$')
+            && d[extra[0]] is int && d[extra[0]] >= 0 && d[extra[0]] <= 200000);
+    }
 
     // Anlık kullanım (anonim): presence/{cihaz} = { t, f, p, ui, a, s, v } — kimlik rastgele, kişisel veri yok.
     // Herkes (misafir dahil) yalnız kendi cihaz belgesini yazar; okuma ve silme yalnız geliştiricide.
@@ -45,7 +53,10 @@ service cloud.firestore {
         && request.resource.data.username is string
         && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
         && !badName(request.resource.data.username)
-        && (!reserved(request.resource.data.username) || isAdmin());
+        && (!reserved(request.resource.data.username) || isAdmin())
+        // 13 Ara: profildeki ad, yazanın gerçekten sahip olduğu ad olmalı (başkasının adını taşıyamaz).
+        // getAfter: ad ve profil aynı işlemde (transaction) yazıldığı için işlem sonrası durum kontrol edilir.
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
     }
 
     // Kullanıcı adı rezervasyonu: usernames/{ad} = { uid }  (yalnızca uid tutulur, e-posta tutulmaz)
@@ -78,7 +89,8 @@ service cloud.firestore {
         && request.resource.data.hide is bool
         && request.resource.data.upd is int
         && request.resource.data.keys().hasAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd'])
-        && request.resource.data.keys().size() <= 8;
+        && request.resource.data.keys().size() <= 8
+        && weekOk(request.resource.data);
     }
 
     // Takip: follows/{a_b} = { a, b, t } — a, b'yi takip ediyor
@@ -105,6 +117,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'u', 'kind', 'text', 'page', 'ui', 'ua', 't', 'err', 'st', 'title', 'where', 'el'])
         && request.resource.data.uid == request.auth.uid
         && id.matches(request.auth.uid + '_[0-9]+')
+        // 13 Ara: bildirimdeki kullanıcı adı boş ya da gönderenin kendi adı olmalı (başkası adına bildirim yazılamaz)
+        && request.resource.data.u is string
+        && (request.resource.data.u == ''
+            || (request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
+                && exists(/databases/$(database)/documents/usernames/$(request.resource.data.u))
+                && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid))
         && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'auto']
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000
         && request.resource.data.err is string && request.resource.data.err.size() <= 2000
