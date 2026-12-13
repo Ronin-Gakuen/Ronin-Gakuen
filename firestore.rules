@@ -137,7 +137,7 @@ service cloud.firestore {
         && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
     }
   
-    // Hata bildirimleri: reports/{uid_zaman}
+    // Bildirimler (hata, içerik, öneri, hesap, diğer, otomatik): reports/{uid_zaman}
     // Giriş yapmış herkes yalnız kendi adına oluşturur; okuma, güncelleme ve silme yalnız geliştiricide.
     match /reports/{id} {
       allow create: if request.auth != null
@@ -155,7 +155,7 @@ service cloud.firestore {
             || (request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
                 && exists(/databases/$(database)/documents/usernames/$(request.resource.data.u))
                 && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid))
-        && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'auto']
+        && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'hesap', 'diger', 'auto']
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000
         && request.resource.data.err is string && request.resource.data.err.size() <= 2000
         && request.resource.data.page is string && request.resource.data.page.size() <= 120
