@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "js/appcheck.js derlemesi: npm i && npm run build (firebase sürümü js/account.js ile aynı kalmalı)",
+  "scripts": { "build": "esbuild appcheck.src.js --bundle --minify --format=iife --target=es2020 --outfile=../../js/appcheck.js" },
+  "devDependencies": { "firebase": "13.4.0", "esbuild": "^0.25.0" }
+}
