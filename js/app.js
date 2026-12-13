@@ -210,7 +210,7 @@ const LEG = `<div class="legend"><span><i class="b0"></i>yeni</span><span><i cla
 function kanaGrid(script) {
   let out = '';
   for (const [, chs] of A.HROWS) for (const c of chs) { if (c === '_') { out += '<span class="kc empty"></span>'; continue; } const ch = script === 'k' ? A.toK(c) : c, id = script + ':' + ch; out += `<button class="kc b${A.box(id)}" data-kana="${ch}" title="${ITEM[id].ro[0]}">${ch}<small>${ITEM[id].ro[0]}</small></button>`; }
-  return `<div class="kgrid">${out}</div>`;
+  return `<div class="kgrid gojuon">${out}</div>`;
 }
 V.kana = {
   html() {
