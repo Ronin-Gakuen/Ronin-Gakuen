@@ -80,7 +80,7 @@ service cloud.firestore {
     // Kullanıcı adı rezervasyonu: usernames/{ad} = { uid }  (yalnızca uid tutulur, e-posta tutulmaz)
     match /usernames/{name} {
       allow get: if true; // kayıt sırasında "bu ad boş mu?" kontrolü
-      allow list: if false;
+      allow list: if isAdmin(); // 13 Ara: geliştirici panelindeki tüm kullanıcılar listesi; başkası listeleyemez
       allow create: if request.auth != null
         && name.matches('^[a-z0-9_]{3,20}$')
         && !badName(name)
@@ -167,6 +167,17 @@ service cloud.firestore {
       allow read: if isAdmin();   // bildirimler silinmez; yalnız durum değişir
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
         && request.resource.data.st in ['new', 'seen', 'done'];
+    }
+
+    // Son görülme: seen/{uid} = { t } — giriş yapmış kullanıcı uygulama açıkken en sık 30 sn'de bir kendi belgesini yazar
+    // (istemci ~10 dk'da bir). Yalnız geliştirici okur (panelde "kimler etkin"); başka kimse göremez.
+    match /seen/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t'])
+        && nearNow(request.resource.data.t)
+        && (resource == null || request.resource.data.t >= resource.data.t + 30000);
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
   }
 }
