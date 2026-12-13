@@ -73,6 +73,9 @@ label.chk{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border
 label.chk input{accent-color:var(--red);width:18px;height:18px}
 #kgrids.one{grid-template-columns:1fr}
 .kgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:420px}
+/* Kana tablosu: her satır bir ünsüz grubu, 5 sütun a-i-u-e-o (や・ゆ・よ ve わ・を boşluklu standart gojūon); kanji ızgarasının auto-fill kuralı bunu ezmesin */
+.kgrid.gojuon{grid-template-columns:repeat(5,minmax(0,1fr));max-width:420px;margin:8px 0}
+.kgrid.gojuon .kc{min-width:0}
 .kc{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font:600 clamp(20px,5vw,28px)/1 "Klee One","Noto Sans JP",sans-serif;border:1px solid var(--line);cursor:pointer;background:var(--bg);color:var(--ink);position:relative;padding:0}
 .kc small{position:absolute;bottom:2px;font:10px "Noto Sans JP",sans-serif;color:var(--mute)}
 .kc.empty{visibility:hidden}
