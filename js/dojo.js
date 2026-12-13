@@ -275,7 +275,7 @@ function finish() {
     <p class="lead">${esc(o.title || '')}</p>
     <div class="dj-stats"><div><b>%${pct}</b><small>${T('ilk denemede doğru', 'right first time')}</small></div><div><b>${mins} ${T('dk', 'min')}</b><small>${T('süre', 'time')}</small></div><div><b>${best}</b><small>${T('en uzun seri', 'best streak')}</small></div></div>
     ${res && res.html ? res.html : ''}
-    <div class="row c"><a class="btn pri" href="${esc(o.back || '#yol')}" id="dj-end-go">${T('Yolculuğa dön', 'Back to the journey')}</a>${o.more ? `<a class="btn" href="${esc(o.more[0])}">${esc(o.more[1])}</a>` : ''}</div></div></div>`;
+    <div class="row c"><a class="btn pri" href="${esc(o.back || '#yol')}" id="dj-end-go">${o.backLabel ? esc(o.backLabel) : T('Yolculuğa dön', 'Back to the journey')}</a>${o.more ? `<a class="btn" href="${esc(o.more[0])}">${esc(o.more[1])}</a>` : ''}</div></div></div>`;
   if (A.sfx) A.sfx('win');
   const g = $('#dj-end-go'); if (g) { g.focus(); g.onclick = e => { if (location.hash === (o.back || '#yol')) { e.preventDefault(); A.route ? A.route() : location.reload(); } }; }
   window.scrollTo(0, 0);

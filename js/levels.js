@@ -610,7 +610,7 @@ A.setLevel = function (L) {
   A.toast(`${T('Aktif seviye', 'Active level')}: ${L}`);
 };
 // sekme → seviye görünümü eşlemesi (aktif seviye N5 değilse)
-const TAB2SEC = { bugun: 'today', program: 'hub', dersler: 'hub', kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle', sinavlar: 'sinav' };
+const TAB2SEC = { bugun: 'today', program: 'program', dersler: 'hub', kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle', sinavlar: 'sinav' };
 // örnek cümle çevirisi: Türkçe arayüzde Türkçe (madde 7), yoksa Tatoeba İngilizcesi
 const exTr = v => ((!A.S.settings.ui || A.S.settings.ui === 'tr') && v.etr) ? v.etr : (v.ee || '');
 A.exTr = exTr;
@@ -623,7 +623,7 @@ function showLevel(L, sec, arg, tab) {
   const needStrokes = sec === 'kanji' && arg;
   Promise.all([A.loadLevel(L), needStrokes ? A.loadLevelStrokes(L) : null]).then(() => {
     if (location.hash !== want || A.sess) return;
-    const key = { today: 'today', hub: 'hub', ders: 'ders', kelime: 'kelime', kanji: arg ? 'kanjiDetail' : 'kanji', dinle: arg ? 'dinleDetail' : 'dinle', oku: arg ? 'okuDetail' : 'oku', sinav: 'sinav' }[sec];
+    const key = { today: 'today', hub: 'hub', program: arg ? 'programDay' : 'program', ders: 'ders', kelime: 'kelime', kanji: arg ? 'kanjiDetail' : 'kanji', dinle: arg ? 'dinleDetail' : 'dinle', oku: arg ? 'okuDetail' : 'oku', sinav: 'sinav' }[sec];
     try {
       $('#view').innerHTML = views[key](L, arg);
       A.bindSay($('#view'));
@@ -639,12 +639,12 @@ A.route = function () {
   const h = decodeURIComponent((location.hash || '').slice(1));
   let m = h.match(/^yaz-(.+?)(?:-(n[1-5]))?$/);
   if (m) { renderView(V.yaz, { ch: m[1], L: m[2] && m[2] !== 'n5' ? m[2].toUpperCase() : null }, 'kanji'); return; }
-  m = h.match(/^lv-(n[1-4])(?:-(ders|kelime|kanji|dinle|oku|sinav|bugun)(?:-(.+))?)?$/);
+  m = h.match(/^lv-(n[1-4])(?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program)(?:-(.+))?)?$/);
   if (m) {
     const L = m[1].toUpperCase(), sec = m[2] === 'bugun' ? 'today' : (m[2] || 'hub');
     // 13 Ara: adres (#lv-n3-…) aktif seviyeyi artık DEĞİŞTİRMEZ. Önceden radikal/benzer kanji bağlantısı ya da
     // eski bir sekme başka seviyenin sayfasını açınca seçili seviye sessizce N3 vb. oluyordu. Seviye yalnız seçiciden değişir.
-    const tab = { hub: 'dersler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
+    const tab = { hub: 'dersler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun', program: 'program' }[sec];
     return showLevel(L, sec, m[3], tab);
   }
   // #n5-kanji-<字>: N5 kanji ayrıntı sayfası (N4–N1 ile aynı görünüm)
@@ -708,12 +708,12 @@ function mountLevelSelect() {
   A.syncLevelLabel = label;
   sel.onchange = () => {
     const v = sel.value, h = decodeURIComponent((location.hash || '').slice(1));
-    let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun))?(?:-|$)/), sec = null;
+    let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program))?(?:-|$)/), sec = null;
     if (m) sec = m[1] || 'hub';
     else if ((m = h.match(/^n5-(\w+)$/))) sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[m[1]] || null;
     A.setLevel(v); if (A.sess) A.sess = null;
     if (sec) {
-      const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler' };
+      const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler', program: 'program' };
       const nh = v === 'N5' ? tabOf[sec] : `lv-${v.toLowerCase()}${sec === 'hub' ? '' : '-' + sec}`;
       if (location.hash.slice(1) !== nh) { location.hash = nh; return; }
     }
