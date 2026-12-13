@@ -605,7 +605,8 @@ if (V.sinavlar) {
 const baseRoute = A.route;
 A.activeLevel = () => A.S.settings.level || 'N5';
 A.setLevel = function (L) {
-  A.S.settings.level = L; A.save(); syncLevelUi();
+  // levelAt: seviyenin en son ne zaman bilerek seçildiği. Bulut/yerel/sekme eşitlemesinde en yeni seçim kazanır (core.js keepLevel).
+  A.S.settings.level = L; A.S.settings.levelAt = Date.now(); A.save(); syncLevelUi();
   A.toast(`${T('Aktif seviye', 'Active level')}: ${L}`);
 };
 // sekme → seviye görünümü eşlemesi (aktif seviye N5 değilse)
@@ -634,27 +635,28 @@ function showLevel(L, sec, arg, tab) {
 }
 A.route = function () {
   if (A.sess) return;
+  syncLevelUi(); // buluttan/başka sekmeden gelen durumla üstteki seçici hep aynı kalsın
   const h = decodeURIComponent((location.hash || '').slice(1));
   let m = h.match(/^yaz-(.+?)(?:-(n[1-5]))?$/);
   if (m) { renderView(V.yaz, { ch: m[1], L: m[2] && m[2] !== 'n5' ? m[2].toUpperCase() : null }, 'kanji'); return; }
   m = h.match(/^lv-(n[1-4])(?:-(ders|kelime|kanji|dinle|oku|sinav|bugun)(?:-(.+))?)?$/);
   if (m) {
     const L = m[1].toUpperCase(), sec = m[2] === 'bugun' ? 'today' : (m[2] || 'hub');
-    if (L !== A.activeLevel()) { A.S.settings.level = L; A.save(); syncLevelUi(); }
+    // 13 Ara: adres (#lv-n3-…) aktif seviyeyi artık DEĞİŞTİRMEZ. Önceden radikal/benzer kanji bağlantısı ya da
+    // eski bir sekme başka seviyenin sayfasını açınca seçili seviye sessizce N3 vb. oluyordu. Seviye yalnız seçiciden değişir.
     const tab = { hub: 'dersler', ders: 'dersler', kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', sinav: 'sinavlar', today: 'bugun' }[sec];
     return showLevel(L, sec, m[3], tab);
   }
   // #n5-kanji-<字>: N5 kanji ayrıntı sayfası (N4–N1 ile aynı görünüm)
   m = h.match(/^n5-kanji-(.+)$/);
   if (m) {
-    if (A.activeLevel() !== 'N5') { A.S.settings.level = 'N5'; A.save(); syncLevelUi(); }
     const want = location.hash;
     A.loadStrokes().then(() => { if (location.hash !== want || A.sess) return; renderView(kanjiDetailN5, m[1], 'kanji'); document.body.classList.toggle('nofuri', !A.S.settings.furigana); });
     return;
   }
   // #n5-kanji gibi: aktif seviye ne olursa olsun N5 görünümünü aç
   m = h.match(/^n5-(\w+)$/);
-  if (m && V[m[1]]) { if (A.activeLevel() !== 'N5') { A.S.settings.level = 'N5'; A.save(); syncLevelUi(); } renderView(V[m[1]], null, m[1]); document.body.classList.toggle('nofuri', !A.S.settings.furigana); return; }
+  if (m && V[m[1]]) { renderView(V[m[1]], null, m[1]); document.body.classList.toggle('nofuri', !A.S.settings.furigana); return; }
   if (h === 'seviyeler') { location.replace('#bugun'); setTimeout(() => A.openLevelPicker && A.openLevelPicker(), 300); return; }
   const name = h || 'bugun', L = A.activeLevel();
   if (L !== 'N5' && TAB2SEC[name]) return showLevel(L, TAB2SEC[name], null, name);

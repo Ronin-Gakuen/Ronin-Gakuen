@@ -174,14 +174,30 @@ A.switchStore = function (key) {
   clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key; A.remoteLoaded = null;
   S = loadLocal(key) || uiTrEn(blank());
 };
+// Seçili seviye ayrı zaman damgasıyla (settings.levelAt) korunur: durumun geri kalanı hangi kopyadan gelirse gelsin,
+// seviye en son bilerek seçildiği kopyadan alınır. Böylece eski seviyeyle açılan bir cihaz/sekme (ya da bulut yüklenmeden
+// yapılan bir kayıt) seçimi geri çeviremez.
+const LVS_ALL = ['N5', 'N4', 'N3', 'N2', 'N1'];
+function keepLevel(win, other) {
+  const a = win && win.settings, b = other && other.settings;
+  if (!a || !b || !LVS_ALL.includes(b.level)) return win;
+  if ((+b.levelAt || 0) > (+a.levelAt || 0)) { a.level = b.level; a.levelAt = b.levelAt; }
+  return win;
+}
+A.keepLevel = keepLevel;
 // Uzak belgeyi bağla; yerel ile karşılaştırıp yeni olanı kullan.
 A.attachRemote = async function (ref, onLoaded) {
   docRef = ref;
   const snap = await ref.get();
   if (ref !== docRef) return;
   const r = snap.exists ? snap.data() : null;
-  if (r && (r.upd || 0) > (S.upd || 0)) { S = migrate(JSON.parse(JSON.stringify(r))); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } onLoaded && onLoaded(); }
+  const lvBefore = S.settings && S.settings.level;
+  if (r && (r.upd || 0) > (S.upd || 0)) { S = keepLevel(migrate(JSON.parse(JSON.stringify(r))), S); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } onLoaded && onLoaded(); }
+  else if (r) keepLevel(S, r);
   A.remoteLoaded = ref; // buluttaki ilerleme okundu (tanıtım turu bunu bekler)
+  const lvFix = r && r.settings && S.settings && r.settings.level !== S.settings.level; // buluttaki seviye geride kaldıysa düzelt
+  if (lvFix && (S.upd || 0) <= (r.upd || 0)) S.upd = (r.upd || 0) + 1;
+  if (lvBefore !== (S.settings && S.settings.level)) { try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } }
   if (!r || r.v !== 2 || (S.upd || 0) > (r.upd || 0)) { dirty = true; await flush(); }
   else setSync(A.syncOk || '☁️ Bulutla eşitlendi');
   return r;
@@ -200,9 +216,20 @@ A.initCloud = async function (onLoaded) {
 A.pullCloud = async function () { // başka cihazdan dönüldüğünde
   if (!docRef || dirty || writing) return false;
   const ref = docRef;
-  try { const snap = await ref.get(); const r = snap.exists ? snap.data() : null; if (ref === docRef && r && (r.upd || 0) > (S.upd || 0)) { S = migrate(JSON.parse(JSON.stringify(r))); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } return true; } } catch (e) { }
+  try { const snap = await ref.get(); const r = snap.exists ? snap.data() : null; if (ref === docRef && r && (r.upd || 0) > (S.upd || 0)) { S = keepLevel(migrate(JSON.parse(JSON.stringify(r))), S); try { localStorage.setItem(LK, JSON.stringify(S)); } catch (e) { } return true; } } catch (e) { }
   return false;
 };
+
+// Aynı tarayıcıda iki sekme / uygulama + sekme açıkken: diğer sekme daha yeni bir durum yazdıysa onu al.
+// (Önceden eski sekme bir sonraki kayıtta kendi eski seviyesini geri yazıyordu.)
+addEventListener('storage', e => {
+  if (e.key !== LK || !e.newValue) return;
+  let o; try { o = JSON.parse(e.newValue); } catch (err) { return; }
+  if (!o || (o.upd || 0) <= (S.upd || 0)) return;
+  if (A.sess) { keepLevel(S, o); return; } // ders/sınav sürerken durumu değiştirme; yalnız seviye seçimini al
+  S = keepLevel(migrate(o), S); dirty = false;
+  if (A.route) A.route();
+});
 
 /* ---------- günlük kayıt ve süre ---------- */
 A.dayLog = (d = today()) => { const L = S.log[d] || (S.log[d] = { r: 0, c: 0, s: 0, sec: {} }); L.sec = L.sec || {}; L.s = L.s || 0; return L; };
