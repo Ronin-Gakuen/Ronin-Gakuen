@@ -474,16 +474,12 @@ A.kanaTrain = function () {
 /* ================= İLERLEME ================= */
 V.ilerleme = {
   html() {
-    const pr = A.n5Progress(), P = pr.parts;
     const days = [...Array(14)].map((_, k) => addDays(today(), k - 13)), mxM = Math.max(30, ...days.map(d => ((A.S.log[d] || {}).s || 0) / 60));
     const rates = [['g', 'Gramer'], ['v', 'Kelime'], ['k', 'Kanji'], ['kn', 'Kana'], ['rd', 'Okuma ve çeviri'], ['ls', 'Dinleme']].map(([k, t]) => [t, A.areaRate(k), A.areaRate(k, 7)]);
     const weekTot = days.slice(-7).reduce((a, d) => a + ((A.S.log[d] || {}).s || 0), 0);
     const errs = Object.entries(A.S.items).filter(([id, i]) => ITEM[id] && i.e > 0).sort((a, b) => b[1].e - a[1].e).slice(0, 15);
     const lab = id => { const it = ITEM[id]; return it.kind === 'word' ? it.w : it.kind === 'gram' ? 'Ders ' + it.les + ' sorusu' : it.ch; };
     return `<h2>İlerleme</h2>
-    <div class="card"><div class="row between"><b>JLPT N5 tamamlanma: %${pr.pct}</b>${pr.complete ? '<span class="pill green">N5 tamamlandı</span>' : ''}</div>${pctBar(pr.pct)}
-     <table class="ptable"><tbody>${[['Dersler (mini sınav ≥%80)', P.lessons], ['Haftalık sınavlar', P.weeks], ['Kelime (kutu 3+)', P.vocab], ['Kanji (kutu 3+)', P.kanji], ['Deneme sınavı (108/180 hedef)', P.mock]].map(([t, p]) => `<tr><td>${t}</td><td class="num">${p.done}/${p.total}</td><td style="width:40%">${pctBar(p.done / p.total * 100, 'var(--indigo)')}</td><td class="num muted">ağırlık %${p.w}</td></tr>`).join('')}</tbody></table>
-     <p class="muted sm">N5 tamamlandı sayılması için: 36 ders + 12 haftalık sınav geçilmeli, deneme sınavı uygulama ölçütüyle geçilmeli ve kelime/kanjinin en az %70'i kutu 3+ olmalı.</p></div>
     <h3>Alan başarıları</h3><table><thead><tr><th>Alan</th><th class="num">Tüm zamanlar</th><th class="num">Son 7 gün</th><th class="num">Soru</th></tr></thead><tbody>${rates.map(([t, a, b]) => `<tr><td>${t}</td><td class="num">${a.pct === null ? '—' : '%' + a.pct}</td><td class="num">${b.pct === null ? '—' : '%' + b.pct}</td><td class="num">${a.n}</td></tr>`).join('')}</tbody></table>
     <h3>Çalışma süresi · son 14 gün</h3><p class="muted sm">Son 7 gün toplam: ${fmtMin(weekTot)} · günlük hedef ${A.S.settings.minutes} dk</p>
     <div class="chart">${days.map(d => { const L = A.S.log[d] || {}; const m = Math.round((L.s || 0) / 60); return `<div title="${d}: ${m} dk, ${L.r || 0} soru"><span>${m || ''}</span><i style="height:${m / mxM * 100}%"></i></div>`; }).join('')}</div>

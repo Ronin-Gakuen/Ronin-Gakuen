@@ -154,6 +154,9 @@ if (V.ilerleme) {
     A.checkBadges();
     const x = A.xp(), b = A.badges(), got = A.S.bdg || {};
     const rows = LV.map(lvRow), tot = rows.reduce((t, r) => ({ les: t.les + r.les, lesN: t.lesN + r.lesN, w: t.w + r.w, wN: t.wN + r.wN, k: t.k + r.k, kN: t.kN + r.kN }), { les: 0, lesN: 0, w: 0, wN: 0, k: 0, kN: 0 });
+    // aktif seviye: N5 için resmî tamamlanma ölçütü, diğerlerinde ders/kelime/kanji ortalaması
+    const actL = A.activeLevel ? A.activeLevel() : 'N5', actR = rows.find(r => r.L === actL) || rows[0];
+    const actPct = actL === 'N5' ? A.n5Progress().pct : Math.round((pc(actR.les, actR.lesN) + pc(actR.w, actR.wN) + pc(actR.k, actR.kN)) / 3);
     const cell = (a1, b1) => `<td class="num">${a1.toLocaleString('tr-TR')} / ${b1.toLocaleString('tr-TR')} <span class="muted sm">%${pc(a1, b1)}</span></td>`;
     const wk = summary(7), mo = summary(30);
     const earned = b.filter(z => z.ok).length;
@@ -163,8 +166,8 @@ if (V.ilerleme) {
       <p class="muted sm">${T('XP; doğru/yanlış cevaplardan, çalışma süresinden, tamamlanan derslerden, sınavlardan ve yazma alıştırmalarından hesaplanır.', 'XP from answers, time, lessons, exams and writing.')}</p></div>
      <div class="grid sumgrid"><div class="card"><b>${T('Bu hafta', 'This week')}</b><p>${T(`${wk.k} kanji ve ${wk.w} kelime öğrendin; ${wk.r} soru çözdün (%${pc(wk.c, wk.r)} doğru), ${wk.min} dk çalıştın.`, `${wk.k} kanji, ${wk.w} words, ${wk.r} answers, ${wk.min} min.`)}</p></div>
       <div class="card"><b>${T('Son 30 gün', 'Last 30 days')}</b><p>${T(`${mo.k} kanji ve ${mo.w} kelime öğrendin; ${mo.r} soru çözdün (%${pc(mo.c, mo.r)} doğru), ${mo.min} dk çalıştın.`, `${mo.k} kanji, ${mo.w} words, ${mo.r} answers, ${mo.min} min.`)}</p></div></div>
-     <div class="card"><b>${T('Tüm seviyeler', 'All levels')}</b><div class="scroll"><table class="atable"><thead><tr><th></th><th class="num">${T('Ders', 'Lessons')}</th><th class="num">${T('Kelime', 'Words')}</th><th class="num">Kanji</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td><b>${r.L}</b></td>${cell(r.les, r.lesN)}${cell(r.w, r.wN)}${cell(r.k, r.kN)}</tr>`).join('')}
+     <div class="card"><div class="row between"><b>${T('Tüm seviyeler', 'All levels')}</b><span class="row nowrap"><span class="pill green">${T('Aktif', 'Active')}: ${actL} · %${actPct}</span><a class="btn sm" href="#seviyeler">${T('Seviyeler', 'Levels')} →</a></span></div><div class="scroll"><table class="atable"><thead><tr><th></th><th class="num">${T('Ders', 'Lessons')}</th><th class="num">${T('Kelime', 'Words')}</th><th class="num">Kanji</th></tr></thead><tbody>
+      ${rows.map(r => `<tr${r.L === actL ? ' class="act"' : ''}><td><b>${r.L}</b>${r.L === actL ? ` <span class="pill green sm">${T('aktif', 'active')}</span>` : ''}</td>${cell(r.les, r.lesN)}${cell(r.w, r.wN)}${cell(r.k, r.kN)}</tr>`).join('')}
       <tr class="total"><td><b>${T('TOPLAM', 'TOTAL')}</b></td>${cell(tot.les, tot.lesN)}${cell(tot.w, tot.wN)}${cell(tot.k, tot.kN)}</tr></tbody></table></div>
       <p class="muted sm">${T(`Kelime ve kanji, ustalık %100 olduğunda (Ayarlar'daki hedef: ${A.masteryGoal()} pekiştirme) "öğrenildi" sayılır. Ders: alıştırmada %80 ve üstü.`, 'Learned = 100% mastery.')}</p></div>
      <div class="card"><div class="row between"><b>${T('Başarımlar', 'Achievements')} ${earned}/${b.length}</b></div>
