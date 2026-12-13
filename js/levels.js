@@ -145,7 +145,7 @@ views.today = L => {
   <h3>${T('Günün programı', "Today's plan")} · ${goal} ${T('dakika', 'minutes')}</h3>
   <ol class="blocks">${tasks.map(t => `<li class="${t.opt ? 'optional' : ''}"><span class="bmin">${t.m} ${T('dk', 'min')}</span><div class="btxt"><b>${esc(t.t)}</b><span class="muted">${t.why ? esc(t.why) : ''}${t.opt ? (t.why ? ' · ' : '') + T('isteğe bağlı (vakit kalırsa)', 'optional (if you have time)') : ''}</span></div><span class="bact">${t.href ? `<a class="btn sm pri" href="${t.href}">${T('Başla', 'Start')}</a>` : `<button class="btn sm pri" data-task="${t.k}">${T('Başla', 'Start')}</button>`}</span></li>`).join('') || `<li><div class="btxt">${T('Bu seviyede bekleyen iş yok.', 'Nothing pending.')}</div></li>`}</ol>
   ${A.statusHtml ? A.statusHtml(L) : ''}
-  <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <button class="btn sm" type="button" onclick="APP.openLevelPicker()">${T('Seviye değiştir', 'Change level')}</button></div>`;
+  <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <button class="btn sm" type="button" data-act="lvpick">${T('Seviye değiştir', 'Change level')}</button></div>`;
 };
 views.todayBind = L => {
   const D = JD.lv[L], back = '#bugun';
@@ -450,7 +450,7 @@ views.kanjiDetailBind = (L, ch) => {
 
 /* ================= YAZMA ALIŞTIRMASI ================= */
 V.yaz = {
-  html(a) { return `<p class="crumb">${a.L || A.N5.kanji[a.ch] ? `<a href="${kanjiHref(a.L || 'N5', a.ch)}">← ${esc(a.ch)}</a>` : `<a href="#kana" onclick="if(history.length>1){history.back();return false}">← ${T('Geri', 'Back')}</a>`}</p><h2>✍ ${T('Yazma alıştırması', 'Writing practice')}: <span class="jp">${esc(a.ch)}</span></h2><div id="wpad"></div>`; },
+  html(a) { return `<p class="crumb">${a.L || A.N5.kanji[a.ch] ? `<a href="${kanjiHref(a.L || 'N5', a.ch)}">← ${esc(a.ch)}</a>` : `<a href="#kana" data-act="back">← ${T('Geri', 'Back')}</a>`}</p><h2>✍ ${T('Yazma alıştırması', 'Writing practice')}: <span class="jp">${esc(a.ch)}</span></h2><div id="wpad"></div>`; },
   bind(a) { (a.L ? A.loadLevelStrokes(a.L) : A.loadStrokes()).then(() => A.writePad($('#wpad'), a.ch, a.L)); }
 };
 
@@ -630,7 +630,7 @@ function showLevel(L, sec, arg, tab) {
     } catch (err) { console.error(err); $('#view').innerHTML = `<p>${T('Bu sayfa gösterilirken bir hata oluştu.', 'Something went wrong on this page.')}</p><a class="btn" href="#lv-${lo(L)}">${L}</a>`; }
     window.scrollTo(0, 0);
     document.body.classList.toggle('nofuri', !A.S.settings.furigana);
-  }).catch(err => { console.error(err); $('#view').innerHTML = `<p>${T('Seviye verisi yüklenemedi. İnternet bağlantını kontrol et; çevrimdışı kullanım için seviyeyi bir kez çevrimiçiyken aç.', 'Could not load level data. Check your connection.')}</p><button class="btn" onclick="location.reload()">${T('Yeniden dene', 'Retry')}</button>`; });
+  }).catch(err => { console.error(err); $('#view').innerHTML = `<p>${T('Seviye verisi yüklenemedi. İnternet bağlantını kontrol et; çevrimdışı kullanım için seviyeyi bir kez çevrimiçiyken aç.', 'Could not load level data. Check your connection.')}</p><button class="btn" data-act="reload">${T('Yeniden dene', 'Retry')}</button>`; });
 }
 A.route = function () {
   if (A.sess) return;

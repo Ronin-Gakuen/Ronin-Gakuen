@@ -2,6 +2,15 @@
 (function () {
 'use strict';
 const A = window.APP = {};
+// Satır içi onclick yerine (sıkı CSP satır içi olay işleyicilerine izin vermez): data-act ile ortak tıklama işleyicisi
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'lvpick') A.openLevelPicker && A.openLevelPicker();
+  else if (act === 'reload') location.reload();
+  else if (act === 'closemodal') { const m = document.getElementById('modal'); if (m) m.hidden = true; }
+  else if (act === 'back' && history.length > 1) { e.preventDefault(); history.back(); }
+});
 const CFG = window.RG_FIREBASE || {};
 A.accountsOn = !!(CFG.apiKey && CFG.projectId && !window.claude); // web sitesinde hesap sistemi (Firebase) yapılandırıldıysa
 const JD = window.JD;
