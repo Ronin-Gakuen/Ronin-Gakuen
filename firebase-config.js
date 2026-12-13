@@ -8,3 +8,6 @@ window.RG_FIREBASE = {
   projectId: "roningakuen",
   appId: "1:291623320624:web:05f89f880e67d3dc7881f5"
 };
+/* App Check (bot koruması): Firebase konsolu → App Check → Web uygulaması → reCAPTCHA Enterprise ile kaydet,
+   verilen site anahtarını yukarıya appCheckSiteKey: "..." olarak ekle. Anahtar varsa js/appcheck.js yüklenir. */
+if (window.RG_FIREBASE.appCheckSiteKey) document.write('<script src="js/appcheck.js"><\/script>');

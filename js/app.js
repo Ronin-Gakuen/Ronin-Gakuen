@@ -173,7 +173,7 @@ function bindKanjiCards(root) { root.querySelectorAll('[data-kanji]').forEach(b 
 async function kanjiModal(ch) {
   await A.loadStrokes();
   const k = N5.kanji[ch]; const ws = (k.ws || []).map(w => N5.vocab[w]);
-  A.modal(`<div class="kmodal"><div class="row nowrap" style="gap:16px;align-items:flex-start"><div>${A.strokeSvg(ch)}<div class="row c"><button class="btn sm" data-replay>Çizgi sırasını oynat</button><a class="btn sm ind" href="#yaz-${encodeURIComponent(ch)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a></div></div>
+  A.modal(`<div class="kmodal"><div class="row nowrap" style="gap:16px;align-items:flex-start"><div>${A.strokeSvg(ch)}<div class="row c"><button class="btn sm" data-replay>Çizgi sırasını oynat</button><a class="btn sm ind" href="#yaz-${encodeURIComponent(ch)}" data-act="closemodal">✍ Yaz</a></div></div>
    <div><div class="jp" style="font-size:20px">${esc(ch)} · <b>${esc(k.tr)}</b></div><div>On'yomi: <span class="jp">${esc(k.on.join('・') || '—')}</span></div><div>Kun'yomi: <span class="jp">${esc(k.kun.join('・') || '—')}</span></div><div class="muted">${k.st} çizgi · radikal ${esc(k.rad)} · ders ${k.l} · ${k.lv === 'N5' ? 'N5 listesi' : 'N5 kelimelerinde geçen ek kanji'}</div><p>🧠 ${esc(k.mn)}</p>
    <div class="sm">Ustalık: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="km-unl">Öğrenildi işaretini kaldır</button>` : ''}</div></div>
    <div id="kan-here-m"></div><h4>Kelimeler içinde</h4><ul class="kws">${ws.map(v => `<li><span class="jp">${A.fmt(`{${v.w}|${v.r}}`)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r)}<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et)}</div></li>`).join('')}</ul></div>`);
@@ -223,7 +223,7 @@ V.kana = {
     ${LEG}<div class="grid2" id="kgrids"><div data-g="h"><h3>Hiragana</h3>${kanaGrid('h')}</div><div data-g="k"><h3>Katakana</h3>${kanaGrid('k')}</div></div>`;
   },
   bind() {
-    $$('[data-kana]').forEach(b => b.onclick = async () => { A.speak(b.dataset.kana); await A.loadStrokes(); A.modal(`<div class="c"><div class="jp" style="font-size:20px">${esc(b.dataset.kana)} · ${esc(ITEM[(A.toH(b.dataset.kana) === b.dataset.kana ? 'h:' : 'k:') + b.dataset.kana].ro.join(' / '))}</div>${A.strokeSvg(b.dataset.kana)}<div class="row c"><button class="btn" data-replay>Tekrar oynat</button><a class="btn ind" href="#yaz-${encodeURIComponent(b.dataset.kana)}" onclick="document.getElementById('modal').hidden=true">✍ Yaz</a>${A.sayBtn(b.dataset.kana, 'Dinle')}</div></div>`); });
+    $$('[data-kana]').forEach(b => b.onclick = async () => { A.speak(b.dataset.kana); await A.loadStrokes(); A.modal(`<div class="c"><div class="jp" style="font-size:20px">${esc(b.dataset.kana)} · ${esc(ITEM[(A.toH(b.dataset.kana) === b.dataset.kana ? 'h:' : 'k:') + b.dataset.kana].ro.join(' / '))}</div>${A.strokeSvg(b.dataset.kana)}<div class="row c"><button class="btn" data-replay>Tekrar oynat</button><a class="btn ind" href="#yaz-${encodeURIComponent(b.dataset.kana)}" data-act="closemodal">✍ Yaz</a>${A.sayBtn(b.dataset.kana, 'Dinle')}</div></div>`); });
     $$('input[name=md]').forEach(r => r.onchange = () => { if (r.value === 'type' || r.value === 'mc') { A.S.settings.kanaMode = r.value; A.save(); } });
     const pool = () => { const sc = $('input[name=sc]:checked').value, sets = $$('#sets input:checked').map(x => x.value); return [...'hk'].filter(x => sc.includes(x)).flatMap(x => KANA[x]).filter(id => sets.includes(ITEM[id].set)); };
     const mode = () => $('input[name=md]:checked').value;
