@@ -10,6 +10,24 @@ service cloud.firestore {
     // Uygunsuz kullanıcı adı (sunucu tarafı ilk süzgeç; istemcideki liste daha geniştir)
     function badName(n) { return n.matches('.*(fuck|shit|bitch|cunt|whore|slut|nigg|fagg|porn|hitler|nazi|penis|vagina|pussy|orospu|orosbu|yarrak|siktir|sikis|sikik|amcik|amina|pezevenk|kahpe|gavat|yavsak|ibne|dalyarak|kaltak).*'); }
     function reserved(n) { return n in ['murasaki', 'admin', 'administrator', 'yonetici', 'gelistirici', 'developer', 'moderator', 'destek', 'support', 'roningakuen', 'ronin_gakuen', 'sistem', 'system']; }
+    // 13 Ara: pub belgesindeki tek serbest alan haftalık puan olmalı: ad wx_YYYY_Www, değer 0–200000 arası tam sayı.
+    // (Önceden bu alanın adı ve değeri denetlenmiyordu: haftalık sıralamada hile ve büyük veri yazılabiliyordu.)
+    // İstemci saatiyle gelen zaman damgası sunucu saatine ±10 dk yakın olmalı
+    function nearNow(t) { return t is int && t > request.time.toMillis() - 600000 && t < request.time.toMillis() + 600000; }
+    // Hile koruması (13 Ara): XP ve seviye birbirine uymalı (seviye = ⌊√(xp/60)⌋+1, js/levels.js A.xp ile aynı formül)
+    function lvlOk(d) { return 60 * (d.lvl - 1) * (d.lvl - 1) <= d.xp && d.xp < 60 * d.lvl * d.lvl; }
+    // Hile koruması: önceki kayda göre XP en fazla dakikada 100 artabilir (+2000 pay); seri günde en fazla 1 artar
+    function growthOk(n, o) {
+      return n.upd > o.upd
+        && (n.xp - o.xp) * 600 <= (n.upd - o.upd) + 1200000
+        && (n.st - o.st - 1) * 86400000 <= (n.upd - o.upd);
+    }
+    function weekOk(d) {
+      let extra = d.keys().removeAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd']);
+      return extra.size() == 0
+        || (extra.size() == 1 && extra[0].matches('^wx_[0-9]{4}_W[0-9]{2}$')
+            && d[extra[0]] is int && d[extra[0]] >= 0 && d[extra[0]] <= 200000 && d[extra[0]] <= d.xp);
+    }
 
     // Anlık kullanım (anonim): presence/{cihaz} = { t, f, p, ui, a, s, v } — kimlik rastgele, kişisel veri yok.
     // Herkes (misafir dahil) yalnız kendi cihaz belgesini yazar; okuma ve silme yalnız geliştiricide.
@@ -24,7 +42,10 @@ service cloud.firestore {
         && request.resource.data.p in ['pc', 'android', 'ios', 'other']
         && request.resource.data.ui in ['tr', 'en']
         && request.resource.data.a is bool && request.resource.data.s is bool
-        && request.resource.data.v is string && request.resource.data.v.size() <= 20;
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        // 13 Ara: yük koruması — aynı cihaz en sık 30 sn'de bir yazar; ilk görülme zamanı sonradan değişmez
+        && (resource == null
+            || (request.resource.data.t >= resource.data.t + 30000 && request.resource.data.f == resource.data.f));
     }
 
     // İlerleme: progress/{uid} = { state: "<JSON metni>", upd: sayı, v: 2, updatedAt }
@@ -34,7 +55,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['state', 'upd', 'v', 'updatedAt'])
         && request.resource.data.state is string
         && request.resource.data.state.size() < 900000
-        && request.resource.data.upd is number;
+        && request.resource.data.upd is number
+        // 13 Ara: yük koruması — updatedAt sunucu saati olmalı ve iki yazma arasında en az 5 sn olmalı
+        // (istemci normalde ~2 dk'da bir yazar; reddedilen yazma 6 sn sonra kendiliğinden tekrar denenir)
+        && request.resource.data.updatedAt == request.time
+        && (resource == null || !('updatedAt' in resource.data) || !(resource.data.updatedAt is timestamp)
+            || request.time > resource.data.updatedAt + duration.value(5, 's'));
     }
 
     // Profil: profiles/{uid} = { username, updated }
@@ -45,7 +71,10 @@ service cloud.firestore {
         && request.resource.data.username is string
         && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
         && !badName(request.resource.data.username)
-        && (!reserved(request.resource.data.username) || isAdmin());
+        && (!reserved(request.resource.data.username) || isAdmin())
+        // 13 Ara: profildeki ad, yazanın gerçekten sahip olduğu ad olmalı (başkasının adını taşıyamaz).
+        // getAfter: ad ve profil aynı işlemde (transaction) yazıldığı için işlem sonrası durum kontrol edilir.
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
     }
 
     // Kullanıcı adı rezervasyonu: usernames/{ad} = { uid }  (yalnızca uid tutulur, e-posta tutulmaz)
@@ -65,9 +94,16 @@ service cloud.firestore {
     // Herkese açık özet (sosyal): pub/{uid} = { u, xp, lvl, st, d, hide, upd, wx_<yıl>_W<hafta> }
     // Giriş yapmış herkes okuyabilir; yalnız sahibi yazar ve u, sahibinin aldığı kullanıcı adı olmalıdır.
     match /pub/{uid} {
-      allow read: if request.auth != null;
+      allow get: if request.auth != null;
+      // 13 Ara: veri sızıntısı koruması — tek sorguda en fazla 60 kişi (sıralama sayfası 60 ister); tüm kullanıcı listesi tek seferde çekilemez
+      allow list: if isAdmin() || (request.auth != null && request.query.limit != null && request.query.limit <= 60);
       allow delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      // Hile koruması: yeni oluşturulan özet en fazla 300.000 XP ile başlar; sonra büyüme hızı sınırlı
+      allow create: if pubOk(uid) && request.resource.data.xp <= 300000;
+      allow update: if pubOk(uid) && growthOk(request.resource.data, resource.data);
+    }
+    function pubOk(uid) {
+      return request.auth != null && request.auth.uid == uid
         && request.resource.data.u is string
         && request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
         && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid
@@ -76,15 +112,18 @@ service cloud.firestore {
         && request.resource.data.st is int && request.resource.data.st >= 0 && request.resource.data.st <= 4000
         && request.resource.data.d is list && request.resource.data.d.size() <= 60
         && request.resource.data.hide is bool
-        && request.resource.data.upd is int
+        && nearNow(request.resource.data.upd)
+        && lvlOk(request.resource.data)
         && request.resource.data.keys().hasAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd'])
-        && request.resource.data.keys().size() <= 8;
+        && request.resource.data.keys().size() <= 8
+        && weekOk(request.resource.data);
     }
 
     // Takip: follows/{a_b} = { a, b, t } — a, b'yi takip ediyor
     // Giriş yapmış herkes okuyabilir (takipçi/takip listeleri). Yalnız a oluşturur; a ya da b silebilir.
     match /follows/{id} {
-      allow read: if request.auth != null;
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit != null && request.query.limit <= 500;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['a', 'b', 't'])
         && request.resource.data.a == request.auth.uid
@@ -92,7 +131,7 @@ service cloud.firestore {
         && request.resource.data.b != request.auth.uid
         && id == request.resource.data.a + '_' + request.resource.data.b
         && exists(/databases/$(database)/documents/pub/$(request.resource.data.b))
-        && request.resource.data.t is int;
+        && nearNow(request.resource.data.t);
       allow update: if false;
       allow delete: if request.auth != null
         && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
@@ -104,7 +143,18 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid', 'u', 'kind', 'text', 'page', 'ui', 'ua', 't', 'err', 'st', 'title', 'where', 'el'])
         && request.resource.data.uid == request.auth.uid
-        && id.matches(request.auth.uid + '_[0-9]+')
+        && id.matches(request.auth.uid + '_[0-9]+a?')
+        // 13 Ara: yük koruması — belge adı 20 sn'lik dilim; aynı dilimde ikinci bildirim (mevcut belgeye yazma) reddedilir
+        && nearNow(request.resource.data.t)
+        // (otomatik hata bildirimleri ayrı dilimde: sonu 'a')
+        && id == request.auth.uid + '_' + string(math.floor(request.resource.data.t / 20000))
+                 + (request.resource.data.kind == 'auto' ? 'a' : '')
+        // 13 Ara: bildirimdeki kullanıcı adı boş ya da gönderenin kendi adı olmalı (başkası adına bildirim yazılamaz)
+        && request.resource.data.u is string
+        && (request.resource.data.u == ''
+            || (request.resource.data.u.matches('^[a-z0-9_]{3,20}$')
+                && exists(/databases/$(database)/documents/usernames/$(request.resource.data.u))
+                && get(/databases/$(database)/documents/usernames/$(request.resource.data.u)).data.uid == request.auth.uid))
         && request.resource.data.kind in ['hata', 'oneri', 'ceviri', 'icerik', 'auto']
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000
         && request.resource.data.err is string && request.resource.data.err.size() <= 2000
@@ -113,8 +163,7 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 150
         && request.resource.data.where is string && request.resource.data.where.size() <= 500
         && request.resource.data.el is string && request.resource.data.el.size() <= 300
-        && request.resource.data.st == 'new'
-        && request.resource.data.t is int;
+        && request.resource.data.st == 'new';
       allow read: if isAdmin();   // bildirimler silinmez; yalnız durum değişir
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
         && request.resource.data.st in ['new', 'seen', 'done'];

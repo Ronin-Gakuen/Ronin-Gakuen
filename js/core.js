@@ -72,7 +72,34 @@ A.LEVELS = [
 const blankLevel = () => ({ les: {}, rd: {}, ls: {}, wk: {}, mock: [], days: {}, cur: 0 });
 const blank = () => ({ v: 2, upd: 0, created: today(), settings: { minutes: 30, kanaMode: 'type', furigana: true, level: 'N5', reviewGoal: 30 }, items: {}, log: {}, tests: [], lv: { N5: blankLevel(), N4: blankLevel(), N3: blankLevel(), N2: blankLevel(), N1: blankLevel() } });
 A.blank = blank;
-function migrate(o) { return uiTrEn(migrate0(o)); }
+function migrate(o) { return uiTrEn(safeSettings(migrate0(clean(o)))); }
+// Güvenlik (13 Ara): durum, yedekten içe aktarma / buluttan yükleme ile dışarıdan gelebilir ve birçok yerde
+// HTML şablonuna kaçışsız yazılıyor. Bu yüzden yüklenen her durumdaki tüm metin değerlerinden ve anahtarlardan
+// HTML/öznitelik bozabilecek karakterler (< > " ') atılır; ayarlar beklenen türe zorlanır. Uygulamanın kendi
+// kaydettiği durumda bu karakterler hiç geçmediği için gerçek veri değişmez.
+function clean(v, depth) {
+  depth = depth || 0;
+  if (depth > 12) return null;
+  if (typeof v === 'string') return v.replace(/[<>"']/g, '');
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (v === null || typeof v === 'boolean') return v;
+  if (Array.isArray(v)) return v.map(x => clean(x, depth + 1));
+  if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) { if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; o[k.replace(/[<>"']/g, '')] = clean(v[k], depth + 1); } return o; }
+  return null;
+}
+function safeSettings(s) {
+  if (!s || !s.settings) return s;
+  const st = s.settings, d = blank().settings;
+  const num = (k, lo, hi, def) => { const n = +st[k]; st[k] = Number.isFinite(n) && n >= lo && n <= hi ? n : def; };
+  num('minutes', 1, 600, d.minutes); num('reviewGoal', 1, 1000, d.reviewGoal);
+  if (st.masteryGoal != null) num('masteryGoal', 1, 50, 5);
+  if (st.fs != null) num('fs', 50, 300, 100);
+  if (!['N5', 'N4', 'N3', 'N2', 'N1'].includes(st.level)) st.level = 'N5';
+  if (!['type', 'mc'].includes(st.kanaMode)) st.kanaMode = d.kanaMode;
+  if (st.theme != null && !['auto', 'light', 'dark'].includes(st.theme)) st.theme = 'auto';
+  for (const k of ['furigana', 'slow', 'sfx', 'celebrate', 'lbHide', 'calm']) if (st[k] != null) st[k] = !!st[k];
+  return s;
+}
 // 9 Ara (kullanıcı kararı): şimdilik yalnız Türkçe ve İngilizce seçilebilir; diğer 8 dil paketi silinmedi, gizlendi.
 // Bu dillerden birini seçmiş olanlar İngilizceye geçer.
 const UI_LANGS = ['tr', 'en'];
