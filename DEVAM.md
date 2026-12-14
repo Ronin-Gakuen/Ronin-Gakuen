@@ -78,6 +78,17 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Test (tarayıcı öykünmesi): doğrudan #community açılışı (ilk yönlendirme düzeltmesi dahil), menüden geçiş, kartlar üç
   sayfada; hata 0. Android'de bağlantının Discord uygulamasını/tarayıcıyı açması emülatörde/cihazda test edilmedi. sw.js 202612150800.
 
+## Faz 6a — Karakter avatarları (PR 30'a ayrı commit)
+- `js/avatars.js` (yeni): hikâyedeki 10 gerçek karakter için özgün SVG portre (Kon, Kurogane Sensei, Karakasa, Ponta, Kage,
+  Saru-jii, Yuki, Gonbe, Usagi, Kitsune-baba). Hana çizilmedi (hikâyedeki rolü veriden net değil).
+  Açılma: karakterin ilk göründüğü bölüm okununca (`A.S.story[sXX]`); Kon herkese açık. Kilitliler gri siluet + "N. bölümüyle açılır".
+- `js/profile.js`: avatar seçici iki grup: "Kitsune'nin Yolu karakterleri" + eski "Mühürler" (12 kanji mührü aynen).
+  Kayıt alanı aynı (`A.S.prof.av`): veri göçü yok, eski seçimler çalışıyor (test edildi: 'tanuki' → 狸).
+- Üst çubukta giriş yapmış kullanıcının hesap düğmesi seçili avatarı gösterir (`js/shell.js`). Misafirde "?" giriş işareti kalır.
+- Yapılmadı (ayrı onay gerekiyor): arkadaş listesi, liderlik tablosu ve herkese açık profilde avatar. Bunlar için avatar kimliğinin
+  Firestore'daki herkese açık profile yazılması ve güvenlik kuralına bir alan eklenmesi gerekir (`js/account.js` paketi kaynaksız).
+- Test (tarayıcı öykünmesi): kilitli/açık görünüm, seçim + localStorage'a kayıt, eski mühür değeri; hata 0. sw.js 202612150900.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.

@@ -28,7 +28,15 @@ function add() {
   if (/^hikaye/.test(h)) { nav.querySelectorAll('a[data-h]').forEach(x => x.classList.toggle('on', x.dataset.h === 'hikaye')); }
   if (/^(bildir|hata-bildir)$/.test(h)) { nav.querySelectorAll('a[data-h]').forEach(x => x.classList.toggle('on', x.dataset.h === 'bildir')); }
 }
-window.addEventListener('hashchange', () => setTimeout(add, 0));
+// üst çubuktaki hesap düğmesi: giriş yapmış kullanıcıda seçilen avatar (misafirde "?" giriş işareti kalır)
+function chip() {
+  const c = document.getElementById('userchip'), av = c && c.querySelector('.av');
+  if (!c || !av || c.getAttribute('href') === '#login' || !A || !A.avatarHtml) return;
+  const want = A.avatarHtml('chipav'); if (av.dataset.k !== want) { av.innerHTML = want; av.dataset.k = want; av.classList.add('hasav'); }
+}
+window.addEventListener('hashchange', () => setTimeout(() => { add(); chip(); }, 0));
+window.addEventListener('rg-auth-ready', () => setTimeout(chip, 300));
+setInterval(chip, 4000);
 window.addEventListener('rg-auth-ready', add);
 window.addEventListener('rg-lang', add);
 setTimeout(add, 0); setTimeout(add, 700); setTimeout(add, 2000);
