@@ -37,6 +37,18 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Test (tarayıcı öykünmesi): 320/360/390/412 px'te yatay taşma 0, başlık 56 px; açık ve koyu tema; Bildir ve
   Kitsune girişleri doğru sayfayı açıyor; JavaScript hatası 0.
 
+## Faz 4a — Kelime sayfası (PR 30'a ayrı commit)
+- `js/levels.js` (`views.kelime`, N5 ve N4–N1 ortak): günlük hedef + "10 yeni kelime" + Tekrar/Yanlışlar/Favoriler tek
+  "çalışma" kartında (üç tekrar düğmesi bitişik grup, tekrar sayısı rozetli). "Kendini dene" kapalı gelen açılır kutu;
+  6 uzun radyo kartı yerine 6 çip, seçilenin açıklaması tek satır. Arama + süzgeçler tek blok (masaüstünde yapışkan).
+  Açıklama paragrafı liste başlığına taşındı ("Örnek cümle için kelimeye dokun"). Bütün id'ler ve işlevler aynı.
+- `css/pages.css` (yeni): kelime satırı sıkılaştı (ses/yavaş ses 36 px, yıldız 40 px, kategori etiketi küçük);
+  furigana açıkken okunuş ikinci kez yazılmıyor; masaüstünde liste iki sütun. Bölüm başlık kartı (hero) telefonda küçüldü
+  (bütün bölüm sayfalarını etkiler).
+- Ölçüm (360 px): sayfa 7547 → 5023 px, liste başlangıcı ~1900 → 678 px. Masaüstü 6047 → 2751 px.
+- Test (tarayıcı öykünmesi): N5 ve N4 kelime, 320/360/1366 px; çip seçimi + açıklama, favori, örnek aç/kapa, arama,
+  sınav başlatma çalışıyor; JavaScript hatası 0; yatay taşma 0.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.

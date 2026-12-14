@@ -262,12 +262,14 @@ views.kelime = L => {
   const lg = A.dayLog(), goal = A.S.settings.reviewGoal || 30;
   return `${levelChips('kelime', L)}${head(L, T('Kelime', 'Vocabulary'), 'kelime')}
   <h2>${L} ${T('kelimeleri', 'vocabulary')} <span class="muted sm">(${VV.length})</span></h2>
-  <p class="muted sm">${T('Her kelimeyi önce tek başına öğren: yazılışı, okunuşu, anlamı ve sesi. Örnek cümleyi görmek istersen kelimeye dokun.', 'Learn each word on its own first: spelling, reading, meaning and sound. Tap a word if you want to see an example sentence.')}</p>
-  ${trNote(L)}
-  <div class="card fill"><div class="row between"><b>${T('Günlük hedef', 'Daily goal')}: ${lg.r}/${goal} ${T('cevap', 'answers')}</b><span class="muted sm">${T('Öğrenilen', 'Learned')} ${p.wl} · ${T('başlanan', 'started')} ${p.ws}</span></div>${bar(lg.r / goal * 100, 'var(--green)')}
-   <div class="row" style="margin-top:10px"><button class="btn pri" id="k-new">${T('10 yeni kelime öğren', 'Learn 10 new words')}</button><button class="btn" id="k-due">${T('Tekrarı gelenler', 'Due reviews')} (${A.dueIds().filter(id => ITEM[id].kind === 'word' && lvOf(id) === L).length})</button><button class="btn" id="k-wrong">${T('Yanlış yaptıklarım', 'My mistakes')}</button><button class="btn" id="k-favq">☆ ${T('Favoriler', 'Favorites')}</button></div></div>
-  <div class="card kq"><b>${T('Kendini dene', 'Test yourself')}</b> <span class="muted sm">${T('15 soruluk kısa sınav. Önce soru türünü, sonra hangi kelimelerden soru geleceğini seç.', 'A short 15-question quiz. Pick the question type, then which words to use.')}</span>
-   <p class="kq-h">${T('1. Soru türü', '1. Question type')}</p>
+  <section class="card kstudy" aria-label="${T('Çalışma', 'Study')}">
+   <div class="kstudy-top"><div class="kgoal"><b>${lg.r}<small>/${goal}</small></b><span>${T('günlük hedef · cevap', 'daily goal · answers')}</span></div>
+    <span class="kstat muted sm">${T('Öğrenilen', 'Learned')} <b>${p.wl}</b> · ${T('başlanan', 'started')} <b>${p.ws}</b></span></div>
+   ${bar(lg.r / goal * 100, 'var(--green)')}
+   <div class="kstudy-acts"><button class="btn pri" id="k-new">${T('10 yeni kelime öğren', 'Learn 10 new words')}</button>
+    <div class="seg" role="group" aria-label="${T('Tekrar seçenekleri', 'Review options')}"><button class="btn" id="k-due"><span aria-hidden="true">↻</span> ${T('Tekrar', 'Review')} <span class="cnt">${A.dueIds().filter(id => ITEM[id].kind === 'word' && lvOf(id) === L).length}</span></button><button class="btn" id="k-wrong"><span aria-hidden="true">✗</span> ${T('Yanlışlar', 'Mistakes')}</button><button class="btn" id="k-favq"><span aria-hidden="true">☆</span> ${T('Favoriler', 'Favorites')}</button></div></div></section>
+  <details class="card kq"><summary><span class="kq-sum"><b>${T('Kendini dene', 'Test yourself')}</b><span class="muted sm">${T('15 soruluk kısa sınav', 'A short 15-question quiz')}</span></span></summary>
+   <p class="kq-h">${T('Soru türü', 'Question type')}</p>
    <div class="kq-modes" role="radiogroup" aria-label="${T('Soru türü', 'Question type')}">${[
      ['mix', T('Karışık', 'Mixed'), T('Aşağıdakilerin hepsinden biraz. Önerilen.', 'A bit of everything below. Recommended.'), ''],
      ['jp2tr', T('Anlamı', 'Meaning'), T('Japonca kelimeyi görürsün, anlamını seçersin.', 'You see the Japanese word and pick its meaning.'), `食べる → ${T('yemek', 'to eat')}`],
@@ -275,20 +277,20 @@ views.kelime = L => {
      ['read', T('Okunuşu', 'Reading'), T('Kanjili kelimeyi görürsün, nasıl okunduğunu seçersin.', 'You see a kanji word and pick how it is read.'), '食べる → たべる'],
      ['listen', T('Dinleme', 'Listening'), T('Kelimeyi duyarsın, anlamını seçersin.', 'You hear the word and pick its meaning.'), `🔊 → ${T('yemek', 'to eat')}`],
      ['type', T('Yazma', 'Writing'), T('Anlamı görürsün, Japoncasını kana ile yazarsın.', 'You see the meaning and type the Japanese in kana.'), `${T('yemek', 'to eat')} → たべる ⌨`]
-   ].map(([m, t, d, ex], i) => `<label class="kq-m"><input type="radio" name="kqm" value="${m}" ${i === 0 ? 'checked' : ''}><span><b>${t}</b>${ex ? ` <span class="jp kq-ex" lang="ja">${ex}</span>` : ''}<small>${d}</small></span></label>`).join('')}</div>
-   <p class="kq-h">${T('2. Hangi kelimelerden?', '2. Which words?')}</p>
-   <select id="kq-src" aria-label="${T('Hangi kelimelerden?', 'Which words?')}"></select>
-   <div class="row" style="margin-top:10px"><button class="btn pri" id="kq-go">${T('Sınavı başlat', 'Start quiz')}</button></div></div>
-  <div class="row filters"><input type="search" id="k-q" placeholder="${T('Ara: kanji, kana, anlam', 'Search')}" value="${esc(kv.q)}" aria-label="${T('Ara', 'Search')}">
-   <select id="k-c" aria-label="${T('Tür', 'Type')}"><option value="">${T('Tüm türler', 'All types')}</option>${cats.map(c => `<option value="${esc(c)}" ${kv.c === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
+   ].map(([m, t, d, ex], i) => `<label class="kq-m" data-desc="${esc(d)}" data-ex="${esc(ex)}"><input type="radio" name="kqm" value="${m}" ${i === 0 ? 'checked' : ''}><b>${t}</b></label>`).join('')}</div>
+   <p class="kq-desc muted sm" id="kq-desc" aria-live="polite">${T('Aşağıdakilerin hepsinden biraz. Önerilen.', 'A bit of everything below. Recommended.')}</p>
+   <p class="kq-h">${T('Hangi kelimelerden?', 'Which words?')}</p>
+   <div class="kq-row"><select id="kq-src" aria-label="${T('Hangi kelimelerden?', 'Which words?')}"></select><button class="btn pri" id="kq-go">${T('Sınavı başlat', 'Start quiz')}</button></div></details>
+  <div class="ktools filters"><input type="search" id="k-q" placeholder="${T('Ara: kanji, kana, anlam', 'Search')}" value="${esc(kv.q)}" aria-label="${T('Ara', 'Search')}">
+   <div class="ktools-row"><select id="k-c" aria-label="${T('Tür', 'Type')}"><option value="">${T('Tüm türler', 'All types')}</option>${cats.map(c => `<option value="${esc(c)}" ${kv.c === c ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select>
    <select id="k-f" aria-label="${T('Filtre', 'Filter')}">${[['all', T('Hepsi', 'All')], ['new', T('Yeni', 'New')], ['learn', T('Öğrenilen', 'Learned')], ['fav', T('Favoriler', 'Favorites')], ['wrong', T('Yanlışlar', 'Mistakes')]].map(([v, t]) => `<option value="${v}" ${kv.f === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-   <button class="btn sm" id="k-cards">${T('Listeyi kartla çalış', 'Flashcards from list')}</button></div>
+   <button class="btn sm" id="k-cards">${T('Kartla çalış', 'Flashcards')}</button></div></div>
   <div id="k-list"></div>`;
 };
 function renderWordList(L) {
   const list = wordList(L), pages = Math.max(1, Math.ceil(list.length / PER)); kv.page = Math.min(kv.page, pages - 1);
   const part = list.slice(kv.page * PER, kv.page * PER + PER);
-  $('#k-list').innerHTML = `<p class="muted sm">${list.length} ${T('kelime', 'words')}</p>
+  $('#k-list').innerHTML = `<p class="muted sm klist-h"><b>${list.length} ${T('kelime', 'words')}</b> · ${T('Örnek cümle için kelimeye dokun', 'Tap a word for an example sentence')}</p>
   <ul class="wlist wcards">${part.map(v => `<li class="wc">
    <button class="star ${A.isFav(v.id) ? 'on' : ''}" data-fav="${v.id}" aria-label="${T('Favori', 'Favorite')}">${A.isFav(v.id) ? '★' : '☆'}</button>
    <button type="button" class="wc-main" data-wx="${v.id}" aria-expanded="false">
@@ -343,6 +345,7 @@ views.kelimeBind = L => {
   };
   fillSrc();
   ['#k-q', '#k-c', '#k-f'].forEach(q => { const el = $(q); if (el) el.addEventListener(q === '#k-q' ? 'input' : 'change', () => setTimeout(fillSrc, 260)); });
+  $$('.kq-m input').forEach(r => r.addEventListener('change', () => { const l = r.closest('label'), d = $('#kq-desc'); if (d && l) d.textContent = l.dataset.desc + (l.dataset.ex ? ' · ' + l.dataset.ex : ''); }));
   const go = $('#kq-go'); if (go) go.onclick = () => {
     const m = ($('input[name=kqm]:checked') || {}).value || 'mix', src = $('#kq-src').value, pool = pools()[src] || [];
     if (pool.length < 4) return A.toast(T('Bu seçimde yeterli kelime yok', 'Not enough words for this choice'));
