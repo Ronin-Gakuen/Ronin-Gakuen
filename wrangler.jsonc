@@ -7,5 +7,7 @@
     "directory": ".",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  // PR/dal önizlemeleri (npx wrangler preview) bu bloğu ister; boş olabilir.
+  "previews": {}
 }

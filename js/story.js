@@ -1,5 +1,5 @@
 /* Ronin Gakuen — Kitsune'nin Yolu (狐の道): N5'ten N1'e zorlaşan, isteğe bağlı hikâye kitabı.
-   #hikaye: kitap dizini · #hikaye-s01: bölüm okuyucu (furigana, cümle cümle çeviri, karakter sesleri, sözlükçe, sorular).
+   #stories: kitap dizini · #story-s01: bölüm okuyucu (furigana, cümle cümle çeviri, karakter sesleri, sözlükçe, sorular).
    Veri: data/story.js (story/build.py ile üretilir). İlerleme: A.S.story[id] = {p, d} */
 (function () {
 'use strict';
@@ -99,7 +99,7 @@ A.storyBanner = (compact) => {
   return `<div class="card storyban ${compact ? 'sb-compact' : ''}" role="group" aria-label="${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}">${FOX}<span class="sb-t"><b>${T("Kitsune'nin Yolu", 'The Way of the Kitsune')} <span class="jp" lang="ja">狐の道</span></b>
    <span class="muted sm">${T('Japonca öğrendikçe yeni bölümlerini keşfet.', 'Discover new chapters as you learn Japanese.')}${compact ? '' : ' ' + T("Tek kuyruklu tilki Kon'un, kelimeleri yiyen bir gölgeye karşı yolculuğu; N5'ten N1'e Japonca.", "Kon the one-tailed fox's journey against a shadow that eats words, in Japanese from N5 to N1.")}</span>
    ${n ? `<span class="sb-prog sm">${T(`${n}/20 bölüm okundu`, `${n}/20 chapters read`)}</span>` : ''}</span>
-   <span class="sb-act"><a class="btn sm pri" href="#hikaye">${T('Hikâyeyi keşfet', 'Explore the story')}</a>${compact ? `<button class="btn sm ghost sb-x" type="button" aria-label="${T('Gizle', 'Hide')}" title="${T('Bir hafta gizle', 'Hide for a week')}">✕</button>` : ''}</span></div>`;
+   <span class="sb-act"><a class="btn sm pri" href="#stories">${T('Hikâyeyi keşfet', 'Explore the story')}</a>${compact ? `<button class="btn sm ghost sb-x" type="button" aria-label="${T('Gizle', 'Hide')}" title="${T('Bir hafta gizle', 'Hide for a week')}">✕</button>` : ''}</span></div>`;
 };
 // Bugün: küçük, kapatılabilir tanıtım (ders sırasında değil; ilk dersten sonra; kapatılırsa 7 gün görünmez)
 const promoOk = () => { try { const h = +localStorage.getItem('rg-sbx') || 0; return Date.now() - h > 7 * 864e5; } catch (e) { return true; } };
@@ -112,13 +112,13 @@ V.hikaye = {
     const tails = tailsNow();
     return `<section class="hero storyhero"><div><div class="lvl-tag">${T('İsteğe bağlı okuma kitabı', 'Optional reading book')} · 物語</div><h2>${T("Kitsune'nin Yolu", 'The Way of the Kitsune')} <span class="jp" lang="ja">狐の道</span></h2>
       <p class="lead">${T("Tek kuyruklu genç tilki Kon, kaybolan ustası Kurogane'yi ararken kelimeleri yiyen bir mürekkep gölgesiyle karşılaşır. Hikâye N5'te kısa, sade cümlelerle başlar; sen ilerledikçe dili de büyür.", 'Kon, a young one-tailed fox, sets out to find its vanished master Kurogane and meets an ink shadow that eats words. The story starts with short, simple N5 sentences and its language grows as you do.')}</p>
-      ${next ? `<div class="row" style="margin-top:12px"><a class="btn pri" href="#hikaye-${next.id}">${st()[list[0].id] ? T('Kaldığın yerden devam et', 'Continue reading') : T('Okumaya başla', 'Start reading')}: ${esc(ttl(next))}</a></div>` : ''}</div>
+      ${next ? `<div class="row" style="margin-top:12px"><a class="btn pri" href="#story-${next.id}">${st()[list[0].id] ? T('Kaldığın yerden devam et', 'Continue reading') : T('Okumaya başla', 'Start reading')}: ${esc(ttl(next))}</a></div>` : ''}</div>
       <div class="sb-tails" aria-label="${T('Kon\'un kuyrukları', 'Kon\'s tails')}: ${tails}/9">${FOX}<span>${tails}/9 ${T('kuyruk', 'tails')}</span><div class="tailrow">${Array.from({ length: 9 }, (_, i) => `<i class="${i < tails ? 'on' : ''}"></i>`).join('')}</div></div></section>
       <p class="muted sm">${T('Hikâye Japonca. Bölümler sen Japonca öğrendikçe açılır: her bölüm, o seviyedeki ilerlemene bağlı (Yolculuk ve dersler). Seviye tespitiyle ya da deneme sınavıyla geçtiğin seviyelerin bölümleri açıktır. Kelimeye dokununca okunuşu ve anlamı çıkar; çeviri yalnız istersen açılır.', 'The story is in Japanese. Chapters open as you learn: each one depends on your progress in that level (Journey and lessons). Chapters of levels you passed by placement or a practice exam are open. Tap a word for its reading and meaning; translations open only when you ask.')}</p>
       ${PARTS().map(([L, ja, name], pi) => `<h3 class="sb-part"><span class="pill">${L}</span> ${T(`${pi + 1}. kısım`, `Part ${pi + 1}`)} — ${esc(name)} <span class="jp muted" lang="ja">${ja}</span></h3>
       <div class="grid sbgrid">${list.map((c, i) => [c, i]).filter(([c]) => c.L === L).map(([c, i]) => {
         const r = st()[c.id], open = isOpen(c);
-        return open ? `<a class="card sbc ${r ? 'done' : ''} ${c === next ? 'next' : ''}" href="#hikaye-${c.id}"><span class="sbn">${i + 1}</span><b>${esc(ttl(c))}</b><span class="jp muted" lang="ja">${esc(c.t[2])}</span><span class="sb-tz">${esc(tease(c))}</span><span class="muted sm">~${mins(c)} ${T('dk', 'min')}${r ? ` · ✓ %${r.p}` : ''}</span></a>`
+        return open ? `<a class="card sbc ${r ? 'done' : ''} ${c === next ? 'next' : ''}" href="#story-${c.id}"><span class="sbn">${i + 1}</span><b>${esc(ttl(c))}</b><span class="jp muted" lang="ja">${esc(c.t[2])}</span><span class="sb-tz">${esc(tease(c))}</span><span class="muted sm">~${mins(c)} ${T('dk', 'min')}${r ? ` · ✓ %${r.p}` : ''}</span></a>`
           : (g => `<div class="card sbc locked" aria-disabled="true"><span class="sbn">${i + 1}</span><b>🔒 ${esc(ttl(c))}</b><span class="sb-tz">${esc(tease(c))}</span><span class="sb-need">🎯 ${esc(g.txt)}</span>${g.need ? `<div class="bar sb-bar"><i style="width:${Math.min(100, Math.round(g.now / g.need * 100))}%"></i></div>` : ''}</div>`)(gate(c));
       }).join('')}</div>`).join('')}
       <p class="muted sm" style="margin-top:18px">${T('Özgün hikâye: Ronin Gakuen. Sesler VOICEVOX ile üretilmiştir (insan kaydı değildir): ', 'Original story by Ronin Gakuen. Voices generated with VOICEVOX (not human recordings): ')}VOICEVOX:No.7 · 春日部つむぎ · 青山龍星 · ずんだもん · 波音リツ · 冥鳴ひまり · 四国めたん · ちび式じい · 玄野武宏 · 中国うさぎ · もち子(cv 明日葉よもぎ) · 九州そら</p>`;
@@ -144,15 +144,15 @@ async function playFrom(c, i0) {
 V.hikayebolum = {
   html(id) {
     const list = CH(), i = list.findIndex(c => c.id === id), c = list[i];
-    if (!c) return `<p>${T('Bölüm bulunamadı.', 'Chapter not found.')}</p><a class="btn" href="#hikaye">${T('Kitaba dön', 'Back to the book')}</a>`;
-    if (!isOpen(c)) { const g = gate(c); return `<div class="crumbs"><a href="#hikaye">${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a></div><div class="card"><h2>🔒 ${esc(ttl(c))}</h2><p>${esc(tease(c))}</p><p><b>🎯 ${esc(g.txt)}</b></p><div class="row"><a class="btn pri" href="#yol">${T("Yolculuk'a git", 'Go to the Journey')}</a><a class="btn" href="#hikaye">${T('Kitaba dön', 'Back to the book')}</a></div></div>`; }
+    if (!c) return `<p>${T('Bölüm bulunamadı.', 'Chapter not found.')}</p><a class="btn" href="#stories">${T('Kitaba dön', 'Back to the book')}</a>`;
+    if (!isOpen(c)) { const g = gate(c); return `<div class="crumbs"><a href="#stories">${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a></div><div class="card"><h2>🔒 ${esc(ttl(c))}</h2><p>${esc(tease(c))}</p><p><b>🎯 ${esc(g.txt)}</b></p><div class="row"><a class="btn pri" href="#journey">${T("Yolculuk'a git", 'Go to the Journey')}</a><a class="btn" href="#stories">${T('Kitaba dön', 'Back to the book')}</a></div></div>`; }
     const part = PARTS().find(p => p[0] === c.L), r = st()[c.id];
     const fu = A.S.settings.furigana === false ? false : RANK[c.L] <= 2;
     const line = (s, k) => {
       const w = who(s[0], c.id), tr = en() ? s[3] : s[2];
       return `<div class="rxs sline ${w ? 'dlg' : ''}" id="sl-${k}" ${w ? `style="--sc:${COLOR[s[0]] || '#777'}"` : ''}>${w ? `<span class="swho" lang="ja">${esc(w[0])}<small lang="${en() ? 'en' : 'tr'}">${esc(w[1])}</small></span>` : ''}<div class="rxline"><span class="rxj">${ruby(s[1])}</span><span class="rxact"><button class="rxtb" data-i="${k}" aria-expanded="false" title="${T('Çeviri', 'Translation')}">${T('TR', 'EN')}</button><button class="btn sm" data-sv="${k}" aria-label="${T('Dinle', 'Listen')}">🔊</button></span></div><span class="rxtr" id="rxt-${k}" hidden lang="${en() ? 'en' : 'tr'}">${esc(tr)}</span></div>`;
     };
-    return `<div class="crumbs"><a href="#hikaye">${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a> › ${T(`${i + 1}. bölüm`, `Chapter ${i + 1}`)}</div>
+    return `<div class="crumbs"><a href="#stories">${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a> › ${T(`${i + 1}. bölüm`, `Chapter ${i + 1}`)}</div>
     <div class="rxhead" style="--gc:#c0392b"><div class="rxg"><span class="rxicon" aria-hidden="true">🦊</span>${T(`${RANK[c.L] + 1}. kısım`, `Part ${RANK[c.L] + 1}`)} · ${esc(part[2])} <span class="jp" lang="ja">· ${part[1]}</span><span class="pill">${c.L}</span></div>
      <h2>${i + 1}. ${esc(ttl(c))} <span class="jp muted" lang="ja">${ruby(c.t[2])}</span></h2>
      <p class="muted sm">~${mins(c)} ${T('dk', 'min')} · ${c.s.length} ${T('cümle', 'sentences')} · ${chars(c)} ${T('karakter', 'chars')} · ${c.q.length} ${T('soru', 'questions')}${r ? ` · ${T('son sonuç', 'last')} %${r.p}` : ''}</p>
@@ -163,7 +163,7 @@ V.hikayebolum = {
     <section class="card rxgl"><h3>📘 ${T('Anahtar kelimeler', 'Key words')} <span class="muted sm">${c.gl.length}</span></h3><div class="glgrid">${c.gl.map((g, k) => `<div class="glc"><span class="glw jp" lang="ja">${esc(g[0])}</span><span class="glr jp" lang="ja">${g[1] !== g[0] ? esc(g[1]) : ''}</span><span class="glm">${esc(en() ? g[3] : g[2])}</span><button class="btn sm sb-add" data-k="${k}">＋ ${T('Tekrara ekle', 'Add to review')}</button></div>`).join('')}</div></section>
     <section class="card rxqs" id="rx-q"><h3>❓ ${T('Sorular', 'Questions')} <span class="muted sm" id="rx-qn">0/${c.q.length}</span></h3>${c.q.map((q, k) => `<div class="rxq" data-k="${k}"><p class="jp" lang="ja"><span class="qn">${k + 1}</span> ${ruby(q[0])}</p><div class="opts">${shuf(q[2], c.id + k).map(o => `<button class="opt jp" lang="ja" data-o="${esc(o)}">${ruby(o)}</button>`).join('')}</div><p class="rxexp muted sm" hidden></p></div>`).join('')}
      <div class="rxres" id="rx-res" hidden></div></section>
-    <div class="row">${i + 1 < list.length ? `<a class="btn pri" id="sb-next" href="#hikaye-${list[i + 1].id}" ${r ? '' : 'hidden'}>${T('Sonraki bölüm', 'Next chapter')}: ${esc(ttl(list[i + 1]))} →</a>` : ''}<a class="btn" href="#hikaye">${T('Kitaba dön', 'Back to the book')}</a></div>`;
+    <div class="row">${i + 1 < list.length ? `<a class="btn pri" id="sb-next" href="#story-${list[i + 1].id}" ${r ? '' : 'hidden'}>${T('Sonraki bölüm', 'Next chapter')}: ${esc(ttl(list[i + 1]))} →</a>` : ''}<a class="btn" href="#stories">${T('Kitaba dön', 'Back to the book')}</a></div>`;
   },
   bind(id) {
     const list = CH(), i = list.findIndex(c => c.id === id), c = list[i]; if (!c || !isOpen(c)) return;
@@ -206,7 +206,7 @@ function shuf(a, seed) { let h = 0; for (const ch of seed) h = (h * 31 + ch.char
 const r0 = A.route;
 A.route = function () {
   if (A.sess) return;
-  const h = decodeURIComponent((location.hash || '').slice(1));
+  const h = decodeURIComponent(A.rt((location.hash || '').slice(1)));
   const m = h.match(/^hikaye(?:-(s\d\d))?$/);
   if (!m) { stopAll(); return r0.apply(this, arguments); }
   stopAll();
@@ -217,12 +217,12 @@ A.route = function () {
     document.body.classList.toggle('nofuri', A.S.settings.furigana === false);
   };
   if (CH().length && !needLevels().some(L => !(window.JD.lv && JD.lv[L]))) draw();
-  else { $('#view').innerHTML = `<p class="muted">${T('Hikâye yükleniyor…', 'Loading the story…')}</p>`; load().then(loadLevels).then(draw).catch(() => { $('#view').innerHTML = `<div class="card"><p>${T('Hikâye yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', 'The story could not be loaded. Check your connection and reload.')}</p><a class="btn" href="#okuma">${T('Okuma', 'Reading')}</a></div>`; }); }
+  else { $('#view').innerHTML = `<p class="muted">${T('Hikâye yükleniyor…', 'Loading the story…')}</p>`; load().then(loadLevels).then(draw).catch(() => { $('#view').innerHTML = `<div class="card"><p>${T('Hikâye yüklenemedi. Bağlantını kontrol edip sayfayı yenile.', 'The story could not be loaded. Check your connection and reload.')}</p><a class="btn" href="#reading">${T('Okuma', 'Reading')}</a></div>`; }); }
   window.scrollTo(0, 0);
 };
 // Bugün sayfalarına kompakt kart (ilk adımdan sonra)
 const addPromo = h => { try { if (!promoOk() || !firstStep()) return h; const j = h.indexOf('class="card ptoday"'); if (j < 0) return h + A.storyBanner(true); const e = h.indexOf('</a>', j); return e > 0 ? h.slice(0, e + 4) + A.storyBanner(true) + h.slice(e + 4) : h; } catch (er) { return h; } };
-const wrapToday = () => { if (V.bugun) { const hb = V.bugun.html; V.bugun.html = function (a) { return addPromo(hb.call(this, a)); }; } if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => addPromo(t0(L)); } const h = location.hash.slice(1); if (!h || h === 'bugun' || /^lv-n\d-bugun$/.test(h)) { try { A.route(); } catch (e) { } } };
+const wrapToday = () => { if (V.bugun) { const hb = V.bugun.html; V.bugun.html = function (a) { return addPromo(hb.call(this, a)); }; } if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => addPromo(t0(L)); } const h = A.rt(location.hash.slice(1)); if (!h || h === 'bugun' || /^lv-n\d-bugun$/.test(h)) { try { A.route(); } catch (e) { } } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrapToday); else setTimeout(wrapToday, 0);
 // Okuma sayfalarına kitap kartı
 if (V.okuma) { const h0 = V.okuma.html; V.okuma.html = function (a) { const h = h0.call(this, a); return h.replace(/(<\/section>)/, '$1' + A.storyBanner()); }; }

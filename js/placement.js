@@ -108,7 +108,7 @@ function render() {
   if (q.listen) { A.speak(q.say); $('#pl-say').onclick = () => A.speak(q.say); }
   $$('[data-o]').forEach(b => b.onclick = () => answer(q.opts[+b.dataset.o]));
   $('#pl-idk').onclick = () => answer('?');
-  $('#pl-x').onclick = () => { if (confirm(T('Sınavdan çıkılsın mı? Sonuç kaydedilmez.', 'Quit? Result will not be saved.'))) { run = null; location.hash = '#seviye-tespit'; A.route(); } };
+  $('#pl-x').onclick = () => { if (confirm(T('Sınavdan çıkılsın mı? Sonuç kaydedilmez.', 'Quit? Result will not be saved.'))) { run = null; location.hash = '#placement'; A.route(); } };
 }
 function onKey(e) { if (!run || !$('.pl')) return; const n = +e.key; if (n >= 1 && n <= 4) { const b = $(`[data-o="${n - 1}"]`); if (b) b.click(); } }
 document.addEventListener('keydown', onKey);
@@ -142,11 +142,11 @@ function finish() {
   try { const P = A.S.path = A.S.path || {}; P.n = P.n || {}; P.open = P.open || {}; const mark = id => { if (!P.n[id]) P.n[id] = { p: 100, c: 1, d: today(), pl: 1 }; };
     if (kana.h) mark('N5:ders:1.1'); if (kana.h && kana.k) mark('N5:ders:1.2'); if (study !== 'N5') P.open[study] = 1; if (A.pathInvalidate) A.pathInvalidate(); } catch (e) { }
   A.S.tests.push(res); A.save(); run = null;
-  location.hash = '#seviye-tespit-sonuc'; A.route();
+  location.hash = '#placement-result'; A.route();
 }
 A.placementSkip = function () { // "Hiç Japonca bilmiyorum": sınavsız başlangıç
   A.S.tests.push({ type: 'placement', v: 2, date: today(), level: null, study: 'N5', kana: { h: false, k: false }, gap: null, failed: 'h', steps: [], by: {}, near: false, answers: [], secs: 0, skipped: true }); A.save();
-  location.hash = '#seviye-tespit-sonuc'; A.route();
+  location.hash = '#placement-result'; A.route();
 };
 
 A.placementReport = function (res, open) {
@@ -165,7 +165,7 @@ A.placementReport = function (res, open) {
   const wrong = (res.answers || []).filter(a => !a.ok);
   return `<div class="card fill plres"><div class="big-level" lang="ja">${LV || (k.h && k.k ? 'かな' : '入門')}</div><p class="lead"><b>${head}</b></p><p>${body}</p>
    ${stepRows ? `<ol class="plsteps big">${STEPS.map((s, i) => { const r = (res.steps || []).find(x => x.key === s.key); return `<li class="${r ? (r.pass ? 'done' : 'fail') : ''}" title="${esc(s.name())}"><span lang="ja">${esc(s.seal)}</span></li>`; }).join('')}</ol>` : ''}
-   <div class="row"><button class="btn pri" data-setstudy="${res.study}">${T('Yolculuğa başla', 'Start the Journey')} (${res.study})</button>${res.answers && res.answers.length ? `<button class="btn" id="pl-detail" aria-expanded="${open ? 'true' : 'false'}">${T('Ayrıntıları gör', 'Show details')}</button>` : ''}<a class="btn ghost" href="#seviye-tespit">${T('Yeniden yap', 'Retake')}</a></div>
+   <div class="row"><button class="btn pri" data-setstudy="${res.study}">${T('Yolculuğa başla', 'Start the Journey')} (${res.study})</button>${res.answers && res.answers.length ? `<button class="btn" id="pl-detail" aria-expanded="${open ? 'true' : 'false'}">${T('Ayrıntıları gör', 'Show details')}</button>` : ''}<a class="btn ghost" href="#placement">${T('Yeniden yap', 'Retake')}</a></div>
    <p class="muted sm">${T('Uygulamanın kendi sorularıyla yapılan kısa bir tahmindir; resmî JLPT sonucu değildir.', 'A short estimate made with the app\'s own questions; it is not an official JLPT result.')}${res.answers && res.answers.length ? ` ${res.answers.length} ${T('soru', 'questions')} · ${Math.floor(res.secs / 60)} ${T('dk', 'min')} ${res.secs % 60} ${T('sn', 's')}` : ''}</p></div>
   <div id="pl-more" ${open ? '' : 'hidden'}>
    <h3>${T('Basamak basamak', 'Step by step')}</h3><table class="atable"><tbody>${stepRows}</tbody></table>
@@ -186,7 +186,7 @@ function oldReport(res, open) {
   const headline = LV ? T(`Tahmini seviyen: <b>${LV}</b>${res.near ? ` <span class="muted">(${res.study}'e yakın)</span>` : ''}`, `Estimated level: <b>${LV}</b>`) : T('Tahmini seviyen: <b>Başlangıç</b> (N5 öncesi)', 'Estimated level: <b>Beginner</b>');
   return `<div class="card fill plres"><div class="big-level">${LV || '入門'}</div><p class="lead">${headline}</p>
    <p>${LV ? T(`${LV} düzeyindeki soruların çoğunu doğru cevapladın. Önerilen çalışma seviyesi: <b>${res.study}</b>.`, `Recommended study level: <b>${res.study}</b>.`) : T('Önerilen başlangıç: N5 programı, önce hiragana ve katakana.', 'Start with N5 and kana.')}</p>
-   <div class="row"><button class="btn pri" data-setstudy="${res.study}">${res.study} ${T('seviyesini aktif yap', 'make active')}</button><button class="btn" id="pl-detail" aria-expanded="${open ? 'true' : 'false'}">${T('Ayrıntıları gör', 'Show details')}</button><a class="btn ghost" href="#seviye-tespit">${T('Yeniden yap', 'Retake')}</a></div>
+   <div class="row"><button class="btn pri" data-setstudy="${res.study}">${res.study} ${T('seviyesini aktif yap', 'make active')}</button><button class="btn" id="pl-detail" aria-expanded="${open ? 'true' : 'false'}">${T('Ayrıntıları gör', 'Show details')}</button><a class="btn ghost" href="#placement">${T('Yeniden yap', 'Retake')}</a></div>
    <p class="muted sm">${T('Bu, uygulamanın kendi sorularıyla yapılan kısa bir tahmindir; resmî JLPT sonucu değildir.', 'Unofficial estimate.')} ${res.answers.length} ${T('soru', 'questions')} · ${Math.floor(res.secs / 60)} ${T('dk', 'min')} ${res.secs % 60} ${T('sn', 's')}</p></div>
   <div id="pl-more" ${open ? '' : 'hidden'}>
    <h3>${T('Artılar ve eksikler', 'Strengths and gaps')}</h3>
@@ -201,7 +201,7 @@ function oldReport(res, open) {
 };
 function recs(minus, res) {
   const L = res.study, lk = L === 'N5' ? '' : `lv-${L.toLowerCase()}-`;
-  const link = (h, t) => `<a href="#${h}">${t}</a>`;
+  const link = (h, t) => `<a href="${A.enHash('#' + h)}">${t}</a>`;
   const out = [];
   if (!res.level) out.push(T(`Önce ${link('kana', 'hiragana ve katakana')} öğren; ${link('kana-tespit', 'kana tespiti')} eksik karakterlerini gösterir.`, 'Learn kana first.'));
   out.push(T(`${L} ${link(L === 'N5' ? 'dersler' : 'lv-' + L.toLowerCase(), 'derslerine')} sırayla başla; her derste alıştırmayı %80'in üstünde bitir.`, `Start ${L} lessons in order.`));
@@ -217,7 +217,7 @@ function recs(minus, res) {
 V['seviye-tespit'] = {
   html() {
     const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0];
-    return `<div class="crumbs"><a href="#sinavlar">${T('Sınavlar', 'Exams')}</a></div><h2>${T('Seviye tespit sınavı', 'Placement test')}</h2>
+    return `<div class="crumbs"><a href="#exams">${T('Sınavlar', 'Exams')}</a></div><h2>${T('Seviye tespit sınavı', 'Placement test')}</h2>
     <div class="card"><p>${T('Basamaklı, kısa bir sınav. Her basamak 5 soru; 5\'te 4 doğru yaparsan bir sonrakine geçersin, kalınca sınav biter.', 'A short, step-by-step test. Each step has 5 questions; get 4 of 5 right to move on, and the test ends at the first step you miss.')}</p>
     <ol class="plsteps big">${STEPS.map(s => `<li title="${esc(s.name())}"><span lang="ja">${esc(s.seal)}</span></li>`).join('')}</ol>
     <ul class="sm"><li>${T('Sıra: hiragana → katakana → N5 kelime ve dilbilgisi → N5 kanji → N4 → N4 kanji → … → N1 kanji.', 'Order: hiragana → katakana → N5 vocabulary and grammar → N5 kanji → N4 → N4 kanji → … → N1 kanji.')}</li>
@@ -226,18 +226,18 @@ V['seviye-tespit'] = {
      <li>${T('Hiç bilmeyen biri için 5 soru; N1\'e kadar her şeyi bilen biri için en fazla 60 soru.', '5 questions for a complete beginner; at most 60 for someone who knows everything up to N1.')}</li>
      <li>${T('Tahmin yürütme, bilmediğinde "Bilmiyorum"a bas. Dinleme için sesi aç.', 'Don\'t guess; press "I don\'t know". Turn your sound on for listening.')}</li></ul>
     <div class="row"><button class="btn pri" id="pl-go">${last ? T('Yeniden başla', 'Start again') : T('Başla', 'Start')}</button><button class="btn" id="pl-zero">${T('Hiç Japonca bilmiyorum', 'I don\'t know any Japanese')}</button></div></div>
-    <p class="muted sm">${T('Sadece hiragana/katakana eksiklerini bulmak için:', 'Only kana gaps:')} <a href="#kana-tespit">${T('Kana tespiti', 'Kana check')}</a></p>
+    <p class="muted sm">${T('Sadece hiragana/katakana eksiklerini bulmak için:', 'Only kana gaps:')} <a href="#kana-test">${T('Kana tespiti', 'Kana check')}</a></p>
     ${last ? `<h3>${T('Son sonuç', 'Last result')} (${last.date})</h3>${A.placementReport(last, false)}` : ''}`;
   },
   bind() { $('#pl-go').onclick = start; $('#pl-zero').onclick = A.placementSkip; bindReport(); }
 };
 V['seviye-tespit-sonuc'] = {
-  html() { const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0]; return last ? `<div class="crumbs"><a href="#sinavlar">${T('Sınavlar', 'Exams')}</a> › <a href="#seviye-tespit">${T('Seviye tespiti', 'Placement')}</a></div><h2>${T('Sonuç', 'Result')}</h2>${A.placementReport(last, false)}` : `<p><a href="#seviye-tespit">${T('Seviye tespiti', 'Placement')}</a></p>`; },
+  html() { const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0]; return last ? `<div class="crumbs"><a href="#exams">${T('Sınavlar', 'Exams')}</a> › <a href="#placement">${T('Seviye tespiti', 'Placement')}</a></div><h2>${T('Sonuç', 'Result')}</h2>${A.placementReport(last, false)}` : `<p><a href="#placement">${T('Seviye tespiti', 'Placement')}</a></p>`; },
   bind() { bindReport(); A.celebrate && A.celebrate('placement'); }
 };
 function bindReport() {
   const d = $('#pl-detail'); if (d) d.onclick = () => { const m = $('#pl-more'); m.hidden = !m.hidden; d.setAttribute('aria-expanded', String(!m.hidden)); d.textContent = m.hidden ? T('Ayrıntıları gör', 'Show details') : T('Ayrıntıları gizle', 'Hide details'); };
-  $$('[data-setstudy]').forEach(b => b.onclick = () => { A.setLevel(b.dataset.setstudy); location.hash = '#yol'; });
+  $$('[data-setstudy]').forEach(b => b.onclick = () => { A.setLevel(b.dataset.setstudy); location.hash = '#journey'; });
   A.bindSay($('#view'));
 }
 })();

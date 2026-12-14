@@ -24,7 +24,7 @@ window.addEventListener('hashchange', () => setOpen(false));
 // üst çubuk: seri ve XP
 function stats() {
   const hd = document.querySelector('header'); if (!hd) return;
-  let w = $('#hstats'); if (!w) { w = document.createElement('a'); w.id = 'hstats'; w.href = '#profil'; const s = $('#sync'); hd.insertBefore(w, s ? s.nextSibling : null); }
+  let w = $('#hstats'); if (!w) { w = document.createElement('a'); w.id = 'hstats'; w.href = '#profile'; const s = $('#sync'); hd.insertBefore(w, s ? s.nextSibling : null); }
   let st = 0, x = { xp: 0, lvl: 1 }; try { st = A.streak(); x = A.xp(); } catch (e) { }
   w.innerHTML = `<span class="hs" title="${T('Günlük seri', 'Day streak')}"><b>🔥 ${st}</b><small>${T('gün', 'days')}</small></span><span class="hs" title="XP"><b>⭐ ${x.xp}</b><small>${T('Sv.', 'Lv.')} ${x.lvl}</small></span>${A.rank ? (r => `<span class="hs hs-rk" title="${T('Rütbe', 'Rank')}: ${r.name}"><b>${r.ic}</b><small>${r.name}</small></span>`)(A.rank(x)) : ''}`;
   w.setAttribute('aria-label', `${T('Seri', 'Streak')} ${st}, XP ${x.xp}`);
@@ -69,7 +69,7 @@ if (V.ayarlar) {
       <p class="muted sm">${T('En güvenilir yol budur: dosyayı aç, telefonunun ya da bilgisayarının takvimi (Google Takvim, Apple Takvim, Outlook) seçtiğin günlerde hatırlatır. Uygulama kapalıyken de çalışır.', 'Most reliable: open the file and your calendar app reminds you on the chosen days, even when the app is closed.')}</p>
       <label class="chk"><input type="checkbox" id="rm-notif" ${rm.notif ? 'checked' : ''}> ${T('Uygulama açıkken, o gün henüz çalışmadıysam bildirim göster', 'While the app is open, notify me if I have not studied yet today')}</label>
       <p class="muted sm">${T('Tarayıcılar, sunucu olmadan kapalı bir uygulamaya bildirim gönderemez; bu seçenek yalnızca uygulama (ya da sekmesi) açıkken çalışır.', 'Browsers cannot notify a closed app without a server; this only works while the app or its tab is open.')}</p></div>`;
-    const idx = `<nav class="setidx" aria-label="${T('Ayar bölümleri', 'Settings sections')}"><a href="#ayarlar" data-to="set-gen">${T('Görünüm ve dil', 'Appearance')}</a><a href="#ayarlar" data-to="set-look">${T('Okunabilirlik', 'Readability')}</a><a href="#ayarlar" data-to="set-study">${T('Çalışma', 'Study')}</a><a href="#ayarlar" data-to="set-audio">${T('Ses', 'Audio')}</a><a href="#ayarlar" data-to="set-remind">${T('Hatırlatma', 'Reminder')}</a><a href="#ayarlar" data-to="set-data">${T('Verilerim', 'My data')}</a></nav>`;
+    const idx = `<nav class="setidx" aria-label="${T('Ayar bölümleri', 'Settings sections')}"><a href="#settings" data-to="set-gen">${T('Görünüm ve dil', 'Appearance')}</a><a href="#settings" data-to="set-look">${T('Okunabilirlik', 'Readability')}</a><a href="#settings" data-to="set-study">${T('Çalışma', 'Study')}</a><a href="#settings" data-to="set-audio">${T('Ses', 'Audio')}</a><a href="#settings" data-to="set-remind">${T('Hatırlatma', 'Reminder')}</a><a href="#settings" data-to="set-data">${T('Verilerim', 'My data')}</a></nav>`;
     let inner = h0.call(this, a);
     inner = inner.replace('<h2>Ayarlar</h2>', '');
     return `<h2>${(pk().nav && pk().nav.ayarlar) || T('Ayarlar', 'Settings')}</h2>${idx}<div class="setcols">${look}${inner}${remind}${data}</div>`;
@@ -116,7 +116,7 @@ if (V.ayarlar) {
       const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
       try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
       localStorage.setItem(K, JSON.stringify({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5' }, keep), items: {}, log: {}, tests: [], lv: {} }));
-      location.hash = '#bugun'; location.reload();
+      location.hash = '#today'; location.reload();
     };
   };
 }
@@ -127,7 +127,7 @@ if (V.bugun) {
   V.bugun.html = function (a) {
     const S = A.S, n = Object.keys(S.items || {}).length, lb = S.lastBackup;
     const old = !lb || (Date.now() - new Date(lb).getTime()) > 14 * 864e5;
-    const note = n >= 30 && old ? `<p class="notice sm">${T('İlerlemen yalnızca bu tarayıcıda. ', 'Your progress lives only in this browser. ')}<a href="#ayarlar">${T('Ayarlar → Verilerim', 'Settings → My data')}</a>${T(' bölümünden yedek dosyası indirmeni öneririz.', ' — download a backup file.')}</p>` : '';
+    const note = n >= 30 && old ? `<p class="notice sm">${T('İlerlemen yalnızca bu tarayıcıda. ', 'Your progress lives only in this browser. ')}<a href="#settings">${T('Ayarlar → Verilerim', 'Settings → My data')}</a>${T(' bölümünden yedek dosyası indirmeni öneririz.', ' — download a backup file.')}</p>` : '';
     return h1.call(this, a) + note;
   };
 }
@@ -191,7 +191,7 @@ document.addEventListener('keydown', e => {
   }
   if ($('#f-card')) return; // kart çalışmasının kendi tuşları var
   const h = NAVKEYS[e.key.toLocaleLowerCase('tr')] || NAVKEYS[e.key.toLowerCase()];
-  if (h && e.key.length === 1) { e.preventDefault(); location.hash = '#' + h; }
+  if (h && e.key.length === 1) { e.preventDefault(); location.hash = A.enHash('#' + h); }
 });
 // ---- telefonda kaydırma ----
 let tx = null, ty = null;

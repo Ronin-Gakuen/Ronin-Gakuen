@@ -1,4 +1,4 @@
-/* Ronin Gakuen — Profil (#profil): kişisel gelişim sayfası.
+/* Ronin Gakuen — Profil (#profile): kişisel gelişim sayfası.
    Hesaplı ya da misafir herkes için çalışır; veriler cihazdaki ilerlemeden hesaplanır (hesapta bulutla eşitlenir).
    Avatar seçimi A.S.prof.av içinde tutulur (kişinin kendi ilerleme kaydı; herkese açık değildir). */
 (function () {
@@ -51,7 +51,7 @@ V.profil = {
       <div class="pid"><h2>${acc && name ? '@' + esc(name) : T('Misafir öğrenci', 'Guest learner')}</h2>
        <div class="ptags">${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill red">JLPT ${act}</span><span class="pill">${T('Sv.', 'Lv.')} ${x.lvl}</span></div>
        <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${x.xp} XP · ${T(`sonraki seviyeye ${x.nxt - x.xp} XP`, `${x.nxt - x.xp} XP to next level`)}${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
-       ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#giris">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
+       ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#login">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
      <div id="pavpick" class="card pavpick" hidden><b>${T('Avatar seç', 'Choose an avatar')}</b><div class="pavgrid">${AV.map(a => `<button type="button" class="pav-o ${prof().av === a[0] || (!prof().av && a[0] === 'kitsune') ? 'on' : ''}" data-av="${a[0]}" title="${esc(T(a[3], a[4]))}"><span class="pavatar" style="--ac:${a[2]}" lang="ja">${a[1]}</span><small>${esc(T(a[3], a[4]))}</small></button>`).join('')}</div>
       <p class="sm muted">${T('Avatar yalnız senin ilerleme kaydında tutulur.', 'The avatar is stored only in your own progress record.')}</p></div>
      <div class="pstats">
@@ -65,12 +65,12 @@ V.profil = {
      <div class="prgrid">
       <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heat()}</section>
       <section class="card"><h3>${T('JLPT yolculuğu', 'JLPT journey')}</h3><ul class="plv">${LEVELS.map(L => { const p = lvPct(L); return `<li class="${L === act ? 'on' : ''}"><span class="pill">${L}</span><div class="bar"><i style="width:${p || 0}%"></i></div><b>${p == null ? '—' : '%' + p}</b></li>`; }).join('')}</ul>
-       <p class="sm"><a href="#hikaye">🦊 ${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a> · ${T(`${tails}/20 bölüm okundu`, `${tails}/20 chapters read`)}</p></section>
+       <p class="sm"><a href="#stories">🦊 ${T("Kitsune'nin Yolu", 'The Way of the Kitsune')}</a> · ${T(`${tails}/20 bölüm okundu`, `${tails}/20 chapters read`)}</p></section>
      </div>
-     <section class="card"><div class="row between"><h3>${T('Rozetler', 'Badges')} <span class="muted sm">${got.length}/${bd.length}</span></h3><a class="btn sm" href="#ilerleme">${T('Ayrıntılı ilerleme', 'Detailed progress')}</a></div>
+     <section class="card"><div class="row between"><h3>${T('Rozetler', 'Badges')} <span class="muted sm">${got.length}/${bd.length}</span></h3><a class="btn sm" href="#progress">${T('Ayrıntılı ilerleme', 'Detailed progress')}</a></div>
       ${got.length ? `<div class="pbadges">${got.map(b => `<span class="pbd" title="${esc(b.desc)}"><i>${b.tier || ''}${esc(b.icon)}</i><small>${esc(b.name)}</small></span>`).join('')}</div>` : `<p class="muted sm">${T('İlk rozetin ilk cevabında gelir. 🌱', 'Your first badge comes with your first answer. 🌱')}</p>`}
       ${next.length ? `<h4 class="sm">${T('Yaklaşanlar', 'Up next')}</h4><ul class="pnext">${next.map(b => `<li><span>${esc(b.icon)} ${esc(b.name)} <small class="muted">${esc(b.desc)}</small></span><div class="bar"><i style="width:${Math.round(b.prog * 100)}%"></i></div></li>`).join('')}</ul>` : ''}</section>
-     <section class="card pprivacy"><h3>🔒 ${T('Gizlilik', 'Privacy')}</h3><p class="sm">${acc ? (pub ? T('Sıralamada başkaları yalnız kullanıcı adını, XP\'ni, seviyeni, serini ve haftalık puanını görür. E-postan ve çalışma ayrıntıların görünmez.', 'On the leaderboard others only see your username, XP, level, streak and weekly points. Your email and study details are never shown.') : T('Sıralamada gizlisin; başkaları ilerlemeni görmez.', 'You are hidden from the leaderboard; others cannot see your progress.')) : T('Misafir modunda hiçbir bilgin başkalarına görünmez.', 'In guest mode nothing about you is visible to others.')} <a href="#ayarlar">${T('Ayarlar', 'Settings')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></p></section>`;
+     <section class="card pprivacy"><h3>🔒 ${T('Gizlilik', 'Privacy')}</h3><p class="sm">${acc ? (pub ? T('Sıralamada başkaları yalnız kullanıcı adını, XP\'ni, seviyeni, serini ve haftalık puanını görür. E-postan ve çalışma ayrıntıların görünmez.', 'On the leaderboard others only see your username, XP, level, streak and weekly points. Your email and study details are never shown.') : T('Sıralamada gizlisin; başkaları ilerlemeni görmez.', 'You are hidden from the leaderboard; others cannot see your progress.')) : T('Misafir modunda hiçbir bilgin başkalarına görünmez.', 'In guest mode nothing about you is visible to others.')} <a href="#settings">${T('Ayarlar', 'Settings')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></p></section>`;
   },
   bind() {
     const b = $('#pav'), pk = $('#pavpick');
@@ -81,13 +81,13 @@ V.profil = {
 // menüye ekle (İlerleme'nin önüne) ve üst çubuktaki istatistiklere tıklayınca profile git
 function addNav() {
   const nav = document.getElementById('nav'); if (!nav || nav.querySelector('a[data-h="profil"]')) return;
-  const a = document.createElement('a'); a.href = '#profil'; a.dataset.h = 'profil'; a.textContent = T('Profil', 'Profile');
+  const a = document.createElement('a'); a.href = '#profile'; a.dataset.h = 'profil'; a.textContent = T('Profil', 'Profile');
   const ref = nav.querySelector('a[data-h="ilerleme"]'); if (ref) nav.insertBefore(a, ref); else nav.appendChild(a);
 }
 addNav(); setTimeout(addNav, 0);
 const r0 = A.route;
 A.route = function () {
-  const h = (location.hash || '').slice(1);
+  const h = A.rt((location.hash || '').slice(1));
   if (h !== 'profil') return r0.apply(this, arguments);
   if (A.sess) return;
   A.stopSpeak && A.stopSpeak(); addNav();
@@ -106,8 +106,8 @@ function heatDays(set, weeks) {
 const uprofNew = {
   html() {
     const go = A.account && A.account.user;
-    if (!go) return `<h2>${T('Profil', 'Profile')}</h2><div class="card"><p>${T('Başkalarının profilini görmek için giriş yapman gerekiyor.', 'Sign in to see other learners\' profiles.')}</p><a class="btn pri" href="#giris">${T('Giriş yap', 'Sign in')}</a></div>`;
-    return `<div class="crumbs"><a href="#sosyal">${T('Arkadaşlar', 'Friends')}</a></div><div id="up-body"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
+    if (!go) return `<h2>${T('Profil', 'Profile')}</h2><div class="card"><p>${T('Başkalarının profilini görmek için giriş yapman gerekiyor.', 'Sign in to see other learners\' profiles.')}</p><a class="btn pri" href="#login">${T('Giriş yap', 'Sign in')}</a></div>`;
+    return `<div class="crumbs"><a href="#social">${T('Arkadaşlar', 'Friends')}</a></div><div id="up-body"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
   },
   async bind(name) {
     const me = A.account && A.account.user, So = A.social, z = $('#up-body');
@@ -129,7 +129,7 @@ const uprofNew = {
       z.innerHTML = `<section class="phero2"><span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>
         <div class="pid"><h2>@${esc(P.u)}</h2><div class="ptags">${tags}</div>
          <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${xp.toLocaleString()} XP${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
-         ${self ? `<p class="sm"><a href="#profil">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>
+         ${self ? `<p class="sm"><a href="#profile">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>
        <div class="pstats">
         <div class="pst fire"><b>🔥 ${P.st || 0}</b><span>${T('günlük seri', 'day streak')}</span></div>
         <div class="pst"><b>⭐ ${wk.toLocaleString()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${xp.toLocaleString()}</small></div>
@@ -154,8 +154,8 @@ const umClose = () => { if (um) { um.remove(); um = null; const c = $('#userchip
 const umOpen = chip => {
   umClose();
   um = document.createElement('div'); um.id = 'usermenu'; um.className = 'usermenu'; um.setAttribute('role', 'menu');
-  um.innerHTML = `<a role="menuitem" href="#profil"><span aria-hidden="true">👤</span>${T('Profil', 'Profile')}</a>
-   <a role="menuitem" href="#hesap"><span aria-hidden="true">⚙️</span>${T('Hesabım', 'My account')}</a>
+  um.innerHTML = `<a role="menuitem" href="#profile"><span aria-hidden="true">👤</span>${T('Profil', 'Profile')}</a>
+   <a role="menuitem" href="#account"><span aria-hidden="true">⚙️</span>${T('Hesabım', 'My account')}</a>
    <button role="menuitem" type="button" class="um-lo"><span aria-hidden="true">🚪</span>${T('Çıkış yap', 'Sign out')}</button>`;
   document.body.appendChild(um);
   const r = chip.getBoundingClientRect();
@@ -182,5 +182,5 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && um) { umCl
 ['hashchange', 'resize'].forEach(ev => window.addEventListener(ev, umClose));
 window.addEventListener('scroll', umClose, { passive: true });
 (() => { const c = $('#userchip'); if (c) { c.setAttribute('aria-haspopup', 'menu'); c.setAttribute('aria-expanded', 'false'); } })();
-document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#hstats'); if (s && !document.body.classList.contains('authscreen')) location.hash = '#profil'; });
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#hstats'); if (s && !document.body.classList.contains('authscreen')) location.hash = '#profile'; });
 })();
