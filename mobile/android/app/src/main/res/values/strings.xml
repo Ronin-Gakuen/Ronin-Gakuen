@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ronin Gakuen</string>
+    <string name="title_activity_main">Ronin Gakuen</string>
+    <string name="package_name">app.roningakuen.twa</string>
+    <string name="custom_url_scheme">app.roningakuen.twa</string>
+    <!-- AdMob → Uygulamalar → Ronin Gakuen → Uygulama ayarları → Uygulama kimliği (ca-app-pub-…~…) -->
+    <string name="admob_app_id">ca-app-pub-5641713458682248~4843272608</string>
+</resources>

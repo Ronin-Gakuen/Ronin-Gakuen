@@ -1,7 +1,9 @@
 /* Ronin Gakuen — Premium durumu ve Google Play aboneliği
    - Premium bilgisi Firestore'daki premium/{uid} belgesinden okunur. Bu belgeyi yalnız sunucu (worker/index.js) yazar.
    - Premium'da <html> öğesine "premium" sınıfı eklenir ve "rg-premium" olayı yayınlanır (reklamlar bunu dinler).
-   - Android uygulamasında (Play'den kurulan TWA) satın alma Google Play ile yapılır (Digital Goods API + Payment Request API).
+   - Android uygulamasında satın alma Google Play ile yapılır: yerel uygulamada (Capacitor, js/native.js) Google Play Faturalandırma
+     eklentisiyle (NativePurchases), eski TWA sürümünde Digital Goods API + Payment Request API ile. Her iki yolda da satın alma
+     sunucuda (/api/play/verify) Google'a sorularak doğrulanır ve onaylanır (acknowledge); doğrulanmayan satın alma Premium açmaz.
    Yerel önbellek yalnız görünüm içindir (sayfa açılırken reklam yanıp sönmesin); asıl karar her açılışta Firestore'dan gelir. */
 (() => {
   const APP = window.APP || (window.APP = {});
@@ -53,11 +55,54 @@
   }
 
   /* ───────── Google Play (yalnız Play'den kurulan Android uygulamasında) ───────── */
+  // Yerel uygulama: Google Play Faturalandırma eklentisi. Abonelik ürünlerinin her temel planı (base plan) ayrı bir kayıt olarak gelir.
+  function nativeService(NP) {
+    let cache = {};
+    const plain = p => !p.offerId; // indirimsiz/denemesiz temel plan kaydı
+    return {
+      native: true,
+      async getDetails(skus) {
+        const { products } = await NP.getProducts({ productIdentifiers: skus, productType: 'subs' });
+        const out = [];
+        for (const sku of skus) {
+          const list = (products || []).filter(p => (p.planIdentifier || p.identifier) === sku);
+          const base = list.find(plain) || list[0];
+          if (!base) continue;
+          const trial = list.find(p => !plain(p) && p.introductoryPrice && +p.introductoryPrice.price === 0);
+          cache[sku] = trial || base;
+          out.push({ itemId: sku, price: { value: String(base.price), currency: base.currencyCode }, priceString: base.priceString, freeTrialPeriod: trial ? 'trial' : '' });
+        }
+        return out;
+      },
+      async purchase(sku) {
+        if (!cache[sku]) await this.getDetails([sku]);
+        const p = cache[sku];
+        if (!p) throw Object.assign(new Error('no_product'), { code: 'no_product' });
+        let t;
+        try {
+          // Onaylama (acknowledge) sunucuda doğrulamadan sonra yapılır; doğrulanamazsa Google 3 gün içinde iade eder
+          t = await NP.purchaseProduct({ productIdentifier: sku, planIdentifier: p.identifier, offerToken: p.offerToken, productType: 'subs', autoAcknowledgePurchases: false });
+        } catch (e) {
+          if (/cancel/i.test(String((e && e.code) || '') + ' ' + String((e && e.message) || e))) throw Object.assign(new Error('cancel'), { name: 'AbortError' });
+          throw e;
+        }
+        if (!t || !t.purchaseToken) throw Object.assign(new Error('invalid_purchase'), { code: 'invalid_purchase' });
+        return t.purchaseToken;
+      },
+      async listPurchases() {
+        const { purchases } = await NP.getPurchases({ productType: 'subs' });
+        return (purchases || []).filter(p => p.purchaseToken).map(p => ({ purchaseToken: p.purchaseToken }));
+      },
+    };
+  }
   let dgs;
   async function playService() {
     if (dgs !== undefined) return dgs;
     dgs = null;
-    if ('getDigitalGoodsService' in window) {
+    const NP = window.RG_NATIVE && window.RG_NATIVE.plugins && window.RG_NATIVE.plugins.NativePurchases;
+    if (NP) {
+      try { const r = await NP.isBillingSupported(); if (r && r.isBillingSupported) dgs = nativeService(NP); } catch (e) { dgs = null; }
+    } else if ('getDigitalGoodsService' in window) {
       try { dgs = await window.getDigitalGoodsService(PLAY); } catch (e) { dgs = null; }
     }
     return dgs;
@@ -81,7 +126,12 @@
   }
   async function buy(sku) {
     if (!user()) throw Object.assign(new Error('login'), { code: 'login' });
-    if (!(await playService())) throw Object.assign(new Error('no_play'), { code: 'no_play' });
+    const svc = await playService();
+    if (!svc) throw Object.assign(new Error('no_play'), { code: 'no_play' });
+    if (svc.native) {
+      await verifyOnServer(await svc.purchase(sku));
+      return refresh();
+    }
     const req = new PaymentRequest([{ supportedMethods: PLAY, data: { sku } }],
       { total: { label: 'Total', amount: { currency: 'USD', value: '0' } } }); // tutarı Play belirler, bu alan yok sayılır
     const res = await req.show();
@@ -122,7 +172,7 @@
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
   const esc = x => (APP.esc ? APP.esc(String(x)) : String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
   const fmtDate = t => new Date(t).toLocaleDateString(T('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' });
-  const fmtPrice = p => { try { return new Intl.NumberFormat(T('tr-TR', 'en-US'), { style: 'currency', currency: p.currency }).format(+p.value); } catch (e) { return p.value + ' ' + p.currency; } };
+  const fmtPrice = (p, d) => { if (d && d.priceString) return d.priceString; try { return new Intl.NumberFormat(T('tr-TR', 'en-US'), { style: 'currency', currency: p.currency }).format(+p.value); } catch (e) { return p.value + ' ' + p.currency; } };
   const ERR = {
     login: ['Önce giriş yapmalısın: Premium hesabına bağlanır.', 'Please sign in first: Premium is tied to your account.'],
     owned_by_other_account: ['Bu satın alma başka bir Ronin Gakuen hesabına bağlı. O hesapla giriş yap.', 'This purchase belongs to another Ronin Gakuen account. Sign in with that account.'],
@@ -167,7 +217,9 @@
     if (!box) return;
     const msg = t => { const m = document.getElementById('pm-msg'); if (m) m.textContent = t || ''; };
     if (!(await playService())) {
-      box.innerHTML = PLAY_LISTED
+      box.innerHTML = window.RG_NATIVE
+        ? `<p>${T('Google Play şu an kullanılamıyor. Play Store\'un güncel olduğundan ve Google hesabınla giriş yaptığından emin ol, sonra tekrar dene.', 'Google Play is not available right now. Make sure the Play Store is up to date and signed in, then try again.')}</p>`
+        : PLAY_LISTED
         ? `<p>${T('Premium\'u Android uygulamamızdan alabilirsin. Aldıktan sonra aynı hesapla burada da reklamsız kullanırsın.', 'You can get Premium in our Android app. After that, it works here too with the same account.')}</p>
 <a class="btn pri" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Google Play\'de aç', 'Open in Google Play')}</a>`
         : `<p>${T('Premium yakında Android uygulamamızla birlikte geliyor. Aldığında aynı hesapla burada da geçerli olacak.', 'Premium is coming soon with our Android app. Once you get it, it will work here too with the same account.')}</p>`;
@@ -181,7 +233,7 @@
     box.innerHTML = `<div class="grid2">${plans.map(p => {
       const d = byId[p.sku], trial = d.freeTrialPeriod ? T('Ücretsiz deneme ile başlar', 'Starts with a free trial') : '';
       return `<div class="card" style="text-align:center">${p.best ? `<span class="pill">${T('En avantajlı', 'Best value')}</span>` : ''}
-<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${esc(fmtPrice(d.price))}</div>
+<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${esc(fmtPrice(d.price, d))}</div>
 <p class="muted">${esc(trial)}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
     }).join('')}</div>
 <p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>`;

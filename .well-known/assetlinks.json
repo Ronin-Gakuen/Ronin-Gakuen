@@ -1,11 +1,16 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "app.roningakuen.twa",
-    "sha256_cert_fingerprints": [
-      "0E:E3:C6:66:BB:63:9E:61:77:AE:5B:01:E7:D6:FE:0A:9F:65:C9:10:B9:ED:33:4A:99:8F:4A:39:9D:B2:84:B1",
-      "63:8C:8E:52:EA:A0:DF:4A:03:6D:AA:A6:D2:F2:45:BA:7B:D7:D3:F3:B4:26:7A:BB:0F:D5:DD:47:25:C2:3A:E2"
-    ]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.roningakuen.twa",
+      "sha256_cert_fingerprints": [
+        "0E:E3:C6:66:BB:63:9E:61:77:AE:5B:01:E7:D6:FE:0A:9F:65:C9:10:B9:ED:33:4A:99:8F:4A:39:9D:B2:84:B1",
+        "63:8C:8E:52:EA:A0:DF:4A:03:6D:AA:A6:D2:F2:45:BA:7B:D7:D3:F3:B4:26:7A:BB:0F:D5:DD:47:25:C2:3A:E2",
+        "F8:E7:0C:6B:51:87:68:3C:42:AC:0F:26:5F:A9:72:28:C2:BF:D1:50:48:70:FC:B9:F0:4B:44:AD:95:BF:80:56"
+      ]
+    }
   }
-}]
+]

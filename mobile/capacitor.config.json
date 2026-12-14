@@ -1,0 +1,29 @@
+{
+  "appId": "app.roningakuen.twa",
+  "appName": "Ronin Gakuen",
+  "webDir": "www",
+  "server": {
+    "url": "https://roningakuen.app",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "appendUserAgent": "RoninGakuenApp/Android",
+    "backgroundColor": "#FFFFFF"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "showSpinner": false
+    },
+    "SocialLogin": {
+      "providers": { "google": true, "facebook": false, "apple": false, "twitter": false },
+      "logLevel": 1
+    }
+  }
+}

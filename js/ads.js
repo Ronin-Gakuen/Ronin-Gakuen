@@ -1,11 +1,14 @@
-/* Ronin Gakuen — reklamlar (Google AdSense)
+/* Ronin Gakuen — reklamlar (web sitesinde Google AdSense, Android uygulamasında Google AdMob)
    - Premium kullanıcılara reklam kodu hiç yüklenmez.
    - Reklam yalnız sakin sayfaların (Bugün, Yolculuk, liste sayfaları, İlerleme) en altında görünür;
      ders, alıştırma, sınav ve dikte sırasında görünmez (hem öğrenmeyi bölmesin hem de yanlışlıkla tıklanmasın).
    - Avrupa/İngiltere ziyaretçileri için onay penceresini Google'ın kendi CMP'si gösterir (AdSense → Gizlilik ve mesajlaşma).
      Türkiye'deki ziyaretçilere (KVKK) kişiselleştirilmiş reklam için kendi küçük onay kutumuz sorulur; izin yoksa
      kişiselleştirilmemiş reklam gösterilir.
-   AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır. */
+   AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır.
+   Android uygulamasında (js/native.js) AdSense hiç yüklenmez (Google, AdSense'in uygulama içinde gösterilmesine izin vermez);
+   aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma).
+   AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
     client: 'ca-pub-5641713458682248', // AdSense yayıncı kimliği (index.html meta etiketi ve ads.txt ile aynı)
@@ -15,8 +18,15 @@
     rewarded: true,
     rewardedTest: false, // true: Google'ın test reklamları (yayından önce denemek için)
   };
+  // Android uygulaması: AdMob reklam birimleri (AdMob → Uygulamalar → Ronin Gakuen → Reklam birimleri). Boşsa o reklam türü kapalı.
+  const RG_ADMOB = {
+    banner: 'ca-app-pub-5641713458682248/1060453619',   // "Alt banner" (uyarlanabilir banner)
+    rewarded: 'ca-app-pub-5641713458682248/1196184986', // "Seri koruma odullu" (reklam izle, serini koru)
+    test: true,   // true: Google'ın test reklamları. Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
+  };
   const APP = window.APP || {};
-  if (!/^ca-pub-\d{10,20}$/.test(RG_ADS.client)) return;
+  const NATIVE = !!(window.RG_NATIVE && window.RG_NATIVE.android);
+  if (!NATIVE && !/^ca-pub-\d{10,20}$/.test(RG_ADS.client)) return;
   const hasSlot = /^\d{5,20}$/.test(RG_ADS.slot);
 
   // Reklam gösterilebilecek sayfalar (iç adlarla; A.rt adres çubuğundaki İngilizce adları çevirir)
@@ -33,8 +43,11 @@
 html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
 #rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--card,#fff);color:inherit;
 border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
-#rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}`;
+#rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+body.rg-banner #view{padding-bottom:var(--rg-banner-h,0px)}
+body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banner #rg-ad-consent{margin-bottom:var(--rg-banner-h,0px)}`;
   document.head.appendChild(style);
+  if (NATIVE) { nativeAds(); return; }
 
   let loaded = false;
   function loadScript() {
@@ -146,4 +159,107 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
   // Premium durumu belli olana kadar bekle (Premium kullanıcıya reklam kodu hiç inmesin); en fazla 4 sn
   window.addEventListener('rg-premium', e => { if (e.detail && e.detail.active) document.querySelectorAll('.rg-ad').forEach(x => x.remove()); else start(); });
   if (APP.premium && APP.premium.loaded) start(); else setTimeout(start, 4000);
+
+  /* ───────── Android uygulaması: AdMob ─────────
+     Banner yerel bir görünüm olarak WebView'ın üstünde, alt gezinme çubuğunun hemen üstünde durur; yalnız reklama izin verilen
+     sakin sayfalarda görünür, ders/alıştırma/sınav sırasında, bir pencere açıkken ve Premium'da gizlenir. */
+  function nativeAds() {
+    const AD = window.RG_NATIVE.plugins.AdMob;
+    const unit = id => /^ca-app-pub-\d{10,20}\/\d{5,20}$/.test(id || '');
+    const premium = () => document.documentElement.classList.contains('premium');
+    const npa = () => inTurkey && localStorage.getItem(CONSENT_KEY) !== 'yes';
+    if (!AD) { APP.ads = { offerRewarded: () => Promise.resolve(null) }; return; }
+
+    let ready = null;
+    function init() {
+      if (!ready) ready = (async () => {
+        await AD.initialize({ initializeForTesting: !!RG_ADMOB.test });
+        // AB/İngiltere vb.: Google'ın onay formu (gerekmeyen ülkelerde hiçbir şey göstermez)
+        try {
+          const info = await AD.requestConsentInfo();
+          if (info && info.status === 'REQUIRED' && info.isConsentFormAvailable) await AD.showConsentForm();
+        } catch (e) { }
+        return true;
+      })().catch(() => false);
+      return ready;
+    }
+
+    const root = document.documentElement;
+    let state = 'none', margin = -1, lastH = 0;
+    const setH = h => { root.style.setProperty('--rg-banner-h', (h || 0) + 'px'); document.body.classList.toggle('rg-banner', h > 0); };
+    AD.addListener('bannerAdSizeChanged', sz => { lastH = (sz && sz.height) || 0; if (state === 'shown') setH(lastH); });
+    AD.addListener('bannerAdFailedToLoad', () => { lastH = 0; setH(0); });
+    // Telefonda alt gezinme çubuğu sabit; banner onun üstüne yerleşir
+    function navH() {
+      const n = document.getElementById('nav');
+      if (!n) return 0;
+      const cs = getComputedStyle(n);
+      return cs.position === 'fixed' && cs.display !== 'none' ? Math.round(n.getBoundingClientRect().height) : 0;
+    }
+    const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
+    let chain = Promise.resolve();
+    const place = () => { chain = chain.then(placeNow).catch(() => { }); };
+    async function placeNow() {
+      const want = unit(RG_ADMOB.banner) && !premium() && allowedNow() && !overlay();
+      if (!want) {
+        if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
+        return;
+      }
+      if (!(await init())) return;
+      const m = navH();
+      if (state === 'shown' && m === margin) return;
+      if (state === 'hidden' && m === margin) { state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
+      if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); }
+      state = 'shown'; margin = m;
+      await AD.showBanner({ adId: RG_ADMOB.banner, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: m, npa: npa(), isTesting: !!RG_ADMOB.test });
+    }
+    function removeAll() { chain = chain.then(async () => { if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); } }).catch(() => { }); }
+
+    /* Ödüllü reklam: js/streak.js offerRewarded('streak_save') çağırır; reklam yüklenebildiyse {show} döner, show() sonuna kadar
+       izlendiyse true verir. Ödül uygulama dışında değeri olmayan bir şeydir (seri koruması); izlemeyi kullanıcı kendisi seçer. */
+    async function offerRewarded() {
+      if (!unit(RG_ADMOB.rewarded) || premium()) return null;
+      if (!(await init())) return null;
+      try {
+        await Promise.race([
+          AD.prepareRewardVideoAd({ adId: RG_ADMOB.rewarded, npa: npa(), isTesting: !!RG_ADMOB.test }),
+          new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000)),
+        ]);
+      } catch (e) { return null; }
+      return {
+        show: () => new Promise(resolve => {
+          let rewarded = false, done = false;
+          const hs = [];
+          const finish = v => { if (done) return; done = true; hs.forEach(h => h.then(x => x.remove()).catch(() => { })); place(); resolve(v); };
+          hs.push(AD.addListener('onRewardedVideoAdReward', () => { rewarded = true; }));
+          hs.push(AD.addListener('onRewardedVideoAdDismissed', () => setTimeout(() => finish(rewarded), 300)));
+          hs.push(AD.addListener('onRewardedVideoAdFailedToShow', () => finish(false)));
+          if (state === 'shown') { state = 'hidden'; setH(0); AD.hideBanner().catch(() => { }); }
+          AD.showRewardVideoAd().then(() => { rewarded = true; }).catch(() => finish(false));
+        }),
+      };
+    }
+    APP.ads = { offerRewarded };
+    APP.adsConsentReset = () => {
+      localStorage.removeItem(CONSENT_KEY); askConsent();
+      init().then(() => AD.showPrivacyOptionsForm()).catch(() => { });
+    };
+
+    let started = false;
+    function start() {
+      if (started || premium()) return;
+      started = true;
+      askConsent();
+      place();
+      const view = document.getElementById('view');
+      if (view) new MutationObserver(place).observe(view, { childList: true });
+      new MutationObserver(place).observe(document.body, { childList: true, subtree: false });
+      const modal = () => { const m = document.getElementById('modal'); if (m && !m.__rgAd) { m.__rgAd = 1; new MutationObserver(place).observe(m, { attributes: true, attributeFilter: ['hidden'] }); } };
+      modal(); new MutationObserver(modal).observe(document.body, { childList: true });
+      window.addEventListener('hashchange', place);
+      window.addEventListener('resize', place);
+    }
+    window.addEventListener('rg-premium', e => { if (e.detail && e.detail.active) { removeAll(); } else start(); });
+    if (APP.premium && APP.premium.loaded) start(); else setTimeout(start, 4000);
+  }
 })();

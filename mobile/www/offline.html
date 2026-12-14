@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronin Gakuen</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff; color: #1b2233; padding: 24px; box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) { body { background: #0e1320; color: #e8ecf4; } }
+  .box { max-width: 360px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 20px; opacity: .8; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 12px 22px; background: #e0533d; color: #fff; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="icon.png" width="96" height="96" alt="" style="border-radius:22px;margin-bottom:12px">
+  <h1 id="t">İnternet bağlantısı yok</h1>
+  <p id="d">Ronin Gakuen'i ilk kez açmak için internet gerekiyor. Bir kez açıldıktan sonra dersler internetsiz de çalışır.</p>
+  <button id="b" type="button">Tekrar dene</button>
+</div>
+<script>
+  // Uygulama sitenin kendisini açar; açılamazsa (ilk açılışta internet yoksa) bu sayfa görünür.
+  if (!/^tr\b/i.test(navigator.language || '')) {
+    document.documentElement.lang = 'en';
+    document.getElementById('t').textContent = 'No internet connection';
+    document.getElementById('d').textContent = 'Ronin Gakuen needs the internet the first time it opens. After that, lessons work offline too.';
+    document.getElementById('b').textContent = 'Try again';
+  }
+  const go = () => location.replace('https://roningakuen.app/');
+  document.getElementById('b').onclick = go;
+  window.addEventListener('online', go);
+</script>
+</body>
+</html>
