@@ -144,3 +144,7 @@ details.wkgrp>.unit-goal{margin:10px 14px 0}
   .pn.t-deneme{width:68px;height:68px;font-size:28px}
   .pn-cap{margin-top:4px;font-size:11px}
 }
+
+/* ============ RADİKALLER: seviye grupları açılır; aktif seviye açık ============ */
+details.radgrp>.radgrid{padding:12px}
+details:not(.wkgrp)>summary~.radgrid{margin-top:8px}
