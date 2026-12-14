@@ -8,15 +8,16 @@
    AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır. */
 (() => {
   const RG_ADS = {
-    client: '',   // ör. 'ca-pub-1234567890123456'
-    slot: '',     // görüntülü reklam biriminin kimliği, ör. '1234567890'
+    client: 'ca-pub-5641713458682248', // AdSense yayıncı kimliği (index.html meta etiketi ve ads.txt ile aynı)
+    slot: '',     // görüntülü reklam biriminin kimliği, ör. '1234567890'. Boşsa sayfalarda reklam alanı açılmaz (onay beklenirken).
     // Ödüllü reklam ("reklam izle, serini koru") Google'ın Ad Placement API'siyle (AdSense H5 oyun reklamları) gelir.
     // AdSense'te ayrıca H5 Games Ads için onay gerekir; onay yoksa reklam hiç teklif edilmez ve seçenek görünmez.
     rewarded: true,
     rewardedTest: false, // true: Google'ın test reklamları (yayından önce denemek için)
   };
   const APP = window.APP || {};
-  if (!/^ca-pub-\d{10,20}$/.test(RG_ADS.client) || !/^\d{5,20}$/.test(RG_ADS.slot)) return;
+  if (!/^ca-pub-\d{10,20}$/.test(RG_ADS.client)) return;
+  const hasSlot = /^\d{5,20}$/.test(RG_ADS.slot);
 
   // Reklam gösterilebilecek sayfalar (iç adlarla; A.rt adres çubuğundaki İngilizce adları çevirir)
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
@@ -94,7 +95,7 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
     const view = document.getElementById('view');
     if (!view) return;
     const cur = view.querySelector(':scope > .rg-ad');
-    if (!allowedNow()) { if (cur) cur.remove(); return; }
+    if (!hasSlot || !allowedNow()) { if (cur) cur.remove(); return; }
     if (cur && cur.dataset.page === page()) return;
     if (cur) cur.remove();
     loadScript();
@@ -136,6 +137,7 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
   function start() {
     if (started || document.documentElement.classList.contains('premium')) return;
     started = true;
+    loadScript(); // AdSense kodu her sayfada (site onayı ve ödüllü reklam için); reklam alanı yalnız izinli sayfalarda
     askConsent();
     place();
     const view = document.getElementById('view');
