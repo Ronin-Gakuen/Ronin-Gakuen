@@ -10,6 +10,10 @@
   const RG_ADS = {
     client: '',   // ör. 'ca-pub-1234567890123456'
     slot: '',     // görüntülü reklam biriminin kimliği, ör. '1234567890'
+    // Ödüllü reklam ("reklam izle, serini koru") Google'ın Ad Placement API'siyle (AdSense H5 oyun reklamları) gelir.
+    // AdSense'te ayrıca H5 Games Ads için onay gerekir; onay yoksa reklam hiç teklif edilmez ve seçenek görünmez.
+    rewarded: true,
+    rewardedTest: false, // true: Google'ın test reklamları (yayından önce denemek için)
   };
   const APP = window.APP || {};
   if (!/^ca-pub-\d{10,20}$/.test(RG_ADS.client) || !/^\d{5,20}$/.test(RG_ADS.slot)) return;
@@ -41,8 +45,38 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
     s.async = true;
     s.crossOrigin = 'anonymous';
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + RG_ADS.client;
+    // Ad Placement API (ödüllü reklam) ayarları aynı etiket üzerinden
+    s.dataset.adClient = RG_ADS.client;
+    s.dataset.adFrequencyHint = '30s';
+    if (RG_ADS.rewardedTest) s.dataset.adbreakTest = 'on';
     document.head.appendChild(s);
+    window.adBreak = window.adConfig = o => w.push(o);
+    window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
   }
+
+  /* Ödüllü reklam: offer() reklam varsa {show} döndürür, yoksa null. show() izlenip bitirildiyse true döner.
+     Kurallar: ödül uygulama dışında değeri olmayan bir şeydir (seri koruması); kullanıcı izlemeyi kendisi seçer. */
+  function offer(name) {
+    if (!RG_ADS.rewarded || document.documentElement.classList.contains('premium')) return Promise.resolve(null);
+    loadScript();
+    return new Promise(resolve => {
+      let offered = false, done = null, watched = false;
+      const finish = new Promise(r => { done = r; });
+      const t = setTimeout(() => { if (!offered) resolve(null); }, 8000);
+      try {
+        window.adBreak({
+          type: 'reward', name,
+          beforeReward: showAdFn => { offered = true; clearTimeout(t); resolve({ show: () => { showAdFn(); return finish; } }); },
+          beforeAd: () => { document.body.classList.add('rg-adbreak'); },
+          adViewed: () => { watched = true; },
+          adDismissed: () => { watched = false; },
+          afterAd: () => { document.body.classList.remove('rg-adbreak'); },
+          adBreakDone: () => { if (!offered) { clearTimeout(t); resolve(null); } done(watched); },
+        });
+      } catch (e) { clearTimeout(t); resolve(null); }
+    });
+  }
+  APP.ads = { offerRewarded: offer };
 
   function page() {
     const h = (location.hash || '#today').slice(1);
