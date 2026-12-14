@@ -22,5 +22,17 @@
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
     { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
-  ]
+  ],
+  // PR/dal önizlemeleri (wrangler preview) değişkenleri ve bağlamaları üst düzeyden devralmaz, burada tekrar yazılır.
+  // Önizlemede gizli anahtar olmadığından /api/auth-email 503 döner, uygulama Firebase'in kendi e-postasına düşer.
+  "previews": {
+    "vars": {
+      "SITE_URL": "https://roningakuen.app",
+      "MAIL_FROM": "Ronin Gakuen <noreply@roningakuen.app>"
+    },
+    "ratelimits": [
+      { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+      { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+    ]
+  }
 }
