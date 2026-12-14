@@ -14,7 +14,9 @@
     const changed = on !== st.active;
     st.active = on;
     document.documentElement.classList.toggle('premium', on);
-    if (changed || !st.loaded) window.dispatchEvent(new CustomEvent('rg-premium', { detail: { active: on, until: st.until } }));
+    const firstLoaded = st.loaded && !st.told;
+    if (firstLoaded) st.told = true;
+    if (changed || firstLoaded) window.dispatchEvent(new CustomEvent('rg-premium', { detail: { active: on, until: st.until } }));
   }
 
   // Açılışta: son bilinen durum (yalnız aynı hesap için)

@@ -1,0 +1,112 @@
+/* Ronin Gakuen — reklamlar (Google AdSense)
+   - Premium kullanıcılara reklam kodu hiç yüklenmez.
+   - Reklam yalnız sakin sayfaların (Bugün, Yolculuk, liste sayfaları, İlerleme) en altında görünür;
+     ders, alıştırma, sınav ve dikte sırasında görünmez (hem öğrenmeyi bölmesin hem de yanlışlıkla tıklanmasın).
+   - Avrupa/İngiltere ziyaretçileri için onay penceresini Google'ın kendi CMP'si gösterir (AdSense → Gizlilik ve mesajlaşma).
+     Türkiye'deki ziyaretçilere (KVKK) kişiselleştirilmiş reklam için kendi küçük onay kutumuz sorulur; izin yoksa
+     kişiselleştirilmemiş reklam gösterilir.
+   AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır. */
+(() => {
+  const RG_ADS = {
+    client: '',   // ör. 'ca-pub-1234567890123456'
+    slot: '',     // görüntülü reklam biriminin kimliği, ör. '1234567890'
+  };
+  const APP = window.APP || {};
+  if (!/^ca-pub-\d{10,20}$/.test(RG_ADS.client) || !/^\d{5,20}$/.test(RG_ADS.slot)) return;
+
+  // Reklam gösterilebilecek sayfalar (iç adlarla; A.rt adres çubuğundaki İngilizce adları çevirir)
+  const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
+  const CONSENT_KEY = 'rg-ad-consent'; // 'yes' | 'no'
+  const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+  const inTurkey = tz === 'Europe/Istanbul';
+
+  const style = document.createElement('style');
+  style.textContent = `.rg-ad{margin:28px auto 8px;max-width:760px;text-align:center}
+.rg-ad small{display:block;opacity:.55;font-size:11px;margin-bottom:4px}
+.rg-ad a.rg-ad-premium{font-size:12px;opacity:.75}
+html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
+#rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--card,#fff);color:inherit;
+border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}`;
+  document.head.appendChild(style);
+
+  let loaded = false;
+  function loadScript() {
+    if (loaded) return;
+    loaded = true;
+    const w = window.adsbygoogle = window.adsbygoogle || [];
+    if (localStorage.getItem(CONSENT_KEY) !== 'yes' && inTurkey) w.requestNonPersonalizedAds = 1;
+    const s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + RG_ADS.client;
+    document.head.appendChild(s);
+  }
+
+  function page() {
+    const h = (location.hash || '#today').slice(1);
+    return APP.rt ? APP.rt(h) : h;
+  }
+  function allowedNow() {
+    if (document.documentElement.classList.contains('premium')) return false;
+    if (APP.sess) return false; // alıştırma / sınav oturumu
+    if (document.body.classList.contains('authscreen')) return false;
+    return ALLOW.has(page());
+  }
+
+  function place() {
+    const view = document.getElementById('view');
+    if (!view) return;
+    const cur = view.querySelector(':scope > .rg-ad');
+    if (!allowedNow()) { if (cur) cur.remove(); return; }
+    if (cur && cur.dataset.page === page()) return;
+    if (cur) cur.remove();
+    loadScript();
+    const box = document.createElement('div');
+    box.className = 'rg-ad';
+    box.dataset.page = page();
+    box.innerHTML = `<small>${T('Reklam', 'Advertisement')}</small>`
+      + `<ins class="adsbygoogle" style="display:block" data-ad-client="${RG_ADS.client}" data-ad-slot="${RG_ADS.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+    view.appendChild(box);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
+  }
+
+  // Türkiye (KVKK): kişiselleştirilmiş reklam için bir kez sor
+  function askConsent() {
+    if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
+    const d = document.createElement('div');
+    d.id = 'rg-ad-consent';
+    d.setAttribute('role', 'dialog');
+    d.innerHTML = `<div>${T(
+      'Ronin Gakuen\'i ücretsiz tutmak için reklam gösteriyoruz. Google, ilgi alanlarına göre reklam göstermek için çerez kullanabilir. İzin vermezsen yine reklam görürsün ama kişiselleştirilmez.',
+      'We show ads to keep Ronin Gakuen free. Google may use cookies to show ads based on your interests. If you decline, you will still see ads, but not personalized ones.')}
+      <a href="privacy.html" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></div>
+      <div class="b"><button class="btn" data-c="no">${T('Kişiselleştirme', 'Don\'t personalize')}</button><button class="btn pri" data-c="yes">${T('İzin ver', 'Allow')}</button></div>`;
+    d.addEventListener('click', e => {
+      const c = e.target.closest('button[data-c]');
+      if (!c) return;
+      localStorage.setItem(CONSENT_KEY, c.dataset.c);
+      d.remove();
+      // seçim bir sonraki sayfa yüklemesinde tam uygulanır; şimdiki reklamlar için de ayarla
+      if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = c.dataset.c === 'yes' ? 0 : 1;
+    });
+    document.body.appendChild(d);
+  }
+
+  // Ayarlar sayfasından tekrar sormak için
+  APP.adsConsentReset = () => { localStorage.removeItem(CONSENT_KEY); askConsent(); };
+
+  let started = false;
+  function start() {
+    if (started || document.documentElement.classList.contains('premium')) return;
+    started = true;
+    askConsent();
+    place();
+    const view = document.getElementById('view');
+    if (view) new MutationObserver(() => place()).observe(view, { childList: true });
+  }
+  // Premium durumu belli olana kadar bekle (Premium kullanıcıya reklam kodu hiç inmesin); en fazla 4 sn
+  window.addEventListener('rg-premium', e => { if (e.detail && e.detail.active) document.querySelectorAll('.rg-ad').forEach(x => x.remove()); else start(); });
+  if (APP.premium && APP.premium.loaded) start(); else setTimeout(start, 4000);
+})();
