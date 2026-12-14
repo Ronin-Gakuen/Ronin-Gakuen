@@ -58,9 +58,14 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Ölçüm (360 px, ekran boyu): Dersler 8,5 → 2,2; N4 dersleri 7,4 → 2,4; Okuma 9,8 → 6,8.
 - Test (tarayıcı öykünmesi): hafta aç + ders aç, tür süzgeci, N2/N4 merkezleri; hata 0, yatay taşma 0. sw.js 202612150400.
 
+## Faz 4c (kısmi) — Yolculuk
+- `css/pages.css`: telefonda bölüm/ünite başlıkları ve yol düğümleri küçüldü (64→56 px). 360 px'te 7,7 → 6,8 ekran.
+  Yolun görsel yapısı ve kilit kuralları aynı. sw.js 202612150500.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
-- Faz 4: önce Kelime (N5 + N4–N1), sonra Dersler, Okuma, Yolculuk, İlerleme, Radikaller.
+- Faz 4 kalan: İlerleme (9,5 ekran: özet kartı + açılır bölümler), Radikaller (14 ekran, 215 küçük hedef: vuruş sayısına
+  göre açılır gruplar), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
 - Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
 - Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx
