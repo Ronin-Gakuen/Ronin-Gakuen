@@ -61,6 +61,7 @@ V.profil = {
       <div class="pst"><b lang="ja">漢 ${c.kanji}</b><span>${T('öğrenilen kanji', 'kanji learned')}</span></div>
       <div class="pst"><b>📘 ${c.les}</b><span>${T('tamamlanan ders', 'lessons completed')}</span></div>
       <div class="pst"><b>⏱ ${c.mins >= 60 ? Math.floor(c.mins / 60) + T(' sa', ' h') : c.mins + T(' dk', ' min')}</b><span>${T('toplam çalışma', 'total study')}</span><small>${days.length} ${T('gün', 'days')}</small></div>
+      ${A.ryo ? `<div class="pst ryo" title="${T('Ryo: çalışarak kazanılan para. Her 10 XP 1 ryo. Kaçırılan bir günde serini korumak için harcanır.', 'Ryo: coins earned by studying. Every 10 XP earns 1 ryo. Spend them to keep your streak when you miss a day.')}"><b>🪙 ${A.ryo()}</b><span>ryo</span><small>${T(`10 XP = 1 ryo · seri koruma ${A.RYO_FREEZE}`, `10 XP = 1 ryo · streak save ${A.RYO_FREEZE}`)}</small></div>` : ''}
      </div>
      <div class="prgrid">
       <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heat()}</section>
@@ -182,5 +183,4 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && um) { umCl
 ['hashchange', 'resize'].forEach(ev => window.addEventListener(ev, umClose));
 window.addEventListener('scroll', umClose, { passive: true });
 (() => { const c = $('#userchip'); if (c) { c.setAttribute('aria-haspopup', 'menu'); c.setAttribute('aria-expanded', 'false'); } })();
-document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('#hstats'); if (s && !document.body.classList.contains('authscreen')) location.hash = '#profile'; });
 })();
