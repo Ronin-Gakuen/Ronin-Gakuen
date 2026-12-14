@@ -6,9 +6,9 @@
 (function () {
 'use strict';
 const A = window.APP, { esc } = A;
-const VOICES = [2, 11, 8, 10];               // 四国めたん, 玄野武宏, 春日部つむぎ, 雨晴はう (tek kana sesleri: 満別花丸, bkz. tools/kana_audio.py)
+const VOICES = [2, 11, 8, 10];               // 四国めたん, 玄野武宏, 春日部つむぎ, 雨晴はう
 A.VOICE_NAMES = { 2: '四国めたん', 11: '玄野武宏', 8: '春日部つむぎ', 10: '雨晴はう' };
-A.AUDIO_CREDIT = 'VOICEVOX:四国めたん · VOICEVOX:玄野武宏 · VOICEVOX:春日部つむぎ · VOICEVOX:雨晴はう · VOICEVOX:満別花丸';
+A.AUDIO_CREDIT = 'VOICEVOX:四国めたん · VOICEVOX:玄野武宏 · VOICEVOX:春日部つむぎ · VOICEVOX:雨晴はう';
 
 const RUBY = /\{([^|{}]+)\|([^|{}]+)\}/g;
 const norm = s => String(s).replace(RUBY, '$2').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
