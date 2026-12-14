@@ -27,8 +27,18 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   (giriş ekranındaki taşma PR 28'de düzeltiliyor). Önce/sonra görüntüleri: proje dosyaları `tasarim/faz2/`.
 - Bilinen: Hesap ekranları (`js/account.js`) yalnız ortak sınıflar üzerinden etkilenir.
 
+## Faz 3a — Mobil üst çubuk ve menü girişleri (PR 30'a ayrı commit)
+- `css/shell.css`: telefonda (<900 px) üst çubuk tek satır, 150 px → 56 px; yapışkan, yarı saydam. Kayıt durumu yalnız simge
+  (metin ekran okuyucuda), furigana düğmesi yalnız 字 (kapalıyken soluk + üstü çizili), hesap yalnız yuvarlak avatar.
+  350–389 px'te marka yazısı 15 px, 350 px altında yalnız mühür.
+- Telefonda sabit "Bildir" balonu gizlendi (içeriği kapatıyordu); masaüstünde aynen duruyor.
+- `js/shell.js`: menüye "Kitsune'nin Yolu" (#stories) ve "Bildir" (#report) eklendi (masaüstü + Daha fazla). Rehber'in
+  simgesizliği ve "Daha fazla"nın arkasına düşmesi düzeltildi. Hiçbir giriş silinmedi.
+- Test (tarayıcı öykünmesi): 320/360/390/412 px'te yatay taşma 0, başlık 56 px; açık ve koyu tema; Bildir ve
+  Kitsune girişleri doğru sayfayı açıyor; JavaScript hatası 0.
+
 ## Sonraki adımlar
-- Faz 3: 56 px üst çubuk, alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
+- Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
 - Faz 4: önce Kelime (N5 + N4–N1), sonra Dersler, Okuma, Yolculuk, İlerleme, Radikaller.
 - Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
