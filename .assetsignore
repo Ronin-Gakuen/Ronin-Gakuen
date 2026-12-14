@@ -1,0 +1,9 @@
+# Cloudflare'a yüklenmeyecek dosyalar (.gitignore biçimi)
+.git
+.github
+.nojekyll
+.assetsignore
+wrangler.jsonc
+tools
+firestore.rules
+*.md

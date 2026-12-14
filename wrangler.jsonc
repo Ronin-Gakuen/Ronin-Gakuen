@@ -1,0 +1,11 @@
+// Cloudflare Workers (statik dosyalar) yayın ayarı.
+// Workers Paid planında tek yayında 100.000 dosyaya kadar izin var (Wrangler 4.34+ gerekir).
+{
+  "name": "ronin-gakuen",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
