@@ -1,12 +1,23 @@
-// Cloudflare Workers (statik dosyalar) yayın ayarı.
+// Cloudflare Workers (statik dosyalar + /api sunucu kodu) yayın ayarı.
 // Workers Paid planında tek yayında 100.000 dosyaya kadar izin var (Wrangler 4.34+ gerekir).
 {
   "name": "ronin-gakuen",
   "compatibility_date": "2026-12-01",
+  // Sunucu kodu yalnız /api/* isteklerinde çalışır (Premium doğrulama, Google Play bildirimleri)
+  "main": "worker/index.js",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  // Gizli olmayan ayarlar. Gizli olanlar (GCP_SA_KEY, PLAY_RTDN_SECRET) Cloudflare panelinden eklenir, buraya yazılmaz.
+  "vars": {
+    "FIREBASE_PROJECT_ID": "roningakuen",
+    // Play Console'daki uygulama paket adı ve abonelik ürün kimlikleri (virgülle)
+    "PLAY_PACKAGE": "app.roningakuen.twa",
+    "PLAY_PRODUCTS": "premium_monthly,premium_yearly"
   },
   // PR/dal önizlemeleri (npx wrangler preview) bu bloğu ister; boş olabilir.
   "previews": {}
