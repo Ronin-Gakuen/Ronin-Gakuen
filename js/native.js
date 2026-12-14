@@ -15,7 +15,7 @@
 
   // Google Cloud (Firebase projesi roningakuen) → API'ler ve Hizmetler → Kimlik bilgileri → "Web client (auto created by Google Service)"
   // Android OAuth istemcileri (paket adı + imza SHA-1'leri) aynı projede tanımlı olmalı; kimliği burada Web istemcisinin kimliği.
-  const GOOGLE_WEB_CLIENT_ID = '291623320624-REPLACE.apps.googleusercontent.com';
+  const GOOGLE_WEB_CLIENT_ID = '291623320624-v7n5t15jp7hdtkj94a91hrc65r8f041s.apps.googleusercontent.com';
 
   /* ───────── durum / gezinme çubuğu ───────── */
   const mq = window.matchMedia('(prefers-color-scheme: dark)');

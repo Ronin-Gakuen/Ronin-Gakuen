@@ -20,9 +20,9 @@
   };
   // Android uygulaması: AdMob reklam birimleri (AdMob → Uygulamalar → Ronin Gakuen → Reklam birimleri). Boşsa o reklam türü kapalı.
   const RG_ADMOB = {
-    banner: '',   // Uyarlanabilir banner, ör. 'ca-app-pub-5641713458682248/1234567890'
-    rewarded: '', // Ödüllü reklam ("reklam izle, serini koru")
-    test: false,  // true: Google'ın test reklamları (yayından önce denemek için)
+    banner: 'ca-app-pub-5641713458682248/1060453619',   // "Alt banner" (uyarlanabilir banner)
+    rewarded: 'ca-app-pub-5641713458682248/1196184986', // "Seri koruma odullu" (reklam izle, serini koru)
+    test: true,   // true: Google'ın test reklamları. Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
   };
   const APP = window.APP || {};
   const NATIVE = !!(window.RG_NATIVE && window.RG_NATIVE.android);
