@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.roningakuen.twa",
+    "sha256_cert_fingerprints": [
+      "0E:E3:C6:66:BB:63:9E:61:77:AE:5B:01:E7:D6:FE:0A:9F:65:C9:10:B9:ED:33:4A:99:8F:4A:39:9D:B2:84:B1"
+    ]
+  }
+}]
