@@ -4,12 +4,12 @@
   "name": "Ronin Gakuen · Japonca",
   "launcherName": "Ronin Gakuen",
   "display": "standalone",
-  "themeColor": "#D23A2B",
-  "themeColorDark": "#D23A2B",
+  "themeColor": "#FFFFFF",
+  "themeColorDark": "#0E1320",
   "navigationColor": "#FFFFFF",
-  "navigationColorDark": "#000000",
-  "navigationDividerColor": "#FFFFFF",
-  "navigationDividerColorDark": "#000000",
+  "navigationColorDark": "#0E1320",
+  "navigationDividerColor": "#DDE1E8",
+  "navigationDividerColorDark": "#2A3348",
   "backgroundColor": "#FFFFFF",
   "enableNotifications": true,
   "startUrl": "/index.html",
@@ -20,8 +20,8 @@
     "path": "../ronin-gakuen-upload.jks",
     "alias": "upload"
   },
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionName": "1.0.1",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://roningakuen.app/manifest.webmanifest",
@@ -44,5 +44,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "1.0.0"
+  "appVersion": "1.0.1"
 }

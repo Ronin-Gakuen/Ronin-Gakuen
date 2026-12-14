@@ -760,7 +760,9 @@ A.badges = function () {
 
 /* ================= AYARLAR: tema ve arayüz dili ================= */
 A.applyTheme = () => applyTheme();
-function applyTheme() { const t = A.S.settings.theme || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+function applyTheme() { const t = A.S.settings.theme || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  // Durum çubuğu rengi (theme-color) seçili temaya uysun: açık #ffffff, koyu #0e1320; 'auto' sistem temasını izler.
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { const light = (m.dataset.media ??= m.getAttribute('media') || '').includes('light'); if (t === 'auto') m.setAttribute('media', m.dataset.media); else { m.removeAttribute('media'); m.setAttribute('content', t === 'dark' ? '#0e1320' : '#ffffff'); } if (t === 'auto') m.setAttribute('content', light ? '#ffffff' : '#0e1320'); }); }
 A.applyTheme = applyTheme;
 const NAV_EN = { rehber: 'Guide', bugun: 'Today', yol: 'Journey', program: 'Plan', dersler: 'Lessons', kana: 'Kana', kanji: 'Kanji', kelime: 'Words', okuma: 'Reading', dinleme: 'Listening', sinavlar: 'Exams', ilerleme: 'Progress', seviyeler: 'Levels', ayarlar: 'Settings' };
 const navTr = {};
