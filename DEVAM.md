@@ -65,9 +65,12 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Radikaller (`js/kanjiguide.js`): N5…N1 radikal ızgaraları açılır grup (aktif seviye açık, özet satırında ilk
   radikaller ve görülen/toplam). 360 px'te 14 → 8,6 ekran. sw.js 202612150600.
 
+- İlerleme (`js/motivation.js`): başarımlarda kazanılanlar + en yakın 3–6 rozet önde, kalanı "Diğer başarımlar" açılır
+  listesinde; telefonda rozet ızgarası 3 sütun. 360 px'te 9,5 → 6,1 ekran. sw.js 202612150700.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
-- Faz 4 kalan: İlerleme (9,5 ekran: özet kartı + açılır bölümler), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
+- Faz 4 kalan: İlerleme'deki kana ustalık ızgaraları (1600 px), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
 - Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
 - Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx

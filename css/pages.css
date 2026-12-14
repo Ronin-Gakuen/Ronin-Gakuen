@@ -148,3 +148,14 @@ details.wkgrp>.unit-goal{margin:10px 14px 0}
 /* ============ RADİKALLER: seviye grupları açılır; aktif seviye açık ============ */
 details.radgrp>.radgrid{padding:12px}
 details:not(.wkgrp)>summary~.radgrid{margin-top:8px}
+
+/* ============ İLERLEME: başarımlar ============ */
+.badge-more{margin-top:10px}
+.badge-more>summary{cursor:pointer;font-weight:600;font-size:var(--rg-fs-md);color:var(--rg-red-ink);min-height:40px;display:flex;align-items:center}
+@media (max-width:599px){
+  .badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .badge{padding:8px 4px}
+  .badge span{font-size:22px}
+  .badge b{font-size:12px;line-height:1.25}
+  .badge small{font-size:10.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
