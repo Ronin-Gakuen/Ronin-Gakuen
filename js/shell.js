@@ -5,7 +5,7 @@
 'use strict';
 const A = window.APP;
 const T = (a, b) => (A && A.T ? A.T(a, b) : a);
-const ITEMS = [['hikaye', '#stories', () => T("Kitsune'nin Yolu", "Kitsune's Path")], ['bildir', '#report', () => T('Bildir', 'Feedback')]];
+const ITEMS = [['hikaye', '#stories', () => T("Kitsune'nin Yolu", "Kitsune's Path")], ['community', '#community', () => T('Topluluk', 'Community')], ['bildir', '#report', () => T('Bildir', 'Feedback')]];
 function add() {
   const nav = document.getElementById('nav'); if (!nav) return;
   ITEMS.forEach(([h, href, label]) => {

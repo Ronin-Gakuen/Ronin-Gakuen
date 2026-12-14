@@ -4,6 +4,7 @@
 /* menüye eklenen yeni girişlerin simgeleri (js/shell.js ekler) */
 #nav [data-h=hikaye] .ni::before{content:"🦊"}
 #nav [data-h=bildir] .ni::before{content:"📮"}
+#nav [data-h=community] .ni::before{content:"🏮"}
 
 /* ---------- telefon ve küçük tablet ---------- */
 @media (max-width:899px){

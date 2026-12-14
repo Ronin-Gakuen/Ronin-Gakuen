@@ -68,6 +68,16 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - İlerleme (`js/motivation.js`): başarımlarda kazanılanlar + en yakın 3–6 rozet önde, kalanı "Diğer başarımlar" açılır
   listesinde; telefonda rozet ızgarası 3 sütun. 360 px'te 9,5 → 6,1 ekran. sw.js 202612150700.
 
+## Faz 7 — Discord topluluğu (PR 30'a ayrı commit; Faz 5–6'dan önce yapıldı, bağımsız ve düşük riskli)
+- `js/community.js` (yeni): `#community` sayfası (maskot + konuşma balonu, 5 fayda kartı, "Discord'a katıl", gizlilik notu)
+  ve Arkadaşlar / Profil / Rehber sayfalarının sonuna küçük topluluk kartı. Menüye "Topluluk" (🏮) girişi (`js/shell.js`).
+- Bağlantı: https://discord.gg/twDwBMMAqx (süresiz, #welcome). Faydalar Discord denetim dosyasındaki gerçek kanallara dayanır
+  (günün kanjisi/kelimesi/cümlesi + pazar quiz'i, seviye etiketli yardım forumu, study-partners, TR/EN kanallar, etkinlikler).
+- Açılır pencere yok; bağlantı yeni sekmede/tarayıcıda açılır (`rel="noopener noreferrer"`). Discord logosu kullanılmadı.
+  Topluluk sayfasında reklam yok (ads.js izin listesinde değil).
+- Test (tarayıcı öykünmesi): doğrudan #community açılışı (ilk yönlendirme düzeltmesi dahil), menüden geçiş, kartlar üç
+  sayfada; hata 0. Android'de bağlantının Discord uygulamasını/tarayıcıyı açması emülatörde/cihazda test edilmedi. sw.js 202612150800.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
