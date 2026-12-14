@@ -17,7 +17,7 @@
     slot: '',     // görüntülü reklam biriminin kimliği, ör. '1234567890'. Boşsa sayfalarda reklam alanı açılmaz (onay beklenirken).
     // Ödüllü reklam ("reklam izle, serini koru") Google'ın Ad Placement API'siyle (AdSense H5 oyun reklamları) gelir.
     // AdSense'te ayrıca H5 Games Ads için onay gerekir; onay yoksa reklam hiç teklif edilmez ve seçenek görünmez.
-    rewarded: true,
+    rewarded: false, // AdSense H5 onayı ve üretim koşulları tamamlanana kadar kapalı (gerçek reklam yayını başlatılmaz)
     rewardedTest: false, // true: Google'ın test reklamları (yayından önce denemek için)
   };
   // Android uygulaması: AdMob reklam birimleri (AdMob → Uygulamalar → Ronin Gakuen → Reklam birimleri). Boşsa o reklam türü kapalı.
@@ -25,7 +25,8 @@
     banner: 'ca-app-pub-5641713458682248/1060453619',   // "Alt banner" (uyarlanabilir banner)
     rewarded: 'ca-app-pub-5641713458682248/1196184986', // "Seri koruma odullu" (reklam izle, serini koru)
     interstitial: 'ca-app-pub-5641713458682248/9389856427', // "Ders arasi gecis": ders/alıştırma bittikten sonra, sonraki sayfaya geçerken
-    test: true,   // true: Google'ın test reklamları. Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
+    interstitialOn: false, // Geçiş reklamı hazır ama kapalı: reklam onayları ve üretim koşulları tamamlanınca true yap
+    test: true,   // true: Google'ın test reklamları (gerçek reklam değildir, gelir getirmez). Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
   };
   const APP = window.APP || {};
   const NATIVE = !!(window.RG_NATIVE && window.RG_NATIVE.android);
@@ -47,7 +48,7 @@ html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
 #rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--card,#fff);color:inherit;
 border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
 #rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-body.rg-banner #view{padding-bottom:var(--rg-banner-h,0px)}
+body.rg-banner #view{padding-bottom:calc(var(--rg-banner-h,0px) + 8px)}
 body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banner #rg-ad-consent{margin-bottom:var(--rg-banner-h,0px)}`;
   document.head.appendChild(style);
   if (NATIVE) { nativeAds(); return; }
@@ -209,7 +210,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         return;
       }
       if (!(await init())) return;
-      const m = navH();
+      const m = navH() + (navH() ? 8 : 0); // alt menüyle banner arasında boşluk: yanlışlıkla reklama dokunulmasın
       if (state === 'shown' && m === margin) return;
       if (state === 'hidden' && m === margin) { state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
       if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); }
@@ -247,7 +248,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     let lastIst = Date.now() - IST.gapMs + IST.firstAfterMs, finished = 0, wasSess = false, istReady = false, istWant = false, istLoading = false;
     const istDue = n => n % IST.every === 0 && Date.now() - lastIst >= IST.gapMs;
     async function prepIst() {
-      if (istReady || istLoading || !unit(RG_ADMOB.interstitial) || premium()) return;
+      if (istReady || istLoading || !RG_ADMOB.interstitialOn || !unit(RG_ADMOB.interstitial) || premium()) return;
       istLoading = true;
       try { if (await init()) { await AD.prepareInterstitial({ adId: RG_ADMOB.interstitial, npa: npa(), isTesting: !!RG_ADMOB.test }); istReady = true; } }
       catch (e) { } finally { istLoading = false; }
