@@ -293,7 +293,29 @@ A.grade = function (id, ok) {
 A.box = id => (S.items[id] && S.items[id].b) || 0;
 A.dueIds = () => Object.entries(S.items).filter(([id, it]) => ITEM[id] && ['kana', 'kanji', 'word', 'gram'].includes(ITEM[id].kind) && it.b > 0 && it.due <= today())
   .sort((a, b) => a[1].b - b[1].b || (a[1].due < b[1].due ? -1 : 1)).map(x => x[0]);
-A.streak = () => { let n = 0, d = today(); const act = x => S.log[x] && (S.log[x].r || S.log[x].s >= 60); if (!act(d)) d = addDays(d, -1); while (act(d)) { n++; d = addDays(d, -1); } return n; };
+/* Seri. S.frz[gün]: kaçırılan gün için seri koruması — 'ad' (ödüllü reklam izlendi), 'pm' (Premium), 'no' (vazgeçildi).
+   Dün kaçırıldıysa ve henüz karar verilmediyse seri "tehlikede" sayılır ama bugün bitene kadar bozulmaz (js/streak.js sorar).
+   Böylece seri 0'a düşüp kurtarılınca geri zıplamaz (herkese açık özetteki seri günde en fazla 1 artabilir). */
+const dayAct = x => S.log[x] && (S.log[x].r || S.log[x].s >= 60);
+const dayFrz = x => !!S.frz && (S.frz[x] === 'ad' || S.frz[x] === 'pm');
+A.streakPending = () => {
+  const y = addDays(today(), -1), yy = addDays(y, -1);
+  if (dayAct(y) || (S.frz && S.frz[y])) return null;
+  return dayAct(yy) || dayFrz(yy) ? y : null;
+};
+A.streak = () => {
+  let n = 0, d = today(); const p = A.streakPending(), ok = x => dayAct(x) || dayFrz(x) || x === p;
+  if (!dayAct(d)) d = addDays(d, -1);
+  while (ok(d)) { if (dayAct(d)) n++; d = addDays(d, -1); }
+  return n;
+};
+A.streakFreeze = (day, how) => {
+  S.frz = S.frz || {};
+  S.frz[day] = how;
+  const old = addDays(today(), -90); // eski kayıtlar silinir, durum büyümesin
+  for (const k of Object.keys(S.frz)) if (k < old) delete S.frz[k];
+  A.save();
+};
 
 /* ---------- ses (sentetik) ---------- */
 let ttsApi = null, jaVoices = [];

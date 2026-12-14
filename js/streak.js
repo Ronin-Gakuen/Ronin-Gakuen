@@ -1,0 +1,97 @@
+/* Ronin Gakuen — seri koruma
+   Dün çalışılmadıysa seri "tehlikede" olur (js/core.js A.streakPending) ve bugün bitene kadar bozulmaz:
+   - Premium: seri kendiliğinden korunur.
+   - Ücretsiz: kısa bir ödüllü reklam izleyerek korunabilir (reklam yoksa bu seçenek görünmez) ya da Premium'a geçilebilir.
+   - "Seriyi bırak" ya da hiçbir şey yapmamak: ertesi gün seri sıfırlanır.
+   Yalnız bir gün kaçırılınca kurtarılabilir; iki gün üst üste kaçırılan seri kurtarılamaz. */
+(() => {
+  const A = window.APP;
+  if (!A || !A.streakPending) return;
+  const T = (tr, en) => (A.T ? A.T(tr, en) : tr);
+  const refresh = () => { if (!A.sess && A.route) A.route(); };
+
+  const style = document.createElement('style');
+  style.textContent = `#rg-streak{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
+#rg-streak .box{background:var(--bg,#fff);color:inherit;border-radius:16px;max-width:420px;width:100%;padding:22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#rg-streak .fire{font-size:46px;line-height:1}#rg-streak h3{margin:8px 0 6px}
+#rg-streak .acts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#rg-streak .acts .btn{width:100%;justify-content:center}
+body.rg-adbreak #rg-streak{visibility:hidden}`;
+  document.head.appendChild(style);
+
+  let busy = false;
+  async function check() {
+    if (busy || document.getElementById('rg-streak') || document.body.classList.contains('authscreen')) return;
+    const day = A.streakPending();
+    if (!day) return;
+    const n = A.streak();
+    if (n < 2) { A.streakFreeze(day, 'no'); refresh(); return; } // 1 günlük seri için sormaya değmez
+    if (A.premium && A.premium.active) {
+      A.streakFreeze(day, 'pm'); refresh();
+      if (A.toast) A.toast(T(`⭐ Premium ${n} günlük serini korudu`, `⭐ Premium kept your ${n}-day streak`));
+      return;
+    }
+    // Aynı gün için kapatılan pencere bu oturumda tekrar açılmaz (seri gün sonuna kadar korunur, yine sorulur)
+    const seenKey = 'rg-streak-asked-' + day;
+    if (sessionStorage.getItem(seenKey)) return;
+    busy = true;
+    let ad = null;
+    try { ad = A.ads && A.ads.offerRewarded ? await A.ads.offerRewarded('streak_save') : null; } catch (e) { ad = null; }
+    busy = false;
+    if (A.streakPending() !== day || document.getElementById('rg-streak')) return;
+    sessionStorage.setItem(seenKey, '1');
+    show(day, n, ad);
+  }
+
+  function show(day, n, ad) {
+    const d = document.createElement('div');
+    d.id = 'rg-streak';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="box"><div class="fire">🔥</div>
+<h3>${T(`${n} günlük serin tehlikede!`, `Your ${n}-day streak is at risk!`)}</h3>
+<p class="muted">${T('Dün çalışmadın. Serini korumak için bir seçenek seç; seçmezsen yarın sıfırlanır.', 'You missed yesterday. Pick an option to keep your streak, or it resets tomorrow.')}</p>
+<div class="acts">
+${ad ? `<button class="btn pri" data-a="ad">▶️ ${T('Kısa bir reklam izle, serini koru', 'Watch a short ad to keep it')}</button>` : ''}
+<a class="btn ${ad ? '' : 'pri'}" href="#premium" data-a="pm">⭐ ${T('Premium: serin hep korunsun, reklam olmasın', 'Premium: always protected, no ads')}</a>
+<button class="btn ghost" data-a="no">${T('Seriyi bırak', 'Let it go')}</button>
+<button class="btn sm ghost" data-a="later">${T('Sonra karar ver', 'Decide later')}</button>
+</div><p class="muted" id="rg-streak-msg" role="status"></p></div>`;
+    const close = () => d.remove();
+    const msg = t => { const m = d.querySelector('#rg-streak-msg'); if (m) m.textContent = t; };
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a]');
+      if (!b) { if (e.target === d) close(); return; }
+      const a = b.dataset.a;
+      if (a === 'pm' || a === 'later') { close(); return; }
+      if (a === 'no') { A.streakFreeze(day, 'no'); close(); refresh(); return; }
+      if (a === 'ad' && ad) {
+        d.querySelectorAll('button').forEach(x => x.disabled = true);
+        let ok = false;
+        try { ok = await ad.show(); } catch (err) { ok = false; }
+        if (ok) {
+          A.streakFreeze(day, 'ad'); close(); refresh();
+          if (A.toast) A.toast(T(`🔥 Serin korundu: ${A.streak()} gün`, `🔥 Streak kept: ${A.streak()} days`));
+        } else {
+          msg(T('Reklam sonuna kadar izlenmedi, seri korunmadı.', 'The ad was not watched to the end, so the streak was not kept.'));
+          b.remove(); // aynı reklam tekrar gösterilemez; yeni teklif bir sonraki açılışta
+          d.querySelectorAll('button').forEach(x => x.disabled = false);
+        }
+      }
+    });
+    document.body.appendChild(d);
+    const first = d.querySelector('.btn'); if (first) first.focus();
+  }
+
+  // Premium durumu belli olunca (ya da en fazla 5 sn sonra) ve uygulamaya geri dönüldüğünde kontrol et
+  let started = false;
+  const start = () => { if (started) return; started = true; setTimeout(check, 800); };
+  window.addEventListener('rg-premium', e => {
+    const m = document.getElementById('rg-streak');
+    if (m && e.detail && e.detail.active) m.remove(); // Premium sonradan anlaşıldıysa pencereyi kapat, seriyi kendiliğinden koru
+    if (started) check(); else start();
+  });
+  setTimeout(start, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && started) check(); });
+  A.streakCheck = check;
+})();
