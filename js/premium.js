@@ -111,6 +111,115 @@
     playAvailable: async () => !!(await playService()),
   };
 
+  /* ───────── Premium sayfası (#premium) ─────────
+     Ücretsiz sürümdeki hiçbir ders ya da özellik Premium'a kilitlenmez; Premium reklamları kaldırır ve uygulamayı destekler. */
+  const PLANS = [
+    { sku: 'premium_monthly', tr: 'Aylık', en: 'Monthly' },
+    { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true },
+  ];
+  const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
+  const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
+  const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
+  const esc = x => (APP.esc ? APP.esc(String(x)) : String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
+  const fmtDate = t => new Date(t).toLocaleDateString(T('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtPrice = p => { try { return new Intl.NumberFormat(T('tr-TR', 'en-US'), { style: 'currency', currency: p.currency }).format(+p.value); } catch (e) { return p.value + ' ' + p.currency; } };
+  const ERR = {
+    login: ['Önce giriş yapmalısın: Premium hesabına bağlanır.', 'Please sign in first: Premium is tied to your account.'],
+    owned_by_other_account: ['Bu satın alma başka bir Ronin Gakuen hesabına bağlı. O hesapla giriş yap.', 'This purchase belongs to another Ronin Gakuen account. Sign in with that account.'],
+    invalid_purchase: ['Satın alma doğrulanamadı. Biraz sonra "Satın alımları geri yükle"yi dene.', 'The purchase could not be verified. Try "Restore purchases" in a moment.'],
+  };
+  const errText = e => {
+    if (e && (e.name === 'AbortError')) return '';
+    const m = ERR[e && e.code];
+    return m ? T(m[0], m[1]) : T('Bir sorun oldu, ödeme alındıysa "Satın alımları geri yükle" ile Premium açılır.', 'Something went wrong. If you were charged, "Restore purchases" will turn Premium on.');
+  };
+
+  function premiumHtml() {
+    const u = user();
+    const perks = [
+      ['🚫', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
+      ['🤝', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'New lessons, audio and features are funded by your support.')],
+      ['📱', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web dahil) Premium açık olur.', 'Premium is on wherever you sign in, including the web.')],
+    ];
+    let h = `<h2>⭐ Ronin Gakuen Premium</h2>
+<p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
+<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div style="font-size:26px">${p[0]}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+<div id="pm-box" class="card">`;
+    if (st.active) {
+      h += `<p><b>✅ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>
+<p class="muted">${T('Aboneliğini Google Play → Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. İptal edersen ödediğin süre sonuna kadar Premium sürer.', 'Manage or cancel your subscription in Google Play → Subscriptions. If you cancel, Premium lasts until the end of the period you paid for.')}</p>
+<a class="btn" href="https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aboneliği yönet', 'Manage subscription')}</a>`;
+    } else if (!u) {
+      h += `<p>${T('Premium hesabına bağlanır. Önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first.')}</p>
+<a class="btn pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`;
+    } else {
+      h += `<div id="pm-plans"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
+    }
+    h += `<p id="pm-msg" class="muted" role="status" style="margin-top:10px"></p></div>
+<p class="muted" style="margin-top:14px">${T('Abonelik seçtiğin süre sonunda kendiliğinden yenilenir; istediğin zaman iptal edebilirsin. Ödeme ve iadeler Google Play koşullarına tabidir.', 'Subscriptions renew automatically at the end of each period; cancel any time. Payments and refunds follow Google Play\'s terms.')}
+ <a href="terms.html">${T('Kullanım koşulları', 'Terms')}</a> · <a href="privacy.html">${T('Gizlilik', 'Privacy')}</a></p>`;
+    return h;
+  }
+
+  async function premiumBind() {
+    const box = document.getElementById('pm-plans');
+    if (!box) return;
+    const msg = t => { const m = document.getElementById('pm-msg'); if (m) m.textContent = t || ''; };
+    if (!(await playService())) {
+      box.innerHTML = PLAY_LISTED
+        ? `<p>${T('Premium\'u Android uygulamamızdan alabilirsin. Aldıktan sonra aynı hesapla burada da reklamsız kullanırsın.', 'You can get Premium in our Android app. After that, it works here too with the same account.')}</p>
+<a class="btn pri" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Google Play\'de aç', 'Open in Google Play')}</a>`
+        : `<p>${T('Premium yakında Android uygulamamızla birlikte geliyor. Aldığında aynı hesapla burada da geçerli olacak.', 'Premium is coming soon with our Android app. Once you get it, it will work here too with the same account.')}</p>`;
+      return;
+    }
+    let det = [];
+    try { det = await details(PLANS.map(p => p.sku)); } catch (e) { }
+    const byId = Object.fromEntries(det.map(d => [d.itemId, d]));
+    const plans = PLANS.filter(p => byId[p.sku]);
+    if (!plans.length) { box.innerHTML = `<p>${T('Fiyatlar şu an yüklenemedi. Biraz sonra tekrar dene.', 'Prices could not be loaded right now. Please try again later.')}</p>`; return; }
+    box.innerHTML = `<div class="grid2">${plans.map(p => {
+      const d = byId[p.sku], trial = d.freeTrialPeriod ? T('Ücretsiz deneme ile başlar', 'Starts with a free trial') : '';
+      return `<div class="card" style="text-align:center">${p.best ? `<span class="pill">${T('En avantajlı', 'Best value')}</span>` : ''}
+<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${esc(fmtPrice(d.price))}</div>
+<p class="muted">${esc(trial)}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
+    }).join('')}</div>
+<p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>`;
+    box.querySelectorAll('button[data-sku]').forEach(b => b.onclick = async () => {
+      box.querySelectorAll('button').forEach(x => x.disabled = true); msg(T('Google Play açılıyor…', 'Opening Google Play…'));
+      try { await buy(b.dataset.sku); msg(''); APP.route && APP.route(); if (APP.toast) APP.toast(T('Premium açıldı, teşekkürler! 🎉', 'Premium is on, thank you! 🎉')); }
+      catch (e) { msg(errText(e)); box.querySelectorAll('button').forEach(x => x.disabled = false); }
+    });
+    document.getElementById('pm-restore').onclick = async e => {
+      e.target.disabled = true; msg(T('Kontrol ediliyor…', 'Checking…'));
+      try { const on = await restore(); msg(on ? '' : T('Bu Google hesabında etkin bir abonelik bulunamadı.', 'No active subscription found on this Google account.')); if (on && APP.route) APP.route(); }
+      catch (err) { msg(errText(err)); }
+      e.target.disabled = false;
+    };
+  }
+
+  if (APP.V) {
+    APP.V.premium = { html: premiumHtml, bind: () => { premiumBind(); } };
+    // Hesabım sayfasının başına Premium kartı
+    const acc = APP.V.hesap;
+    if (acc && !acc.__pm) {
+      const orig = acc.html;
+      acc.html = function () {
+        const base = orig.apply(this, arguments);
+        if (!user()) return base;
+        const card = `<a class="card" href="#premium" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;margin:12px 0">
+<span style="font-size:26px">⭐</span><span><b>${st.active ? T('Premium açık', 'Premium is active') : 'Ronin Gakuen Premium'}</b><br>
+<span class="muted">${st.active ? T('Geçerlilik', 'Valid until') + ': ' + esc(fmtDate(st.until)) : T('Reklamsız öğren, uygulamaya destek ol', 'Learn without ads and support the app')}</span></span></a>`;
+        return base.replace(/(<\/h2>)/, '$1' + card);
+      };
+      acc.__pm = true;
+    }
+  }
+  // Premium durumu değişince açık olan Premium / Hesabım sayfası yenilensin
+  window.addEventListener('rg-premium', () => {
+    const h = APP.rt ? APP.rt((location.hash || '').slice(1)) : '';
+    if ((h === 'premium' || h === 'hesap') && APP.route && !APP.sess) APP.route();
+  });
+
   window.addEventListener('rg-user', () => {
     // giriş/çıkıştan hemen sonra; Android uygulamasında günde bir kez satın alımları da kontrol et
     setTimeout(async () => {

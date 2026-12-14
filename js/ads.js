@@ -51,6 +51,7 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
   function allowedNow() {
     if (document.documentElement.classList.contains('premium')) return false;
     if (APP.sess) return false; // alıştırma / sınav oturumu
+    if (page() === 'premium') return false;
     if (document.body.classList.contains('authscreen')) return false;
     return ALLOW.has(page());
   }
@@ -66,7 +67,7 @@ border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shado
     const box = document.createElement('div');
     box.className = 'rg-ad';
     box.dataset.page = page();
-    box.innerHTML = `<small>${T('Reklam', 'Advertisement')}</small>`
+    box.innerHTML = `<small>${T('Reklam', 'Advertisement')} · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a></small>`
       + `<ins class="adsbygoogle" style="display:block" data-ad-client="${RG_ADS.client}" data-ad-slot="${RG_ADS.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     view.appendChild(box);
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
