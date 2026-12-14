@@ -1,249 +1,193 @@
-/* Ronin Gakuen — sunucu tarafı (Cloudflare Worker)
-   Yalnız /api/* istekleri buraya gelir (wrangler.jsonc → assets.run_worker_first); diğer her şey statik dosyadır.
+/* Ronin Gakuen — Cloudflare Worker
+   Statik dosyalar (assets) aynen sunulur; yalnız /api/* istekleri buraya gelir (wrangler.jsonc → run_worker_first).
 
-   Premium güvenliği:
-   - premium/{uid} belgesini YALNIZ bu Worker yazar (hizmet hesabıyla; Firestore kuralları tarayıcıdan yazmayı tamamen kapatır).
-   - Bir satın alma, Google'a sorularak doğrulanmadan Premium verilmez.
+   POST /api/auth-email  { type: "reset" | "verify" | "signin", email?, lang?: "tr"|"en" }
+     Firebase'in e-posta şablonlarındaki bağlantı (action URL) bu projede konsoldan değiştirilemiyor
+     (EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED). Bu yüzden bağlantıyı Firebase'e ürettirip (returnOobLink) e-postayı
+     kendimiz gönderiyoruz; bağlantı doğrudan https://roningakuen.app/?mode=…&oobCode=… sayfamıza açılır.
 
-   Gerekli gizli değişkenler (Cloudflare → Workers → ronin-gakuen → Settings → Variables and Secrets):
-   - GCP_SA_KEY        Google Cloud hizmet hesabı anahtarı (JSON dosyasının tamamı). Firestore'a yazma ve Play'e sorma yetkisi olmalı.
-   - PLAY_RTDN_SECRET  Google Play'in yenileme/iptal bildirimlerini gönderdiği adresteki gizli parola (uzun, rastgele bir metin)
-   Ayarlar (wrangler.jsonc → vars): FIREBASE_PROJECT_ID, PLAY_PACKAGE, PLAY_PRODUCTS */
+   Gerekli gizli değerler (wrangler secret put …):
+     FIREBASE_SA   Firebase hizmet hesabı JSON'u (Proje ayarları → Hizmet hesapları → Yeni özel anahtar)
+     RESEND_KEY    Resend API anahtarı (roningakuen.app alan adı Resend'de doğrulanmış olmalı)
+   İsteğe bağlı değişkenler (vars): MAIL_FROM, SITE_URL
 
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-};
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
-class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+   POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
+   Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
+
+import { handlePremium } from './premium.js';
+
+const PROJECT = 'roningakuen';
+const OK = { ok: true };
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try {
-      return await route(req, env, url);
-    } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.code }, e.status);
-      console.error('api error', e && e.stack || e);
-      return json({ error: 'server' }, 500);
-    }
-  },
+    if (url.pathname === '/api/auth-email') return handleAuthEmail(req, env);
+    if (url.pathname.startsWith('/api/play/')) return handlePremium(req, env, url); // Premium: Google Play abonelikleri (worker/premium.js)
+    if (url.pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
+    return env.ASSETS.fetch(req);
+  }
 };
 
-async function route(req, env, url) {
-  const p = url.pathname;
-  if (p === '/api/health' && req.method === 'GET') return json({ ok: true });
-  if (p === '/api/play/verify' && req.method === 'POST') return playVerify(req, env);
-  if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
-  throw new HttpError(404, 'not_found');
-}
+async function handleAuthEmail(req, env) {
+  const site = env.SITE_URL || 'https://roningakuen.app';
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  // Yalnız kendi sitemizden gelen istekler (tarayıcı Origin başlığını kendisi koyar)
+  const origin = req.headers.get('Origin') || '';
+  const allowed = [site, 'https://www.roningakuen.app', 'https://ronin-gakuen.roningakuen.workers.dev'];
+  if (!allowed.includes(origin)) return json({ error: 'origin' }, 403);
+  if (!env.FIREBASE_SA || !env.RESEND_KEY) return json({ error: 'not-configured' }, 503);
 
-/* ───────────── yardımcılar: base64url, JWT ───────────── */
-const enc = new TextEncoder();
-function b64urlToBytes(s) {
-  s = s.replace(/-/g, '+').replace(/_/g, '/');
-  while (s.length % 4) s += '=';
-  const bin = atob(s), out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-function bytesToB64url(bytes) {
-  let bin = '';
-  const b = new Uint8Array(bytes);
-  for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-const b64urlJson = o => bytesToB64url(enc.encode(JSON.stringify(o)));
-const parseJwtPart = s => JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
-async function sha256Hex(s) {
-  const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
-  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
+  let body;
+  try { body = await req.json(); } catch { return json({ error: 'bad-json' }, 400); }
+  const type = body && body.type;
+  const lang = body && body.lang === 'en' ? 'en' : 'tr';
+  let email = String((body && body.email) || '').trim().toLowerCase();
 
-/* ───────────── Firebase kimlik doğrulama (ID token) ───────────── */
-const FIREBASE_JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-let jwksCache = { keys: null, exp: 0 };
-async function firebaseKeys() {
-  if (jwksCache.keys && Date.now() < jwksCache.exp) return jwksCache.keys;
-  const r = await fetch(FIREBASE_JWKS);
-  if (!r.ok) throw new Error('jwks ' + r.status);
-  const m = /max-age=(\d+)/.exec(r.headers.get('Cache-Control') || '');
-  jwksCache = { keys: (await r.json()).keys, exp: Date.now() + (m ? +m[1] : 3600) * 1000 };
-  return jwksCache.keys;
-}
-// Başarılıysa kullanıcının uid'sini döndürür
-async function verifyFirebaseUser(req, env) {
-  const h = req.headers.get('Authorization') || '';
-  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
-  const parts = token.split('.');
-  if (parts.length !== 3) throw new HttpError(401, 'auth');
-  let header, claims;
-  try { header = parseJwtPart(parts[0]); claims = parseJwtPart(parts[1]); } catch { throw new HttpError(401, 'auth'); }
-  if (header.alg !== 'RS256' || !header.kid) throw new HttpError(401, 'auth');
-  const jwk = (await firebaseKeys()).find(k => k.kid === header.kid);
-  if (!jwk) throw new HttpError(401, 'auth');
-  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(parts[2]), enc.encode(parts[0] + '.' + parts[1]));
-  const now = Math.floor(Date.now() / 1000), pid = env.FIREBASE_PROJECT_ID;
-  if (!ok
-    || claims.aud !== pid
-    || claims.iss !== 'https://securetoken.google.com/' + pid
-    || !(claims.exp > now) || !(claims.iat <= now + 60) || !(claims.auth_time <= now + 60)
-    || typeof claims.sub !== 'string' || !claims.sub || claims.sub.length > 128) throw new HttpError(401, 'auth');
-  return claims.sub;
-}
+  // Kötüye kullanıma karşı basit hız sınırı (Cloudflare rate limit bağlamaları varsa)
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (env.RL_IP && !(await env.RL_IP.limit({ key: ip })).success) return json({ error: 'too-many' }, 429);
 
-/* ───────────── Google hizmet hesabı erişim anahtarı ───────────── */
-let saToken = { token: null, exp: 0 };
-async function googleAccessToken(env) {
-  if (saToken.token && Date.now() < saToken.exp) return saToken.token;
-  if (!env.GCP_SA_KEY) throw new Error('GCP_SA_KEY eksik');
-  const sa = JSON.parse(env.GCP_SA_KEY);
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = b64urlJson({ alg: 'RS256', typ: 'JWT', kid: sa.private_key_id }) + '.' + b64urlJson({
-    iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/androidpublisher',
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now, exp: now + 3600,
+  let token;
+  try { token = await googleToken(env.FIREBASE_SA); } catch (e) { return json({ error: 'token' }, 500); }
+
+  let req2;
+  if (type === 'reset') {
+    if (!validEmail(email)) return json({ error: 'auth/invalid-email' }, 400);
+    req2 = { requestType: 'PASSWORD_RESET', email };
+  } else if (type === 'signin') {
+    if (!validEmail(email)) return json({ error: 'auth/invalid-email' }, 400);
+    req2 = { requestType: 'EMAIL_SIGNIN', email, continueUrl: site + '/', canHandleCodeInApp: true };
+  } else if (type === 'verify') {
+    // Doğrulama e-postası yalnız giriş yapmış kullanıcının kendi adresine gider
+    const idToken = String((body && body.idToken) || '');
+    const who = await gapi(token, 'accounts:lookup', { idToken });
+    const u = who.ok && who.data.users && who.data.users[0];
+    if (!u || !u.email) return json({ error: 'auth/invalid-user-token' }, 401);
+    if (u.emailVerified) return json(OK);
+    email = u.email.toLowerCase();
+    req2 = { requestType: 'VERIFY_EMAIL', email };
+  } else {
+    return json({ error: 'type' }, 400);
+  }
+  if (env.RL_EMAIL && !(await env.RL_EMAIL.limit({ key: type + ':' + email })).success) return json({ error: 'too-many' }, 429);
+
+  const r = await gapi(token, 'accounts:sendOobCode', { ...req2, returnOobLink: true });
+  if (!r.ok) {
+    const msg = (r.data && r.data.error && r.data.error.message) || '';
+    // Hesap yoksa da "gönderildi" deriz (hangi adreslerin kayıtlı olduğu dışarıdan anlaşılmasın)
+    if (/EMAIL_NOT_FOUND|USER_NOT_FOUND/.test(msg)) return json(OK);
+    if (/INVALID_EMAIL/.test(msg)) return json({ error: 'auth/invalid-email' }, 400);
+    if (/TOO_MANY|QUOTA/.test(msg)) return json({ error: 'too-many' }, 429);
+    return json({ error: 'firebase', detail: msg.slice(0, 80) }, 502);
+  }
+  const link = ourLink(r.data.oobLink, site, lang);
+  if (!link) return json({ error: 'link' }, 502);
+
+  const mail = template(type, lang, link, email);
+  const sent = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || 'Ronin Gakuen <noreply@roningakuen.app>',
+      to: [email], subject: mail.subject, html: mail.html, text: mail.text
+    })
   });
+  if (!sent.ok) return json({ error: 'mail' }, 502);
+  return json(OK);
+}
+
+/* Firebase'in verdiği bağlantıdan mode ve oobCode'u alıp kendi sayfamıza yönlendiren bağlantı kurar */
+function ourLink(oobLink, site, lang) {
+  try {
+    const u = new URL(oobLink);
+    const p = u.searchParams;
+    const mode = p.get('mode'), code = p.get('oobCode');
+    if (!mode || !code) return null;
+    const q = new URLSearchParams({ mode, oobCode: code, lang });
+    if (p.get('apiKey')) q.set('apiKey', p.get('apiKey'));
+    return site + '/?' + q.toString();
+  } catch { return null; }
+}
+
+const T = {
+  reset: {
+    tr: { subject: 'Ronin Gakuen · Şifreni sıfırla', h: 'Şifreni sıfırla', p: 'Ronin Gakuen hesabın ({email}) için şifre sıfırlama isteği aldık. Yeni şifreni belirlemek için aşağıdaki düğmeye bas.', b: 'Yeni şifre belirle', n: 'Bu isteği sen yapmadıysan bu e-postayı görmezden gelebilirsin; şifren değişmez. Bağlantı 1 saat geçerlidir.' },
+    en: { subject: 'Ronin Gakuen · Reset your password', h: 'Reset your password', p: 'We received a request to reset the password for your Ronin Gakuen account ({email}). Press the button below to choose a new password.', b: 'Set a new password', n: "If you didn't ask for this, you can ignore this email; your password won't change. The link is valid for 1 hour." }
+  },
+  verify: {
+    tr: { subject: 'Ronin Gakuen · E-posta adresini doğrula', h: 'E-posta adresini doğrula', p: 'Ronin Gakuen hesabındaki e-posta adresinin ({email}) sana ait olduğunu doğrulamak için aşağıdaki düğmeye bas.', b: 'Adresimi doğrula', n: 'Bu hesabı sen açmadıysan bu e-postayı görmezden gelebilirsin.' },
+    en: { subject: 'Ronin Gakuen · Verify your email', h: 'Verify your email address', p: 'Press the button below to confirm that {email} belongs to you and finish setting up your Ronin Gakuen account.', b: 'Verify my email', n: "If you didn't create this account, you can ignore this email." }
+  },
+  signin: {
+    tr: { subject: 'Ronin Gakuen · Giriş bağlantın', h: 'Giriş bağlantın', p: 'Ronin Gakuen\'e ({email}) şifresiz giriş yapmak için aşağıdaki düğmeye bas.', b: 'Giriş yap', n: 'Bu isteği sen yapmadıysan bu e-postayı görmezden gelebilirsin. Bağlantı yalnız bir kez kullanılabilir.' },
+    en: { subject: 'Ronin Gakuen · Your sign-in link', h: 'Your sign-in link', p: 'Press the button below to sign in to Ronin Gakuen ({email}) without a password.', b: 'Sign in', n: "If you didn't ask for this, you can ignore this email. The link can be used only once." }
+  }
+};
+
+function template(type, lang, link, email) {
+  const t = T[type][lang];
+  const p = esc(t.p).replace('{email}', '<b>' + esc(email) + '</b>');
+  const alt = lang === 'en' ? 'If the button does not work, copy this link into your browser:' : 'Düğme çalışmazsa bu bağlantıyı tarayıcına yapıştır:';
+  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"></head>
+<body style="margin:0;padding:0;background:#0f141c">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f141c;padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans JP',sans-serif;color:#e8e6e3">
+<tr><td align="center" style="padding-bottom:18px">
+ <div style="display:inline-block;width:52px;height:52px;line-height:50px;border:2px solid #e25b45;border-radius:10px;color:#e25b45;font-size:30px;font-weight:700;transform:rotate(-4deg)">学</div>
+ <div style="font-size:22px;font-weight:700;margin-top:10px;color:#f2f0ed">Ronin Gakuen</div>
+ <div style="font-size:12px;color:#8b93a1">浪人学園</div>
+</td></tr>
+<tr><td style="background:#161d28;border:1px solid #263041;border-radius:14px;padding:26px 24px">
+ <h1 style="margin:0 0 12px;font-size:19px;color:#f2f0ed">${esc(t.h)}</h1>
+ <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#c9cdd4">${p}</p>
+ <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#e25b45;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 26px;border-radius:10px">${esc(t.b)}</a></p>
+ <p style="margin:0;font-size:13px;line-height:1.55;color:#8b93a1">${esc(t.n)}</p>
+</td></tr>
+<tr><td style="padding:18px 6px 0;font-size:12px;line-height:1.5;color:#6b7384">${esc(alt)}<br><a href="${esc(link)}" style="color:#e25b45;word-break:break-all">${esc(link)}</a></td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\nRonin Gakuen · 浪人学園`;
+  return { subject: t.subject, html, text };
+}
+
+/* --- Google API --- */
+async function gapi(token, method, body) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/${method}`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  let data = {}; try { data = await r.json(); } catch { }
+  return { ok: r.ok, data };
+}
+
+let cached = null; // { token, exp } — aynı Worker örneği içinde yeniden kullanılır
+async function googleToken(saJson) {
+  const now = Math.floor(Date.now() / 1000);
+  if (cached && cached.exp - 60 > now) return cached.token;
+  const sa = JSON.parse(saJson);
+  const enc = o => b64url(new TextEncoder().encode(JSON.stringify(o)));
+  const head = enc({ alg: 'RS256', typ: 'JWT' });
+  const claim = enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/firebase', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
   const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(unsigned));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head + '.' + claim));
+  const jwt = head + '.' + claim + '.' + b64url(new Uint8Array(sig));
   const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: unsigned + '.' + bytesToB64url(sig) }),
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + jwt
   });
-  if (!r.ok) throw new Error('oauth ' + r.status + ' ' + await r.text());
-  const j = await r.json();
-  saToken = { token: j.access_token, exp: Date.now() + (j.expires_in - 120) * 1000 };
-  return saToken.token;
-}
-async function gfetch(env, url, init = {}) {
-  const t = await googleAccessToken(env);
-  return fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' } });
+  const d = await r.json();
+  if (!r.ok || !d.access_token) throw new Error('token');
+  cached = { token: d.access_token, exp: now + (d.expires_in || 3600) };
+  return cached.token;
 }
 
-/* ───────────── Firestore (REST) ───────────── */
-const fsBase = env => `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/`;
-function toFields(o) {
-  const f = {};
-  for (const [k, v] of Object.entries(o)) {
-    if (v instanceof Date) f[k] = { timestampValue: v.toISOString() };
-    else if (typeof v === 'string') f[k] = { stringValue: v };
-    else if (typeof v === 'boolean') f[k] = { booleanValue: v };
-    else if (Number.isInteger(v)) f[k] = { integerValue: String(v) };
-  }
-  return f;
+function b64url(bytes) {
+  let s = ''; for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-async function fsGet(env, path) {
-  const r = await gfetch(env, fsBase(env) + path);
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error('firestore get ' + r.status);
-  const d = await r.json(), out = {};
-  for (const [k, v] of Object.entries(d.fields || {})) out[k] = v.stringValue ?? v.timestampValue ?? v.booleanValue ?? (v.integerValue != null ? +v.integerValue : null);
-  return out;
-}
-// Belgeyi baştan yazar. onlyIfNew: belge zaten varsa yazmaz ve false döner.
-async function fsSet(env, path, data, onlyIfNew = false) {
-  const r = await gfetch(env, fsBase(env) + path + (onlyIfNew ? '?currentDocument.exists=false' : ''), {
-    method: 'PATCH', body: JSON.stringify({ fields: toFields(data) }),
-  });
-  if (onlyIfNew && (r.status === 409 || r.status === 400 || r.status === 412)) return false;
-  if (!r.ok) throw new Error('firestore set ' + r.status + ' ' + await r.text());
-  return true;
-}
-
-/* ───────────── Google Play abonelikleri ───────────── */
-const playProducts = env => String(env.PLAY_PRODUCTS || '').split(',').map(s => s.trim()).filter(Boolean);
-const ACTIVE_STATES = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'];
-
-async function playSubscription(env, token) {
-  const r = await gfetch(env, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${env.PLAY_PACKAGE}/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`);
-  if (r.status === 400 || r.status === 404 || r.status === 410) return null;
-  if (!r.ok) throw new Error('play get ' + r.status);
-  return r.json();
-}
-// Aboneliğin geçerli olduğu son an (Date) ve ürün. Geçersizse until = şimdi (Premium kapanır).
-function playEntitlement(env, sub) {
-  const allowed = playProducts(env);
-  const items = (sub.lineItems || []).filter(li => allowed.includes(li.productId));
-  const expiry = Math.max(0, ...items.map(li => Date.parse(li.expiryTime) || 0));
-  // CANCELED: kullanıcı yenilemeyi kapattı ama ödediği süre bitene kadar Premium sürer
-  const active = ACTIVE_STATES.includes(sub.subscriptionState) && expiry > Date.now();
-  return { active, until: new Date(active ? expiry : Date.now()), product: items[0] ? items[0].productId : '' };
-}
-async function playAcknowledge(env, productId, token) {
-  const r = await gfetch(env, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${env.PLAY_PACKAGE}/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, { method: 'POST', body: '{}' });
-  if (!r.ok && r.status !== 400) throw new Error('play ack ' + r.status);
-}
-async function writePremium(env, uid, ent, ref) {
-  // Aynı hesapta başka (daha uzun süreli) bir satın alma varsa, eski bir aboneliğin bitiş bildirimi onu kapatmasın
-  const cur = await fsGet(env, 'premium/' + uid);
-  if (cur && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
-  await fsSet(env, 'premium/' + uid, { until: ent.until, src: 'play', product: ent.product, ref, upd: new Date() });
-}
-
-// Uygulama içinden satın alma sonrası (ve "satın alımları geri yükle"de) çağrılır
-async function playVerify(req, env) {
-  const uid = await verifyFirebaseUser(req, env);
-  let body;
-  try { body = await req.json(); } catch { throw new HttpError(400, 'bad_request'); }
-  const token = body && body.purchaseToken;
-  if (typeof token !== 'string' || token.length < 10 || token.length > 4096) throw new HttpError(400, 'bad_request');
-
-  const sub = await playSubscription(env, token);
-  if (!sub) throw new HttpError(400, 'invalid_purchase');
-  const ent = playEntitlement(env, sub);
-  if (!ent.product) throw new HttpError(400, 'invalid_purchase');
-
-  // Bir satın alma yalnız bir hesaba bağlanır: başka hesap aynı kodla Premium alamaz.
-  // Abonelik yükseltilir/yeniden alınırsa yeni kod eskisine (linkedPurchaseToken) bağlıdır; o hesaba devam eder.
-  const key = 'playTokens/' + await sha256Hex(token);
-  let owner = (await fsGet(env, key));
-  if (!owner && sub.linkedPurchaseToken) {
-    const old = await fsGet(env, 'playTokens/' + await sha256Hex(sub.linkedPurchaseToken));
-    if (old && old.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
-  }
-  if (!owner) {
-    const created = await fsSet(env, key, { uid, product: ent.product, t: new Date() }, true);
-    owner = created ? { uid } : await fsGet(env, key);
-  }
-  if (!owner || owner.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
-
-  // 3 gün içinde onaylanmayan satın almayı Google iade eder
-  if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await playAcknowledge(env, ent.product, token);
-  await writePremium(env, uid, ent, key.split('/')[1]);
-  return json({ premium: ent.active, until: ent.until.toISOString() });
-}
-
-// Google Play gerçek zamanlı bildirimleri (yenileme, iptal, iade…) Pub/Sub "push" ile buraya gelir.
-// Adres: https://roningakuen.app/api/play/rtdn?secret=<PLAY_RTDN_SECRET>
-async function playRtdn(req, env, url) {
-  if (!env.PLAY_RTDN_SECRET || !safeEqual(url.searchParams.get('secret') || '', env.PLAY_RTDN_SECRET)) throw new HttpError(403, 'forbidden');
-  let msg;
-  try {
-    const body = await req.json();
-    msg = JSON.parse(new TextDecoder().decode(b64urlToBytes(body.message.data)));
-  } catch { return new Response(null, { status: 204 }); } // bozuk ileti: tekrar gönderilmesin
-  if (msg.packageName && msg.packageName !== env.PLAY_PACKAGE) return new Response(null, { status: 204 });
-  const n = msg.subscriptionNotification;
-  if (!n || !n.purchaseToken) return new Response(null, { status: 204 }); // test bildirimi vb.
-
-  const hash = await sha256Hex(n.purchaseToken);
-  const owner = await fsGet(env, 'playTokens/' + hash);
-  if (!owner) return new Response(null, { status: 204 }); // henüz uygulama doğrulamadı; doğrulayınca yazılır
-  const sub = await playSubscription(env, n.purchaseToken);
-  const ent = sub ? playEntitlement(env, sub) : { active: false, until: new Date(), product: owner.product || '' };
-  await writePremium(env, owner.uid, ent, hash);
-  return new Response(null, { status: 204 });
+const validEmail = e => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function json(o, status = 200) {
+  return new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }

@@ -1,10 +1,12 @@
-// Cloudflare Workers (statik dosyalar + /api sunucu kodu) yayın ayarı.
+// Cloudflare Workers yayın ayarı.
 // Workers Paid planında tek yayında 100.000 dosyaya kadar izin var (Wrangler 4.34+ gerekir).
+// Statik dosyalar olduğu gibi sunulur; yalnız /api/* istekleri worker/index.js'e gider
+// (/api/auth-email — hesap e-postaları; /api/play/* — Premium aboneliği, worker/premium.js).
+// Gizli değerler: FIREBASE_SA, RESEND_KEY, PLAY_RTDN_SECRET (wrangler secret put … ya da Cloudflare panelinden).
 {
   "name": "ronin-gakuen",
-  "compatibility_date": "2026-12-01",
-  // Sunucu kodu yalnız /api/* isteklerinde çalışır (Premium doğrulama, Google Play bildirimleri)
   "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
@@ -12,13 +14,30 @@
     "html_handling": "auto-trailing-slash",
     "run_worker_first": ["/api/*"]
   },
-  // Gizli olmayan ayarlar. Gizli olanlar (GCP_SA_KEY, PLAY_RTDN_SECRET) Cloudflare panelinden eklenir, buraya yazılmaz.
   "vars": {
-    "FIREBASE_PROJECT_ID": "roningakuen",
-    // Play Console'daki uygulama paket adı ve abonelik ürün kimlikleri (virgülle)
+    // Premium (worker/premium.js): Play Console'daki uygulama paket adı ve abonelik ürün kimlikleri (virgülle)
     "PLAY_PACKAGE": "app.roningakuen.twa",
-    "PLAY_PRODUCTS": "premium_monthly,premium_yearly"
+    "PLAY_PRODUCTS": "premium_monthly,premium_yearly",
+    "SITE_URL": "https://roningakuen.app",
+    "MAIL_FROM": "Ronin Gakuen <noreply@roningakuen.app>"
   },
-  // PR/dal önizlemeleri (npx wrangler preview) bu bloğu ister; boş olabilir.
-  "previews": {}
+  // Kötüye kullanıma karşı: IP başına dakikada 10, aynı adres+tür için dakikada 2 e-posta
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+  ],
+  // PR/dal önizlemeleri (wrangler preview) değişkenleri ve bağlamaları üst düzeyden devralmaz, burada tekrar yazılır.
+  // Önizlemede gizli anahtar olmadığından /api/auth-email 503 döner, uygulama Firebase'in kendi e-postasına düşer.
+  "previews": {
+    "vars": {
+      "PLAY_PACKAGE": "app.roningakuen.twa",
+      "PLAY_PRODUCTS": "premium_monthly,premium_yearly",
+      "SITE_URL": "https://roningakuen.app",
+      "MAIL_FROM": "Ronin Gakuen <noreply@roningakuen.app>"
+    },
+    "ratelimits": [
+      { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+      { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+    ]
+  }
 }
