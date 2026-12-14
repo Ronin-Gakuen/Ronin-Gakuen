@@ -763,6 +763,7 @@ window.RG_BAD = []; addEventListener('error', function (e) { var t = e.target, f
 <script>/* Türkçe dışı arayüzde N5 kelime/kanji anlamlarını İngilizce göster */
 (function(){try{var u=(JSON.parse(localStorage.getItem('jpn-defter-v1')||'{}').settings||{}).ui;if(u&&u!=='tr'){(JD.vocab||[]).concat(JD.kanji||[]).forEach(function(o){if(o.en){o.trTR=o.tr;o.tr=o.en;}});}}catch(e){}})();</script>
 <script src="firebase-config.js"></script>
+<script src="js/native.js"></script>
 <script src="js/core.js"></script>
 <script src="js/mascot.js"></script>
 <script src="js/audio.js"></script>
