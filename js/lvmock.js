@@ -200,7 +200,7 @@ if (LV && LV.sinav) {
     go.onclick = () => {
       const S = SPEC[L], qs = A.lvMock(L), timed = $('#jm-time').checked, mins = S.time.reduce((a, b) => a + b, 0);
       A.startSession(qs, {
-        title: `${L} JLPT ${T('denemesi', 'practice')}`, mode: 'exam', srs: false, limit: timed ? mins * 60 : 0, back: `#lv-${L.toLowerCase()}-sinav`, doneLabel: T('Sınav sayfasına dön', 'Back'),
+        title: `${L} JLPT ${T('denemesi', 'practice')}`, mode: 'exam', srs: false, limit: timed ? mins * 60 : 0, back: `#lv-${L.toLowerCase()}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
         onDone: r => {
           const sc = A.lvMockScore(L, r), lv = A.S.lv[L] || (A.S.lv[L] = {});
           lv.jmock = (lv.jmock || []).concat([{ d: today(), total: sc.total, max: sc.max, passed: sc.passed, secs: sc.secs.map(s => [s.id, s.pts]) }]).slice(-30); A.save();

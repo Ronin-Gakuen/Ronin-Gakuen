@@ -22,7 +22,7 @@ const wrap = (v, fn) => { if (!v || v._hero) return; const h0 = v.html; v.html =
 const N5 = window.N5 || A.N5;
 const prog = () => A.n5Progress();
 const nextLesson = () => N5.lessonOrder.find(id => !A.lessonPassed(id));
-const lessonHref = id => '#ders-' + id.replace('.', '-');
+const lessonHref = id => '#lesson-' + id.replace('.', '-');
 
 wrap(V.dersler, () => {
   const p = prog().parts, n = nextLesson();
@@ -31,8 +31,8 @@ wrap(V.dersler, () => {
     actions: [n ? `<a class="btn pri" href="${lessonHref(n)}">${T('Sıradaki ders', 'Next lesson')}: ${esc(N5.lessons[n].title)}</a>` : `<span class="pill green">✓ ${T('Tüm dersler tamamlandı', 'All lessons complete')}</span>`],
     tiles: [
       { n: p.lessons.done, of: 36, t: T('tamamlanan ders', 'lessons done') },
-      { n: p.weeks.done, of: 12, t: T('geçilen haftalık sınav', 'weekly exams passed'), href: '#sinavlar' },
-      { n: p.vocab.done, of: p.vocab.total, t: T('öğrenilen kelime', 'words learned'), href: '#kelime' },
+      { n: p.weeks.done, of: 12, t: T('geçilen haftalık sınav', 'weekly exams passed'), href: '#exams' },
+      { n: p.vocab.done, of: p.vocab.total, t: T('öğrenilen kelime', 'words learned'), href: '#vocab' },
       { n: p.kanji.done, of: p.kanji.total, t: T('öğrenilen kanji', 'kanji learned'), href: '#kanji' }
     ]
   };
@@ -41,7 +41,7 @@ wrap(V.program, () => {
   const total = (A.PLAN || []).length, done = (A.PLAN || []).filter((_, i) => A.dayDone(i)).length, cur = A.currentDay(), d = (A.PLAN || [])[cur];
   return {
     tag: 'JLPT N5 · ' + T('12 hafta', '12 weeks'), ring: { p: pc(done, total), b: done, s: '/' + total + ' ' + T('gün', 'days') },
-    actions: [d ? `<a class="btn pri" href="#bugun">${T('Bugünün programı', "Today's plan")}: ${esc(A.dayTitle(d))}</a>` : '']
+    actions: [d ? `<a class="btn pri" href="#today">${T('Bugünün programı', "Today's plan")}: ${esc(A.dayTitle(d))}</a>` : '']
   };
 });
 wrap(V.kana, () => {
@@ -56,7 +56,7 @@ wrap(V.dinleme, () => {
   const L = Object.values(N5.listening), d = L.filter(x => A.listenDone(x.id)).length, n = L.find(x => !A.listenDone(x.id));
   return {
     tag: 'JLPT N5 · 聴解', ring: { p: pc(d, L.length), b: d, s: '/' + L.length + ' ' + T('ders', 'lessons') },
-    actions: [n ? `<a class="btn pri" href="#dinleme-${n.id.toLowerCase()}">${T('Sıradaki dinleme', 'Next listening')}: ${esc(n.title)}</a>` : '']
+    actions: [n ? `<a class="btn pri" href="#listening-${n.id.toLowerCase()}">${T('Sıradaki dinleme', 'Next listening')}: ${esc(n.title)}</a>` : '']
   };
 });
 if (V.sinavlar) { const h1 = V.sinavlar.html; V.sinavlar.html = function (a) { return h1.call(this, a).replace(/<hr>\s*<h2>([\s\S]*?)<\/h2>\s*<p class="lead">/, () => `<h3 class="sec-h">${T('N5 sınavları', 'N5 exams')}</h3><p class="muted">`); }; }
@@ -64,7 +64,7 @@ wrap(V.sinavlar, () => {
   const p = prog().parts, w = [...Array(12)].findIndex((_, i) => !A.weekPassed(i + 1));
   return {
     tag: '試験 · ' + T('sınavlar', 'exams'), ring: { p: pc(p.weeks.done, 12), b: p.weeks.done, s: '/12 ' + T('hafta', 'weeks') },
-    actions: [w >= 0 ? `<a class="btn pri" href="#hafta-${w + 1}">${T(`${w + 1}. hafta sınavı`, `Week ${w + 1} exam`)}</a>` : '', `<a class="btn" href="#deneme">JLPT N5 ${T('denemesi', 'practice')}</a>`]
+    actions: [w >= 0 ? `<a class="btn pri" href="#week-${w + 1}">${T(`${w + 1}. hafta sınavı`, `Week ${w + 1} exam`)}</a>` : '', `<a class="btn" href="#mock-exam">JLPT N5 ${T('denemesi', 'practice')}</a>`]
   };
 });
 
@@ -75,7 +75,7 @@ if (LV) {
   const lp = L => A.levelProgress(L);
   lvw('kanji', L => { const n5 = L === 'N5', p = n5 ? (q => ({ kl: q.done, kanji: q.total }))(prog().parts.kanji) : lp(L), due = n5 ? A.dueIds().filter(id => id.startsWith('kj:')).length : 0; return { tag: `JLPT ${L} · 漢字`, ring: { p: pc(p.kl, p.kanji), b: p.kl, s: '/' + p.kanji + ' kanji' }, actions: [due ? `<button class="btn pri sm" id="kj-due">${T('Günü gelen kanjiler', 'Kanji due')} (${due})</button>` : ''], lead: T('Karta dokun: çizgi sırası, okunuşlar ve kelimeler içinde kullanım.', 'Tap a card: stroke order, readings and use in words.') }; });
   lvw('kelime', L => { const p = L === 'N5' ? (q => ({ wl: q.done, words: q.total }))(prog().parts.vocab) : lp(L); return { tag: `JLPT ${L} · 語彙`, ring: { p: pc(p.wl, p.words), b: p.wl, s: '/' + p.words + ' ' + T('kelime', 'words') }, lead: T('Kartlarla yeni kelime öğren, tekrarlarını yap ve sınav modlarıyla kendini dene.', 'Learn new words with cards, review them and test yourself.') }; });
-  lvw('dinle', L => { const p = lp(L), D = JD.lv[L], n = D.listen.find(d => !(A.S.lv[L] && A.S.lv[L].ls && A.S.lv[L].ls[d.id])); return { tag: `JLPT ${L} · 聴解`, ring: { p: pc(p.ls, p.lsN), b: p.ls, s: '/' + p.lsN + ' ' + T('diyalog', 'dialogues') }, actions: [n ? `<a class="btn pri" href="#lv-${L.toLowerCase()}-dinle-${n.id}">${T('Sıradaki dinleme', 'Next listening')}: ${esc(n.title)}</a>` : ''] }; });
+  lvw('dinle', L => { const p = lp(L), D = JD.lv[L], n = D.listen.find(d => !(A.S.lv[L] && A.S.lv[L].ls && A.S.lv[L].ls[d.id])); return { tag: `JLPT ${L} · 聴解`, ring: { p: pc(p.ls, p.lsN), b: p.ls, s: '/' + p.lsN + ' ' + T('diyalog', 'dialogues') }, actions: [n ? `<a class="btn pri" href="#lv-${L.toLowerCase()}-listening-${n.id}">${T('Sıradaki dinleme', 'Next listening')}: ${esc(n.title)}</a>` : ''] }; });
   lvw('sinav', L => { const last = ((A.S.lv[L] || {}).mock || []).slice(-1)[0]; return { tag: `JLPT ${L} · 試験`, ring: last ? { p: last.pct, b: '%' + last.pct, s: T('son deneme', 'last exam') } : null, lead: T('JLPT biçiminde ya da hızlı karışık deneme sınavı çöz; sonunda bölüm bölüm sonuç görürsün.', 'Take a JLPT-format or quick mixed practice exam and see results by section.') }; });
 }
 })();

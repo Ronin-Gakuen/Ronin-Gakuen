@@ -47,8 +47,8 @@ V.ayarlar = {
     </div>
     <div class="card set">
       <h3>${T('Hesap ve veriler', 'Account and data')}</h3>
-      ${acc ? row(`☁️ ${esc((prof && prof.username) || '')}`, `<a class="btn sm" href="#hesap">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor.', 'Your progress is saved to your account.'))
-            : row(T('Misafir', 'Guest'), `<a class="btn sm pri" href="#giris">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
+      ${acc ? row(`☁️ ${esc((prof && prof.username) || '')}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor.', 'Your progress is saved to your account.'))
+            : row(T('Misafir', 'Guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
       <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div>
     </div>
     <details class="card set set-adv"><summary><b>${T('Gelişmiş', 'Advanced')}</b></summary>
@@ -109,7 +109,7 @@ V.ayarlar = {
     $('#st-cel').onchange = e => { S.celebrate = e.target.checked; A.save(); };
     $('#st-calm').onchange = e => { S.calm = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
     $('#st-hc').onchange = e => { S.hc = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
-    const dg = $('#dgo'); if (dg) dg.onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#bugun'; };
+    const dg = $('#dgo'); if (dg) dg.onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#today'; };
     $('#st-keys').onclick = () => A.showKeys && A.showKeys();
     const word = T('SIFIRLA', 'RESET');
     $('#st-rst-t').oninput = e => { $('#st-rst').disabled = e.target.value.trim().toUpperCase() !== word; };
@@ -119,7 +119,7 @@ V.ayarlar = {
       const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
       try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
       localStorage.setItem(K, JSON.stringify({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5' }, keep), items: {}, log: {}, tests: [], lv: {} }));
-      location.hash = '#bugun'; location.reload();
+      location.hash = '#today'; location.reload();
     };
   }
 };

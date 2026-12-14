@@ -210,7 +210,7 @@ function render() {
     ${q.hint ? `<div class="dj-hintw"><button class="btn sm ghost" id="dj-hint">💡 ${T('İpucu', 'Hint')}</button><div class="dj-hint" id="dj-hintb" hidden>${q.hint}</div></div>` : ''}
    </div>
    <div class="dj-foot" id="dj-foot"><div class="dj-fb" id="dj-fb"></div><div class="dj-acts">${q.t === 'match' ? '' : `<button class="btn ghost" id="dj-skip">${T('Bilmiyorum', 'I don\'t know')}</button>`}<button class="btn pri" id="dj-go" ${q.t === 'match' ? 'hidden' : 'disabled'}>${T('Kontrol et', 'Check')}</button></div></div></div>`;
-  $('#dj-x').onclick = () => { if (D.i < 2 || Date.now() - xArm < 4000) { const back = D.o.back || '#yol'; exitDojo(); location.hash === back ? (A.route ? A.route() : location.reload()) : (location.hash = back); return; } xArm = Date.now(); A.toast(T('Çıkmak için ✕ işaretine tekrar bas (ilerleme kaydedilmez)', 'Tap ✕ again to quit (progress is not saved)')); };
+  $('#dj-x').onclick = () => { if (D.i < 2 || Date.now() - xArm < 4000) { const back = D.o.back || '#journey'; exitDojo(); location.hash === back ? (A.route ? A.route() : location.reload()) : (location.hash = back); return; } xArm = Date.now(); A.toast(T('Çıkmak için ✕ işaretine tekrar bas (ilerleme kaydedilmez)', 'Tap ✕ again to quit (progress is not saved)')); };
   const sb = $('#dj-say'); if (sb) { sb.onclick = () => q.dialog ? playDialog(q.dialog) : say(q.audio, q.voice); }
   const sl = $('#dj-slow'); if (sl) sl.onclick = () => A.speak(q.audio, Object.assign({ rate: 0.7 }, q.voice ? { voice: q.voice } : {}));
   // ses, dokunuşun içinde hemen başlatılır (iOS/Safari zamanlayıcıyla başlatılan sesi engeller)
@@ -275,9 +275,9 @@ function finish() {
     <p class="lead">${esc(o.title || '')}</p>
     <div class="dj-stats"><div><b>%${pct}</b><small>${T('ilk denemede doğru', 'right first time')}</small></div><div><b>${mins} ${T('dk', 'min')}</b><small>${T('süre', 'time')}</small></div><div><b>${best}</b><small>${T('en uzun seri', 'best streak')}</small></div></div>
     ${res && res.html ? res.html : ''}
-    <div class="row c"><a class="btn pri" href="${esc(o.back || '#yol')}" id="dj-end-go">${o.backLabel ? esc(o.backLabel) : T('Yolculuğa dön', 'Back to the journey')}</a>${o.more ? `<a class="btn" href="${esc(o.more[0])}">${esc(o.more[1])}</a>` : ''}</div></div></div>`;
+    <div class="row c"><a class="btn pri" href="${esc(o.back || '#journey')}" id="dj-end-go">${o.backLabel ? esc(o.backLabel) : T('Yolculuğa dön', 'Back to the journey')}</a>${o.more ? `<a class="btn" href="${esc(o.more[0])}">${esc(o.more[1])}</a>` : ''}</div></div></div>`;
   if (A.sfx) A.sfx('win');
-  const g = $('#dj-end-go'); if (g) { g.focus(); g.onclick = e => { if (location.hash === (o.back || '#yol')) { e.preventDefault(); A.route ? A.route() : location.reload(); } }; }
+  const g = $('#dj-end-go'); if (g) { g.focus(); g.onclick = e => { if (location.hash === (o.back || '#journey')) { e.preventDefault(); A.route ? A.route() : location.reload(); } }; }
   window.scrollTo(0, 0);
 }
 document.addEventListener('keydown', ev => {

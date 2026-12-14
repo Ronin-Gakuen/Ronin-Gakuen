@@ -1,5 +1,5 @@
 /* Ronin Gakuen — ek okuma kütüphanesi (data/readings-x.js)
-   #okux-<id> okuyucu: furigana, cümle cümle çeviri, sözlükçe, sesli okuma, JLPT tarzı sorular.
+   #reading-<id> okuyucu: furigana, cümle cümle çeviri, sözlükçe, sesli okuma, JLPT tarzı sorular.
    Sonuçlar A.S.rx[id] = {p, d} */
 (function () {
 const A = window.APP, V = A.V || window.V;
@@ -68,7 +68,7 @@ A.readXSection = L => {
   <p class="muted sm">${T('Türlere göre kısa ve özgün metinler: notlar, e-postalar, duyurular, menüler, tablolar, öyküler, haberler ve görüş yazıları. Her metinde furigana, cümle cümle Türkçe çeviri, sözlükçe ve JLPT tarzı sorular var.', 'Original short texts by genre with furigana, sentence translations, glossary and JLPT-style questions.')}</p></div>
   <div class="rxlib-prog"><b>${done}<small>/${list.length}</small></b><span>${T('okundu', 'read')}</span><div class="bar"><i style="width:${pct}%"></i></div></div></div>${speed}
   <div class="lvchips rxf" role="group" aria-label="${T('Tür', 'Genre')}"><button class="chip on" data-g="">${T('Tümü', 'All')} <small>${list.length}</small></button>${genres.map(g => `<button class="chip" data-g="${g}">${gui(g)[0]} ${gname(g)} <small>${list.filter(x => x.g === g).length}</small></button>`).join('')}</div>
-  <div class="grid rxgrid">${list.map(x => { const r = rx()[x.id], u = gui(x.g); return `<a class="card rxc ${r ? 'done' : ''}" data-g="${x.g}" href="#okux-${x.id}" style="--gc:${u[2]}"><span class="rxc-top"><span class="rxicon" aria-hidden="true">${u[0]}</span><span class="rxgn">${gname(x.g)}</span>${r ? `<span class="rxscore ${r.p >= 80 ? 'ok' : ''}">${r.p >= 80 ? '✓ ' : ''}%${r.p}</span>` : ''}</span><b>${esc(x.title)}</b><span class="rxprev jp" lang="ja">${esc(plain(x.s[0][0]))}${x.s[1] ? ' ' + esc(plain(x.s[1][0])) : ''}</span><span class="muted sm">~${mins(x)} ${T('dk', 'min')} · ${x.s.length} ${T('cümle', 'sentences')} · ${x.quiz.length} ${T('soru', 'questions')}${r && r.cpm ? ` · ${r.cpm} ${T('kr/dk', 'c/min')}` : ''}</span></a>`; }).join('')}</div></section>`;
+  <div class="grid rxgrid">${list.map(x => { const r = rx()[x.id], u = gui(x.g); return `<a class="card rxc ${r ? 'done' : ''}" data-g="${x.g}" href="#reading-${x.id}" style="--gc:${u[2]}"><span class="rxc-top"><span class="rxicon" aria-hidden="true">${u[0]}</span><span class="rxgn">${gname(x.g)}</span>${r ? `<span class="rxscore ${r.p >= 80 ? 'ok' : ''}">${r.p >= 80 ? '✓ ' : ''}%${r.p}</span>` : ''}</span><b>${esc(x.title)}</b><span class="rxprev jp" lang="ja">${esc(plain(x.s[0][0]))}${x.s[1] ? ' ' + esc(plain(x.s[1][0])) : ''}</span><span class="muted sm">~${mins(x)} ${T('dk', 'min')} · ${x.s.length} ${T('cümle', 'sentences')} · ${x.quiz.length} ${T('soru', 'questions')}${r && r.cpm ? ` · ${r.cpm} ${T('kr/dk', 'c/min')}` : ''}</span></a>`; }).join('')}</div></section>`;
 };
 A.bindReadX = root => {
   (root || document).querySelectorAll('.rxlib').forEach(sec => {
@@ -82,8 +82,8 @@ A.bindReadX = root => {
 // okuyucu
 V.okux = {
   html(id) {
-    const x = find(id); if (!x) return `<p>${T('Metin bulunamadı.', 'Text not found.')}</p><a class="btn" href="#okuma">${T('Okuma', 'Reading')}</a>`;
-    const back = x.L === 'N5' ? '#n5-okuma' : `#lv-${x.L.toLowerCase()}-oku`;
+    const x = find(id); if (!x) return `<p>${T('Metin bulunamadı.', 'Text not found.')}</p><a class="btn" href="#reading">${T('Okuma', 'Reading')}</a>`;
+    const back = x.L === 'N5' ? '#n5-reading' : `#lv-${x.L.toLowerCase()}-reading`;
     const r = rx()[x.id];
     const used = new Set();
     const u = gui(x.g); let who = [];
@@ -172,7 +172,7 @@ function gloss(html, gl, used) {
 }
 // kararlı karıştırma (her açılışta aynı sıra, sorular arasında farklı)
 function shuf(a, seed) { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0; const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) | 0; const j = Math.abs(h) % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; }
-function nav(x) { const l = A.readXList(x.L), i = l.findIndex(y => y.id === x.id), n = l[i + 1]; return n ? `<a class="btn pri" href="#okux-${n.id}">${T('Sonraki metin', 'Next text')}: ${esc(n.title)} →</a>` : ''; }
+function nav(x) { const l = A.readXList(x.L), i = l.findIndex(y => y.id === x.id), n = l[i + 1]; return n ? `<a class="btn pri" href="#reading-${n.id}">${T('Sonraki metin', 'Next text')}: ${esc(n.title)} →</a>` : ''; }
 
 
 // ---- okuma metinlerinde sözcük baloncuğu: kanjili sözcüğe dokununca okunuş ve anlam (sınavlarda yok) ----
@@ -271,7 +271,7 @@ window.addEventListener('hashchange', closeTip);
 const r0 = A.route;
 A.route = function () {
   if (A.sess) return;
-  const h = decodeURIComponent((location.hash || '').slice(1));
+  const h = decodeURIComponent(A.rt((location.hash || '').slice(1)));
   const m = h.match(/^okux-(x\d-\d+)$/);
   if (!m) return r0.apply(this, arguments);
   A.stopSpeak && A.stopSpeak();

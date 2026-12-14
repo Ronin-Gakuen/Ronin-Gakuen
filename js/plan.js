@@ -59,7 +59,7 @@ A.dayTitle = function (p) {
   if (p.type === 'tekrar') return T(`${p.w}. hafta tekrarı ve eksik konular`, `Week ${p.w} review and gaps`);
   return T('JLPT N5 deneme sınavı', 'JLPT N5 practice exam');
 };
-A.dayHref = p => p.type === 'ders' ? '#ders-' + p.ref.replace('.', '-') : p.type === 'okuma' ? '#okuma-' + p.ref.toLowerCase() : p.type === 'dinleme' ? '#dinleme-' + p.ref.toLowerCase() : p.type === 'hafta' ? '#hafta-' + p.w : p.type === 'deneme' ? '#deneme' : null;
+A.dayHref = p => p.type === 'ders' ? '#lesson-' + p.ref.replace('.', '-') : p.type === 'okuma' ? '#reading-' + p.ref.toLowerCase() : p.type === 'dinleme' ? '#listening-' + p.ref.toLowerCase() : p.type === 'hafta' ? '#week-' + p.w : p.type === 'deneme' ? '#mock-exam' : null;
 
 /* ---------- günün kelimeleri, dinlemesi, sınavı ---------- */
 A.dayWords = function (i) {
@@ -99,9 +99,9 @@ A.dayBlocks = function (i) {
   if (p.type === 'tekrar') return [
     { k: 'rev', min: m(20), t: 'Haftalık tekrar', d: `Günü gelen ${due} öğe` },
     { k: 'weak', min: m(20), t: 'Eksik konular', d: 'En çok yanlış yaptığın kana, kanji, kelime ve gramer soruları' },
-    { k: 'retake', min: m(15), t: 'Geçilemeyen dersler', d: 'Mini sınavı %80 altında kalan dersleri yeniden çöz', href: '#dersler' },
+    { k: 'retake', min: m(15), t: 'Geçilemeyen dersler', d: 'Mini sınavı %80 altında kalan dersleri yeniden çöz', href: '#lessons' },
     { k: 'quiz', min: m(5), t: 'Günlük sınav', d: '8 karışık soru' }];
-  if (p.type === 'deneme') return [{ k: 'main', min: m(105), t: 'N5 deneme sınavı', d: 'JLPT yapısında kısaltılmış sınav', href: '#deneme' }];
+  if (p.type === 'deneme') return [{ k: 'main', min: m(105), t: 'N5 deneme sınavı', d: 'JLPT yapısında kısaltılmış sınav', href: '#mock-exam' }];
   const main = p.type === 'ders' ? { k: 'main', min: m(15), t: 'Yeni ders', d: A.dayTitle(p) + ` · mini sınav ≥ %${A.LESSON_PASS}`, href: A.dayHref(p) }
     : p.type === 'okuma' ? { k: 'main', min: m(25), t: 'Okuma ve çeviri dersi', d: A.dayTitle(p), href: A.dayHref(p) }
     : { k: 'main', min: m(25), t: 'Dinleme ve konuşma dersi', d: A.dayTitle(p), href: A.dayHref(p) };

@@ -48,7 +48,7 @@ A.kanjiManage = function (ids, scope) {
   const learned = ids.filter(A.isLearned);
   const avg = ids.length ? Math.round(ids.reduce((a, id) => a + A.mastery(id), 0) / ids.length) : 0;
   return `<div class="card fill kman"><div class="row between"><b>${T('Ustalık', 'Mastery')}: ${learned.length}/${ids.length} ${T('öğrenildi', 'learned')} · ${T('ortalama', 'average')} %${avg}</b>
-   <span class="muted sm">${T('Hedef', 'Goal')}: ${A.masteryGoal()} ${T('pekiştirme', 'reinforcements')} = %100 (<a href="#ayarlar">${T('değiştir', 'change')}</a>)</span></div>
+   <span class="muted sm">${T('Hedef', 'Goal')}: ${A.masteryGoal()} ${T('pekiştirme', 'reinforcements')} = %100 (<a href="#settings">${T('değiştir', 'change')}</a>)</span></div>
    <div class="mbar"><i style="width:${avg}%"></i></div>
    <div class="row" style="margin-top:8px"><button class="btn sm" data-km="mix">${T('Öğrenilmemişlerden karışık 20 soru', 'Mixed 20 (unlearned first)')}</button>${learned.length ? `<button class="btn sm" data-km="review">${T('Öğrenilenleri yeniden sor', 'Re-quiz learned')}</button><button class="btn sm danger" data-km="reset">${T('Tüm işaretleri kaldır', 'Clear all marks')} (${learned.length})</button>` : ''}</div>
    <p class="muted sm">${T('Bir kanjinin işaretini tek tek kaldırmak için kanjiye dokun → "Öğrenildi işaretini kaldır".', 'Tap a kanji to unmark it individually.')}</p></div>`;
