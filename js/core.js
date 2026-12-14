@@ -293,11 +293,11 @@ A.grade = function (id, ok) {
 A.box = id => (S.items[id] && S.items[id].b) || 0;
 A.dueIds = () => Object.entries(S.items).filter(([id, it]) => ITEM[id] && ['kana', 'kanji', 'word', 'gram'].includes(ITEM[id].kind) && it.b > 0 && it.due <= today())
   .sort((a, b) => a[1].b - b[1].b || (a[1].due < b[1].due ? -1 : 1)).map(x => x[0]);
-/* Seri. S.frz[gün]: kaçırılan gün için seri koruması — 'ad' (ödüllü reklam izlendi), 'pm' (Premium), 'no' (vazgeçildi).
+/* Seri. S.frz[gün]: kaçırılan gün için seri koruması — 'ad' (ödüllü reklam izlendi), 'pm' (Premium), 'ry' (ryo harcandı), 'no' (vazgeçildi).
    Dün kaçırıldıysa ve henüz karar verilmediyse seri "tehlikede" sayılır ama bugün bitene kadar bozulmaz (js/streak.js sorar).
    Böylece seri 0'a düşüp kurtarılınca geri zıplamaz (herkese açık özetteki seri günde en fazla 1 artabilir). */
 const dayAct = x => S.log[x] && (S.log[x].r || S.log[x].s >= 60);
-const dayFrz = x => !!S.frz && (S.frz[x] === 'ad' || S.frz[x] === 'pm');
+const dayFrz = x => !!S.frz && (S.frz[x] === 'ad' || S.frz[x] === 'pm' || S.frz[x] === 'ry');
 A.streakPending = () => {
   const y = addDays(today(), -1), yy = addDays(y, -1);
   if (dayAct(y) || (S.frz && S.frz[y])) return null;
@@ -315,6 +315,19 @@ A.streakFreeze = (day, how) => {
   const old = addDays(today(), -90); // eski kayıtlar silinir, durum büyümesin
   for (const k of Object.keys(S.frz)) if (k < old) delete S.frz[k];
   A.save();
+};
+
+/* Ryo (両, eski Japon altın parası): çalışarak kazanılan uygulama içi para; gerçek parayla satılmaz.
+   Ayrı bir sayaç tutulmaz: her 10 XP 1 ryo kazandırır, bakiye = ⌊XP / 10⌋ − harcanan (S.ryo.sp).
+   XP zaten çalışmadan (cevap, ders, deneme, okuma, dinleme) hesaplandığı için ryo da yalnız çalışarak gelir. */
+A.RYO_PER_XP = 10;
+A.RYO_FREEZE = 30; // bir günlük seri koruması
+A.ryoEarned = () => { try { return Math.floor(A.xp().xp / A.RYO_PER_XP); } catch (e) { return 0; } };
+A.ryo = () => Math.max(0, A.ryoEarned() - ((S.ryo && S.ryo.sp) || 0));
+A.ryoSpend = n => {
+  if (!(n > 0) || A.ryo() < n) return false;
+  S.ryo = S.ryo || {}; S.ryo.sp = (S.ryo.sp || 0) + n;
+  A.save(); return true;
 };
 
 /* ---------- ses (sentetik) ---------- */

@@ -1,7 +1,8 @@
 /* Ronin Gakuen — seri koruma
    Dün çalışılmadıysa seri "tehlikede" olur (js/core.js A.streakPending) ve bugün bitene kadar bozulmaz:
    - Premium: seri kendiliğinden korunur.
-   - Ücretsiz: kısa bir ödüllü reklam izleyerek korunabilir (reklam yoksa bu seçenek görünmez) ya da Premium'a geçilebilir.
+   - Ücretsiz: çalışarak kazanılan ryo harcanarak (js/core.js A.ryo) ya da kısa bir ödüllü reklam izlenerek korunabilir
+     (reklam yoksa bu seçenek görünmez); Premium'a da geçilebilir.
    - "Seriyi bırak" ya da hiçbir şey yapmamak: ertesi gün seri sıfırlanır.
    Yalnız bir gün kaçırılınca kurtarılabilir; iki gün üst üste kaçırılan seri kurtarılamaz. */
 (() => {
@@ -43,6 +44,13 @@ body.rg-adbreak #rg-streak{visibility:hidden}`;
     show(day, n, ad);
   }
 
+  const canRyo = () => !!A.ryo && A.ryo() >= A.RYO_FREEZE;
+  function ryoBtn() {
+    if (!A.ryo) return '';
+    const have = A.ryo(), cost = A.RYO_FREEZE;
+    if (have >= cost) return `<button class="btn pri" data-a="ry">🪙 ${T(`${cost} ryo harca, serini koru`, `Spend ${cost} ryo to keep it`)} <small>(${T('bakiye', 'balance')}: ${have})</small></button>`;
+    return `<p class="sm muted">🪙 ${T(`Ryo ile korumak için ${cost} ryo gerekir, sende ${have} var. Her 10 XP 1 ryo kazandırır.`, `Keeping it with ryo costs ${cost}; you have ${have}. Every 10 XP earns 1 ryo.`)}</p>`;
+  }
   function show(day, n, ad) {
     const d = document.createElement('div');
     d.id = 'rg-streak';
@@ -52,8 +60,9 @@ body.rg-adbreak #rg-streak{visibility:hidden}`;
 <h3>${T(`${n} günlük serin tehlikede!`, `Your ${n}-day streak is at risk!`)}</h3>
 <p class="muted">${T('Dün çalışmadın. Serini korumak için bir seçenek seç; seçmezsen yarın sıfırlanır.', 'You missed yesterday. Pick an option to keep your streak, or it resets tomorrow.')}</p>
 <div class="acts">
-${ad ? `<button class="btn pri" data-a="ad">▶️ ${T('Kısa bir reklam izle, serini koru', 'Watch a short ad to keep it')}</button>` : ''}
-<a class="btn ${ad ? '' : 'pri'}" href="#premium" data-a="pm">⭐ ${T('Premium: serin hep korunsun, reklam olmasın', 'Premium: always protected, no ads')}</a>
+${ryoBtn()}
+${ad ? `<button class="btn ${canRyo() ? '' : 'pri'}" data-a="ad">▶️ ${T('Kısa bir reklam izle, serini koru', 'Watch a short ad to keep it')}</button>` : ''}
+<a class="btn ${ad || canRyo() ? '' : 'pri'}" href="#premium" data-a="pm">⭐ ${T('Premium: serin hep korunsun, reklam olmasın', 'Premium: always protected, no ads')}</a>
 <button class="btn ghost" data-a="no">${T('Seriyi bırak', 'Let it go')}</button>
 <button class="btn sm ghost" data-a="later">${T('Sonra karar ver', 'Decide later')}</button>
 </div><p class="muted" id="rg-streak-msg" role="status"></p></div>`;
@@ -65,6 +74,13 @@ ${ad ? `<button class="btn pri" data-a="ad">▶️ ${T('Kısa bir reklam izle, s
       const a = b.dataset.a;
       if (a === 'pm' || a === 'later') { close(); return; }
       if (a === 'no') { A.streakFreeze(day, 'no'); close(); refresh(); return; }
+      if (a === 'ry') {
+        if (A.ryoSpend(A.RYO_FREEZE)) {
+          A.streakFreeze(day, 'ry'); close(); refresh();
+          if (A.toast) A.toast(T(`🔥 Serin korundu: ${A.streak()} gün · kalan ${A.ryo()} ryo`, `🔥 Streak kept: ${A.streak()} days · ${A.ryo()} ryo left`));
+        } else msg(T('Yeterli ryo yok.', 'Not enough ryo.'));
+        return;
+      }
       if (a === 'ad' && ad) {
         d.querySelectorAll('button').forEach(x => x.disabled = true);
         let ok = false;
