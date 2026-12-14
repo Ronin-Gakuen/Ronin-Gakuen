@@ -1,0 +1,29 @@
+# Cloudflare HTTP başlıkları. index.html içindeki <meta> CSP aynen geçerli; bu başlıktaki ikinci CSP
+# yalnızca <meta> ile verilemeyen frame-ancestors'ı ekler (iki CSP birlikte uygulanır, hiçbir şey gevşemez).
+# COOP "same-origin" OLMAMALI: Google ile giriş açılır pencere kullanıyor.
+# microphone=(self): dikte/dinleme özelliği mikrofon kullanıyor.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# Uygulama dosyaları: her seferinde sunucuya sor (değişmediyse küçük 304 döner)
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/data/*
+  Cache-Control: no-cache
+
+# Sesler bazen aynı adla yeniden üretiliyor (sw.js STALE_AUDIO), bu yüzden immutable değil
+/audio/*
+  Cache-Control: public, max-age=86400
+/store/*
+  Cache-Control: public, max-age=604800
