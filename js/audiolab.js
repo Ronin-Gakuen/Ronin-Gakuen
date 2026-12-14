@@ -1,4 +1,4 @@
-/* Ronin Gakuen — Ses laboratuvarı (#ses-lab): 100 N5 örneğini ses motorlarıyla karşılaştırma ve insan dinleme puanlaması.
+/* Ronin Gakuen — Ses laboratuvarı (#audio-lab): 100 N5 örneğini ses motorlarıyla karşılaştırma ve insan dinleme puanlaması.
    Otomatik test telaffuzu garanti etmez; buradaki puanlar dinleyen kişinin kararıdır ve yalnız bu cihazda saklanır (dışa aktarılabilir). */
 (function () {
 'use strict';
@@ -38,7 +38,7 @@ V.seslab = {
 };
 const r0 = A.route;
 A.route = function () {
-  if ((location.hash || '').slice(1) !== 'ses-lab') return r0.apply(this, arguments);
+  if (A.rt((location.hash || '').slice(1)) !== 'ses-lab') return r0.apply(this, arguments);
   const draw = () => { $('#view').innerHTML = V.seslab.html(); V.seslab.bind(); };
   if (DATA) draw(); else { $('#view').innerHTML = V.seslab.html(); fetch('data/audiolab.json').then(r => r.json()).then(d => { DATA = d; draw(); }).catch(() => { $('#view').innerHTML = '<p>—</p>'; }); }
 };

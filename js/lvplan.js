@@ -50,8 +50,8 @@ function build(L) {
   // gramer dersleri: haftalara eşit aralıkla
   const lesW = [...Array(W)].map(() => []); D.lesOrder.forEach((id, j) => lesW[Math.floor(j * W / D.lesOrder.length)].push(id));
   // okuma: ek okuma kütüphanesi + uzun okuma (ortaya), Çarşambalara
-  const rx = (A.readXList ? A.readXList(L) : []).map(x => ({ id: x.id, href: '#okux-' + x.id, title: x.title, x: 1 }));
-  const long = D.read.map(r => ({ id: r.id, href: `#lv-${lo(L)}-oku-${r.id}`, title: r.title, long: 1 }));
+  const rx = (A.readXList ? A.readXList(L) : []).map(x => ({ id: x.id, href: '#reading-' + x.id, title: x.title, x: 1 }));
+  const long = D.read.map(r => ({ id: r.id, href: `#lv-${lo(L)}-reading-${r.id}`, title: r.title, long: 1 }));
   const texts = rx.slice(); texts.splice(Math.floor(rx.length / 2), 0, ...long);
   const rdW = [...Array(W)].map(() => []); texts.forEach((t, j) => rdW[Math.floor(j * W / texts.length)].push(t));
   // diyaloglar: Cumalara eşit aralıkla; diğer Cumalar cümle dinleme pratiği
@@ -91,7 +91,7 @@ function blocks(L, i) {
   const P = build(L), p = P.plan[i], f = (A.S.settings.minutes || 60) / 60, m = x => Math.max(2, Math.round(x * f));
   const due = dueOf(L).length, lv = lo(L), out = [];
   const rev = mins => ({ k: 'rev', min: m(mins), t: T('Tekrar', 'Review'), d: T(`Günü gelen ${due} ${L} öğesi`, `${due} ${L} items due`), done: () => blkDone(L, i, 'rev') });
-  if (p.type === 'deneme') return [{ k: 'main', min: m(165), t: T(`${L} JLPT biçimli deneme sınavı`, `${L} JLPT-format practice exam`), d: T('Resmî süre ve bölüm düzeniyle; sonuç tahmini puan olarak kaydedilir', 'Official timing and section order; an estimated score is saved'), href: `#lv-${lv}-sinav`, done: () => mockDone(L) }];
+  if (p.type === 'deneme') return [{ k: 'main', min: m(165), t: T(`${L} JLPT biçimli deneme sınavı`, `${L} JLPT-format practice exam`), d: T('Resmî süre ve bölüm düzeniyle; sonuç tahmini puan olarak kaydedilir', 'Official timing and section order; an estimated score is saved'), href: `#lv-${lv}-exam`, done: () => mockDone(L) }];
   if (p.type === 'hafta') return [rev(10),
     { k: 'main', min: m(45), t: T(`${p.w}. hafta sınavı`, `Week ${p.w} exam`), d: T(`Bu haftanın kelime, kanji, gramer ve okumasından · geçme %${WEEK_PASS}`, `This week's words, kanji, grammar and reading · pass ${WEEK_PASS}%`), run: 'week', done: () => weekOk(L, p.w) },
     { k: 'weak', min: m(5), t: T('Yanlışları tekrar', 'Redo mistakes'), d: T('En çok yanlış yapılan öğeler', 'Your most-missed items'), run: 'weak', done: () => blkDone(L, i, 'weak') }];
@@ -100,12 +100,12 @@ function blocks(L, i) {
     { k: 'retake', min: m(15), t: T('Geçilemeyen dersler', 'Unpassed lessons'), d: retakeTxt(L, p.w), href: `#lv-${lv}`, done: () => blkDone(L, i, 'retake') || !unpassed(L, p.w).length },
     { k: 'quiz', min: m(5), t: T('Günlük sınav', 'Daily quiz'), d: T('Haftanın konularından 8 karışık soru', '8 mixed questions from this week'), run: 'quiz', done: () => blkDone(L, i, 'quiz') }];
   out.push(rev(10));
-  p.les.forEach(id => out.push({ k: 'les:' + id, min: m(+JD.lv[L].les[id].mins || 20), t: T('Gramer dersi', 'Grammar lesson'), d: JD.lv[L].les[id].title + T(' · alıştırma ≥ %80', ' · practice ≥ 80%'), href: `#lv-${lv}-ders-${id}`, main: 1, done: () => lesOk(L, id) }));
+  p.les.forEach(id => out.push({ k: 'les:' + id, min: m(+JD.lv[L].les[id].mins || 20), t: T('Gramer dersi', 'Grammar lesson'), d: JD.lv[L].les[id].title + T(' · alıştırma ≥ %80', ' · practice ≥ 80%'), href: `#lv-${lv}-lesson-${id}`, main: 1, done: () => lesOk(L, id) }));
   if (p.kanji.length) out.push({ k: 'kanji', min: m(Math.min(20, 6 + p.kanji.length)), t: T(`Yeni kanji (${p.kanji.length})`, `New kanji (${p.kanji.length})`), d: p.kanji.join(' '), jp: 1, run: 'kanji', main: p.type === 'kanji' ? 1 : 0, done: () => blkDone(L, i, 'kanji') });
   p.rd.forEach(t => out.push({ k: 'rd:' + t.id, min: m(t.long ? 20 : 12), t: t.long ? T('Uzun okuma', 'Long reading') : T('Okuma', 'Reading'), d: t.title, href: t.href, main: 1, done: () => rdOk(L, t) }));
   if (p.type === 'dinleme') {
     const d = p.ls && JD.lv[L].listen.find(x => x.id === p.ls);
-    out.push(d ? { k: 'ls', min: m(20), t: T('Dinleme ve konuşma', 'Listening and speaking'), d: d.title, href: `#lv-${lv}-dinle-${d.id}`, main: 1, done: () => !!lvS(L).ls[d.id] || blkDone(L, i, 'ls') }
+    out.push(d ? { k: 'ls', min: m(20), t: T('Dinleme ve konuşma', 'Listening and speaking'), d: d.title, href: `#lv-${lv}-listening-${d.id}`, main: 1, done: () => !!lvS(L).ls[d.id] || blkDone(L, i, 'ls') }
       : { k: 'ls', min: m(15), t: T('Cümle dinleme', 'Sentence listening'), d: T('Bu güne kadarki kelimelerin örnek cümlelerinden 10 soru', '10 questions from example sentences of words so far'), run: 'listen', main: 1, done: () => blkDone(L, i, 'ls') });
   }
   if (p.words.length) out.push({ k: 'voc', min: m(Math.min(20, 5 + p.words.length)), t: T(`Yeni kelimeler (${p.words.length})`, `New words (${p.words.length})`), d: p.words.slice(0, 6).map(id => ITEM[id].w).join('、') + (p.words.length > 6 ? '…' : ''), jp: 1, run: 'voc', main: p.type === 'kelime' ? 1 : 0, done: () => blkDone(L, i, 'voc') });
@@ -159,7 +159,7 @@ function runBlock(L, i, k) {
     if (!ids.length) { markBlock(L, i, 'weak'); A.toast(T('Zayıf öğe yok — blok tamamlandı', 'No weak items — block done')); return A.route(); }
     return A.startSession(ids.map(id => A.qFor(id)), { title: T('Eksik konular', 'Weak spots'), back, onDone: fin('weak') });
   }
-  if (k === 'retake') { markBlock(L, i, 'retake'); const u = unpassed(L, p.w); location.hash = u.length ? `#lv-${lo(L)}-ders-${u[0]}` : `#lv-${lo(L)}`; return; }
+  if (k === 'retake') { markBlock(L, i, 'retake'); const u = unpassed(L, p.w); location.hash = u.length ? `#lv-${lo(L)}-lesson-${u[0]}` : `#lv-${lo(L)}`; return; }
   if (k === 'quiz') {
     const pool = p.type === 'tekrar' ? weekPool(L, p.w) : { words: p.words, kanji: p.kanji.map(c => 'kj:' + c), les: p.les.length ? p.les : weekPool(L, p.w).les };
     const qs = [];

@@ -2,6 +2,36 @@
 (function () {
 'use strict';
 const A = window.APP = {};
+/* ---------- adresler: İngilizce URL, Türkçe iç adlar ----------
+   Adres çubuğundaki rotalar İngilizcedir (#today, #lesson-1-2, #lv-n4-vocab …). Görünümler ve modüllerin
+   ayrıştırıcıları iç (Türkçe) adlarla çalışır: location.hash'i okuyan her yer A.rt() ile iç ada çevirir.
+   Eski Türkçe adresler (yer imleri, e-postalardaki bağlantılar) İngilizce karşılığına yönlendirilir. */
+const RT_FULL = [['bugun', 'today'], ['yol', 'journey'], ['dersler', 'lessons'], ['kelime', 'vocab'], ['okuma', 'reading'], ['dinleme', 'listening'],
+  ['sinavlar', 'exams'], ['deneme', 'mock-exam'], ['ilerleme', 'progress'], ['ayarlar', 'settings'], ['giris', 'login'], ['hesap', 'account'],
+  ['profil', 'profile'], ['sosyal', 'social'], ['hikaye', 'stories'], ['radikal', 'radicals'], ['rehber', 'guide'], ['ses-lab', 'audio-lab'],
+  ['gelistirici', 'developer'], ['sifre-yenile', 'reset-password'], ['seviyeler', 'levels'], ['seviye-tespit-sonuc', 'placement-result'],
+  ['seviye-tespit', 'placement'], ['kana-tespit', 'kana-test'], ['tespit', 'kana-check'], ['kanji-okuma', 'kanji-readings'],
+  ['hata-bildir', 'bug-report'], ['bildir', 'report'], ['n5-kelime', 'n5-vocab'], ['n5-okuma', 'n5-reading'], ['n5-dinleme', 'n5-listening']];
+const RT_PRE = [['ders-', 'lesson-'], ['okux-x', 'reading-x'], ['okuma-', 'reading-'], ['dinleme-', 'listening-'], ['hafta-', 'week-'],
+  ['sosyal-', 'social-'], ['hikaye-', 'story-'], ['radikal-', 'radical-'], ['yaz-', 'write-']];
+const RT_LV = [['ders', 'lesson'], ['kelime', 'vocab'], ['dinle', 'listening'], ['oku', 'reading'], ['sinav', 'exam'], ['bugun', 'today']];
+// d = 0: Türkçe → İngilizce, d = 1: İngilizce → Türkçe. '#' ile ya da '#' olmadan verilebilir; tanınmayan adres aynen döner.
+const rtConv = (h, d) => {
+  h = String(h || ''); const pre = h[0] === '#' ? '#' : ''; if (pre) h = h.slice(1);
+  let o = null, p, m;
+  if ((p = RT_FULL.find(q => q[d] === h))) o = p[1 - d];
+  else if ((p = RT_PRE.find(q => h.startsWith(q[d])))) o = p[1 - d] + h.slice(p[d].length);
+  else if ((m = h.match(/^lv-(n[1-4])-([a-z]+)(-.*)?$/)) && (p = RT_LV.find(q => q[d] === m[2]))) o = `lv-${m[1]}-${p[1 - d]}${m[3] || ''}`;
+  return pre + (o === null ? h : o);
+};
+A.enHash = h => rtConv(h, 0);
+A.rt = h => rtConv(h, 1);
+// eski Türkçe adres → İngilizce (ilk açılışta geçmişe kayıt eklemeden; sonraki değişimlerde diğer dinleyicilerden önce)
+(() => { const en = A.enHash(location.hash); if (en !== location.hash) history.replaceState(history.state, '', location.pathname + location.search + en); })();
+window.addEventListener('hashchange', e => {
+  const en = A.enHash(location.hash);
+  if (en !== location.hash) { e.stopImmediatePropagation(); location.replace(en); }
+});
 // Satır içi onclick yerine (sıkı CSP satır içi olay işleyicilerine izin vermez): data-act ile ortak tıklama işleyicisi
 document.addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('[data-act]'); if (!el) return;
