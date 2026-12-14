@@ -10,7 +10,11 @@
      FIREBASE_SA   Firebase hizmet hesabı JSON'u (Proje ayarları → Hizmet hesapları → Yeni özel anahtar)
      RESEND_KEY    Resend API anahtarı (roningakuen.app alan adı Resend'de doğrulanmış olmalı)
    İsteğe bağlı değişkenler (vars): MAIL_FROM, SITE_URL
+
+   POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
    Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
+
+import { handlePremium } from './premium.js';
 
 const PROJECT = 'roningakuen';
 const OK = { ok: true };
@@ -19,6 +23,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/auth-email') return handleAuthEmail(req, env);
+    if (url.pathname.startsWith('/api/play/')) return handlePremium(req, env, url); // Premium: Google Play abonelikleri (worker/premium.js)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
     return env.ASSETS.fetch(req);
   }

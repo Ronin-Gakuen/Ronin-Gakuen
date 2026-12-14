@@ -8,5 +8,8 @@ tools
 firestore.rules
 *.md
 worker
+package.json
+package-lock.json
+node_modules
 .wrangler
 .gitignore

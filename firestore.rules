@@ -200,5 +200,17 @@ service cloud.firestore {
         && (resource == null || request.resource.data.t >= resource.data.t + 30000);
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Premium: premium/{uid} = { until, src, product, ref, upd } — YALNIZ sunucu (Cloudflare Worker, hizmet hesabı) yazar.
+    // Hizmet hesabı kuralları atladığı için burada yazma tamamen kapalıdır: kimse tarayıcıdan kendine Premium veremez.
+    // Kullanıcı yalnız kendi belgesini okuyabilir (reklamları gizlemek ve Premium özellikleri açmak için).
+    match /premium/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    // Satın alma kodu → hesap eşlemesi (bir satın alma yalnız bir hesaba bağlanır). Yalnız sunucu kullanır.
+    match /playTokens/{id} {
+      allow read, write: if false;
+    }
   }
 }
