@@ -7,7 +7,9 @@
      kişiselleştirilmemiş reklam gösterilir.
    AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır.
    Android uygulamasında (js/native.js) AdSense hiç yüklenmez (Google, AdSense'in uygulama içinde gösterilmesine izin vermez);
-   aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma).
+   aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma) ve
+   seyrek bir geçiş reklamı (her 2 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 4 dakika, uygulama açıldıktan
+   ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir sayfaya geçerken).
    AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
@@ -22,6 +24,7 @@
   const RG_ADMOB = {
     banner: 'ca-app-pub-5641713458682248/1060453619',   // "Alt banner" (uyarlanabilir banner)
     rewarded: 'ca-app-pub-5641713458682248/1196184986', // "Seri koruma odullu" (reklam izle, serini koru)
+    interstitial: 'ca-app-pub-5641713458682248/9389856427', // "Ders arasi gecis": ders/alıştırma bittikten sonra, sonraki sayfaya geçerken
     test: true,   // true: Google'ın test reklamları. Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
   };
   const APP = window.APP || {};
@@ -239,6 +242,36 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         }),
       };
     }
+    /* Geçiş reklamı: doğal mola anında (bir ders/alıştırma bitip sonuç ekranından çıkılırken). Ders sırasında hiç gösterilmez. */
+    const IST = { every: 2, gapMs: 4 * 60e3, firstAfterMs: 3 * 60e3 };
+    let lastIst = Date.now() - IST.gapMs + IST.firstAfterMs, finished = 0, wasSess = false, istReady = false, istWant = false, istLoading = false;
+    const istDue = n => n % IST.every === 0 && Date.now() - lastIst >= IST.gapMs;
+    async function prepIst() {
+      if (istReady || istLoading || !unit(RG_ADMOB.interstitial) || premium()) return;
+      istLoading = true;
+      try { if (await init()) { await AD.prepareInterstitial({ adId: RG_ADMOB.interstitial, npa: npa(), isTesting: !!RG_ADMOB.test }); istReady = true; } }
+      catch (e) { } finally { istLoading = false; }
+    }
+    function maybeIst() {
+      if (!istWant || !istReady || premium() || APP.sess || overlay() || !allowedNow()) return;
+      istWant = false; istReady = false; lastIst = Date.now();
+      chain = chain.then(async () => {
+        if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
+        let end; const done = new Promise(r => { end = r; setTimeout(r, 120e3); });
+        const hs = [AD.addListener('interstitialAdDismissed', () => end()), AD.addListener('interstitialAdFailedToShow', () => end())];
+        await AD.showInterstitial().catch(() => end());
+        await done;
+        hs.forEach(h => Promise.resolve(h).then(x => x.remove()).catch(() => { }));
+      }).catch(() => { }).then(() => setTimeout(place, 300));
+    }
+    setInterval(() => {
+      const s = !!APP.sess;
+      if (s && !wasSess && istDue(finished + 1)) prepIst();        // ders başladı: gerekirse reklamı önceden yükle
+      if (!s && wasSess) { finished++; if (istDue(finished)) { istWant = true; prepIst(); setTimeout(maybeIst, 700); } }
+      wasSess = s;
+    }, 1000);
+    window.addEventListener('hashchange', () => setTimeout(maybeIst, 400));
+
     APP.ads = { offerRewarded };
     APP.adsConsentReset = () => {
       localStorage.removeItem(CONSENT_KEY); askConsent();

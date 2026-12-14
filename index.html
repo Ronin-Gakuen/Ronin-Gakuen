@@ -42,7 +42,7 @@
 --grid:light-dark(#f1c9c3,#4a2a2a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+html{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
 .jp{font-family:"Klee One","Noto Sans JP",sans-serif}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px);border-bottom:1px solid var(--line)}
 header h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
@@ -127,7 +127,7 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 /* ---- v2 ek stiller ---- */
 [hidden]{display:none!important}
 .authscreen #nav{display:none}
-body.authscreen #hstats,body.authscreen #lvpick-btn,body.authscreen .lvpick,body.authscreen #furi-btn,body.authscreen .furibtn,body.authscreen #sync{display:none!important}
+body.authscreen #userchip,body.authscreen #hstats,body.authscreen #lvpick-btn,body.authscreen .lvpick,body.authscreen #furi-btn,body.authscreen .furibtn,body.authscreen #sync{display:none!important}
 .userchip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;font-weight:700;font-size:14px;min-height:40px}
 .av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;flex:none}.av.big{width:56px;height:56px;font-size:24px}
 .userchip .un{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

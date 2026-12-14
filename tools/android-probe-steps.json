@@ -21,6 +21,10 @@
   "js": "(()=>{const c=document.getElementById('userchip');return c&&{hidden:c.hidden,txt:c.innerText,disp:getComputedStyle(c).display}})()"
  },
  {
+  "name": "auth-ui",
+  "js": "({mail:!!document.getElementById('rg-mail'),sh:document.documentElement.scrollHeight,ih:innerHeight,vp:document.querySelector('meta[name=viewport]').content})"
+ },
+ {
   "name": "google",
   "js": "(async()=>{const t0=Date.now();try{const r=await Promise.race([window.RG_NATIVE.googleSignIn(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 25s')),25000))]);return {ok:true,ms:Date.now()-t0,r:Object.keys(r)}}catch(e){return {ok:false,ms:Date.now()-t0,code:e.code,msg:String(e.message||e)}}})()"
  },
