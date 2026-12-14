@@ -9,3 +9,4 @@ firestore.rules
 *.md
 worker
 .wrangler
+.gitignore
