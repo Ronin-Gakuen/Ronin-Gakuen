@@ -732,6 +732,89 @@ html.calm .pn.cur{animation:none}
 #pback span{font-family:"Klee One",serif;color:var(--red);margin-right:4px}
 @media(min-width:900px){#pback{bottom:24px}}
 @media(max-width:899px){.punit-h{position:static}.psec-seal{width:54px;height:54px;font-size:21px}}
+/* ---- Bugün: öğrenme merkezi (js/hub.js) ----
+   Telefon: tek sütun; sıra ana görev → bugünkü hedef → program → öneriler → ayrıntılı durum.
+   Geniş ekran: solda ana görev + program, sağda hedef + öneriler + durum. Tek kırmızı birincil düğme: ana görev. */
+.hub{display:flex;flex-direction:column;gap:14px}
+.hub-main,.hub-side{display:contents}
+.hub-focus{order:1}.hub-prog{order:2}.hub-plan{order:3}.hub-sugg{order:4}.hub-stat{order:5}.hub-notes{order:6}
+.hub section,.hub details{margin:0}
+.hub h3{margin:0;font-size:17px}
+.hub-focus{display:flex;gap:18px;align-items:center;border-radius:20px;padding:22px 22px 20px;background:color-mix(in srgb,var(--red) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--red) 24%,var(--line))}
+.hub-focus.is-done{background:color-mix(in srgb,var(--ok) 8%,var(--bg));border-color:color-mix(in srgb,var(--ok) 35%,var(--line))}
+.hf-mascot{flex:none;align-self:flex-start}.hf-mascot .mascot{display:block}
+.hub-focus.is-done .hf-mascot .mascot,.hub-focus.is-reward .hf-mascot .mascot{animation:mbob 1.6s ease-in-out 3}
+.hf-body{flex:1;min-width:0}
+.hf-kick{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:700;color:var(--red);letter-spacing:.02em;min-height:20px}
+.is-done .hf-kick{color:var(--ok)}
+.hf-reward{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;background:var(--ok);color:#fff;font-weight:700;animation:hubpop .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes hubpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.hf-title{font-size:clamp(22px,2.6vw,30px);line-height:1.18;margin:6px 0 8px;text-wrap:balance}
+.hf-why{margin:0 0 14px;color:var(--mute);max-width:62ch;font-size:15px}
+.hf-prog{display:flex;align-items:center;gap:10px;margin:-4px 0 14px;font-size:13px;color:var(--mute)}.hf-prog .bar{flex:0 1 220px;height:8px}.hf-prog .bar i{background:var(--red)}
+.hf-acts{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.hf-min{font-size:14px;color:var(--mute)}
+.btn.big{min-height:52px;padding:12px 26px;font-size:17px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.hub-prog{border:1px solid var(--line);border-radius:16px;padding:16px}
+.hp-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.hp-top b{font-size:16px}.hp-pct{font-weight:700;font-size:20px}
+.hp-bar{height:10px}.hp-bar i{background:var(--ok);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.hp-stats div{display:flex;flex-direction:column;line-height:1.2}.hp-stats b{font-size:22px}.hp-stats small{font-size:13px;color:var(--mute);font-weight:400}.hp-stats span{font-size:12px;color:var(--mute);margin-top:2px}
+.hp-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.hp-streak{color:var(--ink);text-decoration:none;font-weight:700}
+.hp-lv{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:4px 12px;font:700 13px "Noto Sans JP",sans-serif;min-height:32px;cursor:pointer}
+.hp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+ol.hplan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hplan li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.hplan .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mute)}
+.hp-t{display:flex;flex-direction:column;min-width:0}.hp-t b{font-size:15px;line-height:1.3}.hp-t>span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hp-a{display:flex;align-items:center;gap:10px}.hp-a .min{font-size:13px;color:var(--mute);white-space:nowrap}
+.hplan li.done{background:var(--paper);border-color:transparent}.hplan li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}.hplan li.done .hp-t b{color:var(--mute)}
+.hplan li.skip{opacity:.65;border-style:dashed}
+.hplan li.now{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}.hplan li.now .ck{border-color:var(--red);color:var(--red)}
+.hplan li.just .ck{animation:hubpop .6s cubic-bezier(.2,1.4,.4,1)}
+.tag-now{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:99px;padding:0 8px;margin-left:4px;vertical-align:2px}
+.hp-next{margin:10px 2px 0}
+.hub-sugg h3{margin-bottom:10px}
+.hs-list{display:grid;gap:8px}
+.hs-item{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;border-radius:14px;border:0;background:var(--paper);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.hs-item:hover{background:color-mix(in srgb,var(--ink) 6%,var(--paper))}
+.hs-item:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+.hs-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg);color:var(--red);font:600 19px "Klee One","Noto Sans JP",sans-serif}
+.hs-t{display:flex;flex-direction:column;min-width:0;flex:1}.hs-t b{font-size:15px;line-height:1.3}.hs-t small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-go{color:var(--mute);font-size:22px;line-height:1}
+.hub-stat{border:1px solid var(--line);border-radius:16px;padding:4px 16px}
+.hub-stat>summary{cursor:pointer;padding:12px 0;font-weight:700;list-style-position:inside;min-height:44px}
+.hub-stat[open]{padding-bottom:14px}.hub-stat .tiles{margin:4px 0 12px}.hub-stat .tile b{font-size:20px}
+.hub-notes .notice{margin:0}
+.hub+.storyban{margin-top:14px}
+@media (min-width:1180px){
+  .hub{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);align-items:start;gap:18px}
+  .hub-main,.hub-side{display:flex;flex-direction:column;gap:18px}
+  .hub-notes{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .hub{gap:12px}
+  .hub-focus{padding:16px;gap:12px;border-radius:18px;align-items:flex-start}
+  .hf-mascot .mascot{width:56px;height:56px}
+  .hf-title{font-size:22px;margin:4px 0 6px}
+  .hf-why{font-size:14px;margin-bottom:12px}
+  .hf-acts .btn.big{width:100%}
+  .hf-min{width:100%;text-align:center}
+  .hub-prog{padding:14px}.hp-stats b{font-size:19px}
+  .hplan li{grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:10px}
+  .hplan .ck{width:24px;height:24px;font-size:12px}
+  .hp-a .min{display:none}.hplan li.now .hp-a .min{display:inline}
+}
+@media (prefers-reduced-motion:reduce){.hf-reward,.hplan li.just .ck,.hub-focus .hf-mascot .mascot{animation:none}.hp-bar i{transition:none}}
+/* dar masaüstü (1024–1279 px): yan menü yalnız simgeler, içerik genişler */
+@media (min-width:1024px) and (max-width:1279px){
+  body{grid-template-columns:76px minmax(0,1fr)}
+  nav#nav{padding:12px 8px}
+  nav#nav a,nav#nav #navmore{justify-content:center;padding:10px 0;gap:0}
+  nav#nav a .nl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  nav#nav .ni::before{font-size:20px}
+}
 </style>
 </head>
 <body>
@@ -791,6 +874,7 @@ window.RG_BAD = []; addEventListener('error', function (e) { var t = e.target, f
 <script src="js/audiolab.js"></script>
 <script src="data/i18n-ui.js"></script>
 <script src="js/i18n-dom.js"></script>
+<script src="js/hub.js"></script>
 <script src="js/boot.js"></script>
 <script src="js/account.js"></script>
 <script src="js/premium.js"></script>

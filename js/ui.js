@@ -116,14 +116,14 @@ if (V.ayarlar) {
 }
 
 // yedek hatırlatması: 14 günden uzun süredir yedek alınmadıysa ve ilerleme varsa Bugün'de küçük not
-if (V.bugun) {
-  const h1 = V.bugun.html;
-  V.bugun.html = function (a) {
+A.backupNote = function () {
     const S = A.S, n = Object.keys(S.items || {}).length, lb = S.lastBackup;
     const old = !lb || (Date.now() - new Date(lb).getTime()) > 14 * 864e5;
-    const note = n >= 30 && old ? `<p class="notice sm">${T('İlerlemen yalnızca bu tarayıcıda. ', 'Your progress lives only in this browser. ')}<a href="#settings">${T('Ayarlar → Verilerim', 'Settings → My data')}</a>${T(' bölümünden yedek dosyası indirmeni öneririz.', ' — download a backup file.')}</p>` : '';
-    return h1.call(this, a) + note;
-  };
+    return n >= 30 && old ? `<p class="notice sm">${T('İlerlemen yalnızca bu tarayıcıda. ', 'Your progress lives only in this browser. ')}<a href="#settings">${T('Ayarlar → Verilerim', 'Settings → My data')}</a>${T(' bölümünden yedek dosyası indirmeni öneririz.', ' — download a backup file.')}</p>` : '';
+};
+if (V.bugun) {
+  const h1 = V.bugun.html;
+  V.bugun.html = function (a) { return h1.call(this, a) + A.backupNote(); };
 }
 
 // takvim dosyası: seçilen günlerde, seçilen saatte tekrar eden hatırlatma (yerel saat)

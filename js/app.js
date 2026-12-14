@@ -87,6 +87,7 @@ function runBlock(i, k) {
   if (k === 'weak') { const ids = A.weakIds().slice(0, Math.round(25 * f)); if (!ids.length) { A.markBlock(i, 'weak'); A.toast('Zayıf öğe yok — blok tamamlandı'); return A.route(); } return A.startSession(ids.map(id => A.qFor(id)), { title: 'Eksik konular', onDone: fin('weak'), back }); }
   if (k === 'retake') { A.markBlock(i, 'retake'); location.hash = '#lessons'; }
 }
+A.runPlanBlock = runBlock; // Bugün merkezi (js/hub.js) aynı blokları çalıştırır
 
 /* ================= PROGRAM ================= */
 V.program = {
