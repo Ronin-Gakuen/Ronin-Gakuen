@@ -28,7 +28,3 @@
   Cache-Control: public, max-age=86400
 /store/*
   Cache-Control: public, max-age=604800
-
-# Geçici: Play Console'a paket yükleme için
-/play-assets/*
-  Access-Control-Allow-Origin: *
