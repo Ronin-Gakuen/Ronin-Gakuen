@@ -7,3 +7,5 @@ wrangler.jsonc
 tools
 firestore.rules
 *.md
+worker
+.wrangler

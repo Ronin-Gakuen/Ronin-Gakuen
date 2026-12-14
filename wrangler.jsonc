@@ -1,11 +1,26 @@
-// Cloudflare Workers (statik dosyalar) yayın ayarı.
+// Cloudflare Workers yayın ayarı.
 // Workers Paid planında tek yayında 100.000 dosyaya kadar izin var (Wrangler 4.34+ gerekir).
+// Statik dosyalar olduğu gibi sunulur; yalnız /api/* istekleri worker/index.js'e gider
+// (şimdilik tek uç: /api/auth-email — şifre sıfırlama / doğrulama / giriş e-postalarını Resend ile gönderir).
+// Gizli değerler: wrangler secret put FIREBASE_SA  ve  wrangler secret put RESEND_KEY (ya da Cloudflare panelinden).
 {
   "name": "ronin-gakuen",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  }
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "SITE_URL": "https://roningakuen.app",
+    "MAIL_FROM": "Ronin Gakuen <noreply@roningakuen.app>"
+  },
+  // Kötüye kullanıma karşı: IP başına dakikada 10, aynı adres+tür için dakikada 2 e-posta
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+  ]
 }
