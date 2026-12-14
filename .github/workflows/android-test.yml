@@ -7,6 +7,7 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/android-test.yml'
+      - 'tools/android-probe*'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
         working-directory: mobile
         run: |
           npm ci
+          # Yalnız bu test derlemesinde WebView hata ayıklaması açık (Play'e giden paket değişmez)
+          node -e "const f='capacitor.config.json',c=require('./'+f);c.android=Object.assign({},c.android,{webContentsDebuggingEnabled:true});require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
           npx cap sync android
           keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -dname CN=t -validity 3650
           cd android && chmod +x gradlew
@@ -48,11 +51,18 @@ jobs:
           script: |
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -c
-            adb shell am start -W -n app.roningakuen.twa/.MainActivity || true
-            sleep 25
+            mkdir -p probe
+            adb shell am start -n app.roningakuen.twa/.MainActivity || true
+            sleep 1; adb exec-out screencap -p > probe/00-splash-1s.png
+            sleep 1; adb exec-out screencap -p > probe/00-splash-2s.png
+            sleep 18
+            pip install -q websocket-client
+            python3 tools/android-probe.py probe || true
             adb shell pidof app.roningakuen.twa > pid.txt || echo "OLDU (process yok)" > pid.txt
             adb logcat -d > logcat.txt || true
             adb logcat -d -b crash > crash.txt || true
+            echo . >> crash.txt
+            zip -qr probe.zip probe logcat.txt
       - name: Logları yayınla
         if: always()
         env:
@@ -60,5 +70,6 @@ jobs:
         run: |
           echo "== pid =="; cat pid.txt || true
           echo "== crash =="; cat crash.txt || true
+          echo "== probe =="; cat probe/probe.txt || true
           grep -E 'AndroidRuntime|FATAL|Capacitor|chromium|E/' logcat.txt | head -300 || true
-          gh release create "android-test-run${{ github.run_number }}" logcat.txt crash.txt pid.txt --draft --target "${{ github.sha }}" --title "Android açılış testi ${{ github.run_number }}" --notes "logcat" || true
+          gh release create "android-test-run${{ github.run_number }}" probe.zip crash.txt pid.txt --draft --target "${{ github.sha }}" --title "Android açılış testi ${{ github.run_number }}" --notes "logcat" || true
