@@ -49,6 +49,15 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Test (tarayıcı öykünmesi): N5 ve N4 kelime, 320/360/1366 px; çip seçimi + açıklama, favori, örnek aç/kapa, arama,
   sınav başlatma çalışıyor; JavaScript hatası 0; yatay taşma 0.
 
+## Faz 4b — Dersler ve Okuma (PR 30'a ayrı commit)
+- N5 Dersler (`js/app.js` V.dersler) ve N4–N1 ders merkezi (`js/levels.js` views.hub): haftalar/üniteler açılır grup
+  (`details.wkgrp`): özet satırında başlıklar + "tamamlanan/toplam"; sıradaki dersin haftası açık gelir, masaüstünde hepsi açık.
+  Telefonda ders kartı tek sıra (numara · başlık · bilgi).
+- Okuma: haftalık okuma kartları tek sıra; kütüphane tür süzgeci tek satırda yana kayar; kartlardaki ilk cümle önizlemesi
+  telefonda gizli.
+- Ölçüm (360 px, ekran boyu): Dersler 8,5 → 2,2; N4 dersleri 7,4 → 2,4; Okuma 9,8 → 6,8.
+- Test (tarayıcı öykünmesi): hafta aç + ders aç, tür süzgeci, N2/N4 merkezleri; hata 0, yatay taşma 0. sw.js 202612150400.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
