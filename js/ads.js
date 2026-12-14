@@ -196,7 +196,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       const cs = getComputedStyle(n);
       return cs.position === 'fixed' && cs.display !== 'none' ? Math.round(n.getBoundingClientRect().height) : 0;
     }
-    const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent');
+    const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
     let chain = Promise.resolve();
     const place = () => { chain = chain.then(placeNow).catch(() => { }); };
     async function placeNow() {
