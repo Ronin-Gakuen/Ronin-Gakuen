@@ -1,0 +1,77 @@
+/* Ronin Gakuen — sayfa içleri (js/interiors.js ile birlikte). Bugün sayfasının dili: kâğıt zemin, ince çizgi,
+   kırmızı vurgu yalnız "sıradaki" için; büyük yuvarlak kartlar; Japonca küçük etiketler. */
+
+/* sayfa içi atlama şeridi */
+.pg-jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 2px}
+.pg-jump button{min-height:40px;padding:6px 12px;border-radius:var(--rg-r-pill,999px);border:1px solid var(--rg-line);background:var(--rg-surface);color:var(--rg-ink);font-family:inherit;font-weight:600;font-size:var(--rg-fs-sm,14px);line-height:1.2;cursor:pointer}
+.pg-jump button:hover{border-color:var(--rg-line-strong,var(--rg-line));background:var(--rg-paper)}
+.pg-jump button:focus-visible{outline:3px solid var(--rg-indigo,#3b4a8a);outline-offset:2px}
+@media (max-width:760px){.pg-jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}.pg-jump::-webkit-scrollbar{display:none}.pg-jump button{flex:none}}
+.pg-grp{scroll-margin-top:calc(var(--rg-hh,56px) + 16px)}
+@media (min-width:1024px){.pg-grp{scroll-margin-top:16px}}
+.pg-grp table{width:100%}
+.pg-grp .chart{margin-top:4px}
+
+/* İlerleme: başarım özeti */
+.ach-sum{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 10px}
+.ach-sum>b{font-size:28px;line-height:1}
+.ach-sum>b small{font-size:15px;color:var(--rg-mute)}
+.ach-sum>span{color:var(--rg-mute);font-size:var(--rg-fs-sm,14px)}
+.ach-sum .bar{margin:0}
+.ach-near{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+@media (min-width:761px){.ach-near{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ach-mini{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;padding:10px;border:1px solid var(--rg-line);border-radius:var(--rg-r-md,12px);background:var(--rg-surface)}
+.ach-mini .ach-ic{font-size:24px;line-height:40px;text-align:center;background:var(--rg-paper);border-radius:10px}
+.ach-mini .ach-ic sup{font-size:11px}
+.ach-mini b{display:block;font-size:var(--rg-fs-sm,14px)}
+.ach-mini small{display:block;color:var(--rg-mute);font-size:var(--rg-fs-xs,12.5px);line-height:1.35}
+.ach-mini .mbar{display:block;height:5px;border-radius:3px;background:var(--rg-line);margin-top:6px;overflow:hidden}
+.ach-mini .mbar i{display:block;height:100%;background:var(--rg-red)}
+.pg-ach ul.tl{margin:0}
+
+/* İlerleme: kana haritası (katlanır) */
+.pg-kmap>summary{display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:44px;justify-content:center;list-style:none;padding-right:28px;position:relative}
+.pg-kmap>summary::-webkit-details-marker{display:none}
+.pg-kmap>summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid var(--rg-ink-2,#555);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.pg-kmap[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.pg-kmap>summary:focus-visible{outline:3px solid var(--rg-indigo,#3b4a8a);outline-offset:4px;border-radius:8px}
+.pg-danger-h{color:var(--rg-red-ink)}
+
+/* Dersler: araç çubuğu ve bu hafta */
+.pg-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pg-tools .btn{min-height:40px}
+.pg-syl details.wkgrp.wk-cur{box-shadow:0 0 0 2px var(--rg-red-soft,#f3d6d3)}
+.pg-syl details.wkgrp{scroll-margin-top:calc(var(--rg-hh,56px) + 70px)}
+@media (min-width:1024px){.pg-syl details.wkgrp{scroll-margin-top:16px}}
+
+/* Dinleme: sıradaki parça ve yöntem paneli */
+.pg-listen a.lcard.next{border-color:var(--rg-red);box-shadow:0 0 0 2px var(--rg-red-soft,#f3d6d3)}
+.pg-listen .pill.nxt{background:var(--rg-red);color:var(--rg-on-red,#fff);margin-left:6px}
+.how-steps{list-style:none;counter-reset:hs;margin:0;padding:0;display:grid;gap:10px}
+.how-steps li{counter-increment:hs;display:grid;grid-template-columns:30px 1fr;column-gap:10px}
+.how-steps li::before{content:counter(hs);grid-row:span 2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--rg-paper);color:var(--rg-red);font-weight:700}
+.how-steps b{font-size:var(--rg-fs-sm,14px)}
+.how-steps span{color:var(--rg-mute);font-size:var(--rg-fs-xs,12.5px);line-height:1.4}
+
+/* Arkadaşlar (misafir) boş durumu */
+.soc-empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 4px}
+.soc-empty .es-ic{font:700 22px var(--rg-font-jp,inherit);color:var(--rg-red);background:var(--rg-paper);border-radius:50%;width:72px;height:72px;display:grid;place-items:center}
+.soc-empty h3{margin:0;font-size:18px}
+.soc-empty p{max-width:46ch;margin:0}
+.soc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
+.soc-list li{padding-left:26px;position:relative}
+.soc-list li::before{content:"✓";position:absolute;left:0;color:var(--rg-ok);font-weight:700}
+.soc-empty .btn{min-height:44px}
+/* telefon ve tablette yöntem paneli parça listesinin altında (önce dinlenecek şey görünür) */
+@media (max-width:1023px){.pg-listen .pg-side{order:5}}
+/* Program: haftanın ritmi */
+.wk-rhythm{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk-rhythm li{background:var(--rg-surface);border:1px solid var(--rg-line);border-radius:10px;padding:6px 6px 7px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wk-rhythm abbr{text-decoration:none;font-weight:700;font-size:var(--rg-fs-xs,12.5px);color:var(--rg-red-ink)}
+.wk-rhythm span{font-size:var(--rg-fs-xs,12.5px);line-height:1.3;color:var(--rg-ink-2,#444)}
+@media (max-width:760px){.wk-rhythm{grid-template-columns:1fr;gap:0;border:1px solid var(--rg-line);border-radius:12px;overflow:hidden;background:var(--rg-surface)}
+  .wk-rhythm li{flex-direction:row;align-items:baseline;gap:10px;border:0;border-radius:0;border-top:1px solid var(--rg-line);padding:7px 10px}
+  .wk-rhythm li:first-child{border-top:0}.wk-rhythm abbr{width:30px;flex:none}}
+/* Kelime: arama kutusu yer tutucusu kesilmesin */
+.pg-vocab .ktools.filters input[type=search]{min-width:min(100%,240px);flex:1 1 240px}
+.pg-plan .pg-main>.pg-rhythm{grid-column:1/-1;margin:0;box-shadow:none}
