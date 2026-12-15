@@ -61,3 +61,303 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Derleme: GitHub Actions `android.yml` imzasız AAB üretir → yerelde `jarsigner` ile imzalanır → Play Console'a yüklenir.
 - AdMob uygulama `ca-app-pub-5641713458682248~4843272608`; birimler: banner `/1060453619`, ödüllü `/1196184986`, geçiş `/9389856427`.
 - Google OAuth (Firebase projesi `roningakuen`): Web istemcisi + Android istemcileri (Play imza SHA-1 76:14:…, yükleme SHA-1 A0:0A:…).
+
+# DEVAM — Bugün sayfası: akıllı öğrenme merkezi
+
+Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+(Android çalışmasının DEVAM notları PR 28'in dalında; iki PR birleşince bu iki bölüm aynı dosyada alt alta durmalı.)
+
+## Durum
+
+- Dal: `claude/project-thread-stv194`, ana dal (`main`) üzerine kuruldu. PR açıldı, **ana dala alınmadı** (kullanıcı onayı bekleniyor).
+- Veri modeli, Firebase, XP/ryo/seri/rozet hesapları **değişmedi**. Yeni kayıt alanı yok; yalnız sekmeye özel geçici not
+  (`sessionStorage['rg-hub-snap']`: göreve gitmeden önceki XP) tutuluyor.
+
+## Bu aşamada yapılanlar
+
+1. `js/hub.js` (yeni): Bugün sayfası N5 ve N4–N1 için tek merkezde.
+   - **Günün ana görevi** gerçek verilerden seçilir, öncelik sırası:
+     ilk kez gelen → günü bitirmiş (kapanış) → bugün zorlanıyor (bugün ≥12 cevap, doğruluk <%60) → tekrarlar birikmiş (≥10; tekrar bloğu
+     bugün yapıldıysa ≥40) → N5'te hiragana oturmamış (46 temel harfin %80'i kutu 2+ değilse) → sınav günü → programın ana konusu
+     (son tamamlanan ders, gecikme ve önceki deneme bilgisiyle) → programda kalan bloklar (dinleme zayıfsa önce dinleme) → tekrarlar.
+   - **Günün programı**: mevcut N5 (`js/plan.js`) ve N4–N1 (`js/lvplan.js`) blokları aynen; görev sayısı, kalan dakika, yüzde.
+     Bekleyen tekrar yokken "tekrar", ses yokken "dinleme" bloğu "bugün gerek yok" olarak gösterilir. Tek kırmızı düğme ana görevde.
+   - **Öneriler** (en fazla 3, ana görevle ya da programdaki bloklarla aynı yere gidenler çıkarılır): yaklaşan haftalık sınav,
+     geçilemeyen haftalık sınav (en zayıf alanıyla), yarım kalan ders, 3+ gündür bekleyen tekrarlar, zorlanılan kanji/kelimeler,
+     dinleme/okuma eksikleri, yolculukta sıradaki adım.
+   - **Geri bildirim**: Bugün'den bir göreve gidip dönünce `+XP · +ryo`, ilerleme çubuğunun eski değerden yeni değere ilerlemesi,
+     tamamlanan bloğun vurgusu, yeni rütbe ve "Sıradaki:" ana görev.
+   - **Maskot (Kitsu)** yalnız gün başında, hedef bitince, zorlanınca ve yeni rütbede. Rozet kutlaması mevcut sistemde (`A.celebrate`).
+   - Seri yalnız "Bugünkü hedef" kartında küçük bağlantı (profile gider); XP/rütbe yalnız kazanım anında. Profil sayfası değişmedi.
+2. Küçük dışa açmalar (davranış değişmedi): `A.runPlanBlock` (`js/app.js`), `A.lvPlanDay / lvRunBlock / lvMarkBlock / lvAdvanceDay`
+   (`js/lvplan.js`, `runBlock`'a isteğe bağlı dönüş adresi), `A.statusParts` (`js/today.js`), `A.backupNote` (`js/ui.js`).
+3. Stil (`index.html` sonu): mevcut renk değişkenleri (`--red`, `--paper`, `--ok`…) ve bileşenler (`.btn`, `.bar`, `.tile`, `.notice`) kullanıldı.
+   Telefonda tek sütun (ana görev ilk ekranda); 1180 px üstü iki sütun; 1024–1279 px arası yan menü yalnız simgeler (ad ipucu olarak).
+4. `sw.js` dosya listesine `js/hub.js` eklendi (çevrimdışı çalışma).
+
+## Ne test edildi, ne edilmedi
+
+**Yerel sunucuda, Playwright + Chromium (masaüstü tarayıcı motoru) ile test edildi:**
+- Senaryolar: yeni kullanıcı, N5 orta düzey, N3 (ileri), 192 tekrar bekleyen, bugün zorlanan, günü bitirmiş; hepsi misafir hesapla.
+- Gerçek tıklamayla: ana görev düğmesi (tekrar oturumu, Ders 1.1, N3 dersi, pekiştirme), program blokları (N5 kelime, N3 günlük sınav,
+  N3 kelime dojo'su açılıyor), öneri bağlantısı (#week-1), seviye düğmesi, "Yarının konusuna geç" (program bir gün ilerledi).
+- Oturum bitince Bugün'e dönüş, XP kazanımı (+30 XP · +3 ryo), ilerleme %0 → %16, tamamlanan bloğun işaretlenmesi.
+- Görünümler: 360, 390, 768, 1024, 1366, 1440 px; açık/koyu tema; Türkçe/İngilizce; yatay taşma yok; sayfa hatası yok.
+- Diğer sayfalar bozulmadı: Program (N5 ve N3), N3 program günü bloğu, Yolculuk, İlerleme, Dersler, Kana, Ayarlar, Profil.
+- "Android WebView" yalnız **benzetim**: Pixel 7 ekranı + uygulamanın kullanıcı aracısı + alt banner payı. Gerçek uygulamada/emülatörde denenmedi.
+
+**Test edilemedi:**
+- Giriş yapmış kullanıcı (bu ortamda Firebase girişi yapılamıyor). Kod yolu aynı; fark yalnız yedek notunun gizlenmesi.
+- Fiziksel Android cihaz ve gerçek WebView.
+- Dojo (yolculuk tarzı) oturumunun sonuna kadar gidilmesi (tüm cevapların doğru olmasını istiyor); dönüş adresi kodda `#today`.
+
+## Bilinen sorunlar / notlar
+
+- Program blok başlıkları (ör. "Kana ve kanji tekrarı", "Yeni ders") `js/plan.js`'ten geldiği için İngilizce arayüzde de Türkçe kalıyor (eskiden de böyleydi).
+- Selamlama saati cihaz saatine göre ("Günaydın", "İyi akşamlar"…).
+- Hikâye kartı (Kitsune'nin Yolu) sayfanın en altında, olduğu gibi.
+
+## Sonraki adımlar
+
+1. Kullanıcı önizlemeyi onaylarsa PR'ı ana dala al.
+2. Ortak tasarım sistemi (ek talimat madde 3): Bugün'deki kart/düğme/liste stillerini (`.hub-*`, `.hplan`, `.hs-item`) ortak bileşenlere
+   çevirip Program, Dersler, Yolculuk sayfalarına aşamalı uygula.
+3. Program blok başlıklarının İngilizce çevirisi.
+4. Fiziksel telefonda (Android uygulaması) Bugün sayfasını kontrol et.
+
+# DEVAM — Tasarım yenileme (Faz 1–12)
+
+Son güncelleme: 15 Aralık 2026. Her fazın sonunda güncellenir; sonraki oturum buradan devam eder.
+Diğer işler (Android PR 28, Bugün merkezi PR 29) kendi DEVAM bölümlerini tutar; birleşince bu dosyada alt alta durur.
+
+## Kurallar (kullanıcının ek talimatı)
+- Yalnız ücretsiz araçlar; ücretli servis/API/deneme başlatılmaz. Lisansı belirsiz görsel/font kullanılmaz.
+- Aşamalı: incele → planla → uygula → test et → düzelt → commit → sonraki faz. Her faz ayrı PR; `main`'e onaysız alınmaz.
+- Android uygulaması siteyi canlı adresten (roningakuen.app) açar: `main`'e giren her web değişikliği uygulamaya da anında gider.
+- İçerik, ilerleme verisi, XP/Ryo/seri hesapları, sınav kuralları, bölüm kilitleri, Firestore kuralları DEĞİŞMEZ.
+- Premium satın alma kapalı kalır (PR 28: `PURCHASES_OPEN = false`); gerçek reklam açılmaz.
+- Test raporu dürüst: tarayıcı öykünmesi ≠ emülatör ≠ fiziksel cihaz.
+
+## Faz 1 — Denetim (tamam)
+Rapor: https://claude.ai/artifact/5o2v29y3woSnv9dH4t9YLv
+Yöntem: Playwright + Chromium, misafir kullanıcı, 34 rota, 360×760 (dokunmatik) ve 1366×850; koyu tema ve 320 px örneklendi.
+Ana bulgular: mobil üst çubuk 150 px; Kelime 9,9 ekran boyu (liste 2,5 ekran aşağıda); 87 renk / 32 yazı boyutu / 16 köşe
+değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu içeriği kapatıyor; `js/account.js` kaynaksız paket.
+
+## Faz 2 — Tasarım sistemi (PR açık, onay bekliyor)
+- `css/ds.css`: renk, yazı, boşluk, köşe, gölge, hareket değişkenleri (`--rg-*`) ve ortak bileşenler
+  (buton, kart, etiket, durum kutusu, ilerleme çubuğu, form alanı, odak halkası, pencere, bildirim).
+- Eski değişkenler (`--red`, `--ink`, `--paper` …) yeni değerlere bağlandı: bütün sayfalar aynı paleti kullanır.
+- Düzen değişmedi (yerleşim, sıra, görünürlük aynı). `index.html`'e yalnız bir `<link>` satırı eklendi.
+- `sw.js`: yeni dosya önbellek listesinde, sürüm 202612150100. `_headers`: `/css/*` no-cache.
+- Test (tarayıcı öykünmesi, emülatör/cihaz değil): 34 rota × 2 boyut açıldı, JavaScript hatası 0, yatay taşma yok
+  (giriş ekranındaki taşma PR 28'de düzeltiliyor). Önce/sonra görüntüleri: proje dosyaları `tasarim/faz2/`.
+- Bilinen: Hesap ekranları (`js/account.js`) yalnız ortak sınıflar üzerinden etkilenir.
+
+## Faz 3a — Mobil üst çubuk ve menü girişleri (PR 30'a ayrı commit)
+- `css/shell.css`: telefonda (<900 px) üst çubuk tek satır, 150 px → 56 px; yapışkan, yarı saydam. Kayıt durumu yalnız simge
+  (metin ekran okuyucuda), furigana düğmesi yalnız 字 (kapalıyken soluk + üstü çizili), hesap yalnız yuvarlak avatar.
+  350–389 px'te marka yazısı 15 px, 350 px altında yalnız mühür.
+- Telefonda sabit "Bildir" balonu gizlendi (içeriği kapatıyordu); masaüstünde aynen duruyor.
+- `js/shell.js`: menüye "Kitsune'nin Yolu" (#stories) ve "Bildir" (#report) eklendi (masaüstü + Daha fazla). Rehber'in
+  simgesizliği ve "Daha fazla"nın arkasına düşmesi düzeltildi. Hiçbir giriş silinmedi.
+- Test (tarayıcı öykünmesi): 320/360/390/412 px'te yatay taşma 0, başlık 56 px; açık ve koyu tema; Bildir ve
+  Kitsune girişleri doğru sayfayı açıyor; JavaScript hatası 0.
+
+## Faz 4a — Kelime sayfası (PR 30'a ayrı commit)
+- `js/levels.js` (`views.kelime`, N5 ve N4–N1 ortak): günlük hedef + "10 yeni kelime" + Tekrar/Yanlışlar/Favoriler tek
+  "çalışma" kartında (üç tekrar düğmesi bitişik grup, tekrar sayısı rozetli). "Kendini dene" kapalı gelen açılır kutu;
+  6 uzun radyo kartı yerine 6 çip, seçilenin açıklaması tek satır. Arama + süzgeçler tek blok (masaüstünde yapışkan).
+  Açıklama paragrafı liste başlığına taşındı ("Örnek cümle için kelimeye dokun"). Bütün id'ler ve işlevler aynı.
+- `css/pages.css` (yeni): kelime satırı sıkılaştı (ses/yavaş ses 36 px, yıldız 40 px, kategori etiketi küçük);
+  furigana açıkken okunuş ikinci kez yazılmıyor; masaüstünde liste iki sütun. Bölüm başlık kartı (hero) telefonda küçüldü
+  (bütün bölüm sayfalarını etkiler).
+- Ölçüm (360 px): sayfa 7547 → 5023 px, liste başlangıcı ~1900 → 678 px. Masaüstü 6047 → 2751 px.
+- Test (tarayıcı öykünmesi): N5 ve N4 kelime, 320/360/1366 px; çip seçimi + açıklama, favori, örnek aç/kapa, arama,
+  sınav başlatma çalışıyor; JavaScript hatası 0; yatay taşma 0.
+
+## Faz 4b — Dersler ve Okuma (PR 30'a ayrı commit)
+- N5 Dersler (`js/app.js` V.dersler) ve N4–N1 ders merkezi (`js/levels.js` views.hub): haftalar/üniteler açılır grup
+  (`details.wkgrp`): özet satırında başlıklar + "tamamlanan/toplam"; sıradaki dersin haftası açık gelir, masaüstünde hepsi açık.
+  Telefonda ders kartı tek sıra (numara · başlık · bilgi).
+- Okuma: haftalık okuma kartları tek sıra; kütüphane tür süzgeci tek satırda yana kayar; kartlardaki ilk cümle önizlemesi
+  telefonda gizli.
+- Ölçüm (360 px, ekran boyu): Dersler 8,5 → 2,2; N4 dersleri 7,4 → 2,4; Okuma 9,8 → 6,8.
+- Test (tarayıcı öykünmesi): hafta aç + ders aç, tür süzgeci, N2/N4 merkezleri; hata 0, yatay taşma 0. sw.js 202612150400.
+
+## Faz 4c (kısmi) — Yolculuk
+- `css/pages.css`: telefonda bölüm/ünite başlıkları ve yol düğümleri küçüldü (64→56 px). 360 px'te 7,7 → 6,8 ekran.
+  Yolun görsel yapısı ve kilit kuralları aynı. sw.js 202612150500.
+
+- Radikaller (`js/kanjiguide.js`): N5…N1 radikal ızgaraları açılır grup (aktif seviye açık, özet satırında ilk
+  radikaller ve görülen/toplam). 360 px'te 14 → 8,6 ekran. sw.js 202612150600.
+
+- İlerleme (`js/motivation.js`): başarımlarda kazanılanlar + en yakın 3–6 rozet önde, kalanı "Diğer başarımlar" açılır
+  listesinde; telefonda rozet ızgarası 3 sütun. 360 px'te 9,5 → 6,1 ekran. sw.js 202612150700.
+
+## Faz 7 — Discord topluluğu (PR 30'a ayrı commit; Faz 5–6'dan önce yapıldı, bağımsız ve düşük riskli)
+- `js/community.js` (yeni): `#community` sayfası (maskot + konuşma balonu, 5 fayda kartı, "Discord'a katıl", gizlilik notu)
+  ve Arkadaşlar / Profil / Rehber sayfalarının sonuna küçük topluluk kartı. Menüye "Topluluk" (🏮) girişi (`js/shell.js`).
+- Bağlantı: https://discord.gg/twDwBMMAqx (süresiz, #welcome). Faydalar Discord denetim dosyasındaki gerçek kanallara dayanır
+  (günün kanjisi/kelimesi/cümlesi + pazar quiz'i, seviye etiketli yardım forumu, study-partners, TR/EN kanallar, etkinlikler).
+- Açılır pencere yok; bağlantı yeni sekmede/tarayıcıda açılır (`rel="noopener noreferrer"`). Discord logosu kullanılmadı.
+  Topluluk sayfasında reklam yok (ads.js izin listesinde değil).
+- Test (tarayıcı öykünmesi): doğrudan #community açılışı (ilk yönlendirme düzeltmesi dahil), menüden geçiş, kartlar üç
+  sayfada; hata 0. Android'de bağlantının Discord uygulamasını/tarayıcıyı açması emülatörde/cihazda test edilmedi. sw.js 202612150800.
+
+## Faz 6a — Karakter avatarları (PR 30'a ayrı commit)
+- `js/avatars.js` (yeni): hikâyedeki 10 gerçek karakter için özgün SVG portre (Kon, Kurogane Sensei, Karakasa, Ponta, Kage,
+  Saru-jii, Yuki, Gonbe, Usagi, Kitsune-baba). Hana çizilmedi (hikâyedeki rolü veriden net değil).
+  Açılma: karakterin ilk göründüğü bölüm okununca (`A.S.story[sXX]`); Kon herkese açık. Kilitliler gri siluet + "N. bölümüyle açılır".
+- `js/profile.js`: avatar seçici iki grup: "Kitsune'nin Yolu karakterleri" + eski "Mühürler" (12 kanji mührü aynen).
+  Kayıt alanı aynı (`A.S.prof.av`): veri göçü yok, eski seçimler çalışıyor (test edildi: 'tanuki' → 狸).
+- Üst çubukta giriş yapmış kullanıcının hesap düğmesi seçili avatarı gösterir (`js/shell.js`). Misafirde "?" giriş işareti kalır.
+- Yapılmadı (ayrı onay gerekiyor): arkadaş listesi, liderlik tablosu ve herkese açık profilde avatar. Bunlar için avatar kimliğinin
+  Firestore'daki herkese açık profile yazılması ve güvenlik kuralına bir alan eklenmesi gerekir (`js/account.js` paketi kaynaksız).
+- Test (tarayıcı öykünmesi): kilitli/açık görünüm, seçim + localStorage'a kayıt, eski mühür değeri; hata 0. sw.js 202612150900.
+
+## Faz 6b — Herkese açık avatar (AYRI PR: `claude/public-avatar-profile`, PR 30'un üstüne; kullanıcı 15 Ara'da onayladı)
+- Ne değişti: `pub/{uid}` belgesine isteğe bağlı `av` alanı (seçilen avatar kimliği). Arkadaşlar, Takip, Takipçiler,
+  Sıralama listeleri ve `#u-<ad>` kullanıcı sayfası bu avatarı gösterir; `av` yoksa eskisi gibi baş harf.
+- `firestore.rules`: `av` yalnız bilinen 22 kimlikten biri olabilir (10 karakter + 12 mühür); alan sayısı sınırı 8 → 9.
+  Başka hiçbir kural gevşetilmedi (XP/seri/haftalık hız sınırları, okuma/listeleme izinleri aynı).
+- `js/account.js` (kaynaksız paket, 5 küçük nokta düzeltmesi): özet yazılırken `av` eklenir; kural reddederse aynı yazma `av`'sız
+  tekrar denenir ve oturum boyunca `av` gönderilmez. Böylece kural yayınlanmadan istemci yayına girse bile sıralama/seri bozulmaz.
+- `js/profile.js`: `A.pubAvId()`, `A.pubAvHtml(id, cls)`; yalnız listedeki kimlikler çizilir, ham metin HTML'e girmez.
+- Veri göçü yok, mevcut belgeler değişmez; kullanıcı bir sonraki yayında (≈1 dk) kendi `av`'ını yazar.
+- YAYIN SIRASI: 1) Firebase konsolu → Firestore → Kurallar: mevcut kuralı kopyalayıp sakla (konsol geçmişi de tutar),
+  yeni `firestore.rules`'u yayınla. 2) PR'ı birleştir. Ters sıra da güvenli (geri dönüş yazması), yalnız avatar görünmez.
+- GERİ ALMA: kuralı eski sürüme döndür (konsol → Kurallar → geçmiş). İstemci reddi görünce `av`'sız yazar; `set` tüm belgeyi
+  değiştirdiği için `av` alanı bir sonraki yayında kendiliğinden silinir. İstemciyi de geri almak için PR'ı geri al (revert).
+- Test: Firestore + Auth emülatöründe (yerel, ücretsiz): kural birim testleri yeni/eski kurallarla 9+9 durum, hepsi beklenen
+  sonuç; uçtan uca kayıt → avatar seç → özet yazıldı (`av` alanıyla) → sıralamada ve kullanıcı sayfasında avatar görünüyor;
+  eski kurallarla geri dönüş: özet `av`'sız yazıldı. Gerçek Firebase projesinde, Android'de ve cihazda test edilmedi.
+- 15 Ara (Faz 6c birleştirildi): `av` artık "kimlik.çerçeve.rozet" biçiminde de olabilir (ör. `c-ponta.ind.tea`); kural kimlik,
+  çerçeve ve rozeti ayrı listelerle denetler (27 kimlik, 7 çerçeve, 9 rozet). Emülatör testi 16/16, uçtan uca çerçeve+rozet
+  kullanıcı sayfasında görünüyor; 40 px'lik liste satırlarında rozet gizli.
+- Bilinen: kilit açılma sunucuda denetlenemez (ilerleme şifresiz JSON metni); biri geliştirici araçlarıyla kilitli karakteri
+  seçebilir. Yalnız görünüm, puana etkisi yok.
+
+## Faz 6c — Yeni avatar görselleri ve kişiselleştirme (PR 30'a ayrı commit; kullanıcı istedi)
+- Kullanıcı SVG portreleri beğenmedi; ChatGPT (ücretsiz, kullanıcının oturumu) ile 4 turda görsel üretildi ve hikâye metniyle
+  karşılaştırıldı. Uymayanlar yeniden çizdirildi: Kurogane sekiz kuyruklu tilki, Kage mürekkep gölge, Gonbe kırmızı oni,
+  Kitsune-baba kırmızı peçe, Karakasa tek bacaklı şemsiye. Ayrıntılar ve kontrol listesi: `KARAKTERLER.md`.
+- `img/av/*.webp` (224 px, toplam ~220 KB, sw önbelleğinde): 11 hikâye karakteri (Hana eklendi, s05) + 4 ek karakter.
+  Ek karakterler (kullanıcı onayı): Kuro 7 günlük seri, Tarō Sv. 5, Mochi 30 günlük seri, Karasu Sv. 15. Bir kez açılan
+  `A.S.prof.unl` listesine yazılır, seri bozulsa da kilitlenmez. Hikâyeleri daha sonra yazılacak.
+- Kişiselleştirme: çerçeve (`prof.avf`, 7 renk; Altın Sv. 10, Yeşim 14 günlük seri) ve köşe rozeti (`prof.avb`, 9 emoji;
+  🔥 7 gün seri, 👑 Sv. 10, 🦊 10. bölüm). 40 px'ten küçük avatarlarda rozet gizlenir (container query).
+- Seçici yenilendi: anında önizleme, seçim yapınca kapanmaz, mühürler katlanır bölümde. Avatar seçmemiş kullanıcıda
+  varsayılan artık Kon portresi (önceden 狐 mührü). Eski mühür değerleri aynen çalışıyor.
+- Lisans: OpenAI kullanım koşulları çıktının haklarını kullanıcıya devreder, ticari kullanım serbest; çıktı benzersiz olmayabilir;
+  yapay zekâ ile üretildiği gizlenmez (seçicide not). Kaynak PNG'ler: proje dosyaları `tasarim/faz6/avatar-kaynak/`.
+- Test (tarayıcı öykünmesi, 390 px, açık/koyu): karakter/çerçeve/rozet seçimi kaydediliyor (localStorage), seçici açık kalıyor,
+  kilitli 9 karakter ve 5 öğe tıklanamıyor, eski 'tanuki' mührü çerçeve+rozetle çiziliyor; hata 0. Cihazda test edilmedi.
+- PR 31 (herkese açık avatar) bu commit'ten sonra güncellenmeli: çerçeve/rozet de yayınlansın, kural listesine yeni kimlikler.
+
+## Yeniden tasarım (2026-12-15 talimatı, bölüm 2–3): Bugün dışındaki sayfaların yerleşimi
+- Bugün sayfasına DOKUNULMADI (hub.js / today.js / Bugün CSS'i değişmedi); tasarım dili ondan alındı: hafif kırmızı tonlu
+  odak kartı, 16 px köşeli düz kartlar, 14 px satırlar, 40 px simge kareleri, kırmızı "şimdi" çizgisi.
+- Yeni `js/layout.js`: görünümler HTML'ini aynen üretir; #view çizildikten sonra üst düzey öğeler sayfaya özgü tarifle dört
+  bölgeye taşınır (.pg-hero, .pg-main, .pg-side, .pg-tail). Öğeler taşındığı için olay dinleyicileri ve id'ler korunur.
+  Bugün, Yolculuk, giriş/hesap ve soru (oturum) ekranları kapsam dışı. Veri, hesap, Firebase değişmedi.
+- Yeni `css/layout.css`: üç ayrı yerleşim. Telefon ≤760 (tek sütun, sayfaya göre sıra), tablet 761–1023 (başlık altında iki
+  sütunlu panel şeridi, 2–3 sütunlu ızgaralar), masaüstü ≥1024 (içerik + 280–320 px sağ panel; Ders, Kelime, Kanji, Kana,
+  Radikaller, Premium'da yapışkan).
+- Sayfa tarifleri: Dersler (numaralı hafta çizelgesi + seviye durumu paneli), Ders detayı (masaüstünde yapışkan içindekiler,
+  telefonda kayan bölüm çipleri), Kelime (çalış paneli + liste), Kanji (ustalık + sınav paneli, tam genişlik ızgara), Kana
+  (alıştırma kur paneli, telefonda yana kayan seçenekler), Okuma, Dinleme (numaralı çalma listesi), Sınavlar (haftalık sınav
+  merdiveni + deneme/genel testler paneli), Program (takvim: kapalı haftalar ızgara, açık hafta tam genişlik), İlerleme,
+  Profil, Kitsune'nin Yolu (telefonda yatay bölüm rafları), Rehber (iki sütun akış), Radikaller, Ayarlar (iki sütun pano),
+  Topluluk, Geri bildirim (bildirim yaz düğmesi), Arkadaşlar (misafir), Premium, sınav giriş ve ders içi okuma/dinleme (dar odak).
+- Soru/sınav/sonuç ekranları (.sess): telefonda alt menü gizlenir (tam odak, gövdede `pg-sess`), şıklar 56 px, sonuç
+  ekranında "Devam" düğmeleri altta yapışkan; masaüstünde ortalanmış sınav kâğıdı, şıklar iki sütun.
+- Açılır pencereler (#modal): telefonda alttan açılan sayfa (tutamaklı), tablet/masaüstünde ortada kart.
+- İlerleme yan paneli öğrenme dizisinin yeni unvan kartını (.tcard, A.titleCard) da alır.
+- Test: PR 32'nin ucuna (9e387fa5) eklenerek yerelde Playwright ile 21 sayfa × 390/820/1440 px; JS hatası 0, yatay taşma 0.
+  Bugün ve Yolculuk: aynı commit'te layout dosyaları varken/yokken piksel karşılaştırması, 6/6 ekranda 0 fark.
+  Karşılaştırma görselleri: proje dosyaları `tasarim/yeniden-tasarim/`. Cihazda test edilmedi. sw.js 202612151300.
+
+## Navigasyon ve geri bildirim (2026-12-15 03:03 talimatı)
+- js/nav.js + css/nav.css: eski düz menü (#nav) gizlendi, silinmedi. Yedi ana alan: Bugün · Yolculuk (Öğrenme yolu, Kitsune'nin Yolu) · Öğren (Genel bakış, Program, Dersler, Kana, Kanji, Kelime, Okuma, Dinleme) · Sınavlar (Sınavlar, Deneme, Seviye tespiti) · Topluluk (Arkadaşlar, Sıralama, Discord) · Profil (Profil, İlerleme, Unvanlar, Başarımlar) · Ayarlar; ek: Rehber, Premium, Geri bildirim.
+  - telefon ≤760: altta 5 sekme (Bugün, Yolculuk, Öğren, Sınavlar, Daha fazla); "Daha fazla" alttan açılan sayfa. Alanın alt sayfaları sayfanın üstünde çip şeridi.
+  - tablet 761–1023: üstte 7 alan + çip şeridi. masaüstü ≥1024: solda gruplu, açılır, daraltılabilir menü (localStorage rg-nav-c; 1280 altı varsayılan dar).
+  - Yeni sayfalar: #learn (Öğren genel bakış), #achievements (Başarımlar).
+  - Sayfa değişince açık kalan pencere (#modal) kapanır (data-keep olan hariç).
+- js/feedback.js: "Bildir" menüden kalktı, #report adresi duruyor. Telefonda her sayfanın altında küçük "Bu sayfa hakkında geri bildirim" satırı; tablet/masaüstünde sağ alttaki 💬; masaüstü menüsünde ve "Daha fazla"da "Geri bildirim".
+  Giriş yapmışsa js/account.js'deki eski akış; misafirse üyeliksiz form → POST /api/feedback (worker/feedback.js) → reports/g_<dilim>_<rastgele>, uid "guest". Firestore kuralları DEĞİŞMEDİ (Worker hizmet hesabıyla yazar).
+  Koruma: Origin, IP başına dk'da 2 (RL_EMAIL "fb:" anahtarı) + 10 (RL_IP), metin 3–2000, tuzak alan. Worker yayınlanmadan (main'e birleşme) misafir gönderimi "henüz açık değil" der.
+- js/ads.js: telefondaki banner yeri artık yeni alt menüye (#rgbar) göre hesaplanır.
+- js/settings.js: Ayarlar 10 kategori (Hesap, Görünüm, Öğrenme tercihleri, Ses, Bildirimler, Gizlilik, Erişilebilirlik, Dil, Reklam ve gizlilik tercihleri, Hakkında); denetim kimlikleri aynı. Yeni: seviye (#st-lv), tekrar hedefi (#st-rg), kana testi (#st-km), reklam kişiselleştirme (yalnız Europe/Istanbul; PR 32'deki A.adsConsentAvailable varsa onun düğmesi).
+- js/guide.js: Rehber artık kullanım kılavuzu (V.rehber); eski tur ve öneri kartları js/kanjiguide.js'de (A.showTour, A.guideTips). Unvanlar/Sıralama yalnız A.titleCard / A.lgSync varsa anlatılır ve menüde gösterilir.
+- Önizleme: claude/preview-nav = PR 32 + bu dal (çakışmalar çözülmüş: index.html ve worker ikisini de tutar, sw.js PR 32 listesi + yeni dosyalar, settings.js bu dalınki).
+- Rapor: https://claude.ai/artifact/Kb99zJTKgop7VAtY6QDRJ4 · ekran görüntüleri: proje dosyaları tasarim/navigasyon/
+
+## Sonraki adımlar
+- Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
+  sabit Bildir balonunun kaldırılması.
+- Faz 4 kalan: İlerleme'deki kana ustalık ızgaraları (1600 px), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
+- Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
+- Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx
+
+# DEVAM — Öğrenme, Unvan, XP/Ryo ve sıralama (dal: claude/project-thread-dk3t9s)
+
+Ayrıntılı rapor: `docs/ogrenme-unvan-siralama-raporu.md` (18 başlık).
+
+## Yapılanlar
+- `js/learn.js`: N5–N1 seviye yeterliliği (`A.readiness`, `#readiness`): kana, dilbilgisi, kelime, kanji, okuma, dinleme, deneme sınavı. Sınav yolu: ilk iki denemede %80 genel + her alanda %60. "Resmî JLPT sonucu değildir" notu.
+- Unvan: Çırak → Piyade → Samuray → Ronin → Usta öğretici → Kılıç ermişi → Şogun; seviye yeterliliği + çalışma günü ister, XP'ye bağlı değil. Karar: herkes yeni kurala göre hesaplanır (eski unvan tabanı yok).
+- XP arayüzden kaldırıldı (yalnız sıralamada "puan"). Puan/ryo tablosu `worker/economy.js` (tek kaynak; `node tools/gen-league-data.mjs` ile `js/economy.js` üretilir).
+- Ryo defteri `S.rw`: eski bakiye korunur, her ödül bir kez. Dondurma harcaması sunucuda idempotent.
+- Sunucu: `worker/league.js` + `worker/fsrest.js` + `worker/league-http.js`, `/api/lg/sync|prefs|board|spend|wipe|me`. Lig N5–N1, haftalık (ISO hafta, Pazartesi 00:00 UTC) / tüm zamanlar, global / ülke (kullanıcı seçer, isteğe bağlı). Günlük/saatlik sınır, kötüye kullanım bayrağı, idempotent olaylar, hız sınırı (RL_LG), haftalık temizlik cron'u.
+- `firestore.rules`: lg/lgc/lga/lgw tarayıcıya kapalı. `firestore.indexes.json` eklendi.
+- Reklam izni: Android'de UMP → canRequestAds → SDK; web'de envanter yoksa AdSense kodu ve izin penceresi yüklenmez; Ayarlar → Reklam izinleri.
+
+## Test edildi (yerel)
+- `node --test tests/*.test.mjs`: 19/19.
+- Playwright (Chromium, 390×844 ve 1366×900, sahte oturumlu yerel sunucu `node tests/dev-server.mjs`): ryo göçü, seviye geçişi, zayıf alanlar, sınav yolu, tekrar sınırı, ilk eşitleme, katıl/ülke/ayrıl, çevrimdışı, taşma yok, XP kelimesi 0 sayfada.
+- Ekonomi simülasyonu (rapor §10).
+
+## Test edilmedi
+- Gerçek Firebase/Firestore/Worker (deploy yok), Firestore kuralları emülatörü, Android/WebView ve yerel reklam izni, fiziksel cihaz, tablet, gerçek Google hesabıyla giriş.
+
+## Onay bekleyenler
+- Worker deploy + FIREBASE_SA + RL_LG + cron; `firestore.rules` ve `firestore.indexes.json` yayını.
+- Eski `pub` XP/wx alanlarının sıfırlanması (kural değişikliği).
+- privacy.html ve Play Veri Güvenliği güncellemesi (ülke, sıralama, 8 hafta saklama); KVKK/GDPR hukuk incelemesi.
+
+## Sonraki adımlar
+- N4–N1 dilbilgisi, dinleme ve deneme sınavı havuzlarını genişletmek.
+- 師範 için "Usta öğretici" yerine "Dojo ustası" düşünülebilir.
+- Olay tamamlanmasını istemci bildiriyor; zarar günlük sınırla sınırlı. İleride sunucu tarafı doğrulama.
+
+## 2. tur (15 Ara) — Unvan, Yolculuk kilitleri, Ryo
+Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, `#titles`, kazanım ekranı), `css/gamify.css`.
+- Seviye erişimi `js/learn.js` (`A.levelUnlocked`, `A.maxLevelIdx`, `A.levelLockInfo`): N5; önceki seviyenin yeterliliği; seviye tespiti; eski ilerleme (`S.lvAcc`, bir kez).
+- Yolculuk'ta kilitli seviye = gelecek hedef kartı. Seçici kilitli seviyeyi seçtirmez.
+- Unvanlar yeni: Yolcu, Talebe, Ronin, Kılıççı, Usta vekili, Usta, Üstat. Karar: herkes yeni kurallarla (taban yok).
+- Ryo haftalık sınır 120, `#ryo` sayfası ve işlem geçmişi (`S.rw.h`).
+- N4–N1 ders: ön koşul notu ve sonuç sonrası yönlendirme.
+- Sonraki: Nişanları arma diline taşımak; N4–N1 içerik havuzları.
+
+## 3. tur (15 Ara, kullanıcı geri bildirimi)
+- Seviye kilitleri GERİ ALINDI: seçici serbest, sayfalar açık. Yolculuk artık yalnız seçili seviyenin bölümünü gösterir (`js/path.js` secOne).
+- Unvanlar 12 basamak, sade rozet (ince halka + tek kanji, unvan rengi): 入門 Yeni gelen, 見習い Çırak, 書生 Talebe, 浪人 Ronin, 門弟 Mürit, 剣士 Kılıççı, 武士 Savaşçı, 師範代 Usta yardımcısı, 師範 Usta, 達人 Üstat, 名人 Ünlü usta, 皆伝 Tam ehliyet. Her seviyede iki unvan (%50 yeterlilik, yeterlilik). Sunucu üst sınırı 2 + 2k.
+- Puan tavanı kaldırıldı (dayPts/hourPts yok). Mantık: olay başına bir kez; tekrar kart başına günde bir; rev 400 / lrn 60 bot koruması; saatte 400 üstü işaretlenir, kesilmez. Ryo sınırları sürüyor.
+- Yeni başarımlar (js/motivation.js extra()): N5–N1 yeterlilik, çalışma günü, cevap, hedef, haftalık sınav, kütüphane, Kitsune, deneme, %90, kusursuz ders, N5 kanji/kelime, seri koruyucu, sıralama.
+- Kullanıcı ChatGPT'den yardım alınmasını istedi; bu ortamda ChatGPT'ye erişim yok, isimler ve ikonlar burada hazırlandı.
+
+### 3. tur ek (15 Ara, 05:50)
+- Unvan adları ve renkleri ChatGPT (ücretsiz, oturumsuz) önerisinden alındı; 仮名士 yerine 見習い kullanıldı.
+- Kullanıcı isteği: ikonlar yazı olmayacak. Kanji ikonlar kaldırıldı, yerine ChatGPT'nin ürettiği basit 24x24 çizgi SVG ikonlar
+  kondu (`TITLE_ICONS`, js/learn.js). Torii, fırça, yelpaze, kiraz çiçeği ve bambu ikonları elle sadeleştirildi.
+  `u.ic` artık metin içinde kullanılan küçük satır içi SVG; arma (`A.titleCrest`) `u.svg` çizer.
+
+### 4. tur (15 Ara, 06:20): rütbe tarzı ünvanlar
+- Kullanıcı: "ünvanlar ünvan gibi gelmiyor, rank vari olsun, biraz fazla olsun, rank görseli olsun, isimlere sen karar ver".
+- 6 kademe × 3 derece = 18 rütbe: Çırak, Ashigaru (N5), Samuray (N4), Hatamoto (N3), Daimyo (N2), Şogun (N1); her biri I-II-III.
+  I = seviye yeterliliğinin %33'ü, II = %66'sı, III = seviye yeterliliği; ayrıca artan çalışma günü (3 → 170).
+- Amblem: kademe renginde kalkan, ortada kademe ikonu (ChatGPT önerisi; katana ve kabuto elle düzeltildi), derece elmasları,
+  üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
+- Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
+- Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.
