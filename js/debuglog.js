@@ -101,7 +101,7 @@
       var method = (init && init.method) || (input && input.method) || 'GET';
       var s = Date.now();
       return of.apply(window, arguments).then(function (r) {
-        if (!r.ok && r.status !== 304 && !(r.status === 404 && /\/audio\//.test(url))) add('net', method + ' ' + cleanUrl(url) + ' → ' + r.status, (Date.now() - s) + ' ms');
+        if (!r.ok && r.type !== 'opaque' && r.status !== 304 && !(r.status === 404 && /\/audio\//.test(url))) add('net', method + ' ' + cleanUrl(url) + ' → ' + r.status, (Date.now() - s) + ' ms');
         return r;
       }, function (err) {
         add('net', method + ' ' + cleanUrl(url) + ' → ' + (err && err.name === 'AbortError' ? 'iptal' : 'ağ hatası'), (err && err.message) || '');
