@@ -46,15 +46,17 @@ const avIds = () => [...(A.CHARS || []).map(c => c[0]), ...AV.map(a => a[0])];
 const frOk = f => !f || !!(A.avFrameOf && A.avFrameOf(f));
 const bdOk = b => !b || !!(A.avBadgeOf && A.avBadgeOf(b));
 A.pubAvId = () => {
-  const p = prof(), id = p.av || (p.avf || p.avb ? (A.CHARS ? 'c-kon' : 'kitsune') : '');
+  const p = prof(), id = p.av || DEF_AV();
   if (!id || !avIds().includes(id)) return '';
   const f = frOk(p.avf) ? (p.avf || '') : '', b = bdOk(p.avb) ? (p.avb || '') : '';
   return f || b ? `${id}.${f}.${b}` : id;
 };
+// Avatar seçmemiş (ya da eski sürümden kalma, av alanı olmayan) kullanıcılar uygulamadaki varsayılan avatarla gösterilir.
+const DEF_AV = () => (A.CHARS ? 'c-kon' : 'kitsune');
 A.pubAvHtml = (v, cls) => {
-  if (!v || typeof v !== 'string' || v.length > 40) return '';
-  const [id, f = '', b = ''] = v.split('.');
-  if (!avIds().includes(id) || !frOk(f) || !bdOk(b)) return '';
+  let [id, f = '', b = ''] = (typeof v === 'string' && v.length <= 40 ? v : '').split('.');
+  if (!avIds().includes(id) || !frOk(f) || !bdOk(b)) { id = DEF_AV(); f = ''; b = ''; }
+  if (!avIds().includes(id)) return '';
   const inner = deco((A.charAvatarHtml && A.charAvatarHtml(id, '')) || sealHtml(avOf(id), ''), f, b);
   return `<span class="av hasav ${cls || ''}" aria-hidden="true">${inner}</span>`;
 };

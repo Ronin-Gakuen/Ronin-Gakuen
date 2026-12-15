@@ -179,7 +179,7 @@ const countryOptions = sel => `<option value="">${T('— Seçilmedi —', '— N
 const st = { p: 'xpw', s: 'global' };
 const isXp = () => st.p === 'xp' || st.p === 'xpw';
 const titleOf = i => (A.titleTag ? A.titleTag(i, true) : '');
-const avOf = (av, u) => (av && A.pubAvHtml && A.pubAvHtml(av, '')) || `<span class="av">${esc(((u || '?')[0] || '?').toUpperCase())}</span>`;
+const avOf = (av, u) => (A.pubAvHtml && A.pubAvHtml(av, '')) || `<span class="av">${esc(((u || '?')[0] || '?').toUpperCase())}</span>`;
 const num = n => (+n || 0).toLocaleString(T('tr-TR', 'en-GB'));
 const resetText = t => new Date(t).toLocaleString(T('tr-TR', 'en-GB'), { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 function shell(inner) {
