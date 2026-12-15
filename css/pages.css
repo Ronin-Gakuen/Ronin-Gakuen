@@ -228,3 +228,25 @@ details.pav-seals{margin-top:14px}
 details.pav-seals summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}
 .pav-credit{font-size:11px;opacity:.8}
 .pav-btn .avb{right:auto;left:-4%}
+
+/* ---------- Seviye yeterliliği (#readiness) ve sıralama (#leaderboard) — js/learn.js, js/league.js ---------- */
+details.rdcard>summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;list-style:none}
+details.rdcard>summary::-webkit-details-marker{display:none}
+details.rdcard>summary b{font-size:18px}
+.rdlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+@media (min-width:900px){.rdlist{grid-template-columns:1fr 1fr;column-gap:24px}}
+.rdlist li a{display:flex;justify-content:space-between;gap:8px;text-decoration:none;color:inherit;min-height:32px;align-items:center}
+.rdlist li.ok .rd-l{color:var(--rg-ok)}
+.rdlist li small{display:block;line-height:1.35}
+.rd-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg-head p{margin:6px 0 0}
+.lg-tabs{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.lg-tabs .soc-tabs{margin:12px 0 8px}
+.lg-tabs .soc-tabs a{min-height:40px;display:inline-flex;align-items:center}
+.lg-card{padding-top:6px;padding-bottom:6px}
+.lg-join{border-left:4px solid var(--rg-red)}
+.lg-mine{text-align:center}
+details.lg-prefs>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.lg-prefs select{display:block;width:100%;max-width:360px;margin-top:4px;min-height:40px}
+.lbx{white-space:nowrap;font-variant-numeric:tabular-nums}
+a.pst{text-decoration:none;color:inherit}

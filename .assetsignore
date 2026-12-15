@@ -17,3 +17,6 @@ android
 
 mobile
 DEVAM.md
+tests
+firestore.indexes.json
+docs

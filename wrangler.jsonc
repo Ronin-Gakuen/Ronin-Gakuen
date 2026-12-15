@@ -24,8 +24,12 @@
   // Kötüye kullanıma karşı: IP başına dakikada 10, aynı adres+tür için dakikada 2 e-posta
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
-    { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+    { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } },
+    // Sıralama (/api/lg/*): kullanıcı başına dakikada en fazla 30 istek
+    { "name": "RL_LG", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } }
   ],
+  // Haftalık sıralama kayıtlarının saklama süresi: pazartesi 03:00 UTC'de 8 haftadan eskiler silinir (worker/league.js prune)
+  "triggers": { "crons": ["0 3 * * 1"] },
   // PR/dal önizlemeleri (wrangler preview) değişkenleri ve bağlamaları üst düzeyden devralmaz, burada tekrar yazılır.
   // Önizlemede gizli anahtar olmadığından /api/auth-email 503 döner, uygulama Firebase'in kendi e-postasına düşer.
   "previews": {
@@ -37,7 +41,8 @@
     },
     "ratelimits": [
       { "name": "RL_IP", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
-      { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } }
+      { "name": "RL_EMAIL", "namespace_id": "4102", "simple": { "limit": 2, "period": 60 } },
+      { "name": "RL_LG", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } }
     ]
   }
 }

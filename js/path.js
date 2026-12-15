@@ -181,22 +181,25 @@ function drawLines() {
     svg.innerHTML = html;
   });
 }
+const secOne = () => { const L = A.activeLevel ? A.activeLevel() : 'N5'; return secHtml(L, LEVELS.indexOf(L)); };
 V.yol = {
   html() {
     const act = A.activeLevel ? A.activeLevel() : 'N5';
-    if (!expanded) { expanded = LEVELS.find(L => secOpen(L) && section(L) && !secDone(L) && (L === act || LEVELS.indexOf(L) >= LEVELS.indexOf(act))) || act; }
+    expanded = act; // Yolculuk yalnız seçili seviyeyi gösterir (seviye üstteki seçiciden değişir)
     const ps = A.pathStatus(act) || A.pathStatus('N5');
     return `<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
       <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun da beş bölümden geçer: kana ile başlar, N1 ile biter. Her adım sorularla öğretir; bitirdikçe sıradaki açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections, from kana to N1. Each step teaches through questions; finish one and the next opens.')}</p></div>
       ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
      ${ps && ps.cur ? todayCard(A.pathStatus(act) ? act : 'N5') : ''}
      <details class="plegd"><summary>${T('Simgeler ne anlama geliyor?', 'What do the symbols mean?')}</summary><ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul></details>
-     <div id="psecs">${LEVELS.map(secHtml).join('')}</div>
+     <div id="psecs">${secOne()}</div>
+     <p class="muted sm pother">${T(`Yolculuk seçili seviyeni (${act}) gösterir. Başka bir seviyenin yolculuğu için üstteki seviye seçiciyi kullan.`, `The journey shows your selected level (${act}). Use the level picker at the top for another level.`)} <button type="button" class="linkbtn" data-pick>${T('Seviye seç', 'Choose level')}</button></p>
      <p class="muted sm">${T('Kanji ve kelime talimleri, seviyenin en sık kullanılan kanjilerinden ve onları içeren kelimelerden seçilir; seviyenin tam listeleri Kanji ve Kelime sayfalarındadır.', 'Kanji and word drills use the most frequent kanji of the level and words containing them; the full lists are on the Kanji and Words pages.')}</p>`;
   },
   bind() {
     try { sessionStorage.removeItem('rgPath'); } catch (e) { }
-    const re = () => { $('#psecs').innerHTML = LEVELS.map(secHtml).join(''); wire(); };
+    const re = () => { $('#psecs').innerHTML = secOne(); wire(); };
+    const pk = document.querySelector('[data-pick]'); if (pk) pk.onclick = () => A.openLevelPicker && A.openLevelPicker();
     const wire = () => {
       $$('[data-tog]').forEach(b => b.onclick = () => { const L = b.dataset.tog; expanded = expanded === L ? '' : L; re(); if (expanded) setTimeout(() => focusCur(L), 50); });
       $$('[data-load]').forEach(b => b.onclick = () => { const L = b.dataset.load; b.disabled = true; b.textContent = T('Yükleniyor…', 'Loading…'); A.loadLevel(L).then(() => { expanded = L; re(); setTimeout(() => focusCur(L), 50); }).catch(() => { b.disabled = false; A.toast(T('Bölüm yüklenemedi', 'Could not load section')); }); });

@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    { "collectionGroup": "lgw", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "w", "order": "ASCENDING" }, { "fieldPath": "L", "order": "ASCENDING" }, { "fieldPath": "on", "order": "ASCENDING" }, { "fieldPath": "s", "order": "DESCENDING" } ] },
+    { "collectionGroup": "lgw", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "w", "order": "ASCENDING" }, { "fieldPath": "L", "order": "ASCENDING" }, { "fieldPath": "on", "order": "ASCENDING" }, { "fieldPath": "c", "order": "ASCENDING" }, { "fieldPath": "s", "order": "DESCENDING" } ] },
+    { "collectionGroup": "lga", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "L", "order": "ASCENDING" }, { "fieldPath": "on", "order": "ASCENDING" }, { "fieldPath": "s", "order": "DESCENDING" } ] },
+    { "collectionGroup": "lga", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "L", "order": "ASCENDING" }, { "fieldPath": "on", "order": "ASCENDING" }, { "fieldPath": "c", "order": "ASCENDING" }, { "fieldPath": "s", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
