@@ -22,7 +22,10 @@ service cloud.firestore {
     function growthOk(n, o) {
       return n.upd > o.upd
         && (n.xp - o.xp) * 300 <= (n.upd - o.upd)
-        && (n.st - o.st - 1) * 86400000 <= (n.upd - o.upd);
+        && ((n.st - o.st - 1) * 86400000 <= (n.upd - o.upd)
+            // 15 Ara: seri, çalışılan gün listesindeki gün sayısını aşmıyorsa geçer. Önceden seri bir yayında birkaç gün
+            // birden artınca (ör. bir süre yayın yapılamayınca) özet kalıcı olarak takılıyordu: arkadaşlar ve sıralama güncellenmiyordu.
+            || n.st <= n.d.size());
     }
     // Bu haftanın (UTC pazartesi 00:00) başlangıcı, ms
     function weekStartMs() {
