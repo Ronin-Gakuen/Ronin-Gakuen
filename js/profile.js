@@ -16,6 +16,14 @@ const AV = [['kitsune', '狐', '#e0663f', 'Tilki', 'Fox'], ['tanuki', '狸', '#8
 const prof = () => (A.S.prof = A.S.prof || {});
 const avOf = k => AV.find(a => a[0] === k) || AV[0];
 A.avatarHtml = (cls) => { const ca = A.charAvatarHtml && A.charAvatarHtml(prof().av, cls); if (ca) return ca; const a = avOf(prof().av); return `<span class="pavatar ${cls || ''}" style="--ac:${a[2]}" lang="ja" aria-hidden="true">${a[1]}</span>`; };
+// Herkese açık avatar (pub/{uid}.av): yalnız bilinen kimlikler yayınlanır ve gösterilir; ham metin asla HTML'e girmez.
+const avIds = () => [...(A.CHARS || []).map(c => c[0]), ...AV.map(a => a[0])];
+A.pubAvId = () => { const v = prof().av; return v && avIds().includes(v) ? v : ''; };
+A.pubAvHtml = (id, cls) => {
+  if (!id || typeof id !== 'string' || !avIds().includes(id)) return '';
+  const inner = (A.charAvatarHtml && A.charAvatarHtml(id, '')) || (a => `<span class="pavatar" style="--ac:${a[2]}" lang="ja">${a[1]}</span>`)(AV.find(a => a[0] === id));
+  return `<span class="av hasav ${cls || ''}" aria-hidden="true">${inner}</span>`;
+};
 
 const actDays = () => Object.keys(A.S.log || {}).filter(d => A.S.log[d] && (A.S.log[d].r || A.S.log[d].s >= 60)).sort();
 function longest(days) { let best = 0, run = 0, prev = null; for (const d of days) { run = prev && A.addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; } return best; }
@@ -127,7 +135,7 @@ const uprofNew = {
       const d30 = [...days].filter(d => d > A.addDays(today(), -30)).length;
       const both = [...days].filter(d => myDays.has(d) && d > A.addDays(today(), -30)).length;
       const tags = `${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill">${T('Sv.', 'Lv.')} ${lvl}</span>${self ? `<span class="pill">${T('sen', 'you')}</span>` : ''}${friends ? `<span class="pill green">${T('arkadaş', 'friend')}</span>` : followsMe ? `<span class="pill">${T('seni takip ediyor', 'follows you')}</span>` : ''}`;
-      z.innerHTML = `<section class="phero2"><span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>
+      z.innerHTML = `<section class="phero2">${A.pubAvHtml(P.av, 'xl') || `<span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>`}
         <div class="pid"><h2>@${esc(P.u)}</h2><div class="ptags">${tags}</div>
          <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${xp.toLocaleString()} XP${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
          ${self ? `<p class="sm"><a href="#profile">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>

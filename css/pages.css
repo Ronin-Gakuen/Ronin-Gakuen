@@ -201,3 +201,8 @@ details:not(.wkgrp)>summary~.radgrid{margin-top:8px}
 .pav-o.lock small{font-size:10px;line-height:1.3;text-align:center;color:var(--rg-mute)}
 #userchip .av.hasav{background:none;padding:0;width:34px;height:34px;display:grid;place-items:center}
 #userchip .av.hasav .pavatar{width:34px;height:34px;font-size:17px}
+/* Arkadaş listesi / sıralama / kullanıcı sayfasında herkese açık avatar */
+.av.hasav{background:none;padding:0;overflow:visible}
+.av.hasav .pavatar{width:100%;height:100%;font-size:15px}
+.av.big.hasav .pavatar{font-size:26px}
+.av.xl.hasav .pavatar{font-size:48px}

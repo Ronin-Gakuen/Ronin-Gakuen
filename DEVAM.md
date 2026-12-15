@@ -89,6 +89,25 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   Firestore'daki herkese açık profile yazılması ve güvenlik kuralına bir alan eklenmesi gerekir (`js/account.js` paketi kaynaksız).
 - Test (tarayıcı öykünmesi): kilitli/açık görünüm, seçim + localStorage'a kayıt, eski mühür değeri; hata 0. sw.js 202612150900.
 
+## Faz 6b — Herkese açık avatar (AYRI PR: `claude/public-avatar-profile`, PR 30'un üstüne; kullanıcı 15 Ara'da onayladı)
+- Ne değişti: `pub/{uid}` belgesine isteğe bağlı `av` alanı (seçilen avatar kimliği). Arkadaşlar, Takip, Takipçiler,
+  Sıralama listeleri ve `#u-<ad>` kullanıcı sayfası bu avatarı gösterir; `av` yoksa eskisi gibi baş harf.
+- `firestore.rules`: `av` yalnız bilinen 22 kimlikten biri olabilir (10 karakter + 12 mühür); alan sayısı sınırı 8 → 9.
+  Başka hiçbir kural gevşetilmedi (XP/seri/haftalık hız sınırları, okuma/listeleme izinleri aynı).
+- `js/account.js` (kaynaksız paket, 5 küçük nokta düzeltmesi): özet yazılırken `av` eklenir; kural reddederse aynı yazma `av`'sız
+  tekrar denenir ve oturum boyunca `av` gönderilmez. Böylece kural yayınlanmadan istemci yayına girse bile sıralama/seri bozulmaz.
+- `js/profile.js`: `A.pubAvId()`, `A.pubAvHtml(id, cls)`; yalnız listedeki kimlikler çizilir, ham metin HTML'e girmez.
+- Veri göçü yok, mevcut belgeler değişmez; kullanıcı bir sonraki yayında (≈1 dk) kendi `av`'ını yazar.
+- YAYIN SIRASI: 1) Firebase konsolu → Firestore → Kurallar: mevcut kuralı kopyalayıp sakla (konsol geçmişi de tutar),
+  yeni `firestore.rules`'u yayınla. 2) PR'ı birleştir. Ters sıra da güvenli (geri dönüş yazması), yalnız avatar görünmez.
+- GERİ ALMA: kuralı eski sürüme döndür (konsol → Kurallar → geçmiş). İstemci reddi görünce `av`'sız yazar; `set` tüm belgeyi
+  değiştirdiği için `av` alanı bir sonraki yayında kendiliğinden silinir. İstemciyi de geri almak için PR'ı geri al (revert).
+- Test: Firestore + Auth emülatöründe (yerel, ücretsiz): kural birim testleri yeni/eski kurallarla 9+9 durum, hepsi beklenen
+  sonuç; uçtan uca kayıt → avatar seç → özet yazıldı (`av` alanıyla) → sıralamada ve kullanıcı sayfasında avatar görünüyor;
+  eski kurallarla geri dönüş: özet `av`'sız yazıldı. Gerçek Firebase projesinde, Android'de ve cihazda test edilmedi.
+- Bilinen: kilit açılma sunucuda denetlenemez (ilerleme şifresiz JSON metni); biri geliştirici araçlarıyla kilitli karakteri
+  seçebilir. Yalnız görünüm, puana etkisi yok.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
