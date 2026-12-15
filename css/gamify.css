@@ -3,14 +3,14 @@
 
 /* ---------- arma ---------- */
 .tcrest{display:inline-block;flex:none;vertical-align:middle}
-.tcrest.locked{opacity:.7}
+.tcrest.locked{opacity:.5;filter:saturate(.45)}
 .tchip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:var(--rg-r-pill);background:var(--rg-paper);border:1px solid var(--rg-line);color:var(--rg-ink);text-decoration:none;font-size:var(--rg-fs-sm);line-height:1.2}
 .tchip .jp{font-family:var(--rg-font-jp);font-size:var(--rg-fs-md)}
 a.tchip:hover{border-color:var(--rg-line-strong)}
 .tchip.mini{padding:1px 8px 1px 1px;gap:4px;font-size:var(--rg-fs-xs);background:transparent;border-color:var(--rg-line)}
 
 /* her unvanın vurgu rengi (kartlarda kenar ve çubuk) */
-.t0{--t-c:#6c7278}.t1{--t-c:#4f816c}.t2{--t-c:#59849d}.t3{--t-c:#3c718d}.t4{--t-c:#5e8153}.t5{--t-c:#426e42}.t6{--t-c:#997840}.t7{--t-c:#8f6630}.t8{--t-c:#82608d}.t9{--t-c:#6b4b7e}.t10{--t-c:#97554c}.t11{--t-c:#9a7f3c}
+.t0{--t-c:#60432F}.t1{--t-c:#60432F}.t2{--t-c:#60432F}.t3{--t-c:#805126}.t4{--t-c:#805126}.t5{--t-c:#805126}.t6{--t-c:#5f6d7a}.t7{--t-c:#5f6d7a}.t8{--t-c:#5f6d7a}.t9{--t-c:#8a6212}.t10{--t-c:#8a6212}.t11{--t-c:#8a6212}.t12{--t-c:#17664F}.t13{--t-c:#17664F}.t14{--t-c:#17664F}.t15{--t-c:#6046A5}.t16{--t-c:#6046A5}.t17{--t-c:#6046A5}
 
 /* ---------- kompakt unvan kartı ---------- */
 .tcard{display:flex;gap:var(--rg-s4);align-items:flex-start;padding:var(--rg-s4);margin:0 0 var(--rg-s4);border-radius:var(--rg-r-lg);background:var(--rg-surface);border:1px solid var(--rg-line);border-left:5px solid var(--t-c);box-shadow:var(--rg-sh-1)}
@@ -38,6 +38,8 @@ a.tchip:hover{border-color:var(--rg-line-strong)}
 .treqs li.ok{color:var(--rg-ok)}
 .treqs .bar{margin-top:4px}
 .tl-h{margin:0 0 var(--rg-s3)}
+.ttier{grid-column:1/-1;margin:var(--rg-s3) 0 0;padding:0 0 4px;border-bottom:2px solid var(--t-c)}
+.ttier .jp{font-family:var(--rg-font-jp);color:var(--t-c);margin-right:4px}
 .tladder{list-style:none;padding:0;margin:0 0 var(--rg-s6);display:grid;gap:var(--rg-s3)}
 .tstep{display:flex;gap:var(--rg-s4);align-items:flex-start;padding:var(--rg-s4);border-radius:var(--rg-r-lg);background:var(--rg-surface);border:1px solid var(--rg-line);position:relative}
 .tstep.got{border-left:4px solid var(--t-c)}
@@ -61,8 +63,8 @@ a.tchip:hover{border-color:var(--rg-line-strong)}
   .tcard .tnext{text-align:left}
   .tstep-crest .tcrest{width:56px;height:56px}
 }
-@media (min-width:600px) and (max-width:1023px){ .tladder{grid-template-columns:1fr 1fr} }
-@media (min-width:1024px){ .tladder{grid-template-columns:repeat(4,1fr)} .tstep{flex-direction:column;align-items:center;text-align:center} .tstep-b .row{justify-content:center;gap:8px;flex-wrap:wrap} }
+@media (min-width:600px) and (max-width:1023px){ .tladder{grid-template-columns:repeat(3,1fr)} .tstep{flex-direction:column;align-items:center;text-align:center} .tstep-b .row{justify-content:center;gap:6px;flex-wrap:wrap} }
+@media (min-width:1024px){ .tladder{grid-template-columns:repeat(3,1fr)} .tstep{flex-direction:column;align-items:center;text-align:center} .tstep-b .row{justify-content:center;gap:8px;flex-wrap:wrap} }
 
 /* ---------- kazanım ekranı ---------- */
 .tearn{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgb(8 10 18 / .72);backdrop-filter:blur(3px);animation:fade-in var(--rg-t) var(--rg-ease)}

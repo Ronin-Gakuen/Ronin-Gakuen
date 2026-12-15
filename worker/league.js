@@ -74,7 +74,7 @@ function freshLg(uid, now) {
     dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, wr: 0, fl: 0, imp: 0, since: now, upd: 0 };
 }
 // Unvan üst sınırı: 2 + 2 × N5'ten başlayarak art arda kazanılmış yeterlilik sayısı (ör. N5 → en fazla 4 = Mürit)
-const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 2 + 2 * k); };
+const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 4 + 3 * k); };
 const meOf = (lg, now) => ({
   L: lg.L, on: !!lg.on, c: lg.c || '', u: lg.u || '', ti: lg.ti || 0,
   weekRyo: lg.wk === isoWeek(now) ? (lg.wr || 0) : 0, weekRyoCap: ECON.weekRyo,

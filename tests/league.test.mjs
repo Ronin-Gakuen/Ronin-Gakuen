@@ -175,10 +175,10 @@ test('kendi sıran ilk 50 dışında da hesaplanır', async () => {
 
 test('unvan üst sınırı yeterliliklere bağlı; geçersiz avatar yazılmaz', async () => {
   const st = setup();
-  const r = await LG.sync(st, 'a', { events: [], ti: 6, av: 'javascript:alert(1)' }, T0);
-  assert.equal(r.me.ti, 2); assert.equal(st.docs.get('lg/a').data.av, '');
-  const r2 = await LG.sync(st, 'a', { events: [{ id: 'lvp:N5' }], ti: 6, av: 'c-kon' }, T0 + 60e3);
-  assert.equal(r2.me.ti, 4); assert.equal(st.docs.get('lg/a').data.av, 'c-kon');
+  const r = await LG.sync(st, 'a', { events: [], ti: 9, av: 'javascript:alert(1)' }, T0);
+  assert.equal(r.me.ti, 4); assert.equal(st.docs.get('lg/a').data.av, '');
+  const r2 = await LG.sync(st, 'a', { events: [{ id: 'lvp:N5' }], ti: 9, av: 'c-kon' }, T0 + 60e3);
+  assert.equal(r2.me.ti, 7); assert.equal(st.docs.get('lg/a').data.av, 'c-kon');
 });
 
 test('ryo harcama tekil ve bakiye kontrollü', async () => {

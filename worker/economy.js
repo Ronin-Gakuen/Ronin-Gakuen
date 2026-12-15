@@ -39,4 +39,4 @@ export const ECON = {
 export const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 // Unvanlar (sıra = idx, 12 basamak; her seviyede iki unvan). Koşullar js/learn.js'te; sunucu yalnız üst sınırı denetler:
 // idx ≤ 2 + 2 × (N5'ten başlayarak art arda kazanılmış yeterlilik sayısı).
-export const TITLE_COUNT = 12;
+export const TITLE_COUNT = 18;

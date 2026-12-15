@@ -314,3 +314,12 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Kullanıcı isteği: ikonlar yazı olmayacak. Kanji ikonlar kaldırıldı, yerine ChatGPT'nin ürettiği basit 24x24 çizgi SVG ikonlar
   kondu (`TITLE_ICONS`, js/learn.js). Torii, fırça, yelpaze, kiraz çiçeği ve bambu ikonları elle sadeleştirildi.
   `u.ic` artık metin içinde kullanılan küçük satır içi SVG; arma (`A.titleCrest`) `u.svg` çizer.
+
+### 4. tur (15 Ara, 06:20): rütbe tarzı ünvanlar
+- Kullanıcı: "ünvanlar ünvan gibi gelmiyor, rank vari olsun, biraz fazla olsun, rank görseli olsun, isimlere sen karar ver".
+- 6 kademe × 3 derece = 18 rütbe: Çırak, Ashigaru (N5), Samuray (N4), Hatamoto (N3), Daimyo (N2), Şogun (N1); her biri I-II-III.
+  I = seviye yeterliliğinin %33'ü, II = %66'sı, III = seviye yeterliliği; ayrıca artan çalışma günü (3 → 170).
+- Amblem: kademe renginde kalkan, ortada kademe ikonu (ChatGPT önerisi; katana ve kabuto elle düzeltildi), derece elmasları,
+  üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
+- Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
+- Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.

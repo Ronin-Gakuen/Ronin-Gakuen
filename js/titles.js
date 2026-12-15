@@ -14,20 +14,23 @@ const T = (a, b) => (A.T ? A.T(a, b) : a);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Sade rozet: ince halka + yumuşak zemin + unvanın basit çizgi ikonu (yazı yok). Her unvanın kendi rengi var; seviye yeterliliğiyle
-// kazanılan unvanlarda (tek sıralar: 3, 5, 7, 9, 11) ikinci ince halka bulunur. Kilitli unvan gri ve kesik çizgili.
-const COL = ['#8B929A', '#65A58B', '#72A9C9', '#4D91B5', '#78A66A', '#548D55', '#C49A52', '#B7833D', '#A77BB5', '#8960A1', '#C16D62', '#C5A34D'];
-A.TITLE_COL = COL;
-// metin karşıtlığı için rengi %22 koyulaştır
-const dark = h => '#' + [1, 3, 5].map(k => Math.round(parseInt(h.slice(k, k + 2), 16) * .78).toString(16).padStart(2, '0')).join('');
+// Rütbe amblemi: kademe renginde kalkan + kademe ikonu + derece işaretleri (I: 1, II: 2, III: 3 elmas).
+// Hatamoto ve üstünde tepe süsü, Daimyo ve üstünde yan kanatlar, Şogun'da ikinci kanat çifti var. Kilitli rütbe soluk.
+let gid = 0;
+const TC = i => { const t = (A.TITLE_TIERS || [])[Math.floor(i / 3)]; return t ? t.c : ['#999', '#666']; };
+A.TITLE_COL = (A.TITLE_TIERS || []).map(t => t.c[1]);
 A.titleCrest = function (i, o = {}) {
-  const u = (A.UNVAN || [])[i] || {}, s = o.size || 64, lock = !!o.locked;
-  const c = lock ? 'var(--rg-mute)' : dark(COL[i] || COL[0]), milestone = i % 2 === 1 && i > 1;
+  const u = (A.UNVAN || [])[i] || {}, s = o.size || 64, lock = !!o.locked, t = u.tier || 0, d = u.div || 0;
+  const [a, b] = TC(i), id = 'tg' + (++gid);
+  const pips = Array.from({ length: d + 1 }, (_, k) => { const x = 60 + (k - d / 2) * 14; return `<path d="M${x} 88l5 5-5 5-5-5z" fill="#fff"/>`; }).join('');
+  const crest = t >= 3 ? `<path d="M60 0l8 10H52z" fill="${b}"/>` : '';
+  const w1 = t >= 4 ? `<path d="M19 30C8 32 3 42 3 54c7-3 12-8 16-14ZM101 30c11 2 16 12 16 24-7-3-12-8-16-14Z" fill="${b}"/>` : '';
+  const w2 = t >= 5 ? `<path d="M20 58C10 62 7 72 9 82c6-4 10-10 13-17ZM100 58c10 4 13 14 11 24-6-4-10-10-13-17Z" fill="${a}" stroke="${b}" stroke-width="2"/>` : '';
   return `<svg class="tcrest t${i} ${lock ? 'locked' : ''} ${o.cls || ''}" width="${s}" height="${s}" viewBox="0 0 120 120" role="img" aria-label="${esc(o.label || '')}" ${o.label ? '' : 'aria-hidden="true"'}>
-   <circle cx="60" cy="60" r="55" fill="var(--rg-surface)" stroke="${c}" stroke-width="${lock ? 2.5 : 4}" ${lock ? 'stroke-dasharray="6 6"' : ''}/>
-   <circle cx="60" cy="60" r="46" fill="${c}" fill-opacity="${lock ? .06 : .12}"/>
-   ${milestone && !lock ? `<circle cx="60" cy="60" r="49.5" fill="none" stroke="${c}" stroke-width="1.5"/>` : ''}
-   <g transform="translate(30 30) scale(2.5)" fill="none" stroke="${c}" stroke-width="${s < 28 ? 2.6 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${u.svg || ''}</g></svg>`;
+   <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${w1}${w2}${crest}
+   <path d="M60 8 102 22V60c0 27-19 42-42 52C37 102 18 87 18 60V22Z" fill="url(#${id})" stroke="${b}" stroke-width="3"/>
+   <path d="M60 16 95 28V60c0 22-15 35-35 44C40 95 25 82 25 60V28Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+   <g transform="translate(37 28) scale(1.9)" fill="none" stroke="#fff" stroke-width="${s < 28 ? 2.8 : 2}" stroke-linecap="round" stroke-linejoin="round">${u.svg || ''}</g>${s >= 28 ? pips : ''}</svg>`;
 };
 const U = () => (A.UNVAN || []);
 // Profil, sıralama ve kartlarda kullanılan küçük gösterim (arma + Japonca + ad)
@@ -54,18 +57,20 @@ A.titleCard = function (opt = {}) {
 function titlesHtml() {
   const u = A.unvan(), log = (A.S.tiLog || {});
   const hero = `<section class="thero t${u.idx}"><div class="thero-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
-    <div class="thero-b"><small>${T('Şu anki unvanın', 'Your current title')} · ${u.idx + 1}/${U().length}</small><h2><span class="jp" lang="ja">${esc(u.jp)}</span> <i>${esc(u.ro)}</i></h2><p class="thero-n">${esc(u.name)}</p><p>${esc(u.meaning)}</p>
+    <div class="thero-b"><small>${T('Şu anki rütben', 'Your current rank')} · ${u.idx + 1}/${U().length}</small><h2><span class="jp" lang="ja">${esc(u.jp)}</span> <i>${esc(u.ro)}</i></h2><p class="thero-n">${esc(u.name)}</p><p>${esc(u.meaning)}</p>
      ${u.next ? `<div class="tnext"><div class="row between"><b>${T('Sonraki', 'Next')}: <span lang="ja">${esc(u.next.jp)}</span> ${esc(u.next.name)}</b><span>%${nextPct(u)}</span></div>${reqList(u.next.reqs)}</div>` : `<p><b>${T('Yolun zirvesindesin.', 'You stand at the summit.')}</b></p>`}</div></section>`;
   const ladder = U().map((t, i) => {
+    const tt = (A.TITLE_TIERS || [])[t.tier] || {};
+    const head = t.div === 0 ? `<li class="ttier t${i}"><b><span class="jp" lang="ja">${esc(tt.jp)}</span> ${esc(T(tt.tr, tt.en))}</b> <span class="muted sm">${tt.L ? tt.L + ' · ' : ''}${esc(T(...tt.m))}</span></li>` : '';
     const got = i <= u.idx, cur = i === u.idx, reqs = A.unvanReqs(i);
     const state = cur ? T('şu an', 'current') : got ? T('kazanıldı', 'earned') : T('kilitli', 'locked');
-    return `<li class="tstep t${i} ${got ? 'got' : 'lock'} ${cur ? 'cur' : ''}"><div class="tstep-crest">${A.titleCrest(i, { size: 72, locked: !got, label: T(t.tr, t.en) })}${got ? '' : '<i class="tlock" aria-hidden="true">🔒</i>'}</div>
-     <div class="tstep-b"><div class="row between"><b><span class="jp" lang="ja">${esc(t.jp)}</span> ${esc(T(t.tr, t.en))}</b><span class="tstate">${got && log[i] && !cur ? esc(log[i]) : state}</span></div><p class="sm">${esc(T(...t.m))}</p>
+    return head + `<li class="tstep t${i} ${got ? 'got' : 'lock'} ${cur ? 'cur' : ''}"><div class="tstep-crest">${A.titleCrest(i, { size: 72, locked: !got, label: T(t.tr, t.en) })}${got ? '' : '<i class="tlock" aria-hidden="true">🔒</i>'}</div>
+     <div class="tstep-b"><div class="row between"><b><span class="jp" lang="ja">${esc(t.jp)}</span> ${esc(T(t.tr, t.en))}</b><span class="tstate">${got && log[i] && !cur ? esc(log[i]) : state}</span></div>
       ${i === 0 ? `<p class="sm muted">${T('Başlangıç unvanı.', 'Starting title.')}</p>` : `<p class="sm ${got ? 'muted' : ''}">${reqs.map(q => `${q.done ? '✓' : '○'} ${esc(q.label)}`).join(' · ')}</p>`}</div></li>`;
   }).join('');
   return `<div class="crumbs"><a href="#progress">${T('İlerleme', 'Progress')}</a></div>
    ${hero}
-   <h3 class="tl-h">${T('Unvan basamakları', 'Title ladder')}</h3><ol class="tladder">${ladder}</ol>
+   <h3 class="tl-h">${T('Rütbe basamakları', 'Rank ladder')}</h3><ol class="tladder">${ladder}</ol>
    <details class="card tsep"><summary>${T('Unvan, JLPT seviyesi, puan, ryo ve nişan farkı', 'Title vs JLPT level, points, ryo and badges')}</summary><ul class="sm">
     <li><b>${T('JLPT seviyesi', 'JLPT level')}</b>: ${T('Japonca hangi seviyede çalıştığın (N5 → N1). Bir seviye, öncekinin yeterliliğiyle açılır.', 'The level you study (N5 → N1). A level opens with proficiency in the previous one.')}</li>
     <li><b>${T('Unvan', 'Title')}</b>: ${T('Yolculuktaki başarı derecen. Seviye yeterliliği ve gerçek çalışma günleriyle kazanılır; puanla alınamaz.', 'Your rank on the journey. Earned with level proficiency and real study days; points cannot buy it.')}</li>
@@ -93,14 +98,14 @@ function checkNew() {
   if (u.idx <= S.tiSeen) return;
   for (let i = S.tiSeen + 1; i <= u.idx; i++) S.tiLog[i] = A.today ? A.today() : '';
   S.tiSeen = u.idx; A.save();
-  if (S.settings && S.settings.celebrate === false) { A.toast && A.toast(T(`Yeni unvan: ${u.name}`, `New title: ${u.name}`)); return; }
+  if (S.settings && S.settings.celebrate === false) { A.toast && A.toast(T(`Yeni rütbe: ${u.name}`, `New rank: ${u.name}`)); return; }
   showEarn(u);
 }
 function showEarn(u) {
   const old = $('#tearn'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'tearn'; d.className = 'tearn t' + u.idx; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'tearn-h');
   d.innerHTML = `<div class="tearn-box"><div class="tearn-rays" aria-hidden="true"></div><div class="tearn-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
-    <small>${T('Yeni unvan', 'New title')}</small><h2 id="tearn-h"><span class="jp" lang="ja">${esc(u.jp)}</span></h2><p class="tearn-n">${esc(u.name)} <i>· ${esc(u.ro)}</i></p><p>${esc(u.meaning)}</p>
+    <small>${T('Yeni rütbe', 'New rank')}</small><h2 id="tearn-h"><span class="jp" lang="ja">${esc(u.jp)}</span></h2><p class="tearn-n">${esc(u.name)} <i>· ${esc(u.ro)}</i></p><p>${esc(u.meaning)}</p>
     ${u.next ? `<p class="sm muted">${T('Sonraki', 'Next')}: ${esc(u.next.name)} — ${u.next.reqs.map(q => esc(q.label)).join(' · ')}</p>` : ''}
     <div class="row center"><button class="btn pri" data-x>${T('Devam', 'Continue')}</button><a class="btn" href="#titles" data-x>${T('Unvanlar', 'Titles')}</a></div></div>`;
   document.body.appendChild(d);

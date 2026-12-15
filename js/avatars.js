@@ -58,7 +58,7 @@ const st = () => S().story || {};
 const ch = id => CH.find(c => c[0] === id);
 const safe = f => { try { return f(); } catch (e) { return 0; } };
 // Koşul sağlanıyor mu? (seri ve seviye anlık; açılan öğe prof.unl'e yazılır, seri bozulsa da kilitlenmez)
-const LV2TI = n => (n >= 15 ? 5 : n >= 10 ? 3 : 1); // eski seviye koşulu → unvan sırası (Çırak, Ronin, Kılıççı)
+const LV2TI = n => (n >= 15 ? 8 : n >= 10 ? 5 : 1); // eski seviye koşulu → rütbe sırası (Çırak II, Ashigaru III, Samuray III)
 const meets = u => {
   if (!u) return true;
   if (typeof u === 'string') return !!st()[u];
