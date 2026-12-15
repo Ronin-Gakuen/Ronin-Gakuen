@@ -6,6 +6,7 @@
      Türkiye'deki ziyaretçilere (KVKK) kişiselleştirilmiş reklam için kendi küçük onay kutumuz sorulur; izin yoksa
      kişiselleştirilmemiş reklam gösterilir.
    AYAR: client ve slot AdSense panelinden gelir. client boşsa reklam sistemi tamamen kapalıdır.
+   Web'de AdSense otomatik reklamları da açıktır (RG_ADS.auto): yalnız sayfa içi biçimler, yalnız sakin sayfalarda.
    Android uygulamasında (js/native.js) AdSense hiç yüklenmez (Google, AdSense'in uygulama içinde gösterilmesine izin vermez);
    aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma) ve
    seyrek bir geçiş reklamı (her 2 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 4 dakika, uygulama açıldıktan
@@ -19,6 +20,12 @@
     // AdSense'te ayrıca H5 Games Ads için onay gerekir; onay yoksa reklam hiç teklif edilmez ve seçenek görünmez.
     rewarded: false, // AdSense H5 onayı ve üretim koşulları tamamlanana kadar kapalı (gerçek reklam yayını başlatılmaz)
     rewardedTest: false, // true: Google'ın test reklamları (yayından önce denemek için)
+    // Otomatik reklamlar (yalnız web sitesinde): AdSense → Reklamlar → roningakuen.app → Otomatik reklamlar.
+    // Biçimler AdSense panelinde seçilir: yalnız sayfa içi reklamlar açık; sabit alt şerit (anchor), tam ekran geçiş (vignette)
+    // ve kenar şeritleri kapalı, çünkü bunlar ders sırasında da ekranda kalırdı.
+    // Kod yalnız reklama izin verilen sakin bir sayfa açıkken yüklenir; ders, alıştırma, sınav sırasında ve Premium'da hiç yüklenmez.
+    // Sayfa içi otomatik reklamlar #view içine yerleşir; derse geçilince sayfa yeniden çizildiği için kendiliğinden kalkar.
+    auto: true,
   };
   // Android uygulaması: AdMob reklam birimleri (AdMob → Uygulamalar → Ronin Gakuen → Reklam birimleri). Boşsa o reklam türü kapalı.
   const RG_ADMOB = {
@@ -34,7 +41,7 @@
   const hasSlot = /^\d{5,20}$/.test(RG_ADS.slot);
   // 15 Ara (izin denetimi): web'de gerçek reklam envanteri (görüntülü birim ya da ödüllü reklam) yoksa AdSense kodu hiç
   // yüklenmez ve izin penceresi açılmaz. Site doğrulaması index.html'deki meta etiketi ve ads.txt ile yapılır.
-  const webInventory = hasSlot || !!RG_ADS.rewarded;
+  const webInventory = hasSlot || !!RG_ADS.rewarded || !!RG_ADS.auto;
 
   // Reklam gösterilebilecek sayfalar (iç adlarla; A.rt adres çubuğundaki İngilizce adları çevirir)
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
@@ -156,19 +163,26 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   // Ayarlar'da "Reklam izinleri" yalnız gerçekten sorulacak bir izin varken görünür
   APP.adsConsentAvailable = () => !document.documentElement.classList.contains('premium') && (NATIVE || (webInventory && inTurkey));
 
+  // Her sayfa değişiminde: izinli sayfadaysa (otomatik reklamlar için) kodu yükle; değilse otomatik yerleşmiş reklamları kaldır
+  function tick() {
+    if (allowedNow()) { if (RG_ADS.auto) loadScript(); }
+    else document.querySelectorAll('.google-auto-placed').forEach(x => x.remove());
+    place();
+  }
+
   let started = false;
   function start() {
     if (started || document.documentElement.classList.contains('premium')) return;
     started = true;
     if (!webInventory) return; // gerçek reklam yok: kod yüklenmez, izin sorulmaz
-    loadScript(); // reklam alanı yalnız izinli sayfalarda
     askConsent();
-    place();
+    tick();
     const view = document.getElementById('view');
-    if (view) new MutationObserver(() => place()).observe(view, { childList: true });
+    if (view) new MutationObserver(tick).observe(view, { childList: true });
+    window.addEventListener('hashchange', () => setTimeout(tick, 0));
   }
   // Premium durumu belli olana kadar bekle (Premium kullanıcıya reklam kodu hiç inmesin); en fazla 4 sn
-  window.addEventListener('rg-premium', e => { if (e.detail && e.detail.active) document.querySelectorAll('.rg-ad').forEach(x => x.remove()); else start(); });
+  window.addEventListener('rg-premium', e => { if (e.detail && e.detail.active) document.querySelectorAll('.rg-ad, .google-auto-placed').forEach(x => x.remove()); else start(); });
   if (APP.premium && APP.premium.loaded) start(); else setTimeout(start, 4000);
 
   /* ───────── Android uygulaması: AdMob ─────────
