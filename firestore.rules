@@ -183,7 +183,9 @@ service cloud.firestore {
         // 13 Ara: yük koruması — belge adı 20 sn'lik dilim; aynı dilimde ikinci bildirim (mevcut belgeye yazma) reddedilir
         && nearNow(request.resource.data.t)
         // (otomatik hata bildirimleri ayrı dilimde: sonu 'a')
-        && id == request.auth.uid + '_' + string(math.floor(request.resource.data.t / 20000))
+        // 15 Ara: math.floor kurallarda ondalıklı sayı döndürür (string → "89866943.0"); int() olmadan belge adı hiç tutmuyor,
+        // giriş yapmış kullanıcının her bildirimi (telefon ve web) "izin yok" ile reddediliyordu.
+        && id == request.auth.uid + '_' + string(int(math.floor(request.resource.data.t / 20000)))
                  + (request.resource.data.kind == 'auto' ? 'a' : '')
         // 13 Ara: bildirimdeki kullanıcı adı boş ya da gönderenin kendi adı olmalı (başkası adına bildirim yazılamaz)
         && request.resource.data.u is string
