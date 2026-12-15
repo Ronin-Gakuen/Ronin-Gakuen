@@ -200,6 +200,13 @@
         <li>⬜ ${T('Firebase konsolunda yayındaki kurallar ile depodaki firestore.rules aynı mı? Her kural değişikliğinden sonra karşılaştır.', 'Do the published rules in the Firebase console match firestore.rules in the repo? Compare after every rules change.')}</li>
         <li>⬜ ${T('Firebase → Kullanım ve faturalama: bütçe uyarısı kur (Spark planında kota aşımı hizmeti durdurur).', 'Firebase → Usage and billing: set a budget alert (on Spark, exceeding quota stops the service).')}</li>
       </ul></div>`;
+    // App Check jetonu bu cihazda alınabiliyor mu (reCAPTCHA Enterprise)
+    (async () => {
+      const ul = $('.dv-health'); if (!ul || !window.RG_APPCHECK_TOKEN) return;
+      const li = document.createElement('li'); li.className = 'muted'; li.textContent = T('App Check jetonu alınıyor…', 'Getting an App Check token…'); ul.appendChild(li);
+      const tok = await window.RG_APPCHECK_TOKEN();
+      li.className = ''; li.textContent = (tok ? '✅ ' : '⚠️ ') + T('App Check jetonu bu cihazda ', 'App Check token on this device ') + (tok ? T('alındı', 'obtained') : T('alınamadı (reklam engelleyici ya da yerel sunucu olabilir)', 'not obtained (ad blocker or local server?)'));
+    })();
     // Başlıklar: aynı kaynaktan bir istek, yanıt başlıkları okunur (servis çalışanını atlamak için önbelleksiz)
     (async () => {
       const box = $('#sc-h'); if (!box) return;
