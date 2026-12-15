@@ -8,10 +8,16 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 |---|---|---|
 | 2.0.0 (versionCode 3) | Yayınlandı, **açılışta çöküyordu** | R8 küçültmesi WorkManager sınıfını siliyordu |
 | 2.0.1 (versionCode 4) | Yayınlandı (14 Aralık) | Çökme düzeltildi; kullanıcı telefonunda açıldığını doğruladı |
-| 2.0.2 (versionCode 5) | Play'e yüklendi, **incelemeye gönderilmedi** | Kullanıcı önce önizlemeyi görmek istedi |
+| 2.0.2 (versionCode 5) | **İncelemeye gönderildi (15 Aralık, ~07:30 TSİ)** | Onaylanınca Yayınlama özetinde "Yayınla"ya basılacak |
 
-- Site değişiklikleri [PR 28](https://github.com/Ronin-Gakuen/Ronin-Gakuen/pull/28)'de, **ana dala alınmadı** (onay bekliyor). Uygulama siteyi
-  roningakuen.app'ten açtığı için giriş ekranı, kayma ve reklam değişiklikleri PR birleşince uygulamaya da gelir.
+- 15 Aralık yayını (kullanıcı onayladı): PR 28 (29, 30, 31, 32 dahil) ana dala alındı, site Cloudflare'de yayında
+  (birleşik önizlemeyle birebir aynı). Firestore kuralları yayınlandı (eski kurallar yedeği:
+  /mnt/project-files/firestore-yedek/firestore-rules-yayindaki-2026-12-15.rules). Sıralama için 4 bileşik dizin
+  (lgw ×2, lga ×2) oluşturuldu; Google tarafında kuruluyordu.
+- **Eksik: Worker'da `FIREBASE_SA` gizli anahtarı yok.** Yeni sıralama (/api/lg/*) bu yüzden 503 "not-configured"
+  döndürüyor; uygulama "Sıralama sunucusu henüz etkin değil" yazıyor, başka bir şey bozulmuyor. Kullanıcı Firebase →
+  Proje ayarları → Hizmet hesapları'ndan anahtar oluşturup Cloudflare → Worker → Ayarlar → Değişkenler ve gizli anahtarlar'a
+  `FIREBASE_SA` olarak eklemeli (anahtarı Claude oluşturamaz/giremez).
 - Play Console'da **Yönetilen yayın açık**: Google onaylasa da sürüm "Yayınla"ya basılınca yayına girer.
 
 ## Bu aşamada yapılanlar (PR 28)
