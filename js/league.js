@@ -174,7 +174,7 @@ const cname = c => { try { dn = dn || new Intl.DisplayNames([T('tr', 'en')], { t
 const countryOptions = sel => `<option value="">${T('— Seçilmedi —', '— Not set —')}</option>` + CC.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1], T('tr', 'en'))).map(([c, n]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
 
 /* ---------- sıralama ekranı ---------- */
-// p: xpw (bu haftanın XP'si) · xp (toplam XP) — eski, herkese açık XP tablosu (pub; "sıralamada gizle" seçenler görünmez)
+// p: xpw (bu haftanın XP'si) · xp (toplam XP); ekranda "puan" ve rütbe gösterilir, "XP" yazmaz (15 Ara, kullanıcı isteği) — eski, herkese açık XP tablosu (pub; "sıralamada gizle" seçenler görünmez)
 //    week · all — lig tablosu (yalnız "Sıralamaya katıl" diyenler). Varsayılan XP: sayfa boş açılmasın.
 const st = { p: 'xpw', s: 'global' };
 const isXp = () => st.p === 'xp' || st.p === 'xpw';
@@ -198,9 +198,9 @@ function prefsCard(me) {
 }
 function boardHtml(b) {
   const me = b.me;
-  const tabs = `<div class="lg-tabs"><div class="soc-tabs" role="tablist" aria-label="${T('Genel XP', 'Overall XP')}">
-     <a role="tab" href="#leaderboard" data-p="xpw" class="${st.p === 'xpw' ? 'on' : ''}" aria-selected="${st.p === 'xpw'}">${T('Bu hafta XP', 'XP this week')}</a>
-     <a role="tab" href="#leaderboard" data-p="xp" class="${st.p === 'xp' ? 'on' : ''}" aria-selected="${st.p === 'xp'}">${T('Toplam XP', 'Total XP')}</a></div>
+  const tabs = `<div class="lg-tabs"><div class="soc-tabs" role="tablist" aria-label="${T('Genel sıralama', 'Overall ranking')}">
+     <a role="tab" href="#leaderboard" data-p="xpw" class="${st.p === 'xpw' ? 'on' : ''}" aria-selected="${st.p === 'xpw'}">${T('Bu hafta', 'This week')}</a>
+     <a role="tab" href="#leaderboard" data-p="xp" class="${st.p === 'xp' ? 'on' : ''}" aria-selected="${st.p === 'xp'}">${T('Tüm zamanlar', 'All time')}</a></div>
      <div class="soc-tabs" role="tablist" aria-label="${T('Lig', 'League')}">
      <a role="tab" href="#leaderboard" data-p="week" class="${st.p === 'week' ? 'on' : ''}" aria-selected="${st.p === 'week'}">${T('Lig · haftalık', 'League · weekly')}</a>
      <a role="tab" href="#leaderboard" data-p="all" class="${st.p === 'all' ? 'on' : ''}" aria-selected="${st.p === 'all'}">${T('Lig · tüm zamanlar', 'League · all time')}</a></div>
@@ -213,9 +213,9 @@ function boardHtml(b) {
   if (isXp()) {
     const wk = st.p === 'xpw', key = wk && A.social ? 'wx_' + A.social.weekKey() : 'xp', uid = A.account.user.uid;
     const rows = (b.xp || []).filter(r => (+r[key] || 0) > 0 || !wk);
-    list = rows.length ? `<p class="sm muted">${T('Genel XP tablosu: hesabı olan herkes (Arkadaşlar → ayarlardan "sıralamada gizle" seçenler hariç). Lig tablosu için "Lig" sekmelerine bak.', 'Overall XP board: everyone with an account (except those who chose to hide). See the League tabs for the league board.')}</p>
-      <div class="card lg-card"><ol class="lb">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="lbn">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b>${r.id === uid ? ` <span class="pill sm">${T('sen', 'you')}</span>` : ''}<small class="lbmeta">🔥 ${+r.st || 0} · Lv ${+r.lvl || 1}</small></span></a><b class="lbx">${num(r[key])} XP</b></div></li>`).join('')}</ol></div>`
-      : `<div class="card"><p class="muted">${T('Bu hafta henüz kimse XP kazanmadı.', 'Nobody has earned XP this week yet.')}</p></div>`;
+    list = rows.length ? `<p class="sm muted">${T('Genel sıralama: hesabı olan herkes, çalışma puanına göre ("sıralamada gizle" seçenler hariç). Lig tablosu için "Lig" sekmelerine bak.', 'Overall ranking: everyone with an account, by study points (except those who chose to hide). See the League tabs for the league board.')}</p>
+      <div class="card lg-card"><ol class="lb">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="lbn">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b>${r.id === uid ? ` <span class="pill sm">${T('sen', 'you')}</span>` : ''}<small class="lbmeta">${Number.isInteger(r.ti) ? titleOf(r.ti) : ''} 🔥 ${+r.st || 0}</small></span></a><b class="lbx">${num(r[key])} ${T('puan', 'pts')}</b></div></li>`).join('')}</ol></div>`
+      : `<div class="card"><p class="muted">${T('Bu hafta henüz kimse puan kazanmadı.', 'Nobody has earned points this week yet.')}</p></div>`;
   } else if (b.needCountry) list = `<div class="card"><p>${T('Ülke tablosu için önce ülkeni seç (aşağıda, isteğe bağlı).', 'Choose your country first (below, optional).')}</p></div>`;
   else if (!b.top.length) list = `<div class="card"><p class="muted">${T('Bu tabloda henüz kimse yok. İlk sen ol!', 'Nobody here yet. Be the first!')}</p></div>`;
   else {

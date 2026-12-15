@@ -36,7 +36,7 @@ service cloud.firestore {
     // 13 Ara (3): haftalık puan da hız sınırlı (dakikada en fazla 100): hem haftanın başından beri geçen süreye
     // (+1 gün saat dilimi payı) hem de önceki kayıttan beri geçen süreye göre. Önceden tek yazmada 200.000 yapılabiliyordu.
     function weekOk(d, o) {
-      let extra = d.keys().removeAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd', 'av']);
+      let extra = d.keys().removeAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd', 'av', 'ti']);
       return extra.size() == 0
         || (extra.size() == 1 && extra[0].matches('^wx_[0-9]{4}_W[0-9]{2}$')
             && d[extra[0]] is int && d[extra[0]] >= 0 && d[extra[0]] <= 200000 && d[extra[0]] <= d.xp
@@ -149,8 +149,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd'])
         // 15 Ara: isteğe bağlı 'av' (seçilen avatar, çerçeve ve rozet) eklendi: 7 zorunlu + haftalık puan + av = en fazla 9 alan.
         // Değer yalnız bilinen listeden olabilir (serbest metin, bağlantı veya resim yazılamaz). Eski istemciler av göndermez; onlar aynen geçer.
-        && request.resource.data.keys().size() <= 9
-        && (!('av' in request.resource.data) || avOk(request.resource.data.av));
+        && request.resource.data.keys().size() <= 10
+        && (!('av' in request.resource.data) || avOk(request.resource.data.av))
+        // 15 Ara: isteğe bağlı 'ti' (rütbe sırası, 0–17: Çırak I … Şogun III; js/learn.js UNVAN). Sıralamada rütbe gösterilir.
+        && (!('ti' in request.resource.data) || (request.resource.data.ti is int && request.resource.data.ti >= 0 && request.resource.data.ti <= 17));
     }
 
     // Takip: follows/{a_b} = { a, b, t } — a, b'yi takip ediyor
