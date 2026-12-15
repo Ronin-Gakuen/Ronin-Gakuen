@@ -58,11 +58,13 @@ const st = () => S().story || {};
 const ch = id => CH.find(c => c[0] === id);
 const safe = f => { try { return f(); } catch (e) { return 0; } };
 // Koşul sağlanıyor mu? (seri ve seviye anlık; açılan öğe prof.unl'e yazılır, seri bozulsa da kilitlenmez)
+const LV2TI = n => (n >= 15 ? 3 : n >= 10 ? 2 : 1);
 const meets = u => {
   if (!u) return true;
   if (typeof u === 'string') return !!st()[u];
   if (u[0] === 'st') return safe(() => A.streak()) >= u[1];
-  if (u[0] === 'lv') return safe(() => A.xp().lvl) >= u[1];
+  // 15 Ara: eski XP seviyesi koşulu Unvan'a bağlandı (5 → Piyade, 10 → Samuray, 15 → Ronin). Önceden açılanlar prof.unl'de kalır.
+  if (u[0] === 'lv') return safe(() => A.unvan ? A.unvan().idx : 0) >= LV2TI(u[1]);
   return false;
 };
 const unl = () => (Array.isArray(prof().unl) ? prof().unl : []);
@@ -79,7 +81,7 @@ const hint = u => {
     return x ? T(`${n}. bölümü oku: ${x.t[0]}`, `Read chapter ${n}: ${x.t[1]}`) : T(`Hikâyenin ${n}. bölümüyle açılır`, `Unlocks with chapter ${n}`);
   }
   if (u[0] === 'st') return T(`${u[1]} günlük seriyle açılır`, `Unlocks with a ${u[1]}-day streak`);
-  if (u[0] === 'lv') return T(`${u[1]}. seviyede açılır`, `Unlocks at level ${u[1]}`);
+  if (u[0] === 'lv') { const t = (A.UNVAN || [])[LV2TI(u[1])]; return t ? T(`${t.tr} unvanıyla açılır`, `Unlocks with the ${t.en} title`) : ''; }
   return '';
 };
 const fr = id => (id ? FR.find(f => f[0] === id) : null);

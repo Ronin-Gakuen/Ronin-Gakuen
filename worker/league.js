@@ -115,9 +115,11 @@ export async function sync(store, uid, body, now) {
     if (lg.dk !== today) { lg.dk = today; lg.dp = 0; lg.dr = 0; }
     if (lg.hk !== hour) { lg.hk = hour; lg.hp = 0; }
     if (lg.wk !== wk) { lg.wk = wk; lg.wp = 0; }
+    const lvs = new Set(lg.lvs ? lg.lvs.split(',') : []);
+    // ilk eşitlemede geçmişte kazanılmış yeterlilikler ligi önce belirler: bütün puanlar doğru lige yazılır
+    if (first) { for (const ev of evs) if (ev.kind === 'lvp') lvs.add(ev.id.split(':')[1]); while (lvs.has(lg.L) && nextLevel(lg.L)) lg.L = nextLevel(lg.L); }
     const league = lg.L, ops = [], awarded = [];
     let pts = 0, ryo = 0, imp = 0, flagged = false;
-    const lvs = new Set(lg.lvs ? lg.lvs.split(',') : []);
     for (let i = 0; i < evs.length; i++) {
       const ev = evs[i], K = ECON.kinds[ev.kind], prev = claims.get(claimPaths[i]);
       const prevN = prev ? (prev.data.n || 1) : 0;
@@ -149,7 +151,7 @@ export async function sync(store, uid, body, now) {
     lg.tot += pts + imp; lg.lp += pts + imp; lg.wp += pts; lg.ryo += ryo;
     lg.lvs = LEVELS.filter(L => lvs.has(L)).join(',');
     // lig ilerlemesi: bulunulan seviyenin yeterliliği + o ligde en az leagueMinPts (ilk eşitlemede geçmiş yeterlilikler doğrudan sayılır)
-    const leagueBefore = lg.L;
+    const leagueBefore = league;
     while (lvs.has(lg.L) && nextLevel(lg.L) && (first || lg.lp >= ECON.leagueMinPts)) { lg.L = nextLevel(lg.L); lg.lp = 0; }
     const ti = Math.floor(+((body && body.ti) || 0));
     lg.ti = Math.max(0, Math.min(isFinite(ti) ? ti : 0, maxTitle(lg.lvs)));

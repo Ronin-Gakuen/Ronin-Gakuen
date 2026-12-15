@@ -53,7 +53,7 @@ function counts() {
 const g0 = A.grade;
 A.grade = function (id, ok) { g0(id, ok); const h = new Date().getHours(), H = A.S.hrs || (A.S.hrs = {}); if (h >= 22 || h < 4) H.n = (H.n || 0) + 1; if (h >= 5 && h < 8) H.m = (H.m || 0) + 1; };
 
-/* ---------- rütbe (XP seviyesine göre; yalnız kullanıcının kendi gerçek ilerlemesinden) ---------- */
+/* ---------- eski rütbe tablosu (XP seviyesine göre). 15 Ara: js/learn.js A.rank'i Unvan ile değiştirir; bu yalnız yedek. ---------- */
 const RANKS = [
   { lv: 1, jp: '見習い', tr: 'Çırak', en: 'Apprentice', ic: '🌱' },
   { lv: 3, jp: '足軽', tr: 'Piyade', en: 'Foot soldier', ic: '🪵' },
@@ -123,7 +123,7 @@ A.celebrate = function (kind, badges) {
   setTimeout(() => el.querySelector('#cb-ok') && el.querySelector('#cb-ok').focus(), 50);
 };
 
-/* ---------- ilerleme sayfası: XP, rozetler, özet, tüm seviyeler tablosu ---------- */
+/* ---------- ilerleme sayfası: unvan, rozetler, özet, tüm seviyeler tablosu (XP gösterilmez) ---------- */
 function lvRow(L) {
   const S = A.S, idx = JD.lvIndex || {};
   if (L === 'N5') {
@@ -161,9 +161,11 @@ if (V.ilerleme) {
     const wk = summary(7), mo = summary(30);
     const earned = b.filter(z => z.ok).length;
     const timeline = Object.entries(got).sort((p, q) => q[1].localeCompare(p[1])).slice(0, 12).map(([k, d]) => { const z = b.find(y => y.key === k); return z ? `<li><span class="muted sm">${d}</span> ${z.icon}${z.tier || ''} <b>${esc(z.name)}</b></li>` : ''; }).join('');
-    const rk = A.rank(x);
-    return `<div class="card fill rankcard"><div class="row between"><b>${rk.ic} ${T('Rütbe', 'Rank')}: <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</b><span class="muted sm">${rk.next ? T(`Sonraki rütbe: ${rk.next.ic} ${rk.next.name} (seviye ${rk.next.lv}, ${rk.next.xp} XP)`, `Next rank: ${rk.next.ic} ${rk.next.name} (level ${rk.next.lv}, ${rk.next.xp} XP)`) : T('En yüksek rütbe', 'Highest rank')}</span></div><div class="ranks">${rk.all.map((r, k) => `<span class="rk ${k <= rk.idx ? 'on' : ''}" title="${esc(T(r.tr, r.en))} · ${T('seviye', 'level')} ${r.lv}">${r.ic}<small>${T('Sv.', 'Lv.')} ${r.lv}</small></span>`).join('')}</div><p class="muted sm">${T('Rütbe XP seviyenden gelir: XP kazandıkça yükselirsin. Hesaplama yalnızca bu cihazdaki kendi ilerlemene dayanır.', 'Your rank comes from your XP level: you rise as you earn XP. It is based only on your own progress on this device.')}</p></div><div class="card fill xpcard"><div class="row between"><b>${T('Seviye', 'Level')} ${x.lvl} · ${x.xp} XP</b><span class="muted sm">${T('sonraki seviye', 'next level')}: ${x.nxt} XP</span></div><div class="bar"><i style="width:${(x.xp - x.cur) / (x.nxt - x.cur) * 100}%;background:#c9a227"></i></div>
-      <p class="muted sm">${T('XP; doğru/yanlış cevaplardan, çalışma süresinden, tamamlanan derslerden, sınavlardan ve yazma alıştırmalarından hesaplanır.', 'XP from answers, time, lessons, exams and writing.')}</p></div>
+    const rk = A.unvan ? A.unvan() : A.rank(x), lgL = A.leagueLevel ? A.leagueLevel() : actL, rd = A.readiness ? A.readiness(lgL) : null;
+    return `<div class="card fill rankcard"><div class="row between"><b>${rk.ic} ${T('Unvan', 'Title')}: <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</b><a class="btn sm" href="#readiness">${T('Seviye yeterliliği', 'Level proficiency')} →</a></div>
+      ${rk.next ? `<p class="sm">${T('Sonraki unvan', 'Next title')}: ${rk.next.ic} <b>${esc(rk.next.name)}</b> — ${rk.next.reqs.map(q => `${q.done ? '✓' : '○'} ${esc(q.label)}`).join(' · ')}</p>` : `<p class="sm">${T('En yüksek unvana ulaştın.', 'You reached the highest title.')}</p>`}
+      ${rd && !rd.passed ? `<p class="sm muted">${T(`${lgL} yeterliliği`, `${lgL} proficiency`)}: %${rd.pct}${rd.weak.length ? ` · ${T('eksik alanlar', 'gaps')}: ${rd.weak.slice(0, 3).map(w => `<a href="${w.href}">${esc(w.label)}</a>`).join(', ')}` : ''}</p>` : ''}
+      <p class="muted sm">${T('Unvan puanla değil; seviye yeterliliği ve düzenli çalışma günleriyle (en az 10 cevap verilen gün) kazanılır.', 'Titles come from level proficiency and regular study days (days with 10+ answers), not points.')}</p></div>
      <div class="grid sumgrid"><div class="card"><b>${T('Bu hafta', 'This week')}</b><p>${T(`${wk.k} kanji ve ${wk.w} kelime öğrendin; ${wk.r} soru çözdün (%${pc(wk.c, wk.r)} doğru), ${wk.min} dk çalıştın.`, `${wk.k} kanji, ${wk.w} words, ${wk.r} answers, ${wk.min} min.`)}</p></div>
       <div class="card"><b>${T('Son 30 gün', 'Last 30 days')}</b><p>${T(`${mo.k} kanji ve ${mo.w} kelime öğrendin; ${mo.r} soru çözdün (%${pc(mo.c, mo.r)} doğru), ${mo.min} dk çalıştın.`, `${mo.k} kanji, ${mo.w} words, ${mo.r} answers, ${mo.min} min.`)}</p></div></div>
      <div class="card"><div class="row between"><b>${T('Tüm seviyeler', 'All levels')}</b><span class="row nowrap"><span class="pill green">${T('Aktif', 'Active')}: ${actL} · %${actPct}</span><a class="btn sm" href="#levels">${T('Seviyeler', 'Levels')} →</a></span></div><div class="scroll"><table class="atable"><thead><tr><th></th><th class="num">${T('Ders', 'Lessons')}</th><th class="num">${T('Kelime', 'Words')}</th><th class="num">Kanji</th></tr></thead><tbody>

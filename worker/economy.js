@@ -30,7 +30,7 @@ export const ECON = {
   importRyo: 5000,   // ilk eşitlemede eski ryo bakiyesinden aktarılabilecek en fazla ryo
   leagueMinPts: 400, // bir üst lige geçmek için bulunulan ligde kazanılmış en az puan
   freezeCost: 30,    // bir günlük seri koruması
-  maxEvents: 80,     // bir istekte en fazla olay
+  maxEvents: 400,    // bir istekte en fazla olay (ilk eşitleme bütün geçmişi tek istekte getirir)
   minGapMs: 10000    // iki eşitleme arasında en az süre
 };
 export const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];

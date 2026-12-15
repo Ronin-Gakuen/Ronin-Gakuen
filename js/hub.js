@@ -7,7 +7,8 @@
      "tekrar", ses yokken "dinleme") "gerek yok" olarak gösterilir.
    - Öneriler: en fazla 3; uzun süredir bekleyen tekrarlar, zorlanılan kanji/kelimeler, geçilemeyen ders/sınavlar,
      dinleme/okuma eksikleri, yaklaşan haftalık sınav ve yolculuktaki sıradaki adım arasından puanla seçilir.
-   - Geri bildirim: Bugün'den bir göreve gidip dönünce kazanılan XP/ryo, ilerlemenin artışı (animasyonla) ve sıradaki görev gösterilir.
+   - Geri bildirim: Bugün'den bir göreve gidip dönünce kazanılan ryo, ilerlemenin artışı (animasyonla) ve sıradaki görev gösterilir.
+     (15 Ara: XP arayüzde gösterilmez; iç XP yalnız "bir şey yapıldı mı" anlamak için okunur. Rütbe yerine Unvan: js/learn.js.)
    - Maskot yalnız gün başında, hedef tamamlanınca, öğrenci zorlanınca ve yeni rütbede görünür.
    Hiçbir hesap (XP, ryo, seri, rozet) ve kayıt biçimi değişmez; bu dosya yalnız okur ve var olan oturum/blok işlevlerini çağırır.
    Yalnız bu sekmeye ait geçici not (görevden önceki XP) sessionStorage'da tutulur. */
@@ -87,6 +88,7 @@ function readSnap(L) {
     const x = A.xp(), gain = x.xp - s.xp;
     if (gain <= 0) return null;
     sessionStorage.removeItem(SNAP);
+    if (A.rwTick) A.rwTick();
     const rk = A.rank ? A.rank(x) : null;
     return { gain, ryo: (A.ryo ? A.ryo() : 0) - s.ryo, rankUp: rk && rk.idx > s.rank ? rk : null, fromPct: s.pct, done: s.done || [] };
   } catch (e) { return null; }
@@ -247,7 +249,7 @@ function suggest(c, main) {
 /* ---------- görünüm ---------- */
 function focusHtml(m, c, rw) {
   const mood = rw && rw.rankUp ? 'cheer' : m.mood || (m.greet ? 'happy' : null) || (c.dayStart && !rw ? 'happy' : null);
-  const kick = rw ? `<span class="hf-reward" aria-live="polite">+${rw.gain} XP${rw.ryo > 0 ? ` · 🪙 +${rw.ryo} ryo` : ''}</span> ${rw.rankUp ? T(`Yeni rütbe: ${rw.rankUp.ic} ${rw.rankUp.name}!`, `New rank: ${rw.rankUp.ic} ${rw.rankUp.name}!`) : m.done ? '' : T('Harika! Sıradaki:', 'Nice! Next up:')}`
+  const kick = rw ? `<span class="hf-reward" aria-live="polite">✓${rw.ryo > 0 ? ` 🪙 +${rw.ryo} ryo` : ''}</span> ${rw.rankUp ? T(`Yeni unvan: ${rw.rankUp.ic} ${rw.rankUp.name}!`, `New title: ${rw.rankUp.ic} ${rw.rankUp.name}!`) : m.done ? '' : T('Harika! Sıradaki:', 'Nice! Next up:')}`
     : c.dayStart && !m.done ? `${hello()} ${m.greet ? esc(m.kick) : T('Bugünün ilk adımı', "Today's first step")}` : '';
   let act = '';
   if (!m.done) {
@@ -275,7 +277,7 @@ function progHtml(c, rw) {
       <div><b>${prog.left ? '~' + prog.left : '0'}<small> ${T('dk', 'min')}</small></b><span>${T('kalan süre', 'time left')}</span></div>
       <div><b>${c.studied}<small>/${c.goal}</small></b><span>${T('dk çalışıldı', 'min studied')}</span></div>
     </div>
-    <div class="hp-foot">${st ? `<a href="#profile" class="hp-streak" title="${T('Seri, XP ve rütbe profilinde', 'Streak, XP and rank are on your profile')}">🔥 ${T(`${st} günlük seri`, `${st}-day streak`)}</a>` : `<span class="muted">${T('Bugün çalışınca serin başlar', 'Study today to start a streak')}</span>`}
+    <div class="hp-foot">${st ? `<a href="#profile" class="hp-streak" title="${T('Seri ve unvan profilinde', 'Streak and title are on your profile')}">🔥 ${T(`${st} günlük seri`, `${st}-day streak`)}</a>` : `<span class="muted">${T('Bugün çalışınca serin başlar', 'Study today to start a streak')}</span>`}
       ${c.lvPct != null ? `<button type="button" class="hp-lv" data-act="lvpick" title="${T('Seviye değiştir', 'Change level')}">JLPT ${c.L} · ${P_(c.lvPct)}</button>` : ''}</div></section>`;
 }
 function planHtml(c, m, rw) {
