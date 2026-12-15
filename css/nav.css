@@ -189,3 +189,15 @@ html.rg-newnav nav#nav{display:none!important}
   .st-sec{scroll-margin-top:64px}
   .st-sec .set-row{flex-wrap:wrap}
 }
+
+/* ---------- Rehber (js/guide.js) ---------- */
+.rh-sec p{margin:6px 0 10px;line-height:1.6}
+.rh-list{margin:6px 0 10px;padding-left:20px;line-height:1.6}
+.rh-list li+li{margin-top:4px}
+.rh-dev{display:grid;gap:10px;margin:8px 0}
+.rh-dev>div{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper)}
+.rh-dev p{margin:4px 0 0}
+@media (min-width:761px){.rh-dev{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+.rh-sec .row{gap:8px;flex-wrap:wrap}
+.rh-tips{display:flex;flex-direction:column;gap:14px}
+.rh-tips .card{margin:0}

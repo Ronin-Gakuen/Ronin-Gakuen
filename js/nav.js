@@ -34,7 +34,11 @@ const P = {
 const ic = k => `<svg class="rg-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</svg>`;
 
 // ---- yapı ----
-const G = () => [
+// Unvanlar (#titles) ve Sıralama (#leaderboard) sayfaları ayrı bir güncellemeyle (js/titles.js, js/league.js) gelir;
+// o dosyalar yokken menüde ölü bağlantı olmasın
+const has = k => k === 'titles' ? !!A.titleCard : k === 'leaderboard' ? !!A.lgSync : true;
+const G = () => G0().map(g => g.kids ? Object.assign(g, { kids: g.kids.filter(([k]) => has(k)) }) : g);
+const G0 = () => [
   { id: 'bugun', href: '#today', t: T('Bugün', 'Today') },
   { id: 'yol', href: '#journey', t: T('Yolculuk', 'Journey'), kids: [['yol', '#journey', T('Öğrenme yolu', 'Learning path')], ['hikaye', '#stories', T("Kitsune'nin Yolu", "Kitsune's Path")]] },
   { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')]] },
@@ -231,4 +235,7 @@ addEventListener('hashchange', () => {
 });
 addEventListener('rg-lang', () => setTimeout(render, 0));
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+// Uygulama ilk rotayı bu dosya yüklenmeden çizebilir: doğrudan #learn / #achievements ile açıldıysa yeniden çiz
+const again = () => { try { const h = A.rt((location.hash || '').slice(1)); if ((h === 'learn' && !document.querySelector('#view .lt-list')) || (h === 'achievements' && !document.querySelector('#view .ach-sec, #view .empty-st'))) { if (!A.sess) A.route(); } } catch (e) { } };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(again, 0)); else setTimeout(again, 0);
 })();
