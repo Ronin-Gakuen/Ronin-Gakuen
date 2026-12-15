@@ -89,6 +89,23 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   Firestore'daki herkese açık profile yazılması ve güvenlik kuralına bir alan eklenmesi gerekir (`js/account.js` paketi kaynaksız).
 - Test (tarayıcı öykünmesi): kilitli/açık görünüm, seçim + localStorage'a kayıt, eski mühür değeri; hata 0. sw.js 202612150900.
 
+## Faz 6c — Yeni avatar görselleri ve kişiselleştirme (PR 30'a ayrı commit; kullanıcı istedi)
+- Kullanıcı SVG portreleri beğenmedi; ChatGPT (ücretsiz, kullanıcının oturumu) ile 4 turda görsel üretildi ve hikâye metniyle
+  karşılaştırıldı. Uymayanlar yeniden çizdirildi: Kurogane sekiz kuyruklu tilki, Kage mürekkep gölge, Gonbe kırmızı oni,
+  Kitsune-baba kırmızı peçe, Karakasa tek bacaklı şemsiye. Ayrıntılar ve kontrol listesi: `KARAKTERLER.md`.
+- `img/av/*.webp` (224 px, toplam ~220 KB, sw önbelleğinde): 11 hikâye karakteri (Hana eklendi, s05) + 4 ek karakter.
+  Ek karakterler (kullanıcı onayı): Kuro 7 günlük seri, Tarō Sv. 5, Mochi 30 günlük seri, Karasu Sv. 15. Bir kez açılan
+  `A.S.prof.unl` listesine yazılır, seri bozulsa da kilitlenmez. Hikâyeleri daha sonra yazılacak.
+- Kişiselleştirme: çerçeve (`prof.avf`, 7 renk; Altın Sv. 10, Yeşim 14 günlük seri) ve köşe rozeti (`prof.avb`, 9 emoji;
+  🔥 7 gün seri, 👑 Sv. 10, 🦊 10. bölüm). 40 px'ten küçük avatarlarda rozet gizlenir (container query).
+- Seçici yenilendi: anında önizleme, seçim yapınca kapanmaz, mühürler katlanır bölümde. Avatar seçmemiş kullanıcıda
+  varsayılan artık Kon portresi (önceden 狐 mührü). Eski mühür değerleri aynen çalışıyor.
+- Lisans: OpenAI kullanım koşulları çıktının haklarını kullanıcıya devreder, ticari kullanım serbest; çıktı benzersiz olmayabilir;
+  yapay zekâ ile üretildiği gizlenmez (seçicide not). Kaynak PNG'ler: proje dosyaları `tasarim/faz6/avatar-kaynak/`.
+- Test (tarayıcı öykünmesi, 390 px, açık/koyu): karakter/çerçeve/rozet seçimi kaydediliyor (localStorage), seçici açık kalıyor,
+  kilitli 9 karakter ve 5 öğe tıklanamıyor, eski 'tanuki' mührü çerçeve+rozetle çiziliyor; hata 0. Cihazda test edilmedi.
+- PR 31 (herkese açık avatar) bu commit'ten sonra güncellenmeli: çerçeve/rozet de yayınlansın, kural listesine yeni kimlikler.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
