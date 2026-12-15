@@ -141,7 +141,9 @@ function mount() {
   render();
 }
 const localStorageSet = () => { try { return localStorage.getItem(LS) !== null; } catch (e) { return false; } };
-function applyFold() { document.body.classList.toggle('nav-c', collapsed()); const f = document.getElementById('rg-fold'); if (f) f.setAttribute('aria-pressed', String(collapsed())); }
+// üst çubuğun yüksekliği: telefonda/tablette yapışkan şeritler onun altına otursun
+function headH() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--rg-hh', (getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
+function applyFold() { headH(); document.body.classList.toggle('nav-c', collapsed()); const f = document.getElementById('rg-fold'); if (f) f.setAttribute('aria-pressed', String(collapsed())); }
 function openMore(on) {
   if (!more) return;
   if (on) { more.innerHTML = moreHtml(); more.hidden = false; document.body.classList.add('rg-sheet'); const f = more.querySelector('.rgm-box a, .rgm-box button'); f && f.focus(); }
