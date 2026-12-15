@@ -1,0 +1,237 @@
+/* Ronin Gakuen — geliştirici paneline ek sekmeler: "Hata ayıklama" ve "Güvenlik"
+   Panelin kendisi js/account.js içinde (#developer, yalnız geliştirici hesabı). Bu dosya APP.devExt listesine sekme ekler;
+   account.js sekmeleri çizerken bu listeyi de okur. Sekmeler yalnız geliştirici hesabıyla açılır (account.js isAdmin);
+   asıl veri koruması yine Firestore kurallarındadır, bu dosya kimseye yeni bir yetki vermez.
+
+   Hata ayıklama: js/debuglog.js'in bu cihazda tuttuğu kayıt (hatalar, uyarılar, başarısız istekler), başarım ölçümleri,
+     yerel depolama, ekranda hata gösterme anahtarı, otomatik hata bildirimini deneme.
+   Güvenlik: HTTP güvenlik başlıkları, App Check durumu, canlı kural denemeleri (izinsiz okuma/yazma REDDEDİLMELİ),
+     sunucu (Worker) uç noktalarının yetkisiz isteği reddettiği, elle yapılacak işler listesi. */
+(function () {
+  'use strict';
+  const A = window.APP;
+  if (!A) return;
+  const T = (tr, en) => (A.T ? A.T(tr, en) : tr);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const D = () => window.RG_DEBUG || { log: [], perf: {}, counts: {}, add() { }, clear() { }, overlay() { }, overlayOn: () => false };
+  const time = t => new Date(t).toLocaleTimeString(A.S && A.S.settings && A.S.settings.ui === 'en' ? 'en-GB' : 'tr-TR');
+  const kb = n => (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+  const download = (name, text, type) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  const copy = async text => {
+    try { await navigator.clipboard.writeText(text); A.toast && A.toast(T('Panoya kopyalandı', 'Copied to clipboard')); }
+    catch { download('ronin-debug.txt', text, 'text/plain'); }
+  };
+  const LV = () => ({ error: ['⛔', T('Hata', 'Error')], warn: ['⚠️', T('Uyarı', 'Warning')], net: ['🌐', T('Ağ', 'Network')], info: ['ℹ️', T('Bilgi', 'Info')] });
+  const ext = A.devExt || (A.devExt = []);
+  const reg = def => { const i = ext.findIndex(x => x.id === def.id); if (i >= 0) ext[i] = def; else ext.push(def); };
+
+  /* ───────────── Hata ayıklama ───────────── */
+  let filt = 'all';
+  function debugText() {
+    const d = D(), L = LV();
+    return d.log.map(e => `${new Date(e.t).toISOString()} ${(L[e.lv] || [e.lv])[0]} ${e.lv}${e.prev ? ' (önceki sayfa)' : ''} #${e.page} ${e.msg}${e.x ? '\n    ' + e.x.replace(/\n/g, '\n    ') : ''}`).join('\n');
+  }
+  function envInfo() {
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const u = A.account && A.account.user;
+    return {
+      adres: location.href.replace(/([?&](oobCode|apiKey)=)[^&#]+/g, '$1…'),
+      ua: navigator.userAgent,
+      dil: navigator.language, arayuz: A.S && A.S.settings && A.S.settings.ui,
+      ekran: `${screen.width}×${screen.height} @${devicePixelRatio} · ${innerWidth}×${innerHeight}`,
+      yerel: !!window.RG_NATIVE, pwa: matchMedia('(display-mode: standalone)').matches,
+      cevrimici: navigator.onLine,
+      baglanti: navigator.connection ? `${navigator.connection.effectiveType || ''} ${navigator.connection.downlink || ''}Mb/s rtt ${navigator.connection.rtt || ''}` : '',
+      oturum: u ? (u.isAnonymous ? 'anonim' : 'giriş yapılmış') : 'misafir',
+      yukleme_ms: nav ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd) : null,
+      yuklenemeyen: (window.RG_BAD || []).slice(0, 20)
+    };
+  }
+  async function debugTab(pane) {
+    const d = D(), L = LV(), p = d.perf || {};
+    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    const res = performance.getEntriesByType ? performance.getEntriesByType('resource') : [];
+    const big = res.filter(r => r.transferSize).sort((a, b) => b.transferSize - a.transferSize).slice(0, 6);
+    const slow = res.slice().sort((a, b) => b.duration - a.duration).slice(0, 6);
+    const mem = performance.memory;
+    let ls = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls.push([k, (localStorage.getItem(k) || '').length]); } } catch { }
+    ls.sort((a, b) => b[1] - a[1]);
+    const lsTotal = ls.reduce((s, x) => s + x[0].length + x[1], 0) * 2; // UTF-16
+    let est = null;
+    try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch { }
+    const ms = v => (v == null ? '—' : Math.round(v) + ' ms');
+    const rate = (v, good, poor) => (v == null || !v ? '' : v <= good ? ' ✅' : v <= poor ? ' 🟡' : ' 🔴');
+    const lcp = p.lcp || 0, cls = Math.round((p.cls || 0) * 1000) / 1000;
+    pane.innerHTML = `
+      <div class="grid soc-stats">
+        <div><b>${d.counts.error || 0}</b><small>${T('hata (bu sayfa açılışı)', 'errors (this page load)')}</small></div>
+        <div><b>${d.counts.warn || 0}</b><small>${T('uyarı', 'warnings')}</small></div>
+        <div><b>${d.counts.net || 0}</b><small>${T('başarısız istek', 'failed requests')}</small></div>
+        <div><b>${(window.RG_BAD || []).length}</b><small>${T('yüklenemeyen dosya', 'files that failed to load')}</small></div>
+      </div>
+      <div class="card"><div class="row">
+        <label>${T('Göster', 'Show')} <select id="dg-f">${[['all', T('Tümü', 'All')], ...Object.entries(L).map(([k, v]) => [k, v[0] + ' ' + v[1]])].map(([k, v]) => `<option value="${k}" ${filt === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <button class="btn sm" id="dg-copy">📋 ${T('Kopyala', 'Copy')}</button>
+        <button class="btn sm" id="dg-dl">⬇ ${T('Rapor indir', 'Download report')}</button>
+        <button class="btn sm" id="dg-clear">🧹 ${T('Temizle', 'Clear')}</button>
+      </div>
+      <div id="dg-list" class="dg-list"></div>
+      <p class="muted sm">${T('Kayıt yalnız bu cihazda, bellekte tutulur ve hiçbir yere gönderilmez. "Önceki sayfa" işaretli satırlar, bu sekmede sayfa yenilenmeden önce olanlardır.', 'The log is kept only in memory on this device and is never sent anywhere. Lines marked "previous page" happened before the last reload in this tab.')}</p></div>
+      <div class="grid dv-grid">
+        <div class="card"><h3>${T('Araçlar', 'Tools')}</h3>
+          <label class="row"><input type="checkbox" id="dg-ov" ${d.overlayOn() ? 'checked' : ''}> ${T('Hataları ekranda göster (bu cihaz)', 'Show errors on screen (this device)')}</label>
+          <p class="muted sm">${T('Android uygulamasında konsol olmadığı için telefonda test ederken aç. Yalnız bu cihazı etkiler.', 'Turn on while testing on the phone, where the Android app has no console. Affects this device only.')}</p>
+          <div class="row">
+            <button class="btn sm" id="dg-throw">💥 ${T('Deneme hatası üret', 'Throw a test error')}</button>
+            <button class="btn sm" id="dg-env">📋 ${T('Cihaz bilgisini kopyala', 'Copy device info')}</button>
+          </div>
+          <p class="muted sm">${T('Deneme hatası, otomatik hata bildiriminin çalıştığını sınar: birkaç saniye sonra "Otomatik hatalar" sekmesinde görünmeli.', 'The test error checks automatic error reporting: it should appear under "Automatic errors" within a few seconds.')}</p>
+          <form id="dg-go" class="row"><input type="text" id="dg-route" placeholder="#lesson-1-1" style="max-width:180px"><button class="btn sm" type="submit">→ ${T('Sayfaya git', 'Go to page')}</button></form>
+        </div>
+        <div class="card"><h3>${T('Başarım (bu açılış)', 'Performance (this load)')}</h3><ul class="sm">
+          <li>${T('Sunucu yanıtı (TTFB)', 'Server response (TTFB)')}: <b>${nav ? ms(nav.responseStart) : '—'}</b>${nav ? rate(nav.responseStart, 800, 1800) : ''}</li>
+          <li>${T('Sayfa hazır (DOMContentLoaded)', 'Page ready (DOMContentLoaded)')}: <b>${nav ? ms(nav.domContentLoadedEventEnd) : '—'}</b></li>
+          <li>${T('Tam yükleme', 'Fully loaded')}: <b>${nav && nav.loadEventEnd ? ms(nav.loadEventEnd) : '—'}</b></li>
+          <li>${T('En büyük içerik (LCP)', 'Largest content (LCP)')}: <b>${lcp ? ms(lcp) : '—'}</b>${rate(lcp, 2500, 4000)}</li>
+          <li>${T('Kayma (CLS)', 'Layout shift (CLS)')}: <b>${cls}</b>${cls <= 0.1 ? ' ✅' : cls <= 0.25 ? ' 🟡' : ' 🔴'}</li>
+          <li>${T('Uzun görev (>50 ms)', 'Long tasks (>50 ms)')}: <b>${p.longTasks || 0}</b>${p.longest ? ` · ${T('en uzun', 'longest')} ${p.longest} ms` : ''}</li>
+          <li>${T('İndirilen dosya', 'Files fetched')}: <b>${res.length}</b> · ${kb(res.reduce((s, r) => s + (r.transferSize || 0), 0))}</li>
+          ${mem ? `<li>${T('JS belleği', 'JS heap')}: <b>${Math.round(mem.usedJSHeapSize / 1048576)} MB</b> / ${Math.round(mem.jsHeapSizeLimit / 1048576)} MB</li>` : ''}
+        </ul>
+        ${big.length ? `<details><summary class="sm">${T('En büyük dosyalar', 'Largest files')}</summary><ol class="sm">${big.map(r => `<li>${esc(r.name.replace(location.origin, ''))} · ${kb(r.transferSize)}</li>`).join('')}</ol></details>` : ''}
+        ${slow.length ? `<details><summary class="sm">${T('En yavaş istekler', 'Slowest requests')}</summary><ol class="sm">${slow.map(r => `<li>${esc(r.name.replace(location.origin, '').slice(0, 90))} · ${ms(r.duration)}</li>`).join('')}</ol></details>` : ''}
+        </div>
+        <div class="card"><h3>${T('Yerel depolama', 'Local storage')}</h3><ul class="sm">
+          <li>localStorage: <b>${kb(lsTotal)}</b> · ${ls.length} ${T('anahtar', 'keys')} ${lsTotal > 4e6 ? '🔴' : lsTotal > 2.5e6 ? '🟡' : '✅'}</li>
+          ${est ? `<li>${T('Tarayıcı depolaması', 'Browser storage')}: ${Math.round(est.usage / 1048576)} / ${Math.round(est.quota / 1048576)} MB</li>` : ''}
+        </ul>
+        <details><summary class="sm">${T('En büyük anahtarlar', 'Largest keys')}</summary><ol class="sm">${ls.slice(0, 10).map(([k, n]) => `<li><code>${esc(k)}</code> · ${kb(n * 2)}</li>`).join('')}</ol></details>
+        <div class="row"><button class="btn sm" id="dg-state">⬇ ${T('Bu cihazdaki ilerlemeyi indir', 'Download progress on this device')}</button></div>
+        <p class="muted sm">${T('Yedek dosyası yalnız senin cihazına iner; içinde e-posta ya da şifre yoktur.', 'The backup downloads only to your device; it holds no email or password.')}</p>
+        </div>
+      </div>`;
+    const draw = () => {
+      const rows = d.log.filter(e => filt === 'all' || e.lv === filt).slice(-150).reverse();
+      $('#dg-list').innerHTML = rows.length ? rows.map(e => `<div class="dg-row dg-${esc(e.lv)}${e.prev ? ' dg-prev' : ''}"><span class="dg-t">${esc(time(e.t))}</span> ${(L[e.lv] || ['•'])[0]} <span class="muted sm">#${esc(e.page)}</span> <span class="dg-m">${esc(e.msg)}</span>${e.prev ? ` <span class="pill">${T('önceki sayfa', 'previous page')}</span>` : ''}${e.x ? `<details><summary class="sm">${T('Ayrıntı', 'Details')}</summary><pre class="sm">${esc(e.x)}</pre></details>` : ''}</div>`).join('')
+        : `<p class="muted">${T('Kayıt yok. 🎉', 'Nothing logged. 🎉')}</p>`;
+    };
+    draw();
+    $('#dg-f').onchange = e => { filt = e.target.value; draw(); };
+    $('#dg-copy').onclick = () => copy(debugText() || '—');
+    $('#dg-dl').onclick = () => download(`ronin-debug-${new Date().toISOString().slice(0, 16).replace(/:/g, '')}.json`,
+      JSON.stringify({ ortam: envInfo(), basarim: d.perf, kayit: d.log }, null, 1), 'application/json');
+    $('#dg-clear').onclick = () => { d.clear(); debugTab(pane); };
+    $('#dg-ov').onchange = e => { d.overlay(e.target.checked); A.toast && A.toast(e.target.checked ? T('Hatalar ekranda gösterilecek', 'Errors will be shown on screen') : T('Kapatıldı', 'Turned off')); };
+    $('#dg-throw').onclick = () => { setTimeout(() => { throw new Error('RG test hatası ' + new Date().toISOString()); }, 0); A.toast && A.toast(T('Deneme hatası üretildi', 'Test error thrown')); setTimeout(() => debugTab(pane), 300); };
+    $('#dg-env').onclick = () => copy(JSON.stringify(envInfo(), null, 1));
+    $('#dg-go').onsubmit = e => { e.preventDefault(); const v = $('#dg-route').value.trim(); if (v) location.hash = v[0] === '#' ? v : '#' + v; };
+    $('#dg-state').onclick = () => download(`ronin-ilerleme-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(A.S || {}, null, 1), 'application/json');
+  }
+
+  /* ───────────── Güvenlik ───────────── */
+  const HDR = [
+    ['content-security-policy', v => /frame-ancestors 'none'/.test(v), "frame-ancestors 'none'"],
+    ['x-frame-options', v => /deny/i.test(v), 'DENY'],
+    ['x-content-type-options', v => /nosniff/i.test(v), 'nosniff'],
+    ['referrer-policy', v => !!v, 'strict-origin-when-cross-origin'],
+    ['permissions-policy', v => /camera=\(\)/.test(v), 'camera=(), geolocation=()…'],
+    ['cross-origin-opener-policy', v => /same-origin/.test(v), 'same-origin-allow-popups']
+  ];
+  // Canlı kural denemeleri: her biri REDDEDİLMELİ. Hepsi zararsız: başarılı olsa bile yalnız deneme belgesi oluşur.
+  // (Var olan bir kullanıcı adını değiştirme gibi geri alınması zor denemeler bilerek yok.)
+  const PROBES = () => {
+    const st = A.account && A.account.store, u = A.account && A.account.user, me = u && u.uid;
+    const other = 'zzcanary' + 'x'.repeat(20);
+    return [
+      [T("Başkasının ilerlemesini okuma", "Reading someone else's progress"), () => st.get('progress/' + other)],
+      [T("Başkasının profilini okuma", "Reading someone else's profile"), () => st.get('profiles/' + other)],
+      [T("Başkasının Premium kaydını okuma", "Reading someone else's Premium record"), () => st.get('premium/' + other)],
+      [T("Kendine Premium yazma", "Granting yourself Premium"), () => st.set('premium/' + me, { until: new Date(Date.now() + 864e5), src: 'canary' })],
+      [T("Sıralama verisini doğrudan okuma", "Reading league data directly"), () => st.get('lg/' + me)],
+      [T("Satın alma kodlarını okuma", "Reading purchase tokens"), () => st.get('playTokens/' + other)],
+      [T("Başkası adına bildirim yazma", "Writing a report as someone else"), () => st.set('reports/' + other + '_1', { uid: other, u: '', kind: 'diger', text: 'canary', page: '', ui: 'tr', ua: '', t: Date.now(), err: '', st: 'new', title: '', where: '', el: '' })],
+      [T("Bozuk cihaz kimliğiyle anlık kullanım yazma", "Writing presence with a malformed device ID"), () => st.set('presence/BAD-ID', { t: Date.now() })],
+      [T("Başkasının ilerlemesine yazma", "Writing someone else's progress"), () => st.set('progress/' + other, { state: '{}', upd: Date.now(), v: 2 })]
+    ];
+  };
+  const API_PROBES = () => [
+    [T('Sıralama API: oturumsuz istek', 'League API: request without sign-in'), '/api/lg/me', { method: 'GET' }, s => s === 401 || s === 403 || s === 503],
+    [T('Premium bildirimi: gizli parolasız', 'Premium notification: no secret'), '/api/play/rtdn', { method: 'POST', body: '{}' }, s => s === 403],
+    [T('Premium doğrulama: oturumsuz', 'Premium verify: without sign-in'), '/api/play/verify', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } }, s => s === 401 || s === 503],
+    [T('Misafir geri bildirimi: GET kapalı', 'Guest feedback: GET refused'), '/api/feedback', { method: 'GET' }, s => s === 405],
+    [T('Bilinmeyen API adresi', 'Unknown API path'), '/api/yok-boyle-bir-sey', { method: 'GET' }, s => s === 404]
+  ];
+  const denied = e => /permission|insufficient|denied/i.test((e && (e.code || e.message)) || '');
+  async function securityTab(pane) {
+    const cfg = window.RG_FIREBASE || {};
+    const u = A.account && A.account.user;
+    const local = /^(localhost|127\.)/.test(location.hostname);
+    const checks = [
+      [location.protocol === 'https:' || local, T('Bağlantı HTTPS', 'Connection is HTTPS'), location.protocol],
+      [!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'), T('İçerik güvenlik politikası (CSP) sayfada', 'Content Security Policy (CSP) on the page'), ''],
+      [!/unsafe-eval/.test((document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || ''), T("CSP'de unsafe-eval yok", 'No unsafe-eval in CSP'), ''],
+      [!!cfg.appCheckSiteKey, T('App Check (bot koruması) açık', 'App Check (bot protection) on'), cfg.appCheckSiteKey ? '' : T('site anahtarı firebase-config.js\'e eklenmemiş', 'site key not added to firebase-config.js')],
+      [!cfg.emulator, T('Gerçek Firebase sunucusu (emülatör değil)', 'Real Firebase backend (not the emulator)'), ''],
+      [!!(u && (u.emailVerified || (u.providerData || []).some(p => p.providerId === 'google.com'))), T('Geliştirici hesabı doğrulanmış (Google ya da doğrulanmış e-posta)', 'Developer account verified (Google or verified email)'), u ? (u.providerData || []).map(p => p.providerId).join(', ') : ''],
+      [!(window.RG_TEST_STORE), T('Deneme veri deposu kapalı', 'Test data store off'), '']
+    ];
+    pane.innerHTML = `
+      <div class="grid dv-grid">
+        <div class="card"><h3>${T('Bu sayfa', 'This page')}</h3><ul class="sm dv-health">${checks.map(([ok, label, note]) => `<li>${ok ? '✅' : '⚠️'} ${esc(label)}${note ? ` <span class="muted">— ${esc(note)}</span>` : ''}</li>`).join('')}</ul></div>
+        <div class="card"><h3>${T('Sunucu güvenlik başlıkları', 'Server security headers')}</h3><ul class="sm dv-health" id="sc-h"><li class="muted">${T('Denetleniyor…', 'Checking…')}</li></ul></div>
+      </div>
+      <div class="card"><h3>${T('Canlı kural denemesi', 'Live rules test')}</h3>
+        <p class="sm muted">${T('Her satır, kuralların engellemesi gereken bir işi gerçekten dener. Hepsi "reddedildi ✅" olmalı. Denemeler zararsızdır; okuma kotasından birkaç okuma harcar.', 'Each line really attempts something the rules must block. All should read "denied ✅". The attempts are harmless and use a few reads of the quota.')}</p>
+        <div class="row"><button class="btn sm pri" id="sc-run">▶ ${T('Denemeyi başlat', 'Run the test')}</button></div>
+        <ul class="sm dv-health" id="sc-r"></ul></div>
+      <div class="card"><h3>${T('Elle yapılacaklar', 'Manual to-dos')}</h3><ul class="sm">
+        <li>${cfg.appCheckSiteKey ? '✅' : '⬜'} ${T('Firebase App Check (reCAPTCHA Enterprise) site anahtarını al ve firebase-config.js\'e ekle; sonra Firestore ve Authentication için "zorunlu" yap.', 'Get the Firebase App Check (reCAPTCHA Enterprise) site key and add it to firebase-config.js; then enforce it for Firestore and Authentication.')}</li>
+        <li>⬜ ${T('Google, Firebase, Cloudflare, Play Console, GitHub ve Resend hesaplarında iki adımlı doğrulama açık olsun.', 'Two-step verification on Google, Firebase, Cloudflare, Play Console, GitHub and Resend accounts.')}</li>
+        <li>⬜ ${T('Firebase → Authentication → Settings: "Email enumeration protection" açık; yetkili alan adlarında yalnız kendi alan adların olsun.', 'Firebase → Authentication → Settings: "Email enumeration protection" on; only your own domains in authorized domains.')}</li>
+        <li>⬜ ${T('Google Cloud → API anahtarları: tarayıcı anahtarını roningakuen.app ve workers.dev adresleriyle (HTTP referrer) sınırla.', 'Google Cloud → API keys: restrict the browser key to roningakuen.app and workers.dev (HTTP referrers).')}</li>
+        <li>⬜ ${T('Firebase konsolunda yayındaki kurallar ile depodaki firestore.rules aynı mı? Her kural değişikliğinden sonra karşılaştır.', 'Do the published rules in the Firebase console match firestore.rules in the repo? Compare after every rules change.')}</li>
+        <li>⬜ ${T('Firebase → Kullanım ve faturalama: bütçe uyarısı kur (Spark planında kota aşımı hizmeti durdurur).', 'Firebase → Usage and billing: set a budget alert (on Spark, exceeding quota stops the service).')}</li>
+      </ul></div>`;
+    // Başlıklar: aynı kaynaktan bir istek, yanıt başlıkları okunur (servis çalışanını atlamak için önbelleksiz)
+    (async () => {
+      const box = $('#sc-h'); if (!box) return;
+      try {
+        const r = await fetch('/robots.txt?hdr=' + Date.now(), { cache: 'no-store' });
+        box.innerHTML = HDR.map(([h, ok, want]) => { const v = r.headers.get(h) || ''; return `<li>${v && ok(v) ? '✅' : '⚠️'} <code>${esc(h)}</code> <span class="muted">— ${esc(v ? v.slice(0, 80) : T('yok', 'missing') + ' (' + want + ')')}</span></li>`; }).join('')
+          + (local ? `<li class="muted">${T('Yerel sunucuda başlıklar eksik görünür; yayındaki sitede bak.', 'Headers look missing on a local server; check the live site.')}</li>` : '');
+      } catch (e) { box.innerHTML = `<li>⚠️ ${esc(e.message)}</li>`; }
+    })();
+    $('#sc-run').onclick = async () => {
+      const out = $('#sc-r'), btn = $('#sc-run');
+      btn.disabled = true; out.innerHTML = '';
+      const line = html => { const li = document.createElement('li'); li.innerHTML = html; out.appendChild(li); };
+      let bad = 0;
+      if (!(A.account && A.account.store && A.account.user)) line(`⚠️ ${T('Firestore denemesi için giriş yapılmış olmalı.', 'Sign in to run the Firestore test.')}`);
+      else for (const [label, fn] of PROBES()) {
+        try { await fn(); bad++; line(`🔴 <b>${esc(label)}</b> — ${T('İZİN VERİLDİ! Kural açığı: hemen bildir.', 'ALLOWED! Rules gap: report it now.')}`); D().add('error', 'Güvenlik denemesi izin verildi: ' + label); }
+        catch (e) { line(denied(e) ? `✅ ${esc(label)} — ${T('reddedildi', 'denied')}` : `⚠️ ${esc(label)} — <span class="muted">${esc((e && (e.code || e.message)) || e)}</span>`); }
+      }
+      for (const [label, path, init, ok] of API_PROBES()) {
+        try {
+          const r = await fetch(path, init);
+          const good = ok(r.status); if (!good) bad++;
+          line(`${good ? '✅' : '🔴'} ${esc(label)} — HTTP ${r.status}`);
+        } catch (e) { line(`⚠️ ${esc(label)} — ${esc(e.message)}`); }
+      }
+      if (local) line(`<span class="muted">${T('Yerel deneme sunucusunda yalnız /api/lg/* vardır; diğer API sonuçları yayındaki sitede anlamlıdır.', 'The local test server only serves /api/lg/*; other API results are meaningful on the live site.')}</span>`);
+      line(`<b>${bad ? '🔴 ' + bad + ' ' + T('sorun bulundu', 'problems found') : '✅ ' + T('Açık bulunmadı', 'No gaps found')}</b> <span class="muted">${esc(time(Date.now()))}</span>`);
+      btn.disabled = false;
+    };
+  }
+
+  reg({ id: 'hata-ayiklama', label: () => '🐞 ' + T('Hata ayıklama', 'Debugging'), run: debugTab });
+  reg({ id: 'guvenlik', label: () => '🛡 ' + T('Güvenlik', 'Security'), run: securityTab });
+})();
