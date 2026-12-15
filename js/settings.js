@@ -62,7 +62,7 @@ V.ayarlar = {
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
       ${sw('rm-notif', rm.notif, T('Uygulama açıkken bildir', 'Notify while the app is open'), T('O gün henüz çalışmadıysan; tarayıcı izin ister', 'If you haven\'t studied yet that day; the browser asks for permission'))}`)}
     ${sec('gizlilik', `${link('#profile', T('Profilimi kimler görebilir', 'Who can see my profile'), T('Profil sayfasındaki "Gizlilik" bölümünde', 'In the "Privacy" part of your Profile'))}
-      ${link('#leaderboard', T('Sıralamada görünme', 'Appear on the leaderboard'), T('Sıralama sayfasındaki "beni gizle" seçeneği', 'The "hide me" option on the Leaderboard page'))}
+      ${A.lgSync ? link('#leaderboard', T('Sıralamaya katılım', 'Leaderboard participation'), T('İsteğe bağlı; katılma, ülke seçimi ve sıralamadan çıkma Sıralama sayfasında', 'Optional; join, pick a country or leave on the Leaderboard page')) : ''}
       ${acc ? link('#account', T('Hesabımı sil', 'Delete my account'), T('Hesabım sayfasında, onaylı', 'On the My account page, with confirmation')) : ''}
       ${link('privacy.html#' + T('tr', 'en'), T('Gizlilik politikası', 'Privacy policy'), T('Hangi verinin nerede saklandığı', 'What data is stored where'), true)}
       <p class="muted sm">${acc ? T('İlerlemen bu cihazda ve hesabında (Firebase) saklanır.', 'Your progress is stored on this device and in your account (Firebase).') : T('Misafirken ilerlemen yalnız bu tarayıcıda saklanır; sunucuya gönderilmez.', 'As a guest your progress stays in this browser only; it is not sent to a server.')}</p>`)}
@@ -73,7 +73,8 @@ V.ayarlar = {
     ${sec('dil', `${row(T('Arayüz dili', 'App language'), sel('st-ui', langs, s.ui || 'tr', 'data-noi18n'), T('Değiştirince sayfa yenilenir.', 'The page reloads when you change it.'))}
       <p class="muted sm">${T('Japonca içerik her dilde aynıdır; açıklamalar ve çeviriler seçtiğin dilde gösterilir.', 'Japanese content is the same in every language; explanations and translations follow your choice.')}</p>`)}
     ${sec('reklam', premium ? `<p>${T('Premium üyesin: reklam gösterilmiyor ve reklam kodu yüklenmiyor.', 'You are Premium: no ads are shown and no ad code is loaded.')}</p>`
-      : `${inTR ? `<div class="set-row col"><span><b>${T('Kişiselleştirilmiş reklam', 'Personalized ads')}</b><small id="st-adc-now">${consent === 'yes' ? T('Şu an: izin verdin.', 'Now: allowed.') : consent === 'no' ? T('Şu an: kişiselleştirilmemiş reklam.', 'Now: non-personalized ads.') : T('Şu an: seçim yapılmadı (kişiselleştirilmemiş reklam).', 'Now: no choice yet (non-personalized ads).')}</small></span>
+      : `${A.adsConsentAvailable ? (A.adsConsentAvailable() ? row(T('Reklam izinleri', 'Ad consent'), `<button class="btn sm" id="st-adc">${T('Yeniden seç', 'Choose again')}</button>`, T('Kişiselleştirilmiş reklam iznini yeniden seçersin; izin penceresi tekrar açılır.', 'Choose again whether ads may be personalised; the consent window opens again.')) : `<p class="muted sm">${T('Bu cihazda değiştirilecek bir reklam izni yok.', 'There is no ad consent to change on this device.')}</p>`)
+        : inTR ? `<div class="set-row col"><span><b>${T('Kişiselleştirilmiş reklam', 'Personalized ads')}</b><small id="st-adc-now">${consent === 'yes' ? T('Şu an: izin verdin.', 'Now: allowed.') : consent === 'no' ? T('Şu an: kişiselleştirilmemiş reklam.', 'Now: non-personalized ads.') : T('Şu an: seçim yapılmadı (kişiselleştirilmemiş reklam).', 'Now: no choice yet (non-personalized ads).')}</small></span>
         <div class="row" role="group" aria-label="${T('Kişiselleştirilmiş reklam', 'Personalized ads')}"><button class="btn sm ${consent === 'no' || !consent ? 'on' : ''}" data-adc="no" aria-pressed="${consent !== 'yes'}">${T('Kişiselleştirme', 'Don\'t personalize')}</button><button class="btn sm ${consent === 'yes' ? 'on' : ''}" data-adc="yes" aria-pressed="${consent === 'yes'}">${T('İzin ver', 'Allow')}</button></div></div>
         <p class="muted sm">${T('Seçimin bir sonraki sayfa yüklemesinde tam uygulanır. İzin vermesen de reklam görürsün, ama ilgi alanına göre seçilmez.', 'Your choice fully applies on the next page load. Without permission you still see ads, but not interest-based ones.')}</p>`
         : `<p class="muted sm">${T('Bulunduğun bölgede reklam izni Google\'ın kendi onay penceresiyle sorulur (Avrupa ve İngiltere\'de); orada verdiğin seçim geçerlidir.', 'In your region ad consent is asked by Google\'s own consent window (in Europe and the UK); the choice you make there applies.')}</p>`}
@@ -134,6 +135,7 @@ V.ayarlar = {
     $('#st-lv').onchange = e => { if (A.setLevel) A.setLevel(e.target.value); };
     $('#st-rg').onchange = e => { S.reviewGoal = +e.target.value; A.save(); saved(); };
     $('#st-km').onchange = e => { S.kanaMode = e.target.value; A.save(); saved(); };
+    { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
     $$('[data-adc]').forEach(b => b.onclick = () => {
       const v = b.dataset.adc; try { localStorage.setItem('rg-ad-consent', v); } catch (er) { }
       if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = v === 'yes' ? 0 : 1;
