@@ -1,6 +1,8 @@
 # Unvan, Yolculuk seviye kilitleri, XP/Ryo ve sıralama — 2. tur raporu
 
 Dal: `claude/project-thread-dk3t9s` (PR 32). Tarih: 15 Aralık 2026. Yayına alınmadı.
+
+> **3. tur güncellemesi:** Kullanıcının isteğiyle seviye kilitleri geri alındı (seçici serbest; Yolculuk yalnız seçili seviyeyi gösterir), unvanlar 12 basamaklı sade rozetlere geçti, puanın günlük/saatlik tavanı kaldırıldı, yeni başarımlar eklendi. Aşağıdaki §4 ve unvan tablosu 2. turu anlatır; güncel durum DEVAM.md "3. tur" bölümünde.
 Bu iş parçacığının kapsamı talimatın 4–9. bölümleri. 2, 3 ve 10. bölümler (diğer sayfaların yeniden tasarımı, mobil/tablet/masaüstü yerleşimleri) tasarım iş parçacığında (PR 30).
 Önce/sonra görüntüleri: `/mnt/project-files/unvan-yolculuk/` (önce = birleşik önizleme `claude/preview-all`, sonra = bu dal; ikisi de yerelde, aynı tohumlanmış N5 kullanıcısıyla).
 

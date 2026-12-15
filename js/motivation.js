@@ -72,6 +72,38 @@ const TIER = ['🥉', '🥈', '🥇', '💎', '👑'];
 function tiered(key, icon, name, value, steps, unit) {
   return steps.map((n, i) => ({ key: `${key}${n}`, icon, tier: TIER[Math.min(i, TIER.length - 1)], name: `${name} ${n}`, desc: `${n} ${unit}`, ok: value >= n, prog: Math.min(1, value / n) }));
 }
+
+// Ek başarımlar: seviye yeterliliği, çalışma günleri, toplam cevap, kusursuz ders, haftalık sınavlar, okuma kütüphanesi,
+// Kitsune'nin Yolu, deneme sınavları, N5 kanji/kelime listeleri, seri koruması, sıralama.
+function extra() {
+  const S = A.S, logs = Object.values(S.log || {});
+  const ans = logs.reduce((a, l) => a + (l.r || 0), 0), study = logs.filter(l => (l.r || 0) >= 10).length;
+  const goal = (S.settings.minutes || 30) * 60, goalDays = logs.filter(l => (l.s || 0) >= goal && (l.r || 0) >= 10).length;
+  const wkPass = Object.values((S.lv.N5 || {}).wk || {}).filter(w => w && w.pass).length;
+  const perfect = Object.values((S.lv.N5 || {}).les || {}).some(x => x && (x.best || 0) >= 100) || ['N4', 'N3', 'N2', 'N1'].some(L => Object.values((S.lv[L] || {}).les || {}).some(x => x && x.p >= 100));
+  const rx = Object.values(S.rx || {}).filter(x => x && (x.p || 0) >= 80).length;
+  const story = (() => { try { return Object.keys(S.story || {}).length; } catch (e) { return 0; } })();
+  const mk = LV.flatMap(L => (S.lv[L] || {}).mock || []);
+  const N5 = A.N5 || {}, allN5 = ids => (ids || []).length > 0 && ids.every(id => A.isLearned(id));
+  const frz = Object.values(S.frz || {}).filter(v => v === 'ry' || v === 'ad' || v === 'pm').length;
+  const lvp = S.lvp || {};
+  return [
+    ...['N5', 'N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lvp' + L, icon: '🎓', name: T(`${L} yeterliliği`, `${L} proficiency`), desc: T(`${L} seviye yeterliliğini kazan`, `Earn ${L} level proficiency`), ok: !!lvp[L] })),
+    ...tiered('sday', '📆', T('Çalışma günü', 'Study days'), study, [10, 50, 100, 250, 500], T('gün çalış (en az 10 cevap)', 'study days (10+ answers)')),
+    ...tiered('ans', '✅', T('Cevap', 'Answers'), ans, [500, 2000, 10000, 50000], T('soru cevapla', 'answers')),
+    ...tiered('goal', '🎯', T('Hedef', 'Goal'), goalDays, [10, 50, 150], T('gün günlük hedefi tuttur', 'days meeting your goal')),
+    ...tiered('wkx', '🗓', T('Haftalık sınav', 'Weekly tests'), wkPass, [3, 6, 12], T('N5 haftalık sınavını geç', 'N5 weekly tests passed')),
+    ...tiered('rx', '📚', T('Kütüphane', 'Library'), rx, [10, 50, 100], T('okuma kütüphanesi metnini %80+ bitir', 'library readings 80%+')),
+    ...tiered('fox', '🦊', T('Kitsune', 'Kitsune'), story, [1, 5, 10], T('Kitsune\'nin Yolu bölümü', 'Kitsune chapters')),
+    ...tiered('mock', '📝', T('Deneme', 'Mocks'), mk.length, [5, 20], T('deneme sınavı bitir', 'mock exams finished')),
+    { key: 'exam90', icon: '🏹', name: T('Usta nişancı', 'Marksman'), desc: T('Bir deneme sınavında %90+', '90%+ on a mock exam'), ok: mk.some(m => (m.pct || 0) >= 90) },
+    { key: 'perfect', icon: '🌟', name: T('Kusursuz ders', 'Flawless lesson'), desc: T('Bir dersin alıştırmasını %100 bitir', '100% on a lesson practice'), ok: perfect },
+    { key: 'n5kanji', icon: '字', name: T('N5 kanjileri', 'N5 kanji'), desc: T('N5 kanjilerinin hepsini kalıcılaştır', 'Master every N5 kanji'), ok: allN5(N5.kanjiIds) },
+    { key: 'n5vocab', icon: '語', name: T('N5 kelimeleri', 'N5 words'), desc: T('N5 kelimelerinin hepsini kalıcılaştır', 'Master every N5 word'), ok: allN5(N5.vocabIds) },
+    { key: 'shield', icon: '🛡', name: T('Seri koruyucu', 'Streak keeper'), desc: T('Serini ryo ile bir kez koru', 'Protect your streak with ryo once'), ok: frz > 0 },
+    { key: 'board', icon: '🎌', name: T('Sahneye çık', 'On the board'), desc: T('Sıralamaya katıl', 'Join the leaderboard'), ok: !!(A.lgMe && A.lgMe.on) }
+  ];
+}
 A.badges = function () {
   const c = counts(), mk = c.mocks;
   const lvDone = L => { const p = A.levelProgress && A.levelProgress(L); return p && p.lesDone === p.lesN && p.lesN > 0; };
@@ -92,7 +124,9 @@ A.badges = function () {
     { key: 'week', icon: '📅', name: T('Haftanın yıldızı', 'Weekly star'), desc: T('Son 7 günün 5\'inde günlük hedefi tuttur', 'Meet daily goal 5 of 7 days'), ok: c.wk >= 5 },
     { key: 'night', icon: '🌙', name: T('Gece kuşu', 'Night owl'), desc: T('Gece 22:00–04:00 arası 20 soru çöz', '20 answers late at night'), ok: c.night >= 20 },
     { key: 'morning', icon: '🌅', name: T('Erkenci', 'Early bird'), desc: T('Sabah 05:00–08:00 arası 20 soru çöz', '20 answers early morning'), ok: c.morning >= 20 },
-    ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) }))
+    ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) })),
+    // 15 Ara: yeni başarımlar (yalnız kaydedilmiş gerçek çalışmadan)
+    ...extra()
   ];
   return list;
 };

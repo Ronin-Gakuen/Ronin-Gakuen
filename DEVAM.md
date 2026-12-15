@@ -301,3 +301,10 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Ryo haftalık sınır 120, `#ryo` sayfası ve işlem geçmişi (`S.rw.h`).
 - N4–N1 ders: ön koşul notu ve sonuç sonrası yönlendirme.
 - Sonraki: Nişanları arma diline taşımak; N4–N1 içerik havuzları.
+
+## 3. tur (15 Ara, kullanıcı geri bildirimi)
+- Seviye kilitleri GERİ ALINDI: seçici serbest, sayfalar açık. Yolculuk artık yalnız seçili seviyenin bölümünü gösterir (`js/path.js` secOne).
+- Unvanlar 12 basamak, sade rozet (ince halka + tek kanji, unvan rengi): 入門 Yeni gelen, 見習い Çırak, 書生 Talebe, 浪人 Ronin, 門弟 Mürit, 剣士 Kılıççı, 武士 Savaşçı, 師範代 Usta yardımcısı, 師範 Usta, 達人 Üstat, 名人 Ünlü usta, 皆伝 Tam ehliyet. Her seviyede iki unvan (%50 yeterlilik, yeterlilik). Sunucu üst sınırı 2 + 2k.
+- Puan tavanı kaldırıldı (dayPts/hourPts yok). Mantık: olay başına bir kez; tekrar kart başına günde bir; rev 400 / lrn 60 bot koruması; saatte 400 üstü işaretlenir, kesilmez. Ryo sınırları sürüyor.
+- Yeni başarımlar (js/motivation.js extra()): N5–N1 yeterlilik, çalışma günü, cevap, hedef, haftalık sınav, kütüphane, Kitsune, deneme, %90, kusursuz ders, N5 kanji/kelime, seri koruyucu, sıralama.
+- Kullanıcı ChatGPT'den yardım alınmasını istedi; bu ortamda ChatGPT'ye erişim yok, isimler ve ikonlar burada hazırlandı.

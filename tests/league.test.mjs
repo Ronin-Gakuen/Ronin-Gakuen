@@ -43,7 +43,7 @@ test('günlük hedef günde bir kez; eski tarihli günlük olay reddedilir', asy
   assert.equal(r3.rejected.length, 1);
 });
 
-test('tekrar sayısı: yalnız artış ödüllenir ve günlük üst sınır vardır', async () => {
+test('tekrar sayısı: yalnız artış ödüllenir; bot korumalı günlük üst sınır', async () => {
   const st = setup(); await join(st, 'a');
   const id = 'rev:' + day(T0);
   assert.equal((await LG.sync(st, 'a', { events: [{ id, n: 30 }] }, T0 + 60e3)).added.pts, 30);
@@ -51,19 +51,14 @@ test('tekrar sayısı: yalnız artış ödüllenir ve günlük üst sınır vard
   assert.equal((await LG.sync(st, 'a', { events: [{ id, n: 5000 }] }, T0 + 180e3)).added.pts, ECON.kinds.rev.max - 30);
 });
 
-test('günlük ve saatlik toplam puan sınırı; hızlı kazanım işaretlenir', async () => {
+test('puan tavanı yok: her yeni ders tam puan alır; çok hızlı kazanım kesilmez ama işaretlenir', async () => {
   const st = setup(); await join(st, 'a');
-  const evs = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3', '4.1', '4.2', '4.3'].map(x => ({ id: 'les:N5:' + x }));
-  const r = await LG.sync(st, 'a', { events: evs }, T0 + 60e3);
-  assert.equal(r.added.pts, ECON.hourPts); // 12 × 25 = 300 > saatlik 150
-  assert.equal(st.docs.get('lg/a').data.fl, 1);
-  // ertesi saatler: günlük sınır 250'de durur
-  const more = ['5.1', '5.2', '5.3', '6.1', '6.2', '6.3', '7.1', '7.2'].map(x => ({ id: 'les:N5:' + x }));
-  const r2 = await LG.sync(st, 'a', { events: more }, T0 + 2 * H);
-  assert.equal(r.added.pts + r2.added.pts, ECON.dayPts);
-  // ertesi gün yeniden kazanılır
-  const r3 = await LG.sync(st, 'a', { events: [{ id: 'les:N5:8.1' }] }, T0 + D);
-  assert.equal(r3.added.pts, ECON.kinds.les.pts);
+  const ids = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3', '4.1', '4.2', '4.3', '5.1', '5.2', '5.3', '6.1', '6.2', '6.3'];
+  const r = await LG.sync(st, 'a', { events: ids.map(x => ({ id: 'les:N5:' + x })) }, T0 + 60e3);
+  assert.equal(r.added.pts, ids.length * ECON.kinds.les.pts); // 18 × 25 = 450
+  assert.equal(st.docs.get('lg/a').data.fl, 1); // saatte 400 üstü: işaretlendi
+  const again = await LG.sync(st, 'a', { events: ids.map(x => ({ id: 'les:N5:' + x })) }, T0 + 2 * H);
+  assert.equal(again.added.pts, 0, 'aynı dersler ikinci kez puan vermez');
 });
 
 test('aynı istek iki kez aynı anda gönderilince ödül bir kez yazılır', async () => {
@@ -181,9 +176,9 @@ test('kendi sıran ilk 50 dışında da hesaplanır', async () => {
 test('unvan üst sınırı yeterliliklere bağlı; geçersiz avatar yazılmaz', async () => {
   const st = setup();
   const r = await LG.sync(st, 'a', { events: [], ti: 6, av: 'javascript:alert(1)' }, T0);
-  assert.equal(r.me.ti, 1); assert.equal(st.docs.get('lg/a').data.av, '');
+  assert.equal(r.me.ti, 2); assert.equal(st.docs.get('lg/a').data.av, '');
   const r2 = await LG.sync(st, 'a', { events: [{ id: 'lvp:N5' }], ti: 6, av: 'c-kon' }, T0 + 60e3);
-  assert.equal(r2.me.ti, 2); assert.equal(st.docs.get('lg/a').data.av, 'c-kon');
+  assert.equal(r2.me.ti, 4); assert.equal(st.docs.get('lg/a').data.av, 'c-kon');
 });
 
 test('ryo harcama tekil ve bakiye kontrollü', async () => {

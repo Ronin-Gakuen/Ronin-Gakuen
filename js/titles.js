@@ -1,7 +1,8 @@
 /* Ronin Gakuen — Unvan görsel dili: armalar (kamon), Unvanlar sayfası (#titles), kazanım ekranı.
    Veri ve koşullar js/learn.js'te (A.UNVAN, A.unvan). Burada yalnız görünüm var.
 
-   Tasarım: her unvan bir "mon" (aile arması) gibi çizilir. Arma üç katmandan oluşur:
+   Tasarım (2. sürüm): sade rozet; ayrıntı aşağıda A.titleCrest'te.
+   Eski açıklama: Arma üç katmandan oluşur:
      1) çerçeve — basamak yükseldikçe süslenir (tek halka → çift halka → noktalı halka → sekizgen → taraklı halka → ışınlı güneş → altın ışınlı çift halka);
      2) zemin rengi — her unvanın kendi geleneksel Japon rengi (kuri, ai, asagi, beni, fuji, kincha, kogane);
      3) motif — unvanın hikâyesi: hasır şapka, fırça, dalgalar, çapraz kılıçlar, yelpaze, torii kapısı, Fuji ve güneş.
@@ -13,68 +14,18 @@ const T = (a, b) => (A.T ? A.T(a, b) : a);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Geleneksel renkler: [zemin, koyu kenar, motif/ışık]
-const PAL = [
-  ['#9c7a4b', '#5e4627', '#f6ead2'], // 栗 kuri — yolcu: hasır ve toprak
-  ['#2f3f6b', '#1a2442', '#f3efe3'], // 藍 ai — talebe: mürekkep
-  ['#2b7a83', '#164a50', '#eef7f4'], // 浅葱 asagi — ronin: deniz dalgası
-  ['#a8323a', '#651b21', '#fbeee6'], // 紅 beni — kılıççı
-  ['#6d4a8c', '#3f2856', '#f6eefb'], // 藤 fuji — usta vekili
-  ['#8a6420', '#4f380f', '#fff3d6'], // 金茶 kincha — usta
-  ['#c0901f', '#6e4d07', '#fffaf0']  // 黄金 kogane — üstat
-];
-A.TITLE_PAL = PAL;
-let uid = 0;
-const P = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-const f = n => Math.round(n * 10) / 10;
-function frame(i, c) {
-  const [bg, dk, lt] = c;
-  const ring = (r, w, col) => `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
-  if (i === 0) return ring(54, 4, dk);
-  if (i === 1) return ring(55, 3, dk) + ring(49, 1.6, lt);
-  if (i === 2) { let d = ''; for (let k = 0; k < 12; k++) { const [x, y] = P(60, 60, 53, k * Math.PI / 6); d += `<circle cx="${f(x)}" cy="${f(y)}" r="2.4" fill="${lt}"/>`; } return ring(57, 2.4, dk) + d + ring(48, 1.4, lt); }
-  if (i === 3) { const oct = r => Array.from({ length: 8 }, (_, k) => P(60, 60, r, Math.PI / 8 + k * Math.PI / 4).map(f).join(',')).join(' ');
-    return `<polygon points="${oct(58)}" fill="none" stroke="${dk}" stroke-width="3"/><polygon points="${oct(51)}" fill="none" stroke="${lt}" stroke-width="1.4"/>`; }
-  if (i === 4) { let d = ''; for (let k = 0; k < 16; k++) { const a0 = k * Math.PI / 8, a1 = a0 + Math.PI / 8; const [x0, y0] = P(60, 60, 52, a0), [x1, y1] = P(60, 60, 52, a1);
-      d += `${k ? 'L' : 'M'}${f(x0)} ${f(y0)} A 7 7 0 0 1 ${f(x1)} ${f(y1)} `; }
-    return `<path d="${d}Z" fill="none" stroke="${dk}" stroke-width="3"/>` + ring(46, 1.4, lt); }
-  const rays = (n, r0, r1, w, col) => { let d = ''; for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, [x0, y0] = P(60, 60, r0, a), [x1, y1] = P(60, 60, r1, a); d += `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`; } return `<path d="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
-  if (i === 5) return rays(16, 50, 58, 3, dk) + ring(49, 2.4, dk) + ring(45, 1.2, lt);
-  return rays(24, 50, 59, 2.6, '#e2b648') + ring(50, 3, dk) + ring(46, 1.4, lt) + ring(58.5, 1, '#e2b648');
-}
-function motif(i, c) {
-  const lt = c[2], dk = c[1];
-  switch (i) {
-    case 0: // 笠 hasır şapka (kasa) ve yol
-      return `<path d="M24 70 Q60 26 96 70 Q60 61 24 70Z" fill="${lt}"/><path d="M36 63 Q60 40 84 63" fill="none" stroke="${dk}" stroke-width="1.6" opacity=".55"/><path d="M47 54 L60 40 L73 54" fill="none" stroke="${dk}" stroke-width="1.4" opacity=".45"/><path d="M34 84 Q60 78 86 84" fill="none" stroke="${lt}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5"/>`;
-    case 1: // 筆 fırça ve mürekkep damlası
-      return `<g transform="rotate(32 60 60)"><rect x="55" y="22" width="10" height="46" rx="2.5" fill="${lt}"/><rect x="55" y="34" width="10" height="3" fill="${dk}" opacity=".5"/><path d="M54.5 68 h11 q0 10 -5.5 22 q-5.5 -12 -5.5 -22Z" fill="${lt}"/></g><path d="M38 84 q4 -8 8 0 a4 4 0 1 1 -8 0Z" fill="${lt}"/>`;
-    case 2: { // 青海波 dalgalar (seigaiha)
-      const arc = (cx, cy) => [18, 12.5, 7].map((r, k) => `<path d="M${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="${k % 2 ? 'none' : c[0]}" stroke="${lt}" stroke-width="2.6"/>`).join('');
-      return arc(60, 56) + arc(42, 76) + arc(78, 76) + arc(60, 94);
-    }
-    case 3: { // 剣 çapraz kılıçlar
-      const sw = r => `<g transform="rotate(${r} 60 60)"><path d="M58.4 20 L61.6 20 L62 76 L58 76Z" fill="${lt}"/><path d="M60 16 L62 21 L58 21Z" fill="${lt}"/><rect x="51" y="75" width="18" height="4" rx="2" fill="${lt}"/><rect x="57.6" y="79" width="4.8" height="16" rx="1.5" fill="${lt}"/><path d="M58 82h4M58 86h4M58 90h4" stroke="${dk}" stroke-width="1"/></g>`;
-      return sw(40) + sw(-40);
-    }
-    case 4: { // 扇 yelpaze
-      const a0 = Math.PI * 1.12, a1 = Math.PI * 1.88, R = 40, cx = 60, cy = 84; const [x0, y0] = P(cx, cy, R, a0), [x1, y1] = P(cx, cy, R, a1);
-      let ribs = ''; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8, [x, y] = P(cx, cy, R - 2, a), [xi, yi] = P(cx, cy, 14, a); ribs += `M${f(xi)} ${f(yi)}L${f(x)} ${f(y)}`; }
-      const [i0x, i0y] = P(cx, cy, 14, a0), [i1x, i1y] = P(cx, cy, 14, a1);
-      return `<path d="M${f(i0x)} ${f(i0y)} L${f(x0)} ${f(y0)} A ${R} ${R} 0 0 1 ${f(x1)} ${f(y1)} L${f(i1x)} ${f(i1y)} A 14 14 0 0 0 ${f(i0x)} ${f(i0y)}Z" fill="${lt}"/><path d="${ribs}" stroke="${dk}" stroke-width="1.2" opacity=".55"/><circle cx="${cx}" cy="${cy}" r="4" fill="${lt}"/><circle cx="60" cy="50" r="6" fill="${c[0]}"/>`;
-    }
-    case 5: // 鳥居 torii kapısı
-      return `<path d="M22 36 Q60 28 98 36 L96 43 Q60 36 24 43Z" fill="${lt}"/><rect x="30" y="50" width="60" height="5" rx="1" fill="${lt}"/><rect x="38" y="41" width="6.5" height="50" fill="${lt}"/><rect x="75.5" y="41" width="6.5" height="50" fill="${lt}"/><rect x="57" y="43" width="6" height="8" fill="${lt}"/><rect x="34" y="89" width="14" height="4" fill="${lt}"/><rect x="72" y="89" width="14" height="4" fill="${lt}"/>`;
-    default: // 富士と日 Fuji ve güneş
-      return `<circle cx="60" cy="42" r="15" fill="#d8432f"/><path d="M20 88 L50 46 Q60 38 70 46 L100 88Z" fill="${lt}"/><path d="M50 46 Q60 38 70 46 L74 52 L68 50 L64 55 L60 50 L56 55 L52 50 L46 52Z" fill="#ffffff"/><path d="M20 88 L100 88" stroke="${dk}" stroke-width="2"/>`;
-  }
-}
-// Arma SVG'si. o.locked: gri silüet; o.size px
+// Sade rozet: ince halka + yumuşak zemin + unvanın tek kanjisi. Her unvanın kendi rengi var; seviye yeterliliğiyle
+// kazanılan unvanlarda (tek sıralar: 3, 5, 7, 9, 11) ikinci ince halka bulunur. Kilitli unvan gri ve kesik çizgili.
+const COL = ['#7d8592', '#9c7a4b', '#3f6fb5', '#2b7a83', '#3f8f5a', '#b03a40', '#b5542a', '#7a4f9a', '#4a4598', '#8a6420', '#a8781a', '#c0901f'];
+A.TITLE_COL = COL;
 A.titleCrest = function (i, o = {}) {
-  const c = PAL[i] || PAL[0], id = 'tc' + (++uid), s = o.size || 64;
-  return `<svg class="tcrest t${i} ${o.locked ? 'locked' : ''} ${o.cls || ''}" width="${s}" height="${s}" viewBox="0 0 120 120" role="img" aria-label="${esc(o.label || '')}" ${o.label ? '' : 'aria-hidden="true"'}>
-   <defs><radialGradient id="${id}" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="${c[0]}" stop-opacity=".92"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs>
-   <circle cx="60" cy="60" r="${i === 3 ? 56 : 58}" fill="url(#${id})"/>${frame(i, c)}<g class="tc-m">${motif(i, c)}</g></svg>`;
+  const u = (A.UNVAN || [])[i] || {}, s = o.size || 64, lock = !!o.locked;
+  const c = lock ? 'var(--rg-mute)' : COL[i] || COL[0], milestone = i % 2 === 1 && i > 1;
+  return `<svg class="tcrest t${i} ${lock ? 'locked' : ''} ${o.cls || ''}" width="${s}" height="${s}" viewBox="0 0 120 120" role="img" aria-label="${esc(o.label || '')}" ${o.label ? '' : 'aria-hidden="true"'}>
+   <circle cx="60" cy="60" r="55" fill="var(--rg-surface)" stroke="${c}" stroke-width="${lock ? 2.5 : 4}" ${lock ? 'stroke-dasharray="6 6"' : ''}/>
+   <circle cx="60" cy="60" r="46" fill="${c}" fill-opacity="${lock ? .06 : .12}"/>
+   ${milestone && !lock ? `<circle cx="60" cy="60" r="49.5" fill="none" stroke="${c}" stroke-width="1.5"/>` : ''}
+   <text x="60" y="61" text-anchor="middle" dominant-baseline="central" font-family="Klee One, Noto Sans JP, serif" font-weight="600" font-size="52" fill="${c}">${esc(u.ic || '')}</text></svg>`;
 };
 const U = () => (A.UNVAN || []);
 // Profil, sıralama ve kartlarda kullanılan küçük gösterim (arma + Japonca + ad)
@@ -100,7 +51,7 @@ A.titleCard = function (opt = {}) {
 /* ---------- Unvanlar sayfası ---------- */
 function titlesHtml() {
   const u = A.unvan(), log = (A.S.tiLog || {});
-  const hero = `<section class="thero t${u.idx}"><div class="thero-crest">${A.titleCrest(u.idx, { size: 148, label: u.name })}</div>
+  const hero = `<section class="thero t${u.idx}"><div class="thero-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
     <div class="thero-b"><small>${T('Şu anki unvanın', 'Your current title')} · ${u.idx + 1}/${U().length}</small><h2><span class="jp" lang="ja">${esc(u.jp)}</span> <i>${esc(u.ro)}</i></h2><p class="thero-n">${esc(u.name)}</p><p>${esc(u.meaning)}</p>
      ${u.next ? `<div class="tnext"><div class="row between"><b>${T('Sonraki', 'Next')}: <span lang="ja">${esc(u.next.jp)}</span> ${esc(u.next.name)}</b><span>%${nextPct(u)}</span></div>${reqList(u.next.reqs)}</div>` : `<p><b>${T('Yolun zirvesindesin.', 'You stand at the summit.')}</b></p>`}</div></section>`;
   const ladder = U().map((t, i) => {
@@ -146,7 +97,7 @@ function checkNew() {
 function showEarn(u) {
   const old = $('#tearn'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'tearn'; d.className = 'tearn t' + u.idx; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'tearn-h');
-  d.innerHTML = `<div class="tearn-box"><div class="tearn-rays" aria-hidden="true"></div><div class="tearn-crest">${A.titleCrest(u.idx, { size: 168, label: u.name })}</div>
+  d.innerHTML = `<div class="tearn-box"><div class="tearn-rays" aria-hidden="true"></div><div class="tearn-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
     <small>${T('Yeni unvan', 'New title')}</small><h2 id="tearn-h"><span class="jp" lang="ja">${esc(u.jp)}</span></h2><p class="tearn-n">${esc(u.name)} <i>· ${esc(u.ro)}</i></p><p>${esc(u.meaning)}</p>
     ${u.next ? `<p class="sm muted">${T('Sonraki', 'Next')}: ${esc(u.next.name)} — ${u.next.reqs.map(q => esc(q.label)).join(' · ')}</p>` : ''}
     <div class="row center"><button class="btn pri" data-x>${T('Devam', 'Continue')}</button><a class="btn" href="#titles" data-x>${T('Unvanlar', 'Titles')}</a></div></div>`;

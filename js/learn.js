@@ -120,32 +120,42 @@ A.checkLevelPass = function () {
 };
 
 /* ---------- Unvan ---------- */
-// Yeni unvan basamakları (Aralık 2026). Japonca öğrenme yolculuğunu anlatır: yola çıkan yolcu → yazıya başlayan talebe →
-// ilk seviyesini bitiren ronin → kılıcını (dilini) kullanan kenshi → başkasına öğretebilen usta vekili → usta → üstat.
-// Her biri bir seviye yeterliliği (JLPT seviyesinden AYRI bir başarı derecesi) ve gerçek çalışma günleri ister.
+// Unvan basamakları (15 Ara, 2. sürüm, 12 basamak): her JLPT seviyesinde iki unvan var. Biri seviyenin yarısında
+// (yeterlilik %50), biri yeterlilik kazanılınca. Her basamak ayrıca gerçek çalışma günü ister. Puanla (XP) kazanılmaz.
 // ic: Bugün sayfası gibi düz metin yerlerinde kullanılan tek karakterlik işaret (arma çizimi js/titles.js'te).
 const studyDays = () => Object.values(S().log || {}).filter(l => l && (l.r || 0) >= 10).length;
 const kanaDone = () => { const k = levelData('N5').kana; return k.have >= need('N5', 'kana', k.total); };
 const UNVAN = [
-  { key: 'tabi', jp: '旅人', ro: 'tabibito', tr: 'Yolcu', en: 'Traveller', ic: '笠', req: [],
-    m: ['Hasır şapkanı taktın, yola çıktın. Her ustanın ilk adımı.', 'You put on the straw hat and set out. Every master’s first step.'] },
-  { key: 'shosei', jp: '書生', ro: 'shosei', tr: 'Talebe', en: 'Scholar', ic: '筆', req: [['kana'], ['days', 5]],
-    m: ['Kana yazısını öğrendin; artık Japoncayı okuyabilen bir talebesin.', 'You learned kana; you can now read Japanese as a scholar.'] },
-  { key: 'ronin', jp: '浪人', ro: 'rōnin', tr: 'Ronin', en: 'Ronin', ic: '波', req: [['lv', 'N5'], ['days', 15]],
-    m: ['N5’i bitirdin. Ustasız ama kararlı: yol artık senin.', 'You completed N5. Masterless but resolute: the road is yours.'] },
-  { key: 'kenshi', jp: '剣士', ro: 'kenshi', tr: 'Kılıççı', en: 'Swordsman', ic: '剣', req: [['lv', 'N4'], ['days', 40]],
-    m: ['N4 ile günlük Japoncayı kılıç gibi kullanmaya başladın.', 'With N4 you wield everyday Japanese like a blade.'] },
-  { key: 'shihandai', jp: '師範代', ro: 'shihandai', tr: 'Usta vekili', en: 'Assistant master', ic: '扇', req: [['lv', 'N3'], ['days', 80]],
-    m: ['N3: gerçek metinleri anlıyor, yeni başlayanlara yol gösterebiliyorsun.', 'N3: you understand real texts and can guide beginners.'] },
-  { key: 'shihan', jp: '師範', ro: 'shihan', tr: 'Usta', en: 'Master', ic: '門', req: [['lv', 'N2'], ['days', 140]],
-    m: ['N2: gazete, iş ve resmî dil. Dojonun kapısı artık senin.', 'N2: newspapers, work and formal language. The dojo gate is yours.'] },
-  { key: 'tatsujin', jp: '達人', ro: 'tatsujin', tr: 'Üstat', en: 'Grand master', ic: '峰', req: [['lv', 'N1'], ['days', 220]],
-    m: ['N1: zirvedesin. Bilgi artık sende aktarılmayı bekliyor.', 'N1: you stand on the summit. The teaching now lives in you.'] }
+  { key: 'nyumon', jp: '入門', ro: 'nyūmon', tr: 'Yeni gelen', en: 'Newcomer', ic: '入', req: [],
+    m: ['Okulun kapısından girdin.', 'You stepped through the school gate.'] },
+  { key: 'minarai', jp: '見習い', ro: 'minarai', tr: 'Çırak', en: 'Apprentice', ic: '見', req: [['kana'], ['days', 3]],
+    m: ['Hiragana ve katakanayı öğrendin.', 'You learned hiragana and katakana.'] },
+  { key: 'shosei', jp: '書生', ro: 'shosei', tr: 'Talebe', en: 'Student', ic: '書', req: [['half', 'N5'], ['days', 10]],
+    m: ['N5 yolunun yarısını geçtin.', 'You are halfway through N5.'] },
+  { key: 'ronin', jp: '浪人', ro: 'rōnin', tr: 'Ronin', en: 'Ronin', ic: '浪', req: [['lv', 'N5'], ['days', 20]],
+    m: ['N5 yeterliliğini kazandın.', 'You earned N5 proficiency.'] },
+  { key: 'montei', jp: '門弟', ro: 'montei', tr: 'Mürit', en: 'Disciple', ic: '弟', req: [['half', 'N4'], ['days', 30]],
+    m: ['N4 yolunun yarısını geçtin.', 'You are halfway through N4.'] },
+  { key: 'kenshi', jp: '剣士', ro: 'kenshi', tr: 'Kılıççı', en: 'Swordsman', ic: '剣', req: [['lv', 'N4'], ['days', 45]],
+    m: ['N4 yeterliliğini kazandın.', 'You earned N4 proficiency.'] },
+  { key: 'bushi', jp: '武士', ro: 'bushi', tr: 'Savaşçı', en: 'Warrior', ic: '武', req: [['half', 'N3'], ['days', 65]],
+    m: ['N3 yolunun yarısını geçtin.', 'You are halfway through N3.'] },
+  { key: 'shihandai', jp: '師範代', ro: 'shihandai', tr: 'Usta yardımcısı', en: 'Assistant master', ic: '代', req: [['lv', 'N3'], ['days', 90]],
+    m: ['N3 yeterliliğini kazandın.', 'You earned N3 proficiency.'] },
+  { key: 'shihan', jp: '師範', ro: 'shihan', tr: 'Usta', en: 'Master', ic: '師', req: [['half', 'N2'], ['days', 115]],
+    m: ['N2 yolunun yarısını geçtin.', 'You are halfway through N2.'] },
+  { key: 'tatsujin', jp: '達人', ro: 'tatsujin', tr: 'Üstat', en: 'Expert', ic: '達', req: [['lv', 'N2'], ['days', 145]],
+    m: ['N2 yeterliliğini kazandın.', 'You earned N2 proficiency.'] },
+  { key: 'meijin', jp: '名人', ro: 'meijin', tr: 'Ünlü usta', en: 'Renowned master', ic: '名', req: [['half', 'N1'], ['days', 180]],
+    m: ['N1 yolunun yarısını geçtin.', 'You are halfway through N1.'] },
+  { key: 'kaiden', jp: '皆伝', ro: 'kaiden', tr: 'Tam ehliyet', en: 'Full mastery', ic: '皆', req: [['lv', 'N1'], ['days', 220]],
+    m: ['N1 yeterliliğini kazandın. Okulun bütün bilgisi sende.', 'You earned N1 proficiency. The whole teaching is yours.'] }
 ];
 A.UNVAN = UNVAN;
 function reqState(r, days) {
   if (r[0] === 'kana') { const k = levelData('N5').kana, n = need('N5', 'kana', k.total); return { done: k.have >= n, have: Math.min(k.have, n), need: n, label: T('Temel hiragana ve katakanayı öğren', 'Learn basic hiragana and katakana'), href: '#kana' }; }
   if (r[0] === 'days') return { done: days >= r[1], have: Math.min(days, r[1]), need: r[1], label: T(`${r[1]} çalışma günü`, `${r[1]} study days`) };
+  if (r[0] === 'half') { let pct = 0; try { pct = A.levelPassed(r[1]) ? 100 : A.readiness(r[1]).pct; } catch (e) { } return { done: pct >= 50, have: Math.min(pct, 50), need: 50, pct: true, label: T(`${r[1]} yeterliliğinin yarısı (%50)`, `Half of ${r[1]} proficiency (50%)`), href: '#readiness' }; }
   if (r[0] === 'lv') { let pct = 0; try { pct = A.levelPassed(r[1]) ? 100 : A.readiness(r[1]).pct; } catch (e) { } return { done: A.levelPassed(r[1]), have: pct, need: 100, pct: true, label: T(`${r[1]} seviye yeterliliği`, `${r[1]} level proficiency`), href: '#readiness' }; }
   return { done: false, have: 0, need: 1, label: '' };
 }
@@ -165,67 +175,6 @@ A.unvanReqs = (i, days = studyDays()) => (UNVAN[i] ? UNVAN[i].req.map(r => reqSt
 A.rank = () => A.unvan();
 A.unvanPill = (u = A.unvan()) => `<span class="pill">${u.ic} <span class="jp" lang="ja">${u.jp}</span> ${esc(u.name)}</span>`;
 
-/* ---------- seviye erişimi (Yolculuk ve seviye seçici) ----------
-   Bir seviye yalnız şu durumlarda AÇIK (aktif çalışılabilir) olur:
-     - N5 her zaman açık;
-     - bir önceki seviyenin yeterliliği kazanılmışsa;
-     - seviye tespit sınavı o seviyeden (ya da üstünden) başlamayı önerdiyse;
-     - kullanıcının bu değişiklikten ÖNCE o seviyede kaydedilmiş ilerlemesi varsa (geçiş: kazanılmış hak kaybolmaz).
-   Açık en yüksek seviyenin altındaki her seviye de açıktır. Seviye seçicisi seviyeyi yükseltmez; kilitli seviye seçilemez. */
-const lvIdx = L => LEVELS.indexOf(L);
-function accessMigrate() {
-  const s = S(); if (!s || s.lvAccV) return;
-  const acc = s.lvAcc = s.lvAcc || {}, pn = (s.path && s.path.n) || {}, po = (s.path && s.path.open) || {};
-  for (const L of LEVELS.slice(1)) {
-    const x = (s.lv || {})[L] || {};
-    const prog = Object.keys(x.les || {}).length || (x.mock || []).length || (x.jmock || []).length || Object.keys(x.rd || {}).length || Object.keys(x.ls || {}).length
-      || Object.keys(pn).some(k => k.startsWith(L + ':')) || po[L];
-    if (prog) acc[L] = { by: 'legacy', d: A.today ? A.today() : '' };
-  }
-  s.lvAccV = 1; A.save && A.save();
-}
-const placementTop = () => { let m = 0; for (const t of (S().tests || [])) if (t && t.type === 'placement' && !t.skipped && t.study) m = Math.max(m, lvIdx(t.study)); return m; };
-A.maxLevelIdx = function () {
-  if (!S()) return 0;
-  accessMigrate();
-  let m = 0;
-  LEVELS.forEach((L, i) => { if (i && A.levelPassed(LEVELS[i - 1])) m = Math.max(m, i); if (i && (S().lvAcc || {})[L]) m = Math.max(m, i); });
-  return Math.max(m, placementTop());
-};
-A.levelUnlocked = L => lvIdx(L) >= 0 && lvIdx(L) <= A.maxLevelIdx();
-// Kilit nedeni ve açılış yolu (ekranlarda gösterilir)
-A.levelLockInfo = function (L) {
-  const i = lvIdx(L), prev = LEVELS[i - 1], mx = A.maxLevelIdx();
-  if (A.levelUnlocked(L)) return null;
-  const next = i === mx + 1; let r = null; try { r = A.readiness(prev); } catch (e) { }
-  return { L, prev, next, readiness: r,
-    why: next ? T(`${L}, ${prev} seviye yeterliliğini kazandığında açılır.`, `${L} opens when you earn ${prev} level proficiency.`)
-      : T(`${L}, önce ${LEVELS[mx + 1]} ve sonraki seviyeler tamamlanınca açılır.`, `${L} opens after ${LEVELS[mx + 1]} and the levels after it.`),
-    exam: prev === 'N5' ? '#mock-exam' : `#lv-${lo(prev)}-exam` };
-};
-// Seçilmiş seviye kilitliyse (ör. eski sürümde elle N3 seçilmişse) açık en yüksek seviye kullanılır; kayıt değiştirilmez
-const act0 = A.activeLevel;
-A.activeLevel = function () { const L = act0.call(this); if (A.levelUnlocked(L)) return L; return LEVELS[Math.min(lvIdx(L) < 0 ? 0 : lvIdx(L), A.maxLevelIdx())]; };
-const set0 = A.setLevel;
-A.setLevel = function (L) {
-  if (!A.levelUnlocked(L)) { const k = A.levelLockInfo(L); A.toast && A.toast('🔒 ' + (k ? k.why : L)); return false; }
-  return set0.call(this, L);
-};
-// Kilitli seviyenin sayfası: ne içerdiği, neden kilitli olduğu, nasıl açılacağı (kanji/kelime listeleri göz atmak için açık kalır)
-function lockedHtml(L) {
-  const k = A.levelLockInfo(L), ix = ((window.JD || {}).lvIndex || {})[L] || {}, r = k.readiness;
-  const meta = (A.LEVELS || []).find(m => m.id === L) || {};
-  const prevBar = r ? `<div class="lk-prog"><div class="row between"><b>${k.prev} ${T('yeterliliği', 'proficiency')}</b><span>%${r.pct}</span></div><div class="bar"><i style="width:${r.pct}%"></i></div>
-    ${r.weak.length ? `<p class="sm muted">${T('Eksik alanlar', 'Gaps')}: ${r.weak.slice(0, 4).map(a => `<a href="${a.href}">${esc(a.label)}</a> ${a.have}/${a.need}`).join(' · ')}</p>` : ''}</div>` : '';
-  return `<section class="lvlock card"><div class="lk-seal" aria-hidden="true"><span lang="ja">${L}</span><i>🔒</i></div>
-    <div class="lk-body"><small class="muted">JLPT ${L} · ${esc(meta.desc || '')}</small><h2>${T(`${L} henüz kilitli`, `${L} is locked`)}</h2><p>${esc(k.why)}</p>
-    <p class="sm muted">${T(`${ix.les || '?'} ders · ${ix.kanji ? [...ix.kanji].length : '?'} kanji · ${ix.words || '?'} kelime seni bekliyor.`, `${ix.les || '?'} lessons · ${ix.kanji ? [...ix.kanji].length : '?'} kanji · ${ix.words || '?'} words await you.`)}</p>
-    ${k.next ? prevBar : ''}
-    <div class="row">${k.next ? `<a class="btn pri" href="#readiness">${T('Ne gerekiyor?', 'What is needed?')}</a><a class="btn" href="${k.exam}">${T(`${k.prev} denemesiyle geç`, `Pass by the ${k.prev} mock`)}</a>` : ''}<a class="btn" href="#journey">${T('Yolculuğa dön', 'Back to the journey')}</a></div>
-    <p class="sm muted">${T(`Seviyeyi zaten biliyorsan: ${k.prev} deneme sınavının ilk iki denemesinden birinde %80+ (her alanda %60+) ya da seviye tespit sınavı da kilidi açar. Kanji ve kelime listelerine göz atabilirsin.`, `Already know it? 80%+ (60%+ per area) in one of your first two ${k.prev} mocks, or the placement test, also unlocks it. You can browse the kanji and word lists.`)}
-     <a href="#lv-${lo(L)}-kanji">${T('Kanji listesi', 'Kanji list')}</a> · <a href="#lv-${lo(L)}-vocab">${T('Kelime listesi', 'Word list')}</a> · <a href="#placement">${T('Seviye tespiti', 'Placement test')}</a></p></div></section>`;
-}
-A.levelLockedHtml = lockedHtml;
 
 /* ---------- ekran: seviye yeterliliği ---------- */
 const bar = p => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`;
@@ -248,16 +197,6 @@ function readinessHtml() {
 const r0 = A.route;
 A.route = function () {
   const h = decodeURIComponent(A.rt((location.hash || '').slice(1)));
-  const m = h.match(/^lv-(n[1-4])(?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program)(?:-(.+))?)?$/);
-  if (m && !A.sess) {
-    const L = m[1].toUpperCase(), sec = m[2] || 'hub';
-    if (!A.levelUnlocked(L) && sec !== 'kanji' && sec !== 'kelime') {
-      A.stopSpeak && A.stopSpeak();
-      document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'yol'));
-      $('#view').innerHTML = lockedHtml(L); window.scrollTo(0, 0); return;
-    }
-    if (!A.levelUnlocked(L)) { const out = r0.apply(this, arguments); setTimeout(() => { const v = $('#view'); if (v && !v.querySelector('.lvpeek')) v.insertAdjacentHTML('afterbegin', `<p class="notice sm lvpeek">🔒 ${T(`${L} kilitli: bu listeye yalnız göz atıyorsun. Çalışmaya ${A.levelLockInfo(L).next ? A.levelLockInfo(L).prev + ' yeterliliğinden' : 'önceki seviyeleri bitirdikten'} sonra başlarsın.`, `${L} is locked: you are only browsing this list.`)} <a href="#lv-${lo(L)}">${T('Neden?', 'Why?')}</a></p>`); }, 400); return out; }
-  }
   if (h !== 'readiness') return r0.apply(this, arguments);
   if (A.sess) return;
   A.stopSpeak && A.stopSpeak();

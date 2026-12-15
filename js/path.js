@@ -100,9 +100,12 @@ function section(L) {
 const isDone = n => (n.done ? n.done() : false) || pDone(n.id);
 const flat = units => units.flatMap((u, ui) => u.nodes.map(n => Object.assign(n, { ui })));
 function secDone(L) { const u = section(L); return !!u && flat(u).every(isDone); }
-// Bölüm yalnız seviye açıksa aktif olur (js/learn.js A.levelUnlocked): önceki seviyenin yeterliliği, seviye tespiti
-// ya da bu değişiklikten önce o seviyede kaydedilmiş ilerleme. Seviye seçicisi ya da "göz at" bölümü açmaz.
-function secOpen(L) { return LEVELS.indexOf(L) === 0 || (A.levelUnlocked ? A.levelUnlocked(L) : false); }
+function secOpen(L) {
+  const i = LEVELS.indexOf(L); if (i === 0) return true;
+  if (st().open[L] || A.activeLevel() === L) return true;
+  const s = lvS(L); if (Object.keys(s.les || {}).length || (s.mock || []).length) return true;
+  return secDone(LEVELS[i - 1]);
+}
 // her düğümün durumu: done | cur | open | lock
 function states(L) {
   const units = section(L); if (!units) return null;
@@ -149,28 +152,18 @@ function secHead(L, i, open, body, act) {
   const S = SEC[L];
   return `<div class="psec-h"><div class="psec-seal" lang="ja" aria-hidden="true">${S[0]}</div><div class="psec-t"><small>${secName(i)} · JLPT ${L} · <span lang="ja">${S[0]}</span> <i>${S[1]}</i></small><h3>${esc(T(...S[2]))}</h3><p>${esc(T(...S[3]))}</p>${body}</div><div class="psec-a">${act}</div></div>`;
 }
-// Kilitli bölüm: gelecekteki hedef. Dersleri/durakları gösterilmez; neden kilitli olduğu ve nasıl açılacağı yazar.
-function lockedSec(L, i) {
-  const k = A.levelLockInfo ? A.levelLockInfo(L) : null, idx = (JD.lvIndex || {})[L] || {}, r = k && k.readiness;
-  const S0 = SEC[L];
-  const prog = k && k.next && r ? `<div class="psec-prog lk"><div class="bar"><i style="width:${r.pct}%"></i></div><span>${k.prev} ${T('yeterliliği', 'proficiency')} %${r.pct}${r.weak.length ? ' · ' + T('eksik', 'gaps') + ': ' + r.weak.slice(0, 3).map(a => esc(a.label)).join(', ') : ''}</span></div>` : '';
-  return `<section class="psec locked future ${k && k.next ? 'nextup' : ''}" data-l="${L}"><div class="psec-h"><div class="psec-seal" lang="ja" aria-hidden="true">${S0[0]}<i class="psec-lock">🔒</i></div>
-    <div class="psec-t"><small>${secName(i)} · JLPT ${L} · <span lang="ja">${S0[0]}</span> <i>${S0[1]}</i> · ${T('kilitli', 'locked')}</small><h3>${esc(T(...S0[2]))}</h3>
-    <p class="muted sm">${esc(k ? k.why : '')} ${T(`${idx.les || '?'} ders · ${idx.kanji ? [...idx.kanji].length : '?'} kanji · ${idx.words || '?'} kelime.`, `${idx.les || '?'} lessons · ${idx.kanji ? [...idx.kanji].length : '?'} kanji · ${idx.words || '?'} words.`)}</p>${prog}</div>
-    <div class="psec-a">${k && k.next ? `<a class="btn sm" href="#readiness">${T('Ne gerekiyor?', 'What is needed?')}</a><a class="btn sm" href="${k.exam}">${T(`${k.prev} denemesiyle geç`, `Pass by ${k.prev} mock`)}</a>` : ''}</div></div></section>`;
-}
 function secHtml(L, i) {
-  if (!secOpen(L)) return lockedSec(L, i);
-  const open = true, x = states(L), exp = expanded === L, passed = A.levelPassed && A.levelPassed(L);
+  const open = secOpen(L), x = states(L), exp = expanded === L;
+  const test = `<a class="btn sm" href="${L === 'N5' ? '#mock-exam' : `#lv-${L.toLowerCase()}-exam`}">${T('Sınavla atla', 'Test out')}</a>`;
   if (!x) {
     const idx = (JD.lvIndex || {})[L] || {};
-    return `<section class="psec ${passed ? 'passed' : ''}" data-l="${L}">${secHead(L, i, open, `<p class="muted sm">${T(`${idx.les || '?'} ders · ${idx.kanji ? idx.kanji.length : '?'} kanji · ${idx.words || '?'} kelime`, `${idx.les || '?'} lessons · ${idx.kanji ? idx.kanji.length : '?'} kanji · ${idx.words || '?'} words`)}</p>`,
-      `<button class="btn pri" data-load="${L}">${T('Bölümü aç', 'Open section')}</button>`)}</section>`;
+    return `<section class="psec ${open ? '' : 'locked'}" data-l="${L}">${secHead(L, i, open, `<p class="muted sm">${T(`${idx.les || '?'} ders · ${idx.kanji ? idx.kanji.length : '?'} kanji · ${idx.words || '?'} kelime`, `${idx.les || '?'} lessons · ${idx.kanji ? idx.kanji.length : '?'} kanji · ${idx.words || '?'} words`)}</p>`,
+      `<button class="btn ${open ? 'pri' : ''}" data-load="${L}">${open ? T('Bölümü aç', 'Open section') : T('Göz at', 'Preview')}</button>${open ? '' : test}`)}</section>`;
   }
   const d = x.s.filter(s => s === 'done').length, pct = Math.round(d / x.nodes.length * 100);
-  const body = `<div class="psec-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${d}/${x.nodes.length} ${T('adım', 'steps')} · ${x.units.length} ${T('ünite', 'units')}</span></div>${passed ? `<p class="sm psec-pass"><span lang="ja">皆伝</span> ✓ ${T(`${L} yeterliliği kazanıldı`, `${L} proficiency earned`)}</p>` : ''}`;
-  const act = `<button class="btn ${exp ? '' : 'pri'}" data-tog="${L}">${exp ? T('Kapat', 'Collapse') : passed ? T('Tekrar et', 'Review') : (d ? T('Devam et', 'Continue') : T('Başla', 'Start'))}</button>`;
-  return `<section class="psec ${passed ? 'passed' : ''} ${exp ? 'exp' : ''}" data-l="${L}">${secHead(L, i, open, body, act)}
+  const body = `<div class="psec-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${d}/${x.nodes.length} ${T('adım', 'steps')} · ${x.units.length} ${T('ünite', 'units')}</span></div>${open ? '' : `<p class="muted sm">🔒 ${T('Önceki bölümü bitir ya da sınavla atla.', 'Finish the previous section or test out.')}</p>`}`;
+  const act = `<button class="btn ${exp ? '' : 'pri'}" data-tog="${L}">${exp ? T('Kapat', 'Collapse') : (d ? T('Devam et', 'Continue') : T('Başla', 'Start'))}</button>${open ? '' : test}`;
+  return `<section class="psec ${open ? '' : 'locked'} ${exp ? 'exp' : ''}" data-l="${L}">${secHead(L, i, open, body, act)}
     ${exp ? x.units.map((u, ui) => { const ns = u.nodes, ud = ns.filter(n => x.s[x.nodes.indexOf(n)] === 'done').length, full = ud === ns.length;
       const curU = x.cur >= 0 && x.nodes[x.cur].ui === ui, uo = openU.has(L + ui) || (curU && !closedU.has(L + ui));
       return `<div class="punit ${uo ? 'uopen' : 'ushut'} ${curU ? 'ucur' : ''}" id="pu-${L}-${ui}"><div class="punit-h ${full ? 'full' : ''}" role="button" tabindex="0" aria-expanded="${uo}" data-unit="${L}|${ui}"><span class="punit-n" lang="ja" aria-hidden="true">第${KNUM(ui + 1)}課</span><div class="punit-t"><small>${secName(i)} · ${T(`${ui + 1}. Ünite`, `Unit ${ui + 1}`)}</small><b>${esc(u.title)}</b>${u.sub ? `<span>${esc(u.sub)}</span>` : ''}</div><span class="punit-c">${full ? '<span lang="ja">皆</span> ' : ''}${ud}/${ns.length}<i class="punit-ar" aria-hidden="true">${uo ? '▴' : '▾'}</i></span><div class="punit-bar"><i style="width:${Math.round(ud / ns.length * 100)}%"></i></div></div>
@@ -188,22 +181,25 @@ function drawLines() {
     svg.innerHTML = html;
   });
 }
+const secOne = () => { const L = A.activeLevel ? A.activeLevel() : 'N5'; return secHtml(L, LEVELS.indexOf(L)); };
 V.yol = {
   html() {
     const act = A.activeLevel ? A.activeLevel() : 'N5';
-    if (!expanded || !secOpen(expanded)) { expanded = act; }
+    expanded = act; // Yolculuk yalnız seçili seviyeyi gösterir (seviye üstteki seçiciden değişir)
     const ps = A.pathStatus(act) || A.pathStatus('N5');
     return `<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
-      <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun beş bölümden geçer. Şu an açık olan bölümde çalışırsın; bir sonraki bölüm, bulunduğun seviyenin yeterliliğini kazanınca açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections. You study in the open section; the next opens when you earn proficiency in your current level.')}</p></div>
+      <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun da beş bölümden geçer: kana ile başlar, N1 ile biter. Her adım sorularla öğretir; bitirdikçe sıradaki açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections, from kana to N1. Each step teaches through questions; finish one and the next opens.')}</p></div>
       ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
      ${ps && ps.cur ? todayCard(A.pathStatus(act) ? act : 'N5') : ''}
      <details class="plegd"><summary>${T('Simgeler ne anlama geliyor?', 'What do the symbols mean?')}</summary><ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul></details>
-     <div id="psecs">${LEVELS.map(secHtml).join('')}</div>
+     <div id="psecs">${secOne()}</div>
+     <p class="muted sm pother">${T(`Yolculuk seçili seviyeni (${act}) gösterir. Başka bir seviyenin yolculuğu için üstteki seviye seçiciyi kullan.`, `The journey shows your selected level (${act}). Use the level picker at the top for another level.`)} <button type="button" class="linkbtn" data-pick>${T('Seviye seç', 'Choose level')}</button></p>
      <p class="muted sm">${T('Kanji ve kelime talimleri, seviyenin en sık kullanılan kanjilerinden ve onları içeren kelimelerden seçilir; seviyenin tam listeleri Kanji ve Kelime sayfalarındadır.', 'Kanji and word drills use the most frequent kanji of the level and words containing them; the full lists are on the Kanji and Words pages.')}</p>`;
   },
   bind() {
     try { sessionStorage.removeItem('rgPath'); } catch (e) { }
-    const re = () => { $('#psecs').innerHTML = LEVELS.map(secHtml).join(''); wire(); };
+    const re = () => { $('#psecs').innerHTML = secOne(); wire(); };
+    const pk = document.querySelector('[data-pick]'); if (pk) pk.onclick = () => A.openLevelPicker && A.openLevelPicker();
     const wire = () => {
       $$('[data-tog]').forEach(b => b.onclick = () => { const L = b.dataset.tog; expanded = expanded === L ? '' : L; re(); if (expanded) setTimeout(() => focusCur(L), 50); });
       $$('[data-load]').forEach(b => b.onclick = () => { const L = b.dataset.load; b.disabled = true; b.textContent = T('Yükleniyor…', 'Loading…'); A.loadLevel(L).then(() => { expanded = L; re(); setTimeout(() => focusCur(L), 50); }).catch(() => { b.disabled = false; A.toast(T('Bölüm yüklenemedi', 'Could not load section')); }); });

@@ -73,8 +73,8 @@ function freshLg(uid, now) {
   return { uid, u: '', av: '', ti: 0, L: 'N5', c: '', on: false, tot: 0, lp: 0, lvs: '', ryo: 0, rsp: 0,
     dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, wr: 0, fl: 0, imp: 0, since: now, upd: 0 };
 }
-// Unvan üst sınırı: 1 + N5'ten başlayarak art arda kazanılmış yeterlilik sayısı (ör. N5 ve N4 → en fazla 3 = Ronin)
-const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 1 + k); };
+// Unvan üst sınırı: 2 + 2 × N5'ten başlayarak art arda kazanılmış yeterlilik sayısı (ör. N5 → en fazla 4 = Mürit)
+const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 2 + 2 * k); };
 const meOf = (lg, now) => ({
   L: lg.L, on: !!lg.on, c: lg.c || '', u: lg.u || '', ti: lg.ti || 0,
   weekRyo: lg.wk === isoWeek(now) ? (lg.wr || 0) : 0, weekRyoCap: ECON.weekRyo,
@@ -133,8 +133,7 @@ export async function sync(store, uid, body, now) {
         // ilk eşitleme: geçmişte tamamlanmış olaylar yalnız tüm zamanlar puanına, üst sınırla aktarılır; haftalığa ve ryoya girmez
         imp += p; p = 0; r = 0;
       } else if (!K.nocap) {
-        const room = Math.min(ECON.dayPts - lg.dp, ECON.hourPts - lg.hp);
-        if (p > room) { if (ECON.hourPts - lg.hp < ECON.dayPts - lg.dp) flagged = true; p = Math.max(0, room); }
+        if (lg.hp + p > ECON.hourFlag) flagged = true; // puan kesilmez; anormal hız işaretlenir
         r = Math.max(0, Math.min(r, ECON.dayRyo - lg.dr, ECON.weekRyo - (lg.wr || 0)));
         lg.dp += p; lg.hp += p; lg.dr += r; lg.wr = (lg.wr || 0) + r;
       }

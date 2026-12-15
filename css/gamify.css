@@ -2,16 +2,15 @@
    ds.css değişkenlerini kullanır. Yerleşim: mobil (<600) tek sütun, tablet (600–1023) iki sütun, masaüstü (≥1024) üç sütunlu basamaklar. */
 
 /* ---------- arma ---------- */
-.tcrest{display:inline-block;flex:none;vertical-align:middle;filter:drop-shadow(0 2px 4px rgb(0 0 0 / .18))}
-.tcrest.locked{filter:grayscale(1) contrast(.75) brightness(1.08);opacity:.5}
+.tcrest{display:inline-block;flex:none;vertical-align:middle}
+.tcrest.locked{opacity:.7}
 .tchip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:var(--rg-r-pill);background:var(--rg-paper);border:1px solid var(--rg-line);color:var(--rg-ink);text-decoration:none;font-size:var(--rg-fs-sm);line-height:1.2}
 .tchip .jp{font-family:var(--rg-font-jp);font-size:var(--rg-fs-md)}
 a.tchip:hover{border-color:var(--rg-line-strong)}
 .tchip.mini{padding:1px 8px 1px 1px;gap:4px;font-size:var(--rg-fs-xs);background:transparent;border-color:var(--rg-line)}
 
 /* her unvanın vurgu rengi (kartlarda kenar ve çubuk) */
-.t0{--t-c:#9c7a4b}.t1{--t-c:#2f3f6b}.t2{--t-c:#2b7a83}.t3{--t-c:#a8323a}.t4{--t-c:#6d4a8c}.t5{--t-c:#8a6420}.t6{--t-c:#c0901f}
-@media (prefers-color-scheme:dark){.t1{--t-c:#7f93d1}.t2{--t-c:#4fb3bd}.t3{--t-c:#e06b72}.t4{--t-c:#b28bd4}.t5{--t-c:#d0a556}.t6{--t-c:#f2c14e}.t0{--t-c:#d0aa75}}
+.t0{--t-c:#7d8592}.t1{--t-c:#9c7a4b}.t2{--t-c:#3f6fb5}.t3{--t-c:#2b7a83}.t4{--t-c:#3f8f5a}.t5{--t-c:#b03a40}.t6{--t-c:#b5542a}.t7{--t-c:#7a4f9a}.t8{--t-c:#4a4598}.t9{--t-c:#8a6420}.t10{--t-c:#a8781a}.t11{--t-c:#c0901f}
 
 /* ---------- kompakt unvan kartı ---------- */
 .tcard{display:flex;gap:var(--rg-s4);align-items:flex-start;padding:var(--rg-s4);margin:0 0 var(--rg-s4);border-radius:var(--rg-r-lg);background:var(--rg-surface);border:1px solid var(--rg-line);border-left:5px solid var(--t-c);box-shadow:var(--rg-sh-1)}
@@ -63,55 +62,27 @@ a.tchip:hover{border-color:var(--rg-line-strong)}
   .tstep-crest .tcrest{width:56px;height:56px}
 }
 @media (min-width:600px) and (max-width:1023px){ .tladder{grid-template-columns:1fr 1fr} }
-@media (min-width:1024px){ .tladder{grid-template-columns:repeat(3,1fr)} .tstep{flex-direction:column;align-items:center;text-align:center} .tstep-b .row{justify-content:center;gap:8px;flex-wrap:wrap} }
+@media (min-width:1024px){ .tladder{grid-template-columns:repeat(4,1fr)} .tstep{flex-direction:column;align-items:center;text-align:center} .tstep-b .row{justify-content:center;gap:8px;flex-wrap:wrap} }
 
 /* ---------- kazanım ekranı ---------- */
 .tearn{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgb(8 10 18 / .72);backdrop-filter:blur(3px);animation:fade-in var(--rg-t) var(--rg-ease)}
 .tearn.out{opacity:0;transition:opacity var(--rg-t)}
 .tearn-box{position:relative;overflow:hidden;max-width:420px;width:100%;text-align:center;padding:28px 22px 22px;border-radius:var(--rg-r-xl);background:var(--rg-surface);color:var(--rg-ink);box-shadow:var(--rg-sh-3);border-top:6px solid var(--t-c)}
-.tearn-rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--t-c) 16%,transparent) 0 8deg,transparent 8deg 20deg);animation:tc-spin 30s linear infinite;pointer-events:none}
+.tearn-rays{display:none}
 .tearn-box>*{position:relative}
 .tearn-crest{line-height:0;margin-bottom:8px}
 .tearn-crest .tcrest{animation:tc-stamp .7s var(--rg-ease) both}
 .tearn small{text-transform:uppercase;letter-spacing:.12em;color:var(--t-c);font-weight:700;font-size:var(--rg-fs-xs)}
-.tearn h2{margin:4px 0 0;font-size:44px;font-family:var(--rg-font-jp);color:var(--t-c)}
+.tearn h2{margin:4px 0 0;font-size:36px;font-family:var(--rg-font-jp);color:var(--t-c)}
 .tearn-n{font-size:var(--rg-fs-lg);font-weight:700;margin:0 0 8px}
 .tearn-n i{font-weight:400;color:var(--rg-mute)}
 .row.center{justify-content:center}
-@keyframes tc-stamp{0%{transform:scale(2.2) rotate(-14deg);opacity:0}60%{transform:scale(.94) rotate(2deg);opacity:1}100%{transform:none}}
+@keyframes tc-stamp{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
 @keyframes tc-in{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @keyframes tc-spin{to{transform:rotate(360deg)}}
 @keyframes fade-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.tearn-rays,.tearn-crest .tcrest,.thero-crest .tcrest{animation:none}}
 body.calm .tearn-rays,body.calm .tearn-crest .tcrest{animation:none}
-
-/* ---------- seviye kilitleri ---------- */
-.lvlock{display:flex;gap:var(--rg-s5);align-items:flex-start;padding:var(--rg-s6)}
-.lk-seal{flex:none;width:84px;height:84px;border-radius:var(--rg-r-md);background:var(--rg-sunk);color:var(--rg-mute);display:grid;place-items:center;font:700 28px/1 var(--rg-font-jp);position:relative;border:2px dashed var(--rg-line-strong)}
-.lk-seal i{position:absolute;right:-8px;bottom:-8px;font-style:normal;font-size:20px}
-.lk-body{flex:1;min-width:0}
-.lk-body h2{margin:4px 0 6px}
-.lk-prog{margin:12px 0;padding:12px;border-radius:var(--rg-r-md);background:var(--rg-paper)}
-@media (max-width:599px){.lvlock{flex-direction:column;padding:var(--rg-s4)}}
-.lvpeek{margin:0 0 12px}
-/* Yolculuk: kilitli bölüm = gelecekteki hedef; geçilmiş bölüm = mühürlü */
-.psec.future{filter:none;opacity:1;background:var(--rg-paper);border-style:dashed}
-.psec.future .psec-seal{writing-mode:horizontal-tb;font-size:16px;line-height:1;background:var(--rg-surface);color:var(--rg-ink-2);position:relative;border:2px dashed var(--rg-line-strong);box-shadow:none;text-shadow:none}
-.psec.future h3{color:var(--rg-ink-2)}
-.psec-lock{position:absolute;right:-8px;bottom:-8px;font-style:normal;font-size:16px;writing-mode:horizontal-tb}
-.psec.future:not(.nextup){opacity:.72}
-.psec.future:not(.nextup) .psec-h{padding-top:10px;padding-bottom:10px}
-.psec.future.nextup{border-color:var(--rg-indigo)}
-.psec-prog.lk{flex-direction:column;align-items:stretch;gap:4px}
-.psec-prog.lk .bar{width:100%;flex:none}
-.psec-prog.lk .bar i{background:var(--rg-indigo)}
-.psec.passed .psec-seal{background:var(--rg-ok)}
-.psec-pass{color:var(--rg-ok);font-weight:700;margin:6px 0 0}
-.psec-pass span{font-family:var(--rg-font-jp)}
-/* seviye seçici */
-.lvp-item.locked{opacity:.62;cursor:pointer;background:var(--rg-paper)}
-.lvp-item.locked .lvp-id{background:var(--rg-sunk);color:var(--rg-mute)}
-.lvp-item.passed .lvp-id{background:var(--rg-ok);color:#fff}
 
 /* ---------- sıralama ---------- */
 .lg-you{display:block;border-left:4px solid var(--rg-red)}
