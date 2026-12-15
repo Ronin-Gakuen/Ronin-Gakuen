@@ -169,7 +169,7 @@ const countryOptions = sel => `<option value="">${T('— Seçilmedi —', '— N
 
 /* ---------- sıralama ekranı ---------- */
 const st = { p: 'week', s: 'global' };
-const titleOf = i => { const u = (A.UNVAN || [])[i]; return u ? `${u.ic} ${esc(T(u.tr, u.en))}` : ''; };
+const titleOf = i => (A.titleTag ? A.titleTag(i, true) : '');
 const avOf = (av, u) => (av && A.pubAvHtml && A.pubAvHtml(av, '')) || `<span class="av">${esc(((u || '?')[0] || '?').toUpperCase())}</span>`;
 const num = n => (+n || 0).toLocaleString(T('tr-TR', 'en-GB'));
 const resetText = t => new Date(t).toLocaleString(T('tr-TR', 'en-GB'), { weekday: 'long', hour: '2-digit', minute: '2-digit' });
@@ -202,8 +202,12 @@ function boardHtml(b) {
   let list;
   if (b.needCountry) list = `<div class="card"><p>${T('Ülke tablosu için önce ülkeni seç (aşağıda, isteğe bağlı).', 'Choose your country first (below, optional).')}</p></div>`;
   else if (!b.top.length) list = `<div class="card"><p class="muted">${T('Bu tabloda henüz kimse yok. İlk sen ol!', 'Nobody here yet. Be the first!')}</p></div>`;
-  else list = `<div class="card lg-card"><ol class="lb">${b.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="lbn">${r.r <= 3 ? ['🥇', '🥈', '🥉'][r.r - 1] : r.r}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b><small class="muted"> ${titleOf(r.ti)}</small></span></a><b class="lbx">${num(r.s)} ${T('puan', 'pts')}</b></div></li>`).join('')}</ol></div>`
-    + (b.mine && !b.top.some(r => r.me) ? `<p class="card lg-mine">${T('Senin sıran', 'Your rank')}: <b>${b.mine.r}</b> · ${num(b.mine.s)} ${T('puan', 'pts')}</p>` : '');
+  else {
+    const mineTop = b.top.find(r => r.me), mine = mineTop || b.mine;
+    const meCard = me.on ? `<div class="card lg-you"><div class="row between"><span>${T('Senin sıran', 'Your rank')}: <b class="lg-you-r">${mine ? mine.r : '—'}</b>${mine ? ` · ${num(mine.s)} ${T('puan', 'pts')}` : ` · ${T('bu tabloda henüz puanın yok', 'no points on this board yet')}`}</span>${mineTop ? `<button type="button" class="btn sm" id="lg-jump">${T('Listede göster', 'Show in list')}</button>` : ''}</div></div>` : '';
+    list = meCard + `<div class="card lg-card"><ol class="lb">${b.top.map(r => `<li class="${r.me ? 'me' : ''}" ${r.me ? 'id="lg-me"' : ''}><span class="lbn">${r.r <= 3 ? ['🥇', '🥈', '🥉'][r.r - 1] : r.r}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b>${r.me ? ` <span class="pill sm">${T('sen', 'you')}</span>` : ''}<small class="lbmeta">${titleOf(r.ti)} <span class="lvchip">${esc(me.L)}</span></small></span></a><b class="lbx">${num(r.s)} ${T('puan', 'pts')}</b></div></li>`).join('')}</ol></div>`
+      + (b.mine && !mineTop ? `<div class="card lg-mine"><span class="lbn">${b.mine.r}</span> <b>${T('Sen', 'You')}</b> · ${num(b.mine.s)} ${T('puan', 'pts')} <span class="muted sm">${T('(ilk 50 dışında)', '(outside the top 50)')}</span></div>` : '');
+  }
   const how = `<details class="card sm"><summary>${T('Puan nasıl kazanılır?', 'How are points earned?')}</summary><ul class="sm">
     <li>${T('Yeni bir dersi ilk kez başarıyla bitirmek', 'Finishing a new lesson for the first time')}: ${E.kinds.les.pts}</li>
     <li>${T('Haftalık sınavı ilk kez geçmek', 'Passing a weekly test for the first time')}: ${E.kinds.wk.pts}</li>
@@ -212,7 +216,7 @@ function boardHtml(b) {
     <li>${T('Bir kelime/kanjiyi kalıcılaştırmak', 'Mastering a word/kanji')}: ${E.kinds.lrn.pts} (${T('günde en fazla', 'max per day')} ${E.kinds.lrn.max})</li>
     <li>${T('Günlük hedefi tamamlamak', 'Completing your daily goal')}: ${E.kinds.goal.pts} · ${T('deneme sınavı bitirmek', 'finishing a mock exam')}: ${E.kinds.mock.pts} ${T('(günde bir)', '(once a day)')}</li>
     <li>${T('Seviye yeterliliği', 'Level proficiency')}: ${E.kinds.lvp.pts}</li></ul>
-    <p class="sm muted">${T(`Aynı ders ya da soruyu tekrar çözmek puan vermez. Günde en fazla ${E.dayPts}, saatte en fazla ${E.hourPts} puan kazanılır: düzenli çalışmak, uzun süre uygulamada kalmaktan daha değerlidir. Puanı sunucu hesaplar.`, `Repeating a lesson or question gives no points. Max ${E.dayPts} points a day and ${E.hourPts} an hour: steady study beats long sessions. Points are calculated on the server.`)}</p></details>`;
+    <p class="sm muted">${T(`Aynı ders ya da soruyu tekrar çözmek puan vermez. Günde en fazla ${E.dayPts}, saatte en fazla ${E.hourPts} puan kazanılır: düzenli çalışmak, uzun süre uygulamada kalmaktan daha değerlidir. Puanı sunucu hesaplar. Ryo ayrıdır ve günde en fazla ${E.dayRyo}, haftada en fazla ${E.weekRyo} kazanılır (seviye ve seri ödülleri hariç).`, `Repeating a lesson or question gives no points. Max ${E.dayPts} points a day and ${E.hourPts} an hour: steady study beats long sessions. Points are calculated on the server. Ryo is separate: max ${E.dayRyo} a day and ${E.weekRyo} a week (level and streak rewards excluded).`)}</p></details>`;
   return shell(`${head}${me.on ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${prefsCard(me)}${how}`);
 }
 async function render() {
@@ -240,6 +244,7 @@ async function render() {
   if (!b.me) b.me = { L: A.leagueLevel ? A.leagueLevel() : 'N5', on: false, c: '', week: 0, all: 0, minPts: E.leagueMinPts };
   view.innerHTML = boardHtml(b);
   $$('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); st.p = a.dataset.p; render(); });
+  const jb = $('#lg-jump'); if (jb) jb.onclick = () => { const r = $('#lg-me'); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } };
   $$('[data-s]').forEach(a => a.onclick = e => { e.preventDefault(); st.s = a.dataset.s; render(); });
   const pref = async (body, btn) => {
     if (btn) btn.disabled = true;

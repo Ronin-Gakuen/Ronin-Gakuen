@@ -26,6 +26,7 @@ export const ECON = {
   dayPts: 250,       // günlük en fazla sıralama puanı (UTC günü)
   hourPts: 150,      // bir saatte en fazla puan; aşan kısım verilmez ve işaretlenir
   dayRyo: 25,        // günlük en fazla ryo (nocap olaylar hariç)
+  weekRyo: 120,      // haftalık en fazla ryo (ISO hafta; nocap olaylar hariç). 60 dk/gün çalışan ~90 kazanır
   importPts: 5000,   // ilk eşitlemede geçmiş (eski) olaylardan tüm zamanlar puanına aktarılabilecek en fazla puan
   importRyo: 5000,   // ilk eşitlemede eski ryo bakiyesinden aktarılabilecek en fazla ryo
   leagueMinPts: 400, // bir üst lige geçmek için bulunulan ligde kazanılmış en az puan

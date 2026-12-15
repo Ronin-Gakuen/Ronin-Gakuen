@@ -91,8 +91,8 @@ V.profil = {
     const pub = acc && !(A.S.settings && A.S.settings.lbHide);
     return `<section class="phero2"><button class="pav-btn" id="pav" type="button" aria-label="${T('Avatarı değiştir', 'Change avatar')}">${A.avatarHtml('xl')}<span class="pav-edit" aria-hidden="true">✎</span></button>
       <div class="pid"><h2>${acc && name ? '@' + esc(name) : T('Misafir öğrenci', 'Guest learner')}</h2>
-       <div class="ptags">${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill red">JLPT ${act}</span>${A.leagueLevel ? `<a class="pill" href="#leaderboard" title="${T('Sıralama ligi (seviye yeterliliğine göre)', 'Leaderboard league (by level proficiency)')}">🎌 ${A.leagueLevel()} ${T('ligi', 'league')}</a>` : ''}</div>
-       ${rk && rk.next && rk.next.reqs ? `<p class="sm muted">${T('Sonraki unvan', 'Next title')}: ${rk.next.ic} <b>${esc(rk.next.name)}</b> — ${rk.next.reqs.map(q => `${q.done ? '✓' : '○'} ${esc(q.label)}`).join(' · ')} · <a href="#readiness">${T('ayrıntı', 'details')}</a></p>` : ''}
+       <div class="ptags">${rk && A.unvanPill ? A.unvanPill(rk) : ''}<span class="pill red">JLPT ${act}</span>${A.leagueLevel ? `<a class="pill" href="#leaderboard" title="${T('Sıralama ligi (seviye yeterliliğine göre)', 'Leaderboard league (by level proficiency)')}">🎌 ${A.leagueLevel()} ${T('ligi', 'league')}</a>` : ''}</div>
+       ${rk && rk.next && rk.next.reqs ? `<p class="sm muted">${T('Sonraki unvan', 'Next title')}: <b>${esc(rk.next.name)}</b> — ${rk.next.reqs.map(q => `${q.done ? '✓' : '○'} ${esc(q.label)}`).join(' · ')} · <a href="#titles">${T('unvanlar', 'titles')}</a></p>` : ''}
        ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#login">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
      <div id="pavpick" class="card pavpick" hidden>${pickHtml()}</div>
      <div class="pstats">

@@ -210,3 +210,20 @@ test('hesap silinince bütün sıralama verisi silinir', async () => {
   await LG.wipe(st, 'a');
   assert.deepEqual([...st.docs.keys()].filter(k => !k.startsWith('profiles/')), []);
 });
+
+test('ryo haftalık üst sınırı; yeni haftada sıfırlanır', async () => {
+  const st = setup(); await join(st, 'a');
+  const N5 = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3', '4.1', '4.2', '4.3', '5.1', '5.2', '5.3', '6.1', '6.2', '6.3', '7.1', '7.2', '7.3', '8.1', '8.2', '8.3', '9.1', '9.2', '9.3', '10.1', '10.2', '10.3', '11.1', '11.2', '11.3', '12.1', '12.2', '12.3'];
+  const wkEv = Array.from({ length: 12 }, (_, i) => ({ id: 'wk:N5:' + (i + 1) }));
+  let got = 0;
+  for (let d = 0; d < 7; d++) {
+    const evs = d < 2 ? wkEv.slice(d * 6, d * 6 + 6) : N5.slice((d - 2) * 7, (d - 2) * 7 + 7).map(id => ({ id: 'les:N5:' + id }));
+    got += (await LG.sync(st, 'a', { events: evs }, T0 + d * D + 60e3)).added.ryo;
+  }
+  assert.ok(got <= ECON.weekRyo, `haftalık ${got}`);
+  const me = await LG.me(st, 'a', T0 + 6 * D + 2 * 60e3);
+  assert.equal(me.me.weekRyo, got);
+  const next = await LG.sync(st, 'a', { events: [{ id: 'les:N5:12.3' }] }, T0 + 7 * D + 60e3);
+  assert.ok(next.added.ryo > 0, 'yeni haftada yine kazanılır');
+});
+

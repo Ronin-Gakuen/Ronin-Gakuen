@@ -71,12 +71,13 @@ const baseRyo = ev => { const r = ECON.kinds[ev.kind].ryo; return typeof r === '
 
 function freshLg(uid, now) {
   return { uid, u: '', av: '', ti: 0, L: 'N5', c: '', on: false, tot: 0, lp: 0, lvs: '', ryo: 0, rsp: 0,
-    dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, fl: 0, imp: 0, since: now, upd: 0 };
+    dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, wr: 0, fl: 0, imp: 0, since: now, upd: 0 };
 }
 // Unvan üst sınırı: 1 + N5'ten başlayarak art arda kazanılmış yeterlilik sayısı (ör. N5 ve N4 → en fazla 3 = Ronin)
 const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 1 + k); };
 const meOf = (lg, now) => ({
   L: lg.L, on: !!lg.on, c: lg.c || '', u: lg.u || '', ti: lg.ti || 0,
+  weekRyo: lg.wk === isoWeek(now) ? (lg.wr || 0) : 0, weekRyoCap: ECON.weekRyo,
   week: lg.wk === isoWeek(now) ? lg.wp : 0, all: lg.lp, tot: lg.tot, ryo: Math.max(0, lg.ryo - lg.rsp),
   passed: lg.lvs ? lg.lvs.split(',') : [], resetAt: weekResetAt(now), minPts: ECON.leagueMinPts
 });
@@ -114,7 +115,7 @@ export async function sync(store, uid, body, now) {
     const today = utcDay(now), hour = Math.floor(now / 3600000), wk = isoWeek(now);
     if (lg.dk !== today) { lg.dk = today; lg.dp = 0; lg.dr = 0; }
     if (lg.hk !== hour) { lg.hk = hour; lg.hp = 0; }
-    if (lg.wk !== wk) { lg.wk = wk; lg.wp = 0; }
+    if (lg.wk !== wk) { lg.wk = wk; lg.wp = 0; lg.wr = 0; }
     const lvs = new Set(lg.lvs ? lg.lvs.split(',') : []);
     // ilk eşitlemede geçmişte kazanılmış yeterlilikler ligi önce belirler: bütün puanlar doğru lige yazılır
     if (first) { for (const ev of evs) if (ev.kind === 'lvp') lvs.add(ev.id.split(':')[1]); while (lvs.has(lg.L) && nextLevel(lg.L)) lg.L = nextLevel(lg.L); }
@@ -134,8 +135,8 @@ export async function sync(store, uid, body, now) {
       } else if (!K.nocap) {
         const room = Math.min(ECON.dayPts - lg.dp, ECON.hourPts - lg.hp);
         if (p > room) { if (ECON.hourPts - lg.hp < ECON.dayPts - lg.dp) flagged = true; p = Math.max(0, room); }
-        r = Math.max(0, Math.min(r, ECON.dayRyo - lg.dr));
-        lg.dp += p; lg.hp += p; lg.dr += r;
+        r = Math.max(0, Math.min(r, ECON.dayRyo - lg.dr, ECON.weekRyo - (lg.wr || 0)));
+        lg.dp += p; lg.hp += p; lg.dr += r; lg.wr = (lg.wr || 0) + r;
       }
       pts += p; ryo += r;
       ops.push({ path: claimPaths[i], data: { uid, id: ev.id, n: K.scope === 'count' ? ev.n : 1, t: now, p, r }, pre: prev ? { ut: prev.ut } : { exists: false } });

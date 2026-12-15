@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { memStore } from './memstore.mjs';
 import * as LG from '../worker/league.js';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.env.ROOT ? path.resolve(process.env.ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = +process.argv[2] || 8787;
 const store = memStore();
 let clockOffset = 0; // testlerde zamanı ileri almak için: POST /__clock {ms}

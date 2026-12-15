@@ -81,13 +81,13 @@ V.seviyeler = {
   html() {
     const pr5 = A.n5Progress();
     return `<h2>${T('JLPT seviyeleri', 'JLPT levels')}</h2>
-    <p class="lead">${T('Tüm seviyeler açıktır; istediğin yerden başlayabilirsin. N5 → N1 sırası önerilir. Bu uygulama JLPT\'ye hazırlık içindir; resmî JLPT materyali değildir.', 'All levels are open. Recommended order: N5 → N1. This app is unofficial JLPT preparation.')}</p>
+    <p class="lead">${T('Seviyeler sırayla açılır: bir seviye, öncekinin yeterliliğini kazanınca ya da seviye tespit sınavıyla açılır. Bu uygulama JLPT\'ye hazırlık içindir; resmî JLPT materyali değildir.', 'Levels open in order: a level opens when you earn proficiency in the previous one, or via the placement test. Unofficial JLPT preparation.')}</p>
     <div class="grid">
      <div class="card lvcard ${A.activeLevel() === 'N5' ? 'active' : ''}"><div class="row between"><b style="font-size:22px">N5 ${A.activeLevel() === 'N5' ? `<span class="pill green">${T('aktif', 'active')}</span>` : ''}</b><span class="pill green">%${pr5.pct}</span></div>
       <p>${esc(A.LEVELS[0].desc)}</p>${bar(pr5.pct)}<div class="row" style="margin-top:10px">${A.activeLevel() === 'N5' ? `<a class="btn pri sm" href="#program">${T('Programa git', 'Open plan')}</a>` : `<button class="btn pri sm" data-setlv="N5">${T('Aktif seviye yap', 'Make active')}</button>`}<a class="btn sm" href="#lessons">${T('Dersler', 'Lessons')}</a></div></div>
-     ${LVS.map(L => { const meta = A.LEVELS.find(x => x.id === L); const p = levelProgress(L); return `<div class="card lvcard ${A.activeLevel() === L ? 'active' : ''}"><div class="row between"><b style="font-size:22px">${L} ${A.activeLevel() === L ? `<span class="pill green">${T('aktif', 'active')}</span>` : ''}</b><span class="pill">${p ? '%' + p.pct : T('açık', 'open')}</span></div>
+     ${LVS.map(L => { const meta = A.LEVELS.find(x => x.id === L); const p = levelProgress(L); return `<div class="card lvcard ${A.activeLevel() === L ? 'active' : ''}"><div class="row between"><b style="font-size:22px">${L} ${A.activeLevel() === L ? `<span class="pill green">${T('aktif', 'active')}</span>` : ''}</b><span class="pill">${p ? '%' + p.pct : A.levelUnlocked && !A.levelUnlocked(L) ? '🔒' : T('açık', 'open')}</span></div>
       <p>${esc(meta.desc)}</p>${p ? bar(p.pct) : ''}<p class="muted sm" data-lvstat="${L}">${p ? statLine(p) : ''}</p>
-      <div class="row" style="margin-top:10px">${A.activeLevel() === L ? '' : `<button class="btn pri sm" data-setlv="${L}">${T('Aktif seviye yap', 'Make active')}</button>`}<a class="btn ind sm" href="#lv-${lo(L)}">${T('Seviyeye gir', 'Open level')}</a></div></div>`; }).join('')}
+      <div class="row" style="margin-top:10px">${A.levelUnlocked && !A.levelUnlocked(L) ? `<span class="pill">🔒 ${T('kilitli', 'locked')}</span><a class="btn sm" href="#lv-${lo(L)}">${T('Neden kilitli?', 'Why locked?')}</a>` : `${A.activeLevel() === L ? '' : `<button class="btn pri sm" data-setlv="${L}">${T('Aktif seviye yap', 'Make active')}</button>`}<a class="btn ind sm" href="#lv-${lo(L)}">${T('Seviyeye gir', 'Open level')}</a>`}</div></div>`; }).join('')}
     </div>
     <p class="muted sm" style="margin-top:14px">${T('Kaynaklar: kelime listeleri open-anki-jlpt-decks (MIT, Jonathan Waller listelerine dayanır — JLPT resmî liste yayımlamaz), örnek cümleler Tatoeba (CC BY 2.0 FR), kanji bilgisi KANJIDIC2 (CC BY-SA 4.0), çizgi sırası KanjiVG (CC BY-SA 3.0). Gramer, dinleme ve okuma dersleri bu uygulama için özgün olarak yazıldı.', 'Sources: open-anki-jlpt-decks (MIT), Tatoeba (CC BY 2.0 FR), KANJIDIC2 (CC BY-SA 4.0), KanjiVG (CC BY-SA 3.0). Grammar, listening and reading lessons are original.')}</p>`;
   }
@@ -675,7 +675,7 @@ A.levelChips = levelChips;
 ['kanji', 'kelime', 'okuma', 'dinleme'].forEach(tab => { const v = V[tab]; if (!v) return; const h0 = v.html; v.html = function (a) { return levelChips(tab, 'N5') + h0.call(this, a); }; });
 // üst çubukta seviye seçici
 function syncLevelUi() {
-  const sel = $('#lvsel'); if (sel) sel.value = A.activeLevel();
+  const sel = $('#lvsel'); if (sel) { [...sel.options].forEach(o => { o.disabled = !!(A.levelUnlocked && !A.levelUnlocked(o.value)); }); sel.value = A.activeLevel(); }
   if (A.syncLevelLabel) A.syncLevelLabel();
 }
 function mountLevelSelect() {
@@ -694,17 +694,19 @@ function mountLevelSelect() {
     pnl = document.createElement('div'); pnl.id = 'lvpick'; pnl.setAttribute('role', 'dialog'); pnl.setAttribute('aria-label', T('JLPT seviyeleri', 'JLPT levels'));
     const prog = L => { try { if (L === 'N5') return A.n5Progress().pct; const p = JD.lv && JD.lv[L] && levelProgress(L); return p ? p.pct : null; } catch (e) { return null; } };
     pnl.innerHTML = `<div class="lvp-head"><b>${T('JLPT seviyeleri', 'JLPT levels')}</b><button type="button" class="lvp-x" aria-label="${T('Kapat', 'Close')}">✕</button></div>
-     ${A.LEVELS.map(m => { const L = m.id, on = L === A.activeLevel(), p = prog(L); return `<button type="button" class="lvp-item ${on ? 'on' : ''}" data-l="${L}" aria-pressed="${on}">
-       <span class="lvp-id">${L}</span><span class="lvp-body"><span class="lvp-top"><b>${esc(m.desc)}</b>${on ? `<span class="pill green">${T('aktif', 'active')}</span>` : ''}</span>
+     ${A.LEVELS.map(m => { const L = m.id, on = L === A.activeLevel(), p = prog(L), lk = A.levelLockInfo ? A.levelLockInfo(L) : null, ps = A.levelPassed && A.levelPassed(L); return lk ? `<button type="button" class="lvp-item locked" data-l="${L}" data-locked="1" aria-disabled="true">
+       <span class="lvp-id">${L}</span><span class="lvp-body"><span class="lvp-top"><b>${esc(m.desc)}</b><span class="pill">🔒 ${T('kilitli', 'locked')}</span></span>
+       <span class="muted sm">${esc(lk.why)}</span></span></button>` : `<button type="button" class="lvp-item ${on ? 'on' : ''} ${ps ? 'passed' : ''}" data-l="${L}" aria-pressed="${on}">
+       <span class="lvp-id">${L}</span><span class="lvp-body"><span class="lvp-top"><b>${esc(m.desc)}</b>${on ? `<span class="pill green">${T('aktif', 'active')}</span>` : ps ? `<span class="pill">✓ ${T('yeterlilik', 'proficient')}</span>` : ''}</span>
        <span class="muted sm">Kanji ${m.kanji} · ${T('kelime', 'words')} ${m.vocab}${p !== null ? ` · ${T('ilerleme', 'progress')} %${p}` : ''}</span>${p !== null ? bar(p) : ''}</span></button>`; }).join('')}
-     <p class="muted sm lvp-note">${T('Tüm seviyeler açık; önerilen sıra N5 → N1. Her seviyenin ilerlemesi ayrı tutulur. Kanji ve kelime sayıları yaklaşıktır; bu uygulama resmî JLPT materyali değildir.', 'All levels are open; recommended order N5 → N1. Each level keeps its own progress. Counts are approximate; this is not official JLPT material.')}</p>`;
+     <p class="muted sm lvp-note">${T('Bir seviye, öncekinin yeterliliğini kazanınca (ya da seviye tespit sınavıyla) açılır. Seviye seçmek seviyeni yükseltmez; yalnız açık seviyeler arasında geçiş yapar. Bu uygulama resmî JLPT materyali değildir.', 'A level opens when you earn proficiency in the previous one (or via the placement test). Choosing a level does not raise it. This is not official JLPT material.')} <a href="#readiness">${T('Yeterlilik', 'Proficiency')}</a></p>`;
     document.body.appendChild(pnl); pb.setAttribute('aria-expanded', 'true');
     const close = () => { pnl.remove(); pb.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); document.removeEventListener('keydown', esc_); };
     const outside = e => { if (!pnl.contains(e.target) && e.target !== pb && !pb.contains(e.target)) close(); };
     const esc_ = e => { if (e.key === 'Escape') { close(); pb.focus(); } };
     setTimeout(() => document.addEventListener('click', outside, true), 0); document.addEventListener('keydown', esc_);
     pnl.querySelector('.lvp-x').onclick = close;
-    pnl.querySelectorAll('.lvp-item').forEach(b => b.onclick = () => { close(); if (b.dataset.l !== A.activeLevel()) { sel.value = b.dataset.l; sel.onchange(); } });
+    pnl.querySelectorAll('.lvp-item').forEach(b => b.onclick = () => { close(); if (b.dataset.locked) { location.hash = '#lv-' + b.dataset.l.toLowerCase(); return; } if (b.dataset.l !== A.activeLevel()) { sel.value = b.dataset.l; sel.onchange(); } });
     const f = pnl.querySelector('.lvp-item.on') || pnl.querySelector('.lvp-item'); f && f.focus();
   };
   pb.onclick = () => A.openLevelPicker();
@@ -715,7 +717,7 @@ function mountLevelSelect() {
     let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program))?(?:-|$)/), sec = null;
     if (m) sec = m[1] || 'hub';
     else if ((m = h.match(/^n5-(\w+)$/))) sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[m[1]] || null;
-    A.setLevel(v); if (A.sess) A.sess = null;
+    if (A.setLevel(v) === false) { sel.value = A.activeLevel(); return; } if (A.sess) A.sess = null;
     if (sec) {
       const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler', program: 'program' };
       const nh = A.enHash(v === 'N5' ? tabOf[sec] : `lv-${v.toLowerCase()}${sec === 'hub' ? '' : '-' + sec}`);
