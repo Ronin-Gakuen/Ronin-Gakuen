@@ -171,7 +171,11 @@ if (V.ilerleme) {
       <tr class="total"><td><b>${T('TOPLAM', 'TOTAL')}</b></td>${cell(tot.les, tot.lesN)}${cell(tot.w, tot.wN)}${cell(tot.k, tot.kN)}</tr></tbody></table></div>
       <p class="muted sm">${T(`Kelime ve kanji, ustalık %100 olduğunda (Ayarlar'daki hedef: ${A.masteryGoal()} pekiştirme) "öğrenildi" sayılır. Ders: alıştırmada %80 ve üstü.`, 'Learned = 100% mastery.')}</p></div>
      <div class="card"><div class="row between"><b>${T('Başarımlar', 'Achievements')} ${earned}/${b.length}</b></div>
-      <div class="badges">${b.map(z => `<div class="badge ${z.ok ? 'on' : ''}" title="${esc(z.desc)}"><span>${z.icon}${z.tier ? `<sup>${z.tier}</sup>` : ''}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small>${!z.ok && z.prog != null ? `<div class="mbar"><i style="width:${Math.round(z.prog * 100)}%"></i></div>` : ''}</div>`).join('')}</div>
+      ${(() => { // kazanılanlar ve en yakın olanlar önde; kalanı açılır listede (telefonda 41 rozet 4 ekran tutuyordu)
+        const bd = z => `<div class="badge ${z.ok ? 'on' : ''}" title="${esc(z.desc)}"><span>${z.icon}${z.tier ? `<sup>${z.tier}</sup>` : ''}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small>${!z.ok && z.prog != null ? `<div class="mbar"><i style="width:${Math.round(z.prog * 100)}%"></i></div>` : ''}</div>`;
+        const on = b.filter(z => z.ok), near = b.filter(z => !z.ok).sort((x, y) => (y.prog || 0) - (x.prog || 0)), top = on.concat(near.slice(0, Math.max(3, 6 - on.length % 3))), rest = near.slice(top.length - on.length);
+        return `<div class="badges">${top.map(bd).join('')}</div>${rest.length ? `<details class="badge-more"><summary>${T(`Diğer başarımlar (${rest.length})`, `More achievements (${rest.length})`)}</summary><div class="badges">${rest.map(bd).join('')}</div></details>` : ''}`;
+      })()}
       ${timeline ? `<h4>${T('Son kazanılanlar', 'Recently earned')}</h4><ul class="tl">${timeline}</ul>` : ''}</div>
      ${ih.call(this, a)}`;
   };

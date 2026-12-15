@@ -1,0 +1,140 @@
+/* Ronin Gakuen — tasarım sistemi (Faz 2)
+   Bu dosya index.html'deki <style> bloğundan SONRA yüklenir; aynı seçicilerde son söz onundur.
+   Kural: sayfaların DÜZENİNE dokunmaz (yerleşim, sıra, görünürlük); yalnız görsel dili birleştirir:
+   renk, yazı ölçeği, boşluk, köşe, gölge, hareket, odak halkası, dokunma hedefleri.
+   Yeni bileşen yazarken buradaki değişkenleri (--rg-*) kullan; sabit renk / px yazma.
+
+   Kimlik: genkō yōshi defteri (beyaz/washi kâğıt, sumi mürekkebi) + vermilyon hanko mührü + çivit destek rengi.
+   Ölçekler:
+     yazı    12 · 13 · 14 · 16 · 18 · 22 · 28 · 36
+     boşluk  4 · 8 · 12 · 16 · 20 · 24 · 32
+     köşe    8 (küçük) · 12 (buton, alan) · 16 (kart) · 20 (pencere) · 999 (hap)
+*/
+:root{
+  /* ---- temel renkler (açık, koyu) ---- */
+  --rg-bg:light-dark(#ffffff,#0f1422);
+  --rg-surface:light-dark(#ffffff,#141a2b);        /* kart yüzeyi */
+  --rg-paper:light-dark(#f7f6f3,#182033);          /* ikincil yüzey: washi */
+  --rg-sunk:light-dark(#efede8,#0c101c);           /* gömük alan: ilerleme çubuğu zemini */
+  --rg-line:light-dark(#e5e2db,#29324a);
+  --rg-line-strong:light-dark(#d3cfc6,#3a4561);
+  --rg-ink:light-dark(#1b1c21,#eceff5);
+  --rg-ink-2:light-dark(#4a4d57,#c3c9d6);
+  --rg-mute:light-dark(#62656f,#99a2b4);
+  --rg-red:light-dark(#d23a2b,#ff6a58);            /* hanko mührü: birincil vurgu */
+  --rg-red-ink:light-dark(#a92d20,#ff8a7c);        /* kırmızı metin (beyaz üstünde AA) */
+  --rg-red-soft:light-dark(#fbebe8,#3a1f22);
+  --rg-indigo:light-dark(#283c73,#8fa7ff);
+  --rg-indigo-soft:light-dark(#e9edf8,#1d2645);
+  --rg-ok:light-dark(#1f7a4d,#5fd49a);
+  --rg-ok-soft:light-dark(#e6f4ec,#14301f);
+  --rg-warn:light-dark(#9a6412,#f0b65a);
+  --rg-warn-soft:light-dark(#fbf1df,#332611);
+  --rg-gold:light-dark(#b8860b,#f2c14e);           /* XP, rozet, Premium */
+  --rg-on-red:#ffffff;
+  /* ---- yazı ---- */
+  --rg-font:"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --rg-font-jp:"Klee One","Noto Sans JP",sans-serif;
+  --rg-fs-xs:12px;--rg-fs-sm:13px;--rg-fs-md:14px;--rg-fs-base:16px;--rg-fs-lg:18px;--rg-fs-xl:22px;--rg-fs-2xl:28px;--rg-fs-3xl:36px;
+  /* ---- boşluk ---- */
+  --rg-s1:4px;--rg-s2:8px;--rg-s3:12px;--rg-s4:16px;--rg-s5:20px;--rg-s6:24px;--rg-s8:32px;
+  /* ---- köşe ---- */
+  --rg-r-sm:8px;--rg-r-md:12px;--rg-r-lg:16px;--rg-r-xl:20px;--rg-r-pill:999px;
+  /* ---- gölge ---- */
+  --rg-sh-1:0 1px 2px light-dark(rgb(24 24 32 / .06),rgb(0 0 0 / .4));
+  --rg-sh-2:0 2px 6px light-dark(rgb(24 24 32 / .06),rgb(0 0 0 / .35)),0 8px 24px light-dark(rgb(24 24 32 / .08),rgb(0 0 0 / .35));
+  --rg-sh-3:0 12px 40px light-dark(rgb(24 24 32 / .18),rgb(0 0 0 / .55));
+  /* ---- hareket ---- */
+  --rg-ease:cubic-bezier(.2,.7,.2,1);--rg-t-fast:.12s;--rg-t:.2s;--rg-t-slow:.35s;
+  /* ---- dokunma ---- */
+  --rg-tap:44px;--rg-tap-sm:36px;
+
+  /* eski değişkenler yeni değerlere bağlanır: bütün sayfalar aynı paleti kullanır */
+  --bg:var(--rg-bg);--paper:var(--rg-paper);--ink:var(--rg-ink);--mute:var(--rg-mute);--line:var(--rg-line);
+  --red:var(--rg-red);--indigo:var(--rg-indigo);--ok:var(--rg-ok);--warn:var(--rg-warn);
+}
+
+/* ---------- temel ---------- */
+html{-webkit-tap-highlight-color:transparent;text-size-adjust:100%}
+body{font-family:var(--rg-font);color:var(--rg-ink);background:var(--rg-bg);-webkit-font-smoothing:antialiased}
+::selection{background:color-mix(in srgb,var(--rg-red) 22%,transparent)}
+a{color:inherit;text-underline-offset:3px}
+p a,li a,.lead a,.muted a{color:var(--rg-red-ink)}
+.jp{font-family:var(--rg-font-jp)}
+
+/* başlık hiyerarşisi: sayfa başlığı (h2) > bölüm (h3) > alt başlık (h4) */
+h2{font-size:clamp(22px,3.4vw,30px);line-height:1.18;letter-spacing:-.01em;font-weight:700}
+h3{font-size:var(--rg-fs-lg);line-height:1.3;font-weight:700;letter-spacing:-.005em}
+h4{font-size:var(--rg-fs-base);line-height:1.35;margin:var(--rg-s4) 0 var(--rg-s2)}
+.lead{color:var(--rg-ink-2);font-size:var(--rg-fs-base);line-height:1.6}
+.muted{color:var(--rg-mute)}
+.sm{font-size:var(--rg-fs-md)}
+
+/* ---------- butonlar ----------
+   pri  = sayfadaki tek ana eylem (kırmızı)
+   ind  = ikincil vurgulu (açık kırmızı zemin)
+   (düz) = nötr
+   ghost = çerçevesiz metin düğmesi
+   danger = geri alınamaz eylem */
+.btn{border-radius:var(--rg-r-md);font:600 15px/1.2 var(--rg-font);min-height:var(--rg-tap);padding:10px 16px;
+  border:1px solid var(--rg-line-strong);border-bottom-width:2px;background:var(--rg-surface);color:var(--rg-ink);
+  transition:transform var(--rg-t-fast) var(--rg-ease),background-color var(--rg-t) var(--rg-ease),border-color var(--rg-t) var(--rg-ease),filter var(--rg-t)}
+.btn:hover:not(:disabled){filter:none;background:var(--rg-paper)}
+.btn:active:not(:disabled){transform:translateY(1px);border-bottom-width:1px;margin-bottom:1px}
+.btn.sm{min-height:var(--rg-tap-sm);padding:6px 12px;font-size:var(--rg-fs-md);border-radius:10px}
+.btn.pri{background:var(--rg-red);border-color:var(--rg-red);border-bottom-color:color-mix(in srgb,var(--rg-red) 68%,#000);color:var(--rg-on-red)}
+.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--rg-red) 90%,#000)}
+.btn.ind{background:var(--rg-red-soft);border-color:color-mix(in srgb,var(--rg-red) 35%,var(--rg-line));border-bottom-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line));color:var(--rg-red-ink)}
+.btn.ind:hover:not(:disabled){background:color-mix(in srgb,var(--rg-red) 18%,var(--rg-bg))}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--rg-paper)}
+.btn.danger{background:var(--rg-surface);color:var(--rg-red-ink);border-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line))}
+.btn:disabled{opacity:.5}
+
+/* ---------- kartlar ---------- */
+.card{background:var(--rg-surface);border:1px solid var(--rg-line);border-radius:var(--rg-r-lg);box-shadow:var(--rg-sh-1)}
+.card.fill{background:var(--rg-paper);box-shadow:none}
+a.card{text-decoration:none;color:inherit}
+@media (hover:hover){a.card:hover{border-color:var(--rg-line-strong);box-shadow:var(--rg-sh-2)}}
+.tile{background:var(--rg-paper);border-radius:var(--rg-r-lg)}
+.tile span{color:var(--rg-mute)}
+.hero{background:var(--rg-paper);border-radius:var(--rg-r-xl);border:1px solid var(--rg-line)}
+
+/* ---------- etiketler ---------- */
+.pill{font-size:var(--rg-fs-xs);font-weight:600;line-height:1.5;padding:2px 10px;border-radius:var(--rg-r-pill);background:var(--rg-paper);color:var(--rg-ink-2);border:1px solid var(--rg-line)}
+.pill.red{background:var(--rg-red-soft);color:var(--rg-red-ink);border-color:color-mix(in srgb,var(--rg-red) 35%,var(--rg-line))}
+.pill.green{background:var(--rg-ok-soft);color:var(--rg-ok);border-color:color-mix(in srgb,var(--rg-ok) 35%,var(--rg-line))}
+
+/* ---------- durum kutuları ---------- */
+.notice{border:1px solid color-mix(in srgb,var(--rg-warn) 40%,var(--rg-line));border-left:4px solid var(--rg-warn);background:var(--rg-warn-soft);border-radius:var(--rg-r-md);color:var(--rg-ink)}
+.notice.good{border-color:color-mix(in srgb,var(--rg-ok) 40%,var(--rg-line));border-left-color:var(--rg-ok);background:var(--rg-ok-soft)}
+
+/* ---------- ilerleme ---------- */
+.bar{height:8px;background:var(--rg-sunk);border:0;border-radius:var(--rg-r-pill)}
+.bar i{background:var(--rg-red);border-radius:var(--rg-r-pill);transition:width var(--rg-t-slow) var(--rg-ease)}
+
+/* ---------- form alanları ---------- */
+input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],input[type=time],textarea,select{
+  border:1px solid var(--rg-line-strong);border-radius:var(--rg-r-md);background:var(--rg-surface);color:var(--rg-ink);min-height:var(--rg-tap);
+  transition:border-color var(--rg-t) var(--rg-ease),box-shadow var(--rg-t) var(--rg-ease)}
+textarea{min-height:96px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--rg-indigo);box-shadow:0 0 0 3px color-mix(in srgb,var(--rg-indigo) 22%,transparent)}
+input::placeholder,textarea::placeholder{color:var(--rg-mute)}
+
+/* ---------- odak halkası (klavye) ---------- */
+:focus-visible{outline:3px solid color-mix(in srgb,var(--rg-indigo) 70%,transparent);outline-offset:2px}
+.btn:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--rg-indigo) 70%,transparent);outline-offset:2px}
+
+/* ---------- pencereler ve bildirimler ---------- */
+.mbox{border-radius:var(--rg-r-xl);box-shadow:var(--rg-sh-3);border-color:var(--rg-line)}
+.toast{border-radius:var(--rg-r-md);box-shadow:var(--rg-sh-2);font-weight:600}
+.mbg{backdrop-filter:blur(2px)}
+
+/* ---------- üst çubuk ve menü: yalnız görünüm (düzen Faz 3'te) ---------- */
+header{border-bottom-color:var(--rg-line)}
+nav#nav{border-color:var(--rg-line)}
+
+/* ---------- hareket azaltma: işletim sistemi isterse bütün animasyonlar kısalır ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

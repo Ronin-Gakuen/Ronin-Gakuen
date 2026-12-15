@@ -15,7 +15,49 @@ const AV = [['kitsune', '狐', '#e0663f', 'Tilki', 'Fox'], ['tanuki', '狸', '#8
   ['neko', '猫', '#a65f9c', 'Kedi', 'Cat'], ['tsuru', '鶴', '#c0392b', 'Turna', 'Crane'], ['take', '竹', '#5c8a2f', 'Bambu', 'Bamboo'], ['hi', '火', '#d35400', 'Ateş', 'Fire']];
 const prof = () => (A.S.prof = A.S.prof || {});
 const avOf = k => AV.find(a => a[0] === k) || AV[0];
-A.avatarHtml = (cls) => { const a = avOf(prof().av); return `<span class="pavatar ${cls || ''}" style="--ac:${a[2]}" lang="ja" aria-hidden="true">${a[1]}</span>`; };
+// Avatar: seçili karakter ya da mühür (seçilmemişse Kon), üstüne çerçeve ve rozet (profil ayarı).
+const sealHtml = (a, cls) => `<span class="pavatar ${cls || ''}" style="--ac:${a[2]}" lang="ja" aria-hidden="true">${a[1]}</span>`;
+const baseAv = (id, cls) => (A.charAvatarHtml && A.charAvatarHtml(id || 'c-kon', cls)) || sealHtml(avOf(id), cls);
+const deco = (h, f, b) => (A.avDeco ? A.avDeco(h, f, b) : h);
+A.avatarHtml = (cls) => deco(baseAv(prof().av, cls), prof().avf, prof().avb);
+// Avatar seçici: karakterler, ek karakterler, çerçeve, rozet, mühürler. Seçim anında kaydedilir; seçici açık kalır.
+function pickHtml() {
+  const p = prof(), cur = p.av || (A.CHARS ? 'c-kon' : 'kitsune');
+  const lockS = (img, bg, h) => `<span class="pav-o lock" title="${esc(h)}"><span class="pavatar pchar" style="--ac:${bg}">${img}</span><small>🔒 ${esc(h)}</small></span>`;
+  const btn = (id, inner, name) => `<button type="button" class="pav-o ${cur === id ? 'on' : ''}" data-av="${id}" aria-pressed="${cur === id}" title="${esc(name)}">${inner}<small>${esc(name)}</small></button>`;
+  const chars = A.CHARS || [], story = chars.filter(c => c[0][0] === 'c'), extra = chars.filter(c => c[0][0] === 'x');
+  const cgrid = L => `<div class="pavgrid pchars">${L.map(c => A.charUnlocked(c) ? btn(c[0], `<span class="pavatar pchar" style="--ac:${c[2]}">${A.charImg(c[0])}</span>`, A.charName(c)) : lockS(A.charImg(c[0]), '#d7d4cf', A.charHint(c))).join('')}</div>`;
+  const chips = (L, key, val, show) => `<div class="pav-chips" role="radiogroup">${L.map(x => {
+    const ok = !x[4] || A.avItemOk(key + ':' + x[0], x[4]), on = (val || '') === x[0], h = ok ? T(x[2], x[3]) : A.avItemHint(x[4]);
+    return `<button type="button" class="pav-ch ${on ? 'on' : ''} ${ok ? '' : 'lock'}" ${ok ? `data-${key}="${x[0]}"` : 'disabled'} role="radio" aria-checked="${on}" title="${esc(h)}">${show(x)}<span>${ok ? esc(T(x[2], x[3])) : '🔒 ' + esc(h)}</span></button>`;
+  }).join('')}</div>`;
+  return `<div class="pav-prev">${A.avatarHtml('big')}<div><b>${T('Avatarını düzenle', 'Edit your avatar')}</b><p class="sm muted">${T('Karakterini seç, çerçeve ve rozetle süsle.', 'Pick a character and decorate it with a frame and badge.')}</p></div></div>
+    ${A.CHARS ? `<b>${T("Kitsune'nin Yolu karakterleri", "Characters of Kitsune's Path")}</b><p class="sm muted">${T('Hikâyede tanıştığın karakterler, bölümlerini okudukça açılır.', 'Characters unlock as you read their chapters.')}</p>${cgrid(story)}
+    ${extra.length ? `<b>${T('Yolculuk arkadaşları', 'Travel companions')}</b><p class="sm muted">${T('Seri ve seviye hedeflerinle açılır; bir kez açılan kalır.', 'Unlock with streak and level goals; once unlocked they stay.')}</p>${cgrid(extra)}` : ''}` : ''}
+    <b>${T('Çerçeve', 'Frame')}</b>${chips(A.AV_FRAMES || [], 'avf', p.avf, x => `<i class="pav-dot" style="--fr:${x[1] || 'transparent'}"></i>`)}
+    <b>${T('Rozet', 'Badge')}</b>${chips(A.AV_BADGES || [], 'avb', p.avb, x => `<i class="pav-emo" aria-hidden="true">${x[1] || '∅'}</i>`)}
+    <details class="pav-seals"><summary><b>${T('Mühürler', 'Seals')}</b> <span class="sm muted">${T('kanji avatarlar', 'kanji avatars')}</span></summary><div class="pavgrid">${AV.map(a => btn(a[0], `<span class="pavatar" style="--ac:${a[2]}" lang="ja">${a[1]}</span>`, T(a[3], a[4]))).join('')}</div></details>
+    <p class="sm muted">${T('Avatar ilerleme kaydında tutulur: giriş yaptıysan cihazların arasında eşitlenir, misafirsen bu cihazda kalır.', 'The avatar is saved with your progress: synced across devices when signed in, kept on this device as a guest.')}</p>
+    <p class="sm muted pav-credit">${T('Karakter portreleri yapay zekâ (ChatGPT) yardımıyla bu uygulama için üretildi.', 'Character portraits were made for this app with the help of AI (ChatGPT).')}</p>`;
+}
+// Herkese açık avatar (pub/{uid}.av): "kimlik" ya da "kimlik.çerçeve.rozet" (ör. "c-ponta.ind.tea", "c-kon..sak").
+// Yalnız bilinen kimlikler yayınlanır ve çizilir; ham metin asla HTML'e girmez. Firestore kuralı aynı listeyi denetler.
+const avIds = () => [...(A.CHARS || []).map(c => c[0]), ...AV.map(a => a[0])];
+const frOk = f => !f || !!(A.avFrameOf && A.avFrameOf(f));
+const bdOk = b => !b || !!(A.avBadgeOf && A.avBadgeOf(b));
+A.pubAvId = () => {
+  const p = prof(), id = p.av || (p.avf || p.avb ? (A.CHARS ? 'c-kon' : 'kitsune') : '');
+  if (!id || !avIds().includes(id)) return '';
+  const f = frOk(p.avf) ? (p.avf || '') : '', b = bdOk(p.avb) ? (p.avb || '') : '';
+  return f || b ? `${id}.${f}.${b}` : id;
+};
+A.pubAvHtml = (v, cls) => {
+  if (!v || typeof v !== 'string' || v.length > 40) return '';
+  const [id, f = '', b = ''] = v.split('.');
+  if (!avIds().includes(id) || !frOk(f) || !bdOk(b)) return '';
+  const inner = deco((A.charAvatarHtml && A.charAvatarHtml(id, '')) || sealHtml(avOf(id), ''), f, b);
+  return `<span class="av hasav ${cls || ''}" aria-hidden="true">${inner}</span>`;
+};
 
 const actDays = () => Object.keys(A.S.log || {}).filter(d => A.S.log[d] && (A.S.log[d].r || A.S.log[d].s >= 60)).sort();
 function longest(days) { let best = 0, run = 0, prev = null; for (const d of days) { run = prev && A.addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; } return best; }
@@ -52,8 +94,7 @@ V.profil = {
        <div class="ptags">${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill red">JLPT ${act}</span><span class="pill">${T('Sv.', 'Lv.')} ${x.lvl}</span></div>
        <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${x.xp} XP · ${T(`sonraki seviyeye ${x.nxt - x.xp} XP`, `${x.nxt - x.xp} XP to next level`)}${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
        ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#login">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
-     <div id="pavpick" class="card pavpick" hidden><b>${T('Avatar seç', 'Choose an avatar')}</b><div class="pavgrid">${AV.map(a => `<button type="button" class="pav-o ${prof().av === a[0] || (!prof().av && a[0] === 'kitsune') ? 'on' : ''}" data-av="${a[0]}" title="${esc(T(a[3], a[4]))}"><span class="pavatar" style="--ac:${a[2]}" lang="ja">${a[1]}</span><small>${esc(T(a[3], a[4]))}</small></button>`).join('')}</div>
-      <p class="sm muted">${T('Avatar yalnız senin ilerleme kaydında tutulur.', 'The avatar is stored only in your own progress record.')}</p></div>
+     <div id="pavpick" class="card pavpick" hidden>${pickHtml()}</div>
      <div class="pstats">
       <div class="pst fire"><b>🔥 ${st}</b><span>${T('günlük seri', 'day streak')}</span><small>${T('en uzun', 'longest')}: ${lg}</small></div>
       <div class="pst"><b>⭐ ${weekXp()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${x.xp}</small></div>
@@ -76,7 +117,20 @@ V.profil = {
   bind() {
     const b = $('#pav'), pk = $('#pavpick');
     if (b && pk) b.onclick = () => { pk.hidden = !pk.hidden; };
-    $$('[data-av]').forEach(o => o.onclick = () => { prof().av = o.dataset.av; A.save(); A.route(); });
+    const wire = () => {
+      const set = (k, v) => {
+        prof()[k] = v; A.save();
+        const op = pk.querySelector('details.pav-seals'), was = op && op.open;
+        pk.innerHTML = pickHtml();
+        if (was) pk.querySelector('details.pav-seals').open = true;
+        const hb = $('#pav'); if (hb) hb.innerHTML = A.avatarHtml('xl') + '<span class="pav-edit" aria-hidden="true">✎</span>';
+        wire(); document.dispatchEvent(new Event('rg-avatar'));
+      };
+      pk.querySelectorAll('[data-av]').forEach(o => o.onclick = () => set('av', o.dataset.av));
+      pk.querySelectorAll('[data-avf]').forEach(o => o.onclick = () => set('avf', o.dataset.avf));
+      pk.querySelectorAll('[data-avb]').forEach(o => o.onclick = () => set('avb', o.dataset.avb));
+    };
+    if (pk) wire();
   }
 };
 // menüye ekle (İlerleme'nin önüne) ve üst çubuktaki istatistiklere tıklayınca profile git
@@ -127,7 +181,7 @@ const uprofNew = {
       const d30 = [...days].filter(d => d > A.addDays(today(), -30)).length;
       const both = [...days].filter(d => myDays.has(d) && d > A.addDays(today(), -30)).length;
       const tags = `${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill">${T('Sv.', 'Lv.')} ${lvl}</span>${self ? `<span class="pill">${T('sen', 'you')}</span>` : ''}${friends ? `<span class="pill green">${T('arkadaş', 'friend')}</span>` : followsMe ? `<span class="pill">${T('seni takip ediyor', 'follows you')}</span>` : ''}`;
-      z.innerHTML = `<section class="phero2"><span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>
+      z.innerHTML = `<section class="phero2">${A.pubAvHtml(P.av, 'xl') || `<span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>`}
         <div class="pid"><h2>@${esc(P.u)}</h2><div class="ptags">${tags}</div>
          <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${xp.toLocaleString()} XP${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
          ${self ? `<p class="sm"><a href="#profile">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>

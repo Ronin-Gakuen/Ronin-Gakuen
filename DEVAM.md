@@ -124,3 +124,140 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
    çevirip Program, Dersler, Yolculuk sayfalarına aşamalı uygula.
 3. Program blok başlıklarının İngilizce çevirisi.
 4. Fiziksel telefonda (Android uygulaması) Bugün sayfasını kontrol et.
+
+# DEVAM — Tasarım yenileme (Faz 1–12)
+
+Son güncelleme: 15 Aralık 2026. Her fazın sonunda güncellenir; sonraki oturum buradan devam eder.
+Diğer işler (Android PR 28, Bugün merkezi PR 29) kendi DEVAM bölümlerini tutar; birleşince bu dosyada alt alta durur.
+
+## Kurallar (kullanıcının ek talimatı)
+- Yalnız ücretsiz araçlar; ücretli servis/API/deneme başlatılmaz. Lisansı belirsiz görsel/font kullanılmaz.
+- Aşamalı: incele → planla → uygula → test et → düzelt → commit → sonraki faz. Her faz ayrı PR; `main`'e onaysız alınmaz.
+- Android uygulaması siteyi canlı adresten (roningakuen.app) açar: `main`'e giren her web değişikliği uygulamaya da anında gider.
+- İçerik, ilerleme verisi, XP/Ryo/seri hesapları, sınav kuralları, bölüm kilitleri, Firestore kuralları DEĞİŞMEZ.
+- Premium satın alma kapalı kalır (PR 28: `PURCHASES_OPEN = false`); gerçek reklam açılmaz.
+- Test raporu dürüst: tarayıcı öykünmesi ≠ emülatör ≠ fiziksel cihaz.
+
+## Faz 1 — Denetim (tamam)
+Rapor: https://claude.ai/artifact/5o2v29y3woSnv9dH4t9YLv
+Yöntem: Playwright + Chromium, misafir kullanıcı, 34 rota, 360×760 (dokunmatik) ve 1366×850; koyu tema ve 320 px örneklendi.
+Ana bulgular: mobil üst çubuk 150 px; Kelime 9,9 ekran boyu (liste 2,5 ekran aşağıda); 87 renk / 32 yazı boyutu / 16 köşe
+değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu içeriği kapatıyor; `js/account.js` kaynaksız paket.
+
+## Faz 2 — Tasarım sistemi (PR açık, onay bekliyor)
+- `css/ds.css`: renk, yazı, boşluk, köşe, gölge, hareket değişkenleri (`--rg-*`) ve ortak bileşenler
+  (buton, kart, etiket, durum kutusu, ilerleme çubuğu, form alanı, odak halkası, pencere, bildirim).
+- Eski değişkenler (`--red`, `--ink`, `--paper` …) yeni değerlere bağlandı: bütün sayfalar aynı paleti kullanır.
+- Düzen değişmedi (yerleşim, sıra, görünürlük aynı). `index.html`'e yalnız bir `<link>` satırı eklendi.
+- `sw.js`: yeni dosya önbellek listesinde, sürüm 202612150100. `_headers`: `/css/*` no-cache.
+- Test (tarayıcı öykünmesi, emülatör/cihaz değil): 34 rota × 2 boyut açıldı, JavaScript hatası 0, yatay taşma yok
+  (giriş ekranındaki taşma PR 28'de düzeltiliyor). Önce/sonra görüntüleri: proje dosyaları `tasarim/faz2/`.
+- Bilinen: Hesap ekranları (`js/account.js`) yalnız ortak sınıflar üzerinden etkilenir.
+
+## Faz 3a — Mobil üst çubuk ve menü girişleri (PR 30'a ayrı commit)
+- `css/shell.css`: telefonda (<900 px) üst çubuk tek satır, 150 px → 56 px; yapışkan, yarı saydam. Kayıt durumu yalnız simge
+  (metin ekran okuyucuda), furigana düğmesi yalnız 字 (kapalıyken soluk + üstü çizili), hesap yalnız yuvarlak avatar.
+  350–389 px'te marka yazısı 15 px, 350 px altında yalnız mühür.
+- Telefonda sabit "Bildir" balonu gizlendi (içeriği kapatıyordu); masaüstünde aynen duruyor.
+- `js/shell.js`: menüye "Kitsune'nin Yolu" (#stories) ve "Bildir" (#report) eklendi (masaüstü + Daha fazla). Rehber'in
+  simgesizliği ve "Daha fazla"nın arkasına düşmesi düzeltildi. Hiçbir giriş silinmedi.
+- Test (tarayıcı öykünmesi): 320/360/390/412 px'te yatay taşma 0, başlık 56 px; açık ve koyu tema; Bildir ve
+  Kitsune girişleri doğru sayfayı açıyor; JavaScript hatası 0.
+
+## Faz 4a — Kelime sayfası (PR 30'a ayrı commit)
+- `js/levels.js` (`views.kelime`, N5 ve N4–N1 ortak): günlük hedef + "10 yeni kelime" + Tekrar/Yanlışlar/Favoriler tek
+  "çalışma" kartında (üç tekrar düğmesi bitişik grup, tekrar sayısı rozetli). "Kendini dene" kapalı gelen açılır kutu;
+  6 uzun radyo kartı yerine 6 çip, seçilenin açıklaması tek satır. Arama + süzgeçler tek blok (masaüstünde yapışkan).
+  Açıklama paragrafı liste başlığına taşındı ("Örnek cümle için kelimeye dokun"). Bütün id'ler ve işlevler aynı.
+- `css/pages.css` (yeni): kelime satırı sıkılaştı (ses/yavaş ses 36 px, yıldız 40 px, kategori etiketi küçük);
+  furigana açıkken okunuş ikinci kez yazılmıyor; masaüstünde liste iki sütun. Bölüm başlık kartı (hero) telefonda küçüldü
+  (bütün bölüm sayfalarını etkiler).
+- Ölçüm (360 px): sayfa 7547 → 5023 px, liste başlangıcı ~1900 → 678 px. Masaüstü 6047 → 2751 px.
+- Test (tarayıcı öykünmesi): N5 ve N4 kelime, 320/360/1366 px; çip seçimi + açıklama, favori, örnek aç/kapa, arama,
+  sınav başlatma çalışıyor; JavaScript hatası 0; yatay taşma 0.
+
+## Faz 4b — Dersler ve Okuma (PR 30'a ayrı commit)
+- N5 Dersler (`js/app.js` V.dersler) ve N4–N1 ders merkezi (`js/levels.js` views.hub): haftalar/üniteler açılır grup
+  (`details.wkgrp`): özet satırında başlıklar + "tamamlanan/toplam"; sıradaki dersin haftası açık gelir, masaüstünde hepsi açık.
+  Telefonda ders kartı tek sıra (numara · başlık · bilgi).
+- Okuma: haftalık okuma kartları tek sıra; kütüphane tür süzgeci tek satırda yana kayar; kartlardaki ilk cümle önizlemesi
+  telefonda gizli.
+- Ölçüm (360 px, ekran boyu): Dersler 8,5 → 2,2; N4 dersleri 7,4 → 2,4; Okuma 9,8 → 6,8.
+- Test (tarayıcı öykünmesi): hafta aç + ders aç, tür süzgeci, N2/N4 merkezleri; hata 0, yatay taşma 0. sw.js 202612150400.
+
+## Faz 4c (kısmi) — Yolculuk
+- `css/pages.css`: telefonda bölüm/ünite başlıkları ve yol düğümleri küçüldü (64→56 px). 360 px'te 7,7 → 6,8 ekran.
+  Yolun görsel yapısı ve kilit kuralları aynı. sw.js 202612150500.
+
+- Radikaller (`js/kanjiguide.js`): N5…N1 radikal ızgaraları açılır grup (aktif seviye açık, özet satırında ilk
+  radikaller ve görülen/toplam). 360 px'te 14 → 8,6 ekran. sw.js 202612150600.
+
+- İlerleme (`js/motivation.js`): başarımlarda kazanılanlar + en yakın 3–6 rozet önde, kalanı "Diğer başarımlar" açılır
+  listesinde; telefonda rozet ızgarası 3 sütun. 360 px'te 9,5 → 6,1 ekran. sw.js 202612150700.
+
+## Faz 7 — Discord topluluğu (PR 30'a ayrı commit; Faz 5–6'dan önce yapıldı, bağımsız ve düşük riskli)
+- `js/community.js` (yeni): `#community` sayfası (maskot + konuşma balonu, 5 fayda kartı, "Discord'a katıl", gizlilik notu)
+  ve Arkadaşlar / Profil / Rehber sayfalarının sonuna küçük topluluk kartı. Menüye "Topluluk" (🏮) girişi (`js/shell.js`).
+- Bağlantı: https://discord.gg/twDwBMMAqx (süresiz, #welcome). Faydalar Discord denetim dosyasındaki gerçek kanallara dayanır
+  (günün kanjisi/kelimesi/cümlesi + pazar quiz'i, seviye etiketli yardım forumu, study-partners, TR/EN kanallar, etkinlikler).
+- Açılır pencere yok; bağlantı yeni sekmede/tarayıcıda açılır (`rel="noopener noreferrer"`). Discord logosu kullanılmadı.
+  Topluluk sayfasında reklam yok (ads.js izin listesinde değil).
+- Test (tarayıcı öykünmesi): doğrudan #community açılışı (ilk yönlendirme düzeltmesi dahil), menüden geçiş, kartlar üç
+  sayfada; hata 0. Android'de bağlantının Discord uygulamasını/tarayıcıyı açması emülatörde/cihazda test edilmedi. sw.js 202612150800.
+
+## Faz 6a — Karakter avatarları (PR 30'a ayrı commit)
+- `js/avatars.js` (yeni): hikâyedeki 10 gerçek karakter için özgün SVG portre (Kon, Kurogane Sensei, Karakasa, Ponta, Kage,
+  Saru-jii, Yuki, Gonbe, Usagi, Kitsune-baba). Hana çizilmedi (hikâyedeki rolü veriden net değil).
+  Açılma: karakterin ilk göründüğü bölüm okununca (`A.S.story[sXX]`); Kon herkese açık. Kilitliler gri siluet + "N. bölümüyle açılır".
+- `js/profile.js`: avatar seçici iki grup: "Kitsune'nin Yolu karakterleri" + eski "Mühürler" (12 kanji mührü aynen).
+  Kayıt alanı aynı (`A.S.prof.av`): veri göçü yok, eski seçimler çalışıyor (test edildi: 'tanuki' → 狸).
+- Üst çubukta giriş yapmış kullanıcının hesap düğmesi seçili avatarı gösterir (`js/shell.js`). Misafirde "?" giriş işareti kalır.
+- Yapılmadı (ayrı onay gerekiyor): arkadaş listesi, liderlik tablosu ve herkese açık profilde avatar. Bunlar için avatar kimliğinin
+  Firestore'daki herkese açık profile yazılması ve güvenlik kuralına bir alan eklenmesi gerekir (`js/account.js` paketi kaynaksız).
+- Test (tarayıcı öykünmesi): kilitli/açık görünüm, seçim + localStorage'a kayıt, eski mühür değeri; hata 0. sw.js 202612150900.
+
+## Faz 6b — Herkese açık avatar (AYRI PR: `claude/public-avatar-profile`, PR 30'un üstüne; kullanıcı 15 Ara'da onayladı)
+- Ne değişti: `pub/{uid}` belgesine isteğe bağlı `av` alanı (seçilen avatar kimliği). Arkadaşlar, Takip, Takipçiler,
+  Sıralama listeleri ve `#u-<ad>` kullanıcı sayfası bu avatarı gösterir; `av` yoksa eskisi gibi baş harf.
+- `firestore.rules`: `av` yalnız bilinen 22 kimlikten biri olabilir (10 karakter + 12 mühür); alan sayısı sınırı 8 → 9.
+  Başka hiçbir kural gevşetilmedi (XP/seri/haftalık hız sınırları, okuma/listeleme izinleri aynı).
+- `js/account.js` (kaynaksız paket, 5 küçük nokta düzeltmesi): özet yazılırken `av` eklenir; kural reddederse aynı yazma `av`'sız
+  tekrar denenir ve oturum boyunca `av` gönderilmez. Böylece kural yayınlanmadan istemci yayına girse bile sıralama/seri bozulmaz.
+- `js/profile.js`: `A.pubAvId()`, `A.pubAvHtml(id, cls)`; yalnız listedeki kimlikler çizilir, ham metin HTML'e girmez.
+- Veri göçü yok, mevcut belgeler değişmez; kullanıcı bir sonraki yayında (≈1 dk) kendi `av`'ını yazar.
+- YAYIN SIRASI: 1) Firebase konsolu → Firestore → Kurallar: mevcut kuralı kopyalayıp sakla (konsol geçmişi de tutar),
+  yeni `firestore.rules`'u yayınla. 2) PR'ı birleştir. Ters sıra da güvenli (geri dönüş yazması), yalnız avatar görünmez.
+- GERİ ALMA: kuralı eski sürüme döndür (konsol → Kurallar → geçmiş). İstemci reddi görünce `av`'sız yazar; `set` tüm belgeyi
+  değiştirdiği için `av` alanı bir sonraki yayında kendiliğinden silinir. İstemciyi de geri almak için PR'ı geri al (revert).
+- Test: Firestore + Auth emülatöründe (yerel, ücretsiz): kural birim testleri yeni/eski kurallarla 9+9 durum, hepsi beklenen
+  sonuç; uçtan uca kayıt → avatar seç → özet yazıldı (`av` alanıyla) → sıralamada ve kullanıcı sayfasında avatar görünüyor;
+  eski kurallarla geri dönüş: özet `av`'sız yazıldı. Gerçek Firebase projesinde, Android'de ve cihazda test edilmedi.
+- 15 Ara (Faz 6c birleştirildi): `av` artık "kimlik.çerçeve.rozet" biçiminde de olabilir (ör. `c-ponta.ind.tea`); kural kimlik,
+  çerçeve ve rozeti ayrı listelerle denetler (27 kimlik, 7 çerçeve, 9 rozet). Emülatör testi 16/16, uçtan uca çerçeve+rozet
+  kullanıcı sayfasında görünüyor; 40 px'lik liste satırlarında rozet gizli.
+- Bilinen: kilit açılma sunucuda denetlenemez (ilerleme şifresiz JSON metni); biri geliştirici araçlarıyla kilitli karakteri
+  seçebilir. Yalnız görünüm, puana etkisi yok.
+
+## Faz 6c — Yeni avatar görselleri ve kişiselleştirme (PR 30'a ayrı commit; kullanıcı istedi)
+- Kullanıcı SVG portreleri beğenmedi; ChatGPT (ücretsiz, kullanıcının oturumu) ile 4 turda görsel üretildi ve hikâye metniyle
+  karşılaştırıldı. Uymayanlar yeniden çizdirildi: Kurogane sekiz kuyruklu tilki, Kage mürekkep gölge, Gonbe kırmızı oni,
+  Kitsune-baba kırmızı peçe, Karakasa tek bacaklı şemsiye. Ayrıntılar ve kontrol listesi: `KARAKTERLER.md`.
+- `img/av/*.webp` (224 px, toplam ~220 KB, sw önbelleğinde): 11 hikâye karakteri (Hana eklendi, s05) + 4 ek karakter.
+  Ek karakterler (kullanıcı onayı): Kuro 7 günlük seri, Tarō Sv. 5, Mochi 30 günlük seri, Karasu Sv. 15. Bir kez açılan
+  `A.S.prof.unl` listesine yazılır, seri bozulsa da kilitlenmez. Hikâyeleri daha sonra yazılacak.
+- Kişiselleştirme: çerçeve (`prof.avf`, 7 renk; Altın Sv. 10, Yeşim 14 günlük seri) ve köşe rozeti (`prof.avb`, 9 emoji;
+  🔥 7 gün seri, 👑 Sv. 10, 🦊 10. bölüm). 40 px'ten küçük avatarlarda rozet gizlenir (container query).
+- Seçici yenilendi: anında önizleme, seçim yapınca kapanmaz, mühürler katlanır bölümde. Avatar seçmemiş kullanıcıda
+  varsayılan artık Kon portresi (önceden 狐 mührü). Eski mühür değerleri aynen çalışıyor.
+- Lisans: OpenAI kullanım koşulları çıktının haklarını kullanıcıya devreder, ticari kullanım serbest; çıktı benzersiz olmayabilir;
+  yapay zekâ ile üretildiği gizlenmez (seçicide not). Kaynak PNG'ler: proje dosyaları `tasarim/faz6/avatar-kaynak/`.
+- Test (tarayıcı öykünmesi, 390 px, açık/koyu): karakter/çerçeve/rozet seçimi kaydediliyor (localStorage), seçici açık kalıyor,
+  kilitli 9 karakter ve 5 öğe tıklanamıyor, eski 'tanuki' mührü çerçeve+rozetle çiziliyor; hata 0. Cihazda test edilmedi.
+- PR 31 (herkese açık avatar) bu commit'ten sonra güncellenmeli: çerçeve/rozet de yayınlansın, kural listesine yeni kimlikler.
+
+## Sonraki adımlar
+- Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
+  sabit Bildir balonunun kaldırılması.
+- Faz 4 kalan: İlerleme'deki kana ustalık ızgaraları (1600 px), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
+- Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
+- Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx

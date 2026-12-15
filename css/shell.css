@@ -1,0 +1,41 @@
+/* Ronin Gakuen — uygulama kabuğu (Faz 3): üst çubuk, menü, sabit düğmeler.
+   ds.css'ten sonra yüklenir. Telefon (<900 px) ve masaüstü kuralları ayrı. */
+
+/* menüye eklenen yeni girişlerin simgeleri (js/shell.js ekler) */
+#nav [data-h=hikaye] .ni::before{content:"🦊"}
+#nav [data-h=bildir] .ni::before{content:"📮"}
+#nav [data-h=community] .ni::before{content:"🏮"}
+
+/* ---------- telefon ve küçük tablet ---------- */
+@media (max-width:899px){
+  /* üst çubuk: tek satır, 56 px. Sıra: mühür + ad · kayıt durumu · seviye · furigana · hesap */
+  header{flex-wrap:nowrap;min-height:56px;padding:6px 12px;gap:6px;position:sticky;top:0;z-index:12;background:color-mix(in srgb,var(--rg-bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px)}
+  header h1{font-size:17px;gap:8px;flex:none}
+  header h1 .seal{width:30px;height:30px;font-size:17px}
+  header h1 .brand small{display:none}
+  /* kayıt durumu: yalnız simgesi görünür; metin ekran okuyucuda kalır */
+  #sync{order:2;margin-left:auto;flex:none;max-width:24px;overflow:hidden;white-space:nowrap;font-size:16px;line-height:1;text-overflow:clip}
+  header .lvsel{order:3;margin-left:0;flex:none}
+  header .lvsel .lvpick-btn{min-height:40px}
+  /* furigana düğmesi: yalnız 字/じ, durum aria-pressed ile */
+  header .btn.furibtn{order:4;margin-left:0;font-size:0;min-width:40px;min-height:40px;padding:0 8px;flex:none}
+  header .btn.furibtn ruby{font-size:17px}
+  header .furibtn rt{font-size:8px}
+  header .furibtn[aria-pressed=false]{opacity:.55}
+  header .furibtn[aria-pressed=false] ruby{text-decoration:line-through;text-decoration-thickness:2px}
+  /* hesap: yalnız yuvarlak avatar (adı ve "Giriş yap" yazısı menüde / sayfada) */
+  #userchip{order:5;flex:none;padding:3px;gap:0;min-height:40px;min-width:40px;justify-content:center}
+  #userchip .un{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #userchip::after{content:none}
+  header #install{display:none!important}
+
+  /* sabit "Bildir" balonu telefonda içeriğin üstüne biniyordu: kaldırıldı, menüde "Bildir" girişi var */
+  #rp-fab{display:none!important}
+  body.rp-picking #rp-fab{display:none!important}
+}
+@media (max-width:389px){
+  header h1{font-size:15px;gap:6px}
+}
+@media (max-width:349px){
+  header h1 .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
