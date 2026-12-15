@@ -1,0 +1,73 @@
+# Ronin Gakuen
+
+Bu dosya her Claude oturumunda ve her skill'de (SEO, içerik, fiyatlandırma, tasarım, kod incelemesi…) bağlam olarak okunur.
+Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Commit ve PR açıklamaları Türkçe.
+
+## Ürün
+- **Ne:** JLPT N5–N1 için ücretsiz Japonca okulu. Hiraganadan N1'e dersler, kana, kanji, kelime, okuma, dinleme,
+  haftalık ve deneme sınavları, aralıklı tekrar, günlük program ("Bugün" sayfası), öğrenme yolu ("Yolculuk") ve
+  "Kitsune'nin Yolu" hikâyesi (tilki çırak Kon ve yokai karakterler, `KARAKTERLER.md`).
+- **Kime:** Japonca öğrenen Türkçe ve İngilizce konuşanlar, sıfırdan başlayanlardan N1'e. Açıklamalar Türkçe/İngilizce;
+  Google Play mağaza metni 15+ dilde.
+- **Nerede:** web https://roningakuen.app (hesapsız ve çevrimdışı da çalışır, PWA) + Android uygulaması (Google Play,
+  paket `app.roningakuen.twa`, şu an kapalı testte; üretim başvurusu ~29 Aralık 2026).
+- **Oyunlaştırma:** puan (arayüzde "XP" denmez), ryo (oyun parası), seri, başarımlar, rütbeler (Çırak, Ashigaru,
+  Samuray, Hatamoto, Daimyo, Şogun; her biri I–III), haftalık sıralama, karakter avatarları.
+- **Gelir:** Premium abonelik (`premium_monthly`, `premium_yearly`; satın alma şu an KAPALI, `js/premium.js`
+  `PURCHASES_OPEN = false`) ve reklam (web'de AdSense otomatik reklamlar yalnız sakin sayfalarda; Android'de AdMob
+  şu an yalnız test reklamı). Ders, alıştırma, sınav ve topluluk sayfalarında reklam yok; Premium'da reklam yok.
+- **Topluluk:** Discord sunucusu "Ronin Kitsune", https://discord.gg/twDwBMMAqx (sitede `#community`). Discord logosu
+  kullanılmaz. Paylaşımlarda imza "Ronin Gakuen Ekibi/Team".
+- Marka dili: samuray/okul teması, kırmızı-kâğıt paleti, maskot Kitsu (tilki). Görseller özgün olmalı; başka anime,
+  oyun ya da markaya benzememeli.
+
+## Mimari
+- **Derleme adımı yok.** Düz HTML/CSS/JS. Tek sayfa `index.html`; ~50 `<script>` sırayla yüklenir (sıra önemli).
+  Global nesne `window.APP` (kodda `A`), kullanıcı durumu `A.S` (localStorage + giriş yapmışsa Firestore).
+- Rotalar hash ile: adres çubuğu İngilizce (`#today`, `#lesson-1-2`, `#lv-n4-vocab`), kod içi adlar Türkçe
+  (`bugun`, `ders-`, `kelime`). Çeviri `js/core.js` → `A.rt()` / `A.enHash()`.
+- `js/`: `core.js` (durum, kayıt, tekrar), `app.js` (N5), `levels.js` (N4–N1), `hub.js` + `today.js` (Bugün),
+  `path.js` (Yolculuk), `learn.js` + `titles.js` (yeterlilik, rütbe), `league.js` (sıralama), `nav.js` + `layout.js`
+  (menü, sayfa yerleşimi), `ads.js`, `premium.js`, `native.js` (Android köprüsü), `feedback.js`, `community.js`.
+- **`js/account.js` kaynaksız, küçültülmüş Firebase paketi:** yalnız küçük nokta düzeltmesi, yeniden yazılmaz.
+- `data/`: içerik (n5-*, lv-n1..n4-*, `story.js`, i18n). İçerik ve ilerleme verisi onaysız değişmez.
+- `css/`: `ds.css` tasarım sistemi (`--rg-*` değişkenleri, ortak bileşenler) + `shell`, `nav`, `layout`, `pages`,
+  `gamify`, `interiors`. Yeni stil önce mevcut değişken ve bileşenleri kullanır.
+  Kırılımlar: telefon ≤760 px, tablet 761–1023, masaüstü ≥1024. Açık + koyu tema.
+- **Worker** (`worker/`, Cloudflare Workers, `wrangler.jsonc`): statik dosyaları sunar, yalnız `/api/*` koda gider
+  (`/api/auth-email`, `/api/feedback`, `/api/play/*` Premium, `/api/lg/*` sıralama/puan/ryo). Gizli anahtarlar
+  (`FIREBASE_SA`, `RESEND_KEY`, `PLAY_RTDN_SECRET`) Cloudflare panelinden eklenir. Puan/ryo tablosunun tek kaynağı
+  `worker/economy.js`; `node tools/gen-league-data.mjs` ile `js/economy.js` üretilir.
+- **Firebase** projesi `roningakuen` (Auth + Firestore). `firebase-config.js` herkese açık; güvenlik `firestore.rules`.
+- **Android** (`mobile/`, Capacitor) canlı siteyi açar: `main`'e giren her web değişikliği uygulamaya da anında gider.
+
+## Değişiklik yaparken
+- JS/CSS dosyası eklenir ya da değişirse `sw.js` içindeki `CACHE` sürümünü artır (`ronin-gakuen-YYYYMMDDHHMM`),
+  yeni dosyayı `FILES` listesine ekle.
+- `index.html`'deki satır içi `<script>` değişirse meta CSP hash'lerini güncelle: `python3 tools/csp-hashes.py index.html`.
+- Yayına gitmeyecek dosyalar `.assetsignore`'da.
+- Durum notları `DEVAM.md`'de: işe başlamadan oku, iş bitince kendi bölümünü güncelle. Büyük raporlar `docs/`.
+
+## Test
+- Birim: `node --test tests/*.test.mjs`.
+- Yerel site: `node tests/dev-server.mjs 8799` (statik + bellek içi `/api/lg/*`, sahte oturum
+  `Authorization: Bearer test:<uid>`). Playwright + Chromium ile 390, 820, 1440 px; açık/koyu; JS hatası ve yatay taşma 0.
+- Android: `.github/workflows/android-test.yml` + `tools/android-probe.py` (emülatör).
+- Raporda dürüst ol: tarayıcı öykünmesi ≠ emülatör ≠ fiziksel cihaz.
+
+## Firestore kuralları
+- `math.floor` ondalık döndürür: `string(math.floor(x))` → "123.0". Önce `int()`.
+- `pub/{uid}` alan sayısı ve izin listeleri sınırlı; yeni alan eklerken ikisini de güncelle. `lg/lgc/lga/lgw`
+  tarayıcıya kapalı, yalnız Worker yazar.
+- Birleştirmek kuralı yayınlamaz: Firebase konsolu → Firestore → Kurallar'dan yayınlanır, önce eski kural yedeklenir.
+  İstemci, kural reddederse geriye uyumlu yazmaya düşecek şekilde yazılır.
+
+## Yayın
+- Web: `main`'e birleşen her şey Cloudflare'de yayına girer. İş `claude/...` dalında ve PR ile; `main`'e onaysız alınmaz.
+- Android: `mobile/android/app/build.gradle`'da `versionCode` +1. `android.yml` imzasız AAB üretir, yükleme anahtarıyla
+  (depoda değil) imzalanıp Play Console'a yüklenir. Play'de "Yönetilen yayın" açık. `minifyEnabled false` kalmalı.
+
+## Kurallar
+- Yalnız ücretsiz araç ve servis; lisansı belirsiz görsel/font yok.
+- Geri alınamaz adımlar (kural yayınlama, Play'de yayınlama, `main`'e birleştirme, dışarıya mesaj, gerçek reklam ya da
+  satın almayı açma) için açık onay al.
