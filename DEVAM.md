@@ -308,3 +308,9 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Puan tavanı kaldırıldı (dayPts/hourPts yok). Mantık: olay başına bir kez; tekrar kart başına günde bir; rev 400 / lrn 60 bot koruması; saatte 400 üstü işaretlenir, kesilmez. Ryo sınırları sürüyor.
 - Yeni başarımlar (js/motivation.js extra()): N5–N1 yeterlilik, çalışma günü, cevap, hedef, haftalık sınav, kütüphane, Kitsune, deneme, %90, kusursuz ders, N5 kanji/kelime, seri koruyucu, sıralama.
 - Kullanıcı ChatGPT'den yardım alınmasını istedi; bu ortamda ChatGPT'ye erişim yok, isimler ve ikonlar burada hazırlandı.
+
+### 3. tur ek (15 Ara, 05:50)
+- Unvan adları ve renkleri ChatGPT (ücretsiz, oturumsuz) önerisinden alındı; 仮名士 yerine 見習い kullanıldı.
+- Kullanıcı isteği: ikonlar yazı olmayacak. Kanji ikonlar kaldırıldı, yerine ChatGPT'nin ürettiği basit 24x24 çizgi SVG ikonlar
+  kondu (`TITLE_ICONS`, js/learn.js). Torii, fırça, yelpaze, kiraz çiçeği ve bambu ikonları elle sadeleştirildi.
+  `u.ic` artık metin içinde kullanılan küçük satır içi SVG; arma (`A.titleCrest`) `u.svg` çizer.

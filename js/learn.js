@@ -120,37 +120,54 @@ A.checkLevelPass = function () {
 };
 
 /* ---------- Unvan ---------- */
-// Unvan basamakları (15 Ara, 2. sürüm, 12 basamak): her JLPT seviyesinde iki unvan var. Biri seviyenin yarısında
+// Unvan basamakları (15 Ara, 3. sürüm, 12 basamak; adlar, ikonlar ve renkler kullanıcının isteğiyle ChatGPT'nin önerisinden,
+// 仮名士 yerine 見習い ve çakışan ikonlar düzeltildi): her JLPT seviyesinde iki unvan var. Biri seviyenin yarısında
 // (yeterlilik %50), biri yeterlilik kazanılınca. Her basamak ayrıca gerçek çalışma günü ister. Puanla (XP) kazanılmaz.
-// ic: Bugün sayfası gibi düz metin yerlerinde kullanılan tek karakterlik işaret (arma çizimi js/titles.js'te).
+// İkonlar yazı değil, basit çizgi ikonlar (15 Ara, kullanıcı isteği; ChatGPT'nin SVG önerisinden, torii, fırça, yelpaze,
+// kiraz çiçeği ve bambu elle düzeltildi). svg: 24x24 çizim; ic: metin içinde kullanılan küçük satır içi ikon.
 const studyDays = () => Object.values(S().log || {}).filter(l => l && (l.r || 0) >= 10).length;
 const kanaDone = () => { const k = levelData('N5').kana; return k.have >= need('N5', 'kana', k.total); };
 const UNVAN = [
-  { key: 'nyumon', jp: '入門', ro: 'nyūmon', tr: 'Yeni gelen', en: 'Newcomer', ic: '入', req: [],
+  { key: 'nyumon', jp: '入門生', ro: 'nyūmonsei', tr: 'Yeni öğrenci', en: 'New student', req: [],
     m: ['Okulun kapısından girdin.', 'You stepped through the school gate.'] },
-  { key: 'minarai', jp: '見習い', ro: 'minarai', tr: 'Çırak', en: 'Apprentice', ic: '見', req: [['kana'], ['days', 3]],
+  { key: 'minarai', jp: '見習い', ro: 'minarai', tr: 'Çırak', en: 'Apprentice', req: [['kana'], ['days', 3]],
     m: ['Hiragana ve katakanayı öğrendin.', 'You learned hiragana and katakana.'] },
-  { key: 'shosei', jp: '書生', ro: 'shosei', tr: 'Talebe', en: 'Student', ic: '書', req: [['half', 'N5'], ['days', 10]],
+  { key: 'shokyusei', jp: '初級生', ro: 'shokyūsei', tr: 'Başlangıç öğrencisi', en: 'Beginner student', req: [['half', 'N5'], ['days', 10]],
     m: ['N5 yolunun yarısını geçtin.', 'You are halfway through N5.'] },
-  { key: 'ronin', jp: '浪人', ro: 'rōnin', tr: 'Ronin', en: 'Ronin', ic: '浪', req: [['lv', 'N5'], ['days', 20]],
+  { key: 'shoden', jp: '初伝', ro: 'shoden', tr: 'İlk öğreti', en: 'First transmission', req: [['lv', 'N5'], ['days', 20]],
     m: ['N5 yeterliliğini kazandın.', 'You earned N5 proficiency.'] },
-  { key: 'montei', jp: '門弟', ro: 'montei', tr: 'Mürit', en: 'Disciple', ic: '弟', req: [['half', 'N4'], ['days', 30]],
+  { key: 'chukyusei', jp: '中級生', ro: 'chūkyūsei', tr: 'Orta seviye öğrenci', en: 'Intermediate student', req: [['half', 'N4'], ['days', 30]],
     m: ['N4 yolunun yarısını geçtin.', 'You are halfway through N4.'] },
-  { key: 'kenshi', jp: '剣士', ro: 'kenshi', tr: 'Kılıççı', en: 'Swordsman', ic: '剣', req: [['lv', 'N4'], ['days', 45]],
+  { key: 'chuden', jp: '中伝', ro: 'chūden', tr: 'Orta öğreti', en: 'Middle transmission', req: [['lv', 'N4'], ['days', 45]],
     m: ['N4 yeterliliğini kazandın.', 'You earned N4 proficiency.'] },
-  { key: 'bushi', jp: '武士', ro: 'bushi', tr: 'Savaşçı', en: 'Warrior', ic: '武', req: [['half', 'N3'], ['days', 65]],
+  { key: 'jokyusei', jp: '上級生', ro: 'jōkyūsei', tr: 'İleri seviye öğrenci', en: 'Advanced student', req: [['half', 'N3'], ['days', 65]],
     m: ['N3 yolunun yarısını geçtin.', 'You are halfway through N3.'] },
-  { key: 'shihandai', jp: '師範代', ro: 'shihandai', tr: 'Usta yardımcısı', en: 'Assistant master', ic: '代', req: [['lv', 'N3'], ['days', 90]],
+  { key: 'okuden', jp: '奥伝', ro: 'okuden', tr: 'İleri öğreti', en: 'Inner transmission', req: [['lv', 'N3'], ['days', 90]],
     m: ['N3 yeterliliğini kazandın.', 'You earned N3 proficiency.'] },
-  { key: 'shihan', jp: '師範', ro: 'shihan', tr: 'Usta', en: 'Master', ic: '師', req: [['half', 'N2'], ['days', 115]],
+  { key: 'kouho', jp: '師範代候補', ro: 'shihandai kōho', tr: 'Eğitmen adayı', en: 'Instructor candidate', req: [['half', 'N2'], ['days', 115]],
     m: ['N2 yolunun yarısını geçtin.', 'You are halfway through N2.'] },
-  { key: 'tatsujin', jp: '達人', ro: 'tatsujin', tr: 'Üstat', en: 'Expert', ic: '達', req: [['lv', 'N2'], ['days', 145]],
+  { key: 'shihandai', jp: '師範代', ro: 'shihandai', tr: 'Eğitmen yardımcısı', en: 'Assistant instructor', req: [['lv', 'N2'], ['days', 145]],
     m: ['N2 yeterliliğini kazandın.', 'You earned N2 proficiency.'] },
-  { key: 'meijin', jp: '名人', ro: 'meijin', tr: 'Ünlü usta', en: 'Renowned master', ic: '名', req: [['half', 'N1'], ['days', 180]],
+  { key: 'shihan', jp: '師範', ro: 'shihan', tr: 'Usta eğitmen', en: 'Master instructor', req: [['half', 'N1'], ['days', 180]],
     m: ['N1 yolunun yarısını geçtin.', 'You are halfway through N1.'] },
-  { key: 'kaiden', jp: '皆伝', ro: 'kaiden', tr: 'Tam ehliyet', en: 'Full mastery', ic: '皆', req: [['lv', 'N1'], ['days', 220]],
+  { key: 'kaiden', jp: '免許皆伝', ro: 'menkyo kaiden', tr: 'Tam yetkinlik', en: 'Full mastery', req: [['lv', 'N1'], ['days', 220]],
     m: ['N1 yeterliliğini kazandın. Okulun bütün bilgisi sende.', 'You earned N1 proficiency. The whole teaching is yours.'] }
 ];
+const TITLE_ICONS = [
+  "<path d=\"M3 5c6 1.5 12 1.5 18 0M5 9h14M7 6v14M17 6v14\"/>",
+  "<path d=\"M12 21V11M12 15c-5 0-7-3-7-6 4 0 7 2 7 6ZM12 12c0-4 2-7 6-8 1 4-1 7-6 8ZM8 21h8\"/>",
+  "<path d=\"M12 7c-3-3-7-3-9-2v13c3-1 6-1 9 2M12 7c3-3 7-3 9-2v13c-3-1-6-1-9 2M12 7v13\"/>",
+  "<path d=\"M20 4l-7.5 7.5M12.5 11.5 10 14c-1.5 1.5-1 3.5-4 5 3 .8 6 0 7.2-1.8L15 15z\"/>",
+  "<path d=\"M4 20C7 11 12 6 21 4M9 14c-4 0-6-3-6-6 4 0 7 2 6 6ZM14 9c0-4 3-6 6-6 0 4-2 7-6 6Z\"/>",
+  "<path d=\"M5 4h13l2 3v13H7a2 2 0 0 1-2-2V4ZM5 4v14a2 2 0 0 0 2 2M9 8h7M9 12h7\"/>",
+  "<path d=\"m3 19 7-11 3 4 3-7 5 14H3ZM10 8l3 4M16 5l-3 7\"/>",
+  "<path d=\"M12 3 6 8h12l-6-5ZM7 8v9l5 4 5-4V8M9 11h6M9 15h6M12 8v13\"/>",
+  "<path d=\"M12 20 4.2 12.2a11 11 0 0 1 15.6 0L12 20ZM12 20 8.2 9.7M12 20l3.8-10.3M12 20V9\"/>",
+  "<path d=\"M10.1 9.4A2.6 2.6 0 1 1 13.9 9.4A2.6 2.6 0 1 1 15.0 13.0A2.6 2.6 0 1 1 12.0 15.2A2.6 2.6 0 1 1 9.0 13.0A2.6 2.6 0 1 1 10.1 9.4Z\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>",
+  "<path d=\"M10 21V3M8 9h4M8 15h4M10 9c3-1.5 6.5-1 9 1-3 1.5-6.5 1-9-1\"/>",
+  "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m12 6 1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8L12 6Z\"/>"
+];
+UNVAN.forEach((u, i) => { u.svg = TITLE_ICONS[i]; u.ic = `<svg class="tico" width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.18em">${u.svg}</svg>`; });
 A.UNVAN = UNVAN;
 function reqState(r, days) {
   if (r[0] === 'kana') { const k = levelData('N5').kana, n = need('N5', 'kana', k.total); return { done: k.have >= n, have: Math.min(k.have, n), need: n, label: T('Temel hiragana ve katakanayı öğren', 'Learn basic hiragana and katakana'), href: '#kana' }; }

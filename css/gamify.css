@@ -10,7 +10,7 @@ a.tchip:hover{border-color:var(--rg-line-strong)}
 .tchip.mini{padding:1px 8px 1px 1px;gap:4px;font-size:var(--rg-fs-xs);background:transparent;border-color:var(--rg-line)}
 
 /* her unvanın vurgu rengi (kartlarda kenar ve çubuk) */
-.t0{--t-c:#7d8592}.t1{--t-c:#9c7a4b}.t2{--t-c:#3f6fb5}.t3{--t-c:#2b7a83}.t4{--t-c:#3f8f5a}.t5{--t-c:#b03a40}.t6{--t-c:#b5542a}.t7{--t-c:#7a4f9a}.t8{--t-c:#4a4598}.t9{--t-c:#8a6420}.t10{--t-c:#a8781a}.t11{--t-c:#c0901f}
+.t0{--t-c:#6c7278}.t1{--t-c:#4f816c}.t2{--t-c:#59849d}.t3{--t-c:#3c718d}.t4{--t-c:#5e8153}.t5{--t-c:#426e42}.t6{--t-c:#997840}.t7{--t-c:#8f6630}.t8{--t-c:#82608d}.t9{--t-c:#6b4b7e}.t10{--t-c:#97554c}.t11{--t-c:#9a7f3c}
 
 /* ---------- kompakt unvan kartı ---------- */
 .tcard{display:flex;gap:var(--rg-s4);align-items:flex-start;padding:var(--rg-s4);margin:0 0 var(--rg-s4);border-radius:var(--rg-r-lg);background:var(--rg-surface);border:1px solid var(--rg-line);border-left:5px solid var(--t-c);box-shadow:var(--rg-sh-1)}

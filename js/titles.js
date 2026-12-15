@@ -14,18 +14,20 @@ const T = (a, b) => (A.T ? A.T(a, b) : a);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Sade rozet: ince halka + yumuşak zemin + unvanın tek kanjisi. Her unvanın kendi rengi var; seviye yeterliliğiyle
+// Sade rozet: ince halka + yumuşak zemin + unvanın basit çizgi ikonu (yazı yok). Her unvanın kendi rengi var; seviye yeterliliğiyle
 // kazanılan unvanlarda (tek sıralar: 3, 5, 7, 9, 11) ikinci ince halka bulunur. Kilitli unvan gri ve kesik çizgili.
-const COL = ['#7d8592', '#9c7a4b', '#3f6fb5', '#2b7a83', '#3f8f5a', '#b03a40', '#b5542a', '#7a4f9a', '#4a4598', '#8a6420', '#a8781a', '#c0901f'];
+const COL = ['#8B929A', '#65A58B', '#72A9C9', '#4D91B5', '#78A66A', '#548D55', '#C49A52', '#B7833D', '#A77BB5', '#8960A1', '#C16D62', '#C5A34D'];
 A.TITLE_COL = COL;
+// metin karşıtlığı için rengi %22 koyulaştır
+const dark = h => '#' + [1, 3, 5].map(k => Math.round(parseInt(h.slice(k, k + 2), 16) * .78).toString(16).padStart(2, '0')).join('');
 A.titleCrest = function (i, o = {}) {
   const u = (A.UNVAN || [])[i] || {}, s = o.size || 64, lock = !!o.locked;
-  const c = lock ? 'var(--rg-mute)' : COL[i] || COL[0], milestone = i % 2 === 1 && i > 1;
+  const c = lock ? 'var(--rg-mute)' : dark(COL[i] || COL[0]), milestone = i % 2 === 1 && i > 1;
   return `<svg class="tcrest t${i} ${lock ? 'locked' : ''} ${o.cls || ''}" width="${s}" height="${s}" viewBox="0 0 120 120" role="img" aria-label="${esc(o.label || '')}" ${o.label ? '' : 'aria-hidden="true"'}>
    <circle cx="60" cy="60" r="55" fill="var(--rg-surface)" stroke="${c}" stroke-width="${lock ? 2.5 : 4}" ${lock ? 'stroke-dasharray="6 6"' : ''}/>
    <circle cx="60" cy="60" r="46" fill="${c}" fill-opacity="${lock ? .06 : .12}"/>
    ${milestone && !lock ? `<circle cx="60" cy="60" r="49.5" fill="none" stroke="${c}" stroke-width="1.5"/>` : ''}
-   <text x="60" y="61" text-anchor="middle" dominant-baseline="central" font-family="Klee One, Noto Sans JP, serif" font-weight="600" font-size="52" fill="${c}">${esc(u.ic || '')}</text></svg>`;
+   <g transform="translate(30 30) scale(2.5)" fill="none" stroke="${c}" stroke-width="${s < 28 ? 2.6 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${u.svg || ''}</g></svg>`;
 };
 const U = () => (A.UNVAN || []);
 // Profil, sıralama ve kartlarda kullanılan küçük gösterim (arma + Japonca + ad)
