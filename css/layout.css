@@ -245,7 +245,7 @@
 @media (min-width:1024px){.pg-plan .pg-main{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* ---------- İLERLEME ---------- */
-.pg-prog .rankcard,.pg-prog .sumgrid{margin:0}
+.pg-prog .rankcard,.pg-prog .tcard,.pg-prog .sumgrid{margin:0}
 .pg-prog .pg-side .sumgrid{grid-template-columns:1fr;gap:12px}
 .pg-prog .pg-main>.card{margin:0}
 .pg-prog .pg-main>table{border-radius:var(--rg-r-lg);overflow:hidden}
@@ -345,3 +345,57 @@
 .pg-set .pg-main>.set-adv{column-span:all}
 @media (max-width:760px){.pg-set .pg-main{columns:1}.pg-set .pg-main>.card.set{margin-bottom:10px}}
 .pg-prog .pg-side .sumgrid .card{font-size:14px;line-height:1.5}
+@media (max-width:760px){.pg-prog .pg-side .sumgrid{grid-template-columns:1fr 1fr;gap:8px}.pg-prog .pg-side .sumgrid .card{font-size:13px;padding:12px}.pg-prog .pg-side .sumgrid .card h3{font-size:14px}}
+
+/* =====================================================================
+   ÇALIŞMA / SINAV / SONUÇ EKRANLARI (.sess, engine.js) — HTML'e dokunulmaz
+   telefon: alt menü gizlenir (tam odak), şıklar başparmak boyunda; tablet: daha geniş kâğıt;
+   masaüstü: ortalanmış sınav kâğıdı, şıklar iki sütun
+   ===================================================================== */
+body.pg-sess .sess .shead{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px);padding:8px 0;margin:0 0 6px}
+body.pg-sess .sess .prompt{text-align:center;color:var(--rg-ink-2)}
+body.pg-sess .sess .opts .btn.opt{min-height:56px;border-radius:14px;font-size:16px;justify-content:center;text-align:center}
+body.pg-sess .sess .opts .btn.opt.jp{font-size:20px}
+body.pg-sess .sess #s-f input{min-height:52px;font-size:18px;border-radius:14px}
+body.pg-sess .sess #s-f .btn{min-height:52px;border-radius:14px;padding:0 20px}
+body.pg-sess .sess .fb.show{border-radius:14px}
+body.pg-sess .sess>h2.c{font-size:clamp(22px,2.6vw,28px);margin:14px 0 6px}
+body.pg-sess .sess .atable{width:100%;border-radius:var(--rg-r-lg);overflow:hidden;margin:12px 0}
+body.pg-sess .sess details.card{border-radius:var(--rg-r-lg);box-shadow:none}
+body.pg-sess .sess>.row.c:last-child .btn{min-height:48px}
+@media (max-width:760px){
+  body.pg-sess nav#nav,body.pg-sess #rp-fab{display:none!important}
+  body.pg-sess main{padding-bottom:32px}
+  body.pg-sess .sess .opts{gap:8px}
+  body.pg-sess .sess>.row.c:last-child{flex-direction:column;align-items:stretch}
+  body.pg-sess .sess #s-next{width:100%;min-height:52px}
+}
+@media (min-width:761px) and (max-width:1023px){
+  body.pg-sess .sess{max-width:640px}
+  body.pg-sess .sess .genko{transform:scale(1.1);transform-origin:top center;margin-bottom:24px}
+}
+@media (min-width:1024px){
+  body.pg-sess .sess{max-width:700px;margin-top:4px;padding:8px 32px 24px;border:1px solid var(--rg-line);border-radius:var(--rg-r-xl);background:var(--rg-surface);box-shadow:var(--rg-sh-1)}
+  body.pg-sess .sess .shead{background:var(--rg-surface);border-radius:var(--rg-r-xl) var(--rg-r-xl) 0 0;padding-top:16px}
+  body.pg-sess .sess .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+/* sonuç ekranı: telefonda "Devam / Yanlışları tekrar çalış" düğmeleri uzun yanlış listesinin altında kaybolmasın */
+@media (max-width:760px){
+  body.pg-sess .sess:has(#e-done)>.row.c:last-child{position:sticky;bottom:0;z-index:4;margin:12px -14px 0!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--rg-line)}
+  body.pg-sess .sess:has(#e-done)>.row.c:last-child .btn{width:100%}
+}
+
+/* =====================================================================
+   AÇILIR PENCERELER (#modal .mbox): telefonda alttan açılan sayfa (başparmakla kapanır, klavye açılınca
+   yukarı kayar), tablet/masaüstünde ortada kart
+   ===================================================================== */
+#modal .mbox{padding:22px 22px 20px}
+#modal .mbox .mclose{min-width:40px;min-height:40px;border-radius:12px}
+@media (max-width:760px){
+  #modal{place-items:end stretch}
+  #modal .mbox{width:100%;max-width:none;max-height:min(88vh,88dvh);border-radius:22px 22px 0 0;border-bottom:0;padding:26px 16px calc(18px + env(safe-area-inset-bottom));animation:pgsheet .22s var(--rg-ease)}
+  #modal .mbox::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;border-radius:4px;background:var(--rg-line-strong);transform:translateX(-50%)}
+  #modal .mbox .mclose{top:12px;right:12px}
+}
+@keyframes pgsheet{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#modal .mbox{animation:none}}

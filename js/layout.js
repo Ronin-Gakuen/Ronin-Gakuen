@@ -94,7 +94,7 @@ const R = {
     if (bk) { const i = K.indexOf(bk); data = K.slice(i); data.forEach(n => take(K, n)); }
     else if (rs) { const i = K.indexOf(rs); data = K.slice(i); data.forEach(n => take(K, n)); }
     return { cls: 'pg-prog', head: h2 ? [h2] : [], k: T('進歩 · İlerleme', '進歩 · Progress'), lead: T('Unvanın, seviyelerdeki ilerlemen, başarımların ve çalışma geçmişin tek yerde.', 'Your title, level progress, achievements and study history in one place.'),
-      side: [pick(K, '.rankcard'), pick(K, '.sumgrid')], tail: [data.length ? box('pg-data', T('Veriler', 'Your data'), data) : null] };
+      side: [pick(K, '.tcard, .rankcard'), pick(K, '.sumgrid')], tail: [data.length ? box('pg-data', T('Veriler', 'Your data'), data) : null] };
   },
   // PROFİL: kimlik kartı + avatar düzenleyici başta; istatistikler yanda; gizlilik ve topluluk altta.
   profil: K => ({ cls: 'pg-profile', head: [pick(K, '.phero2'), pick(K, '#pavpick')], side: [pick(K, '.pstats')], tail: [pick(K, '.pprivacy'), pick(K, '.cm-card')] }),
@@ -189,7 +189,9 @@ function layout() {
 }
 A.layoutPage = layout;
 // #view her yeniden çizildiğinde (rota, seviye verisi geç gelince, sayfa içi yeniden çizim) yerleşimi kur
-new MutationObserver(() => { if (!view.querySelector(':scope > .pg')) view.classList.remove('pg-on'); layout(); }).observe(view, { childList: true });
+// çalışma/sınav oturumu açıkken gövdeye sınıf: telefonda alt menü gizlenir, soru ekranı tam odak olur
+const sessMark = () => document.body.classList.toggle('pg-sess', !!view.querySelector(':scope > .sess'));
+new MutationObserver(() => { sessMark(); if (!view.querySelector(':scope > .pg')) view.classList.remove('pg-on'); layout(); }).observe(view, { childList: true });
 // bu dosya yüklenmeden önce çizilmiş ilk sayfa da düzenlensin
 layout();
 })();

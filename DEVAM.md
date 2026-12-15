@@ -121,8 +121,13 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   merdiveni + deneme/genel testler paneli), Program (takvim: kapalı haftalar ızgara, açık hafta tam genişlik), İlerleme,
   Profil, Kitsune'nin Yolu (telefonda yatay bölüm rafları), Rehber (iki sütun akış), Radikaller, Ayarlar (iki sütun pano),
   Topluluk, Geri bildirim (bildirim yaz düğmesi), Arkadaşlar (misafir), Premium, sınav giriş ve ders içi okuma/dinleme (dar odak).
-- Test: PR 32'nin ucuna eklenerek yerelde Playwright ile 390/820/1440 px ekran görüntüleri; JS hatası 0, yatay taşma 0.
-  sw.js 202612151300.
+- Soru/sınav/sonuç ekranları (.sess): telefonda alt menü gizlenir (tam odak, gövdede `pg-sess`), şıklar 56 px, sonuç
+  ekranında "Devam" düğmeleri altta yapışkan; masaüstünde ortalanmış sınav kâğıdı, şıklar iki sütun.
+- Açılır pencereler (#modal): telefonda alttan açılan sayfa (tutamaklı), tablet/masaüstünde ortada kart.
+- İlerleme yan paneli öğrenme dizisinin yeni unvan kartını (.tcard, A.titleCard) da alır.
+- Test: PR 32'nin ucuna (9e387fa5) eklenerek yerelde Playwright ile 21 sayfa × 390/820/1440 px; JS hatası 0, yatay taşma 0.
+  Bugün ve Yolculuk: aynı commit'te layout dosyaları varken/yokken piksel karşılaştırması, 6/6 ekranda 0 fark.
+  Karşılaştırma görselleri: proje dosyaları `tasarim/yeniden-tasarim/`. Cihazda test edilmedi. sw.js 202612151300.
 
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
