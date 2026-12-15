@@ -1,0 +1,137 @@
+/* Ronin Gakuen — her sayfadan geri bildirim (2026-12-15 talimatı, bölüm 3).
+   "Bildir" artık ana menüde değil. Yerine:
+     telefon: her sayfanın altında küçük "Bu sayfa hakkında geri bildirim" satırı (içeriğin üstüne binmez) + "Daha fazla" sayfasında "Geri bildirim"
+     tablet / masaüstü: sağ alttaki küçük 💬 balonu (#rp-fab, js/account.js) + masaüstü yan menünün altında "Geri bildirim"
+   Giriş yapmış kullanıcı: js/account.js'deki mevcut akış aynen açılır (ekranda yer işaretleme dahil).
+   Misafir: üyelik istemeyen sade form; /api/feedback'e gönderilir (worker/feedback.js). Kayıtta sayfa adresi ve sayfa adı bulunur.
+   Eski #report adresi çalışmaya devam eder. */
+(function () {
+'use strict';
+const A = window.APP; if (!A) return;
+const T = (a, b) => (A.T ? A.T(a, b) : a);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const signedIn = () => !!(A.account && A.account.user);
+const KINDS = () => [['hata', T('Hata', 'Bug')], ['icerik', T('İçerik yanlışı', 'Content error')], ['ceviri', T('Çeviri', 'Translation')], ['oneri', T('Öneri', 'Idea')], ['diger', T('Diğer', 'Other')]];
+
+// Kaynak sayfa: adres + okunur ad (sayfa başlığı, yoksa menüdeki adı)
+function source() {
+  const page = (location.hash || '#today').slice(1).slice(0, 120);
+  let title = '';
+  const h = document.querySelector('#view h2, #view h1, #view .prompt');
+  if (h) title = h.textContent.replace(/\s+/g, ' ').trim();
+  if (!title) { const on = document.querySelector('#rgnav .rg-kids a.on, #rgnav .rg-g.on .nl'); if (on) title = on.textContent.trim(); }
+  return { page, title: title.slice(0, 150) };
+}
+
+let busy = false;
+function guestForm(inline) {
+  const s = source();
+  return `<form class="fb-form" novalidate>
+    ${inline ? '' : `<h3 class="fb-h">${esc(T('Geri bildirim', 'Feedback'))}</h3>`}
+    <p class="muted sm fb-src">${esc(T('Sayfa', 'Page'))}: <b>${esc(s.title || s.page)}</b></p>
+    <fieldset class="fb-kinds"><legend class="sm">${esc(T('Ne hakkında?', 'What is it about?'))}</legend>
+      ${KINDS().map(([k, t], i) => `<label class="fb-k"><input type="radio" name="fbk" value="${k}" ${i === 0 ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+    </fieldset>
+    <label class="fb-l" for="fb-text">${esc(T('Mesajın', 'Your message'))}</label>
+    <textarea id="fb-text" rows="4" maxlength="2000" required placeholder="${esc(T('Ne oldu ya da ne önerirsin? Birkaç kelime yeter.', 'What happened, or what do you suggest? A few words are enough.'))}"></textarea>
+    <input type="text" name="hp" class="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="muted sm">${esc(T('Üyelik gerekmez. Ad, e-posta ya da ilerleme bilgin gönderilmez; yalnız mesajın, sayfanın adı, dil ve tarayıcı türü.', 'No account needed. Your name, email and progress are not sent; only your message, the page name, language and browser type.'))}</p>
+    <p class="fb-msg" role="status" aria-live="polite"></p>
+    <div class="row fb-acts"><button type="submit" class="btn pri">${esc(T('Gönder', 'Send'))}</button>${inline ? '' : `<button type="button" class="btn" data-fb-close>${esc(T('Vazgeç', 'Cancel'))}</button>`}</div>
+    <p class="muted sm fb-in">${esc(T('Hesabın varsa giriş yaparak gönderirsen ekranda hatanın yerini de işaretleyebilirsin.', 'If you have an account, signing in lets you also mark the spot on screen.'))} <a href="#login">${esc(T('Giriş yap', 'Sign in'))}</a></p>
+  </form>`;
+}
+function bindForm(root, src, done) {
+  const f = root.querySelector('.fb-form'); if (!f) return;
+  const msg = f.querySelector('.fb-msg'), ta = f.querySelector('#fb-text'), btn = f.querySelector('[type=submit]');
+  const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
+  const cl = f.querySelector('[data-fb-close]'); if (cl) cl.onclick = () => done && done(false);
+  f.onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const text = ta.value.trim();
+    if (text.length < 3) { say(T('Lütfen birkaç kelime yaz.', 'Please write a few words.'), true); ta.focus(); return; }
+    if (navigator.onLine === false) { say(T('İnternet bağlantısı yok. Bağlanınca tekrar dene; yazdığın burada duruyor.', 'You are offline. Try again when connected; your text is kept here.'), true); return; }
+    busy = true; btn.disabled = true; btn.textContent = T('Gönderiliyor…', 'Sending…'); say('');
+    const body = { kind: (f.querySelector('input[name=fbk]:checked') || {}).value || 'diger', text: text.slice(0, 2000), page: src.page, title: src.title, ui: (A.S && A.S.settings && A.S.settings.ui) || 'tr', hp: f.hp.value };
+    let ok = false, code = '';
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      ok = r.ok; if (!ok) { try { code = (await r.json()).error || r.status; } catch (er) { code = r.status; } }
+    } catch (er) { code = 'net'; }
+    busy = false; btn.disabled = false; btn.textContent = T('Gönder', 'Send');
+    if (ok) {
+      f.innerHTML = `<div class="fb-ok"><p class="fb-okt">✓ ${esc(T('Teşekkürler, geri bildirimin bize ulaştı.', 'Thanks, we got your feedback.'))}</p><p class="muted sm">${esc(T('Okuyup gerekirse düzeltiyoruz. Misafir olarak gönderdiğin için sana yanıt veremiyoruz.', 'We read every message and fix what we can. As a guest we cannot reply to you.'))}</p>${done ? `<button type="button" class="btn" data-fb-close>${esc(T('Kapat', 'Close'))}</button>` : ''}</div>`;
+      const c2 = f.querySelector('[data-fb-close]'); if (c2) { c2.onclick = () => done(true); c2.focus(); }
+      return;
+    }
+    say(code === 'too-many' ? T('Kısa sürede çok fazla gönderim oldu. Bir dakika sonra tekrar dene.', 'Too many messages in a short time. Try again in a minute.')
+      : code === 'not-configured' || code === 404 || code === 405 ? T('Misafir gönderimi bu sürümde henüz açık değil. Giriş yaparak gönderebilirsin.', 'Guest sending is not available in this version yet. You can send it after signing in.')
+      : code === 'net' ? T('Gönderilemedi: bağlantı sorunu. Yazdığın burada duruyor, tekrar dene.', 'Could not send: connection problem. Your text is kept, try again.')
+      : T('Gönderilemedi. Biraz sonra tekrar dene.', 'Could not send. Please try again later.'), true);
+  };
+}
+function openGuest() {
+  const src = source();
+  A.modal(guestForm(false));
+  const m = document.getElementById('modal'); if (!m) return;
+  m.querySelector('.mbox').classList.add('fb-box');
+  m.querySelector('.mbox').setAttribute('aria-label', T('Geri bildirim', 'Feedback'));
+  const close = () => { m.hidden = true; m.innerHTML = ''; };
+  bindForm(m, src, close);
+  const ta = m.querySelector('#fb-text'); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 50);
+}
+function open() {
+  if (signedIn()) { const fab = document.getElementById('rp-fab'); if (fab) { fab.click(); return; } }
+  openGuest();
+}
+A.feedback = { open, source };
+
+// Misafirde mevcut 💬 balonu ve "Bildir" sayfası giriş istemesin: misafir formunu aç
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('#rp-fab, [data-feedback]');
+  if (!t) return;
+  if (t.id === 'rp-fab' && signedIn()) return; // account.js kendi akışını açar
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (t.id === 'rp-fab') openGuest(); else open();
+}, true);
+
+// Telefonda: her sayfanın en altında küçük bir satır (üst çubuk dolu; sabit balon içeriğin üstüne biniyordu). css/nav.css
+function mountFoot() {
+  const main = document.getElementById('view'); if (!main || document.getElementById('rgfb-foot')) return;
+  const d = document.createElement('div'); d.id = 'rgfb-foot'; d.className = 'rgfb-foot';
+  d.innerHTML = `<button type="button" data-feedback><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span></span></button>`;
+  main.after(d); label();
+}
+function label() { const s = document.querySelector('#rgfb-foot span'); if (s) s.textContent = T('Bu sayfa hakkında geri bildirim', 'Feedback about this page'); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountFoot); else mountFoot();
+addEventListener('rg-lang', label);
+
+// #report: misafire giriş kartı yerine formun kendisi
+const V = A.V, base = V.bildir;
+if (base) {
+  const page = {
+    html() {
+      if (signedIn()) return base.html.apply(this, arguments);
+      return `<section class="hero"><div><div class="lvl-tag">${esc(T('Geri bildirim', 'Feedback'))}</div><h2>${esc(T('Geri bildirim gönder', 'Send feedback'))}</h2>
+        <p class="lead">${esc(T('Hata, yanlış içerik, çeviri ya da öneri: her sayfadaki küçük 💬 düğmesiyle o sayfadan da gönderebilirsin.', 'Bug, wrong content, translation or idea: you can also send it from any page with the small 💬 button.'))}</p></div></section>
+        <section class="card fb-page">${guestForm(true)}</section>`;
+    },
+    bind() {
+      if (signedIn()) return base.bind && base.bind.apply(this, arguments);
+      const prev = (() => { try { return sessionStorage.getItem('rg-fb-from') || ''; } catch (e) { return ''; } })();
+      bindForm(document.getElementById('view'), prev ? JSON.parse(prev) : { page: 'report', title: T('Geri bildirim', 'Feedback') }, null);
+    }
+  };
+  V.bildir = V['hata-bildir'] = page;
+}
+// #report sayfasına hangi sayfadan gelindi: rota değişmeden önce eski sayfanın adını sakla (kaynak sayfa adı doğru kalsın)
+const isRep = h => /^#(report|bildir|hata-bildir)$/.test(h || '');
+let cur = { page: 'today', title: '' };
+const r0 = A.route;
+A.route = function () {
+  try { if (isRep(location.hash) && cur.page && !isRep('#' + cur.page)) sessionStorage.setItem('rg-fb-from', JSON.stringify(cur)); } catch (e) { }
+  const o = r0.apply(this, arguments);
+  try { if (!isRep(location.hash)) cur = source(); } catch (e) { }
+  return o;
+};
+})();
