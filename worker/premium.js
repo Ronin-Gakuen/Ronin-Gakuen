@@ -243,3 +243,6 @@ async function playRtdn(req, env, url) {
   await writePremium(env, owner.uid, ent, hash);
   return new Response(null, { status: 204 });
 }
+
+// Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
+export { HttpError, verifyFirebaseUser, gfetch };
