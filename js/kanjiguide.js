@@ -197,6 +197,8 @@ const RADD = {
   },
   bind() { }
 };
+// Eski rehber sayfasının çalışma önerisi kartları; yeni kullanım kılavuzu (js/guide.js, V.rehber) bunları sonda gösterir
+A.guideTips = () => { const h = OLD_GUIDE.html(), i = h.indexOf('<div class="card"><h3><span class="tour-seal sm">順'); return i < 0 ? '' : h.slice(i); };
 const radDetail = lazy(RADD);
 // 214 radikal + değişken biçimlerin çizgi sırası (KanjiVG)
 let radStrokesP = null;
@@ -239,15 +241,16 @@ A.showTour = function (k = 0) {
   el.querySelectorAll('[data-tclose]').forEach(a => a.addEventListener('click', close));
   el.querySelector('#t-next').focus();
 };
-V.rehber = {
+const OLD_GUIDE = {
   html() {
     return `<h2>${T('Rehber: nasıl çalışmalıyım?', 'Guide: how should I study?')}</h2><button class="btn pri" id="rh-tour">${T('Tanıtım turunu yeniden göster', 'Show the tour again')}</button>
     ${STEPS.slice(1, -1).map(s => `<div class="card"><h3><span class="tour-seal sm">${s.i}</span> ${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}">${t}</a>`).join('')}</div>` : ''}</div>`).join('')}
     <div class="card"><h3><span class="tour-seal sm">順</span> ${T('Önerilen sıra', 'Suggested order')}</h3><ol><li>${T('Hiragana → katakana (1–2 hafta)', 'Hiragana, then katakana (1–2 weeks)')}</li><li>${T('Yolculuk\'ta 入門 bölümü (N5): 12 ünite; günde ~1 saatle yaklaşık 12 hafta, daha az süreyle daha uzun', 'The 入門 section of the Journey (N5): 12 units; about 12 weeks at ~1 hour a day, longer with less time')}</li><li>${T('N5 deneme sınavı; gerekirse seviye tespiti; sonra 稽古 (N4)', 'The N5 mock exam, a placement test if you want one, then 稽古 (N4)')}</li><li>${T('Her seviyede: yolculuk adımları + Bugün ekranındaki günlük kelime/kanji tekrarı', 'At every level: the Journey steps plus the daily word and kanji reviews on Today')}</li><li>${T('Bölüm sonundaki seviye sınavında %60 ve üstü alınca bir sonraki bölüme geç', 'Move on to the next section once you score 60% or more on the level exam at its end')}</li></ol></div>
     <div class="card"><h3><span class="tour-seal sm">理</span> ${T('Neden bu yöntem?', 'Why this method?')}</h3><ul class="sm"><li>${T('<b>Aralıklı tekrar</b>: bilgiyi unutmaya başladığın anda tekrar etmek, aynı süreyi tek seferde çalışmaktan çok daha kalıcıdır.', '<b>Spaced repetition</b>: reviewing something just as you start to forget it makes it stick far better than studying it once for the same amount of time.')}</li><li>${T('<b>Hatırlayarak çalışma</b>: cevabı görmeden önce hatırlamaya çalışmak (sınav, kart) öğrenmeyi güçlendirir.', '<b>Retrieval practice</b>: trying to recall the answer before you see it (tests, flashcards) strengthens learning.')}</li><li>${T('<b>Karışık çalışma</b>: farklı konuları karıştırmak, ayırt etme becerisini geliştirir.', '<b>Interleaving</b>: mixing different topics improves your ability to tell them apart.')}</li><li>${T('<b>Kısa ve düzenli oturumlar</b>: her gün 20–40 dakika, haftada bir uzun oturumdan daha etkilidir.', '<b>Short, regular sessions</b>: 20–40 minutes a day beats one long session a week.')}</li></ul></div>`;
   },
-  bind() { $('#rh-tour').onclick = () => A.showTour(0); }
+  bind() { }
 };
+
 // menüye Rehber bağlantısı
 setTimeout(() => {
   const nav = $('#nav'); if (nav && !nav.querySelector('[data-h="rehber"]')) { const a = document.createElement('a'); a.href = '#guide'; a.dataset.h = 'rehber'; a.textContent = T('Rehber', 'Guide'); nav.appendChild(a); }
