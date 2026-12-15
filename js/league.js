@@ -194,8 +194,7 @@ function joinCard(me) {
 function prefsCard(me) {
   return `<details class="card lg-prefs"><summary><b>${T('Sıralama tercihleri', 'Leaderboard preferences')}</b></summary>
    <label class="row sm"><input type="checkbox" id="lg-vis" ${me.on ? 'checked' : ''}> ${T('Sıralamada görün', 'Show me on the leaderboard')}</label>
-   <label class="sm">${T('Ülke (isteğe bağlı; yalnız ülke tablosu için)', 'Country (optional; only for the country board)')} <select id="lg-c">${countryOptions(me.c)}</select></label>
-   <p class="sm muted">${T('Ülkeni sen seçersin; IP adresi, GPS ya da saat diliminden tahmin edilmez. Ülke başkalarına gösterilmez, yalnız ülke tablosunda kimlerle karşılaştırılacağını belirler. Sıralama verilerin hesabını silince silinir; haftalık tablolar 8 hafta saklanır.', 'You choose your country; it is never guessed from IP, GPS or time zone. It is not shown to others; it only decides the country board. Your leaderboard data is deleted when you delete your account; weekly boards are kept 8 weeks.')}</p></details>`;
+   <p class="sm muted">${T('Sıralama verilerin hesabını silince silinir; haftalık tablolar 8 hafta saklanır.', 'Your leaderboard data is deleted when you delete your account; weekly boards are kept 8 weeks.')}</p></details>`;
 }
 function boardHtml(b) {
   const me = b.me;
@@ -205,9 +204,8 @@ function boardHtml(b) {
      <div class="soc-tabs" role="tablist" aria-label="${T('Lig', 'League')}">
      <a role="tab" href="#leaderboard" data-p="week" class="${st.p === 'week' ? 'on' : ''}" aria-selected="${st.p === 'week'}">${T('Lig · haftalık', 'League · weekly')}</a>
      <a role="tab" href="#leaderboard" data-p="all" class="${st.p === 'all' ? 'on' : ''}" aria-selected="${st.p === 'all'}">${T('Lig · tüm zamanlar', 'League · all time')}</a></div>
-     ${isXp() ? '' : `<div class="soc-tabs" role="tablist" aria-label="${T('Bölge', 'Region')}">
-     <a role="tab" href="#leaderboard" data-s="global" class="${st.s === 'global' ? 'on' : ''}" aria-selected="${st.s === 'global'}">🌐 Global</a>
-     <a role="tab" href="#leaderboard" data-s="country" class="${st.s === 'country' ? 'on' : ''}" aria-selected="${st.s === 'country'}">📍 ${me.c ? esc(cname(me.c)) : T('Ülke', 'Country')}</a></div>`}</div>`;
+     </div>`; // 15 Ara: ülke tablosu kaldırıldı (kullanıcı isteği); lig tablosu yalnız global
+
   const head = `<div class="card lg-head"><div class="row between"><b>🎌 ${esc(me.L)} ${T('ligi', 'league')}</b><span class="sm muted">${T('Bu hafta', 'This week')}: <b>${num(me.week)}</b> · ${T('bu ligde', 'in league')}: <b>${num(me.all)}</b> ${T('puan', 'pts')}</span></div>
      <p class="sm muted">${T(`Her JLPT seviyesinin ligi ayrıdır. Ligin seviye yeterliliğine göre belirlenir (seviye seçicisi değiştirmez); ${me.L} yeterliliğini kazanıp bu ligde ${me.minPts} puana ulaşınca bir üst lige geçersin. Önceki liglerdeki puanların silinmez.`, `Each JLPT level has its own league, set by your level proficiency (not the level picker). Earn ${me.L} proficiency and ${me.minPts} points here to move up. Earlier league points are kept.`)}
      ${st.p === 'week' ? `<br>${T('Haftalık tablo sıfırlanır', 'Weekly board resets')}: <b>${esc(resetText(b.resetAt))}</b> (${T('senin saatinle', 'your time')})` : ''}</p></div>`;
@@ -268,7 +266,6 @@ async function render() {
   view.innerHTML = boardHtml(b);
   $$('[data-p]').forEach(a => a.onclick = e => { e.preventDefault(); st.p = a.dataset.p; render(); });
   const jb = $('#lg-jump'); if (jb) jb.onclick = () => { const r = $('#lg-me'); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } };
-  $$('[data-s]').forEach(a => a.onclick = e => { e.preventDefault(); st.s = a.dataset.s; render(); });
   const pref = async (body, btn) => {
     if (btn) btn.disabled = true;
     try { const r = await api('POST', '/api/lg/prefs', body); setSrv(r.me); A.toast && A.toast(T('Kaydedildi', 'Saved')); render(); }
@@ -276,7 +273,6 @@ async function render() {
   };
   const on = $('#lg-on'); if (on) on.onclick = () => pref({ on: true }, on);
   const vis = $('#lg-vis'); if (vis) vis.onchange = () => pref({ on: vis.checked });
-  const c = $('#lg-c'); if (c) c.onchange = () => pref({ c: c.value });
 }
 const r0 = A.route;
 A.route = function () {
