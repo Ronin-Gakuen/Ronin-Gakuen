@@ -53,7 +53,7 @@ function counts() {
 const g0 = A.grade;
 A.grade = function (id, ok) { g0(id, ok); const h = new Date().getHours(), H = A.S.hrs || (A.S.hrs = {}); if (h >= 22 || h < 4) H.n = (H.n || 0) + 1; if (h >= 5 && h < 8) H.m = (H.m || 0) + 1; };
 
-/* ---------- rütbe (XP seviyesine göre; yalnız kullanıcının kendi gerçek ilerlemesinden) ---------- */
+/* ---------- eski rütbe tablosu (XP seviyesine göre). 15 Ara: js/learn.js A.rank'i Unvan ile değiştirir; bu yalnız yedek. ---------- */
 const RANKS = [
   { lv: 1, jp: '見習い', tr: 'Çırak', en: 'Apprentice', ic: '🌱' },
   { lv: 3, jp: '足軽', tr: 'Piyade', en: 'Foot soldier', ic: '🪵' },
@@ -71,6 +71,38 @@ A.rank = function (x) {
 const TIER = ['🥉', '🥈', '🥇', '💎', '👑'];
 function tiered(key, icon, name, value, steps, unit) {
   return steps.map((n, i) => ({ key: `${key}${n}`, icon, tier: TIER[Math.min(i, TIER.length - 1)], name: `${name} ${n}`, desc: `${n} ${unit}`, ok: value >= n, prog: Math.min(1, value / n) }));
+}
+
+// Ek başarımlar: seviye yeterliliği, çalışma günleri, toplam cevap, kusursuz ders, haftalık sınavlar, okuma kütüphanesi,
+// Kitsune'nin Yolu, deneme sınavları, N5 kanji/kelime listeleri, seri koruması, sıralama.
+function extra() {
+  const S = A.S, logs = Object.values(S.log || {});
+  const ans = logs.reduce((a, l) => a + (l.r || 0), 0), study = logs.filter(l => (l.r || 0) >= 10).length;
+  const goal = (S.settings.minutes || 30) * 60, goalDays = logs.filter(l => (l.s || 0) >= goal && (l.r || 0) >= 10).length;
+  const wkPass = Object.values((S.lv.N5 || {}).wk || {}).filter(w => w && w.pass).length;
+  const perfect = Object.values((S.lv.N5 || {}).les || {}).some(x => x && (x.best || 0) >= 100) || ['N4', 'N3', 'N2', 'N1'].some(L => Object.values((S.lv[L] || {}).les || {}).some(x => x && x.p >= 100));
+  const rx = Object.values(S.rx || {}).filter(x => x && (x.p || 0) >= 80).length;
+  const story = (() => { try { return Object.keys(S.story || {}).length; } catch (e) { return 0; } })();
+  const mk = LV.flatMap(L => (S.lv[L] || {}).mock || []);
+  const N5 = A.N5 || {}, allN5 = ids => (ids || []).length > 0 && ids.every(id => A.isLearned(id));
+  const frz = Object.values(S.frz || {}).filter(v => v === 'ry' || v === 'ad' || v === 'pm').length;
+  const lvp = S.lvp || {};
+  return [
+    ...['N5', 'N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lvp' + L, icon: '🎓', name: T(`${L} yeterliliği`, `${L} proficiency`), desc: T(`${L} seviye yeterliliğini kazan`, `Earn ${L} level proficiency`), ok: !!lvp[L] })),
+    ...tiered('sday', '📆', T('Çalışma günü', 'Study days'), study, [10, 50, 100, 250, 500], T('gün çalış (en az 10 cevap)', 'study days (10+ answers)')),
+    ...tiered('ans', '✅', T('Cevap', 'Answers'), ans, [500, 2000, 10000, 50000], T('soru cevapla', 'answers')),
+    ...tiered('goal', '🎯', T('Hedef', 'Goal'), goalDays, [10, 50, 150], T('gün günlük hedefi tuttur', 'days meeting your goal')),
+    ...tiered('wkx', '🗓', T('Haftalık sınav', 'Weekly tests'), wkPass, [3, 6, 12], T('N5 haftalık sınavını geç', 'N5 weekly tests passed')),
+    ...tiered('rx', '📚', T('Kütüphane', 'Library'), rx, [10, 50, 100], T('okuma kütüphanesi metnini %80+ bitir', 'library readings 80%+')),
+    ...tiered('fox', '🦊', T('Kitsune', 'Kitsune'), story, [1, 5, 10], T('Kitsune\'nin Yolu bölümü', 'Kitsune chapters')),
+    ...tiered('mock', '📝', T('Deneme', 'Mocks'), mk.length, [5, 20], T('deneme sınavı bitir', 'mock exams finished')),
+    { key: 'exam90', icon: '🏹', name: T('Usta nişancı', 'Marksman'), desc: T('Bir deneme sınavında %90+', '90%+ on a mock exam'), ok: mk.some(m => (m.pct || 0) >= 90) },
+    { key: 'perfect', icon: '🌟', name: T('Kusursuz ders', 'Flawless lesson'), desc: T('Bir dersin alıştırmasını %100 bitir', '100% on a lesson practice'), ok: perfect },
+    { key: 'n5kanji', icon: '字', name: T('N5 kanjileri', 'N5 kanji'), desc: T('N5 kanjilerinin hepsini kalıcılaştır', 'Master every N5 kanji'), ok: allN5(N5.kanjiIds) },
+    { key: 'n5vocab', icon: '語', name: T('N5 kelimeleri', 'N5 words'), desc: T('N5 kelimelerinin hepsini kalıcılaştır', 'Master every N5 word'), ok: allN5(N5.vocabIds) },
+    { key: 'shield', icon: '🛡', name: T('Seri koruyucu', 'Streak keeper'), desc: T('Serini ryo ile bir kez koru', 'Protect your streak with ryo once'), ok: frz > 0 },
+    { key: 'board', icon: '🎌', name: T('Sahneye çık', 'On the board'), desc: T('Sıralamaya katıl', 'Join the leaderboard'), ok: !!(A.lgMe && A.lgMe.on) }
+  ];
 }
 A.badges = function () {
   const c = counts(), mk = c.mocks;
@@ -92,7 +124,9 @@ A.badges = function () {
     { key: 'week', icon: '📅', name: T('Haftanın yıldızı', 'Weekly star'), desc: T('Son 7 günün 5\'inde günlük hedefi tuttur', 'Meet daily goal 5 of 7 days'), ok: c.wk >= 5 },
     { key: 'night', icon: '🌙', name: T('Gece kuşu', 'Night owl'), desc: T('Gece 22:00–04:00 arası 20 soru çöz', '20 answers late at night'), ok: c.night >= 20 },
     { key: 'morning', icon: '🌅', name: T('Erkenci', 'Early bird'), desc: T('Sabah 05:00–08:00 arası 20 soru çöz', '20 answers early morning'), ok: c.morning >= 20 },
-    ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) }))
+    ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) })),
+    // 15 Ara: yeni başarımlar (yalnız kaydedilmiş gerçek çalışmadan)
+    ...extra()
   ];
   return list;
 };
@@ -123,7 +157,7 @@ A.celebrate = function (kind, badges) {
   setTimeout(() => el.querySelector('#cb-ok') && el.querySelector('#cb-ok').focus(), 50);
 };
 
-/* ---------- ilerleme sayfası: XP, rozetler, özet, tüm seviyeler tablosu ---------- */
+/* ---------- ilerleme sayfası: unvan, rozetler, özet, tüm seviyeler tablosu (XP gösterilmez) ---------- */
 function lvRow(L) {
   const S = A.S, idx = JD.lvIndex || {};
   if (L === 'N5') {
@@ -161,9 +195,9 @@ if (V.ilerleme) {
     const wk = summary(7), mo = summary(30);
     const earned = b.filter(z => z.ok).length;
     const timeline = Object.entries(got).sort((p, q) => q[1].localeCompare(p[1])).slice(0, 12).map(([k, d]) => { const z = b.find(y => y.key === k); return z ? `<li><span class="muted sm">${d}</span> ${z.icon}${z.tier || ''} <b>${esc(z.name)}</b></li>` : ''; }).join('');
-    const rk = A.rank(x);
-    return `<div class="card fill rankcard"><div class="row between"><b>${rk.ic} ${T('Rütbe', 'Rank')}: <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</b><span class="muted sm">${rk.next ? T(`Sonraki rütbe: ${rk.next.ic} ${rk.next.name} (seviye ${rk.next.lv}, ${rk.next.xp} XP)`, `Next rank: ${rk.next.ic} ${rk.next.name} (level ${rk.next.lv}, ${rk.next.xp} XP)`) : T('En yüksek rütbe', 'Highest rank')}</span></div><div class="ranks">${rk.all.map((r, k) => `<span class="rk ${k <= rk.idx ? 'on' : ''}" title="${esc(T(r.tr, r.en))} · ${T('seviye', 'level')} ${r.lv}">${r.ic}<small>${T('Sv.', 'Lv.')} ${r.lv}</small></span>`).join('')}</div><p class="muted sm">${T('Rütbe XP seviyenden gelir: XP kazandıkça yükselirsin. Hesaplama yalnızca bu cihazdaki kendi ilerlemene dayanır.', 'Your rank comes from your XP level: you rise as you earn XP. It is based only on your own progress on this device.')}</p></div><div class="card fill xpcard"><div class="row between"><b>${T('Seviye', 'Level')} ${x.lvl} · ${x.xp} XP</b><span class="muted sm">${T('sonraki seviye', 'next level')}: ${x.nxt} XP</span></div><div class="bar"><i style="width:${(x.xp - x.cur) / (x.nxt - x.cur) * 100}%;background:#c9a227"></i></div>
-      <p class="muted sm">${T('XP; doğru/yanlış cevaplardan, çalışma süresinden, tamamlanan derslerden, sınavlardan ve yazma alıştırmalarından hesaplanır.', 'XP from answers, time, lessons, exams and writing.')}</p></div>
+    const rk = A.unvan ? A.unvan() : A.rank(x), lgL = A.leagueLevel ? A.leagueLevel() : actL, rd = A.readiness ? A.readiness(lgL) : null;
+    return `${A.titleCard ? A.titleCard() : ''}
+      ${rd && !rd.passed ? `<p class="sm muted rdline"><a href="#readiness">${T(`${lgL} yeterliliği`, `${lgL} proficiency`)}: %${rd.pct}</a>${rd.weak.length ? ` · ${T('eksik alanlar', 'gaps')}: ${rd.weak.slice(0, 3).map(w => `<a href="${w.href}">${esc(w.label)}</a>`).join(', ')}` : ''}</p>` : ''}
      <div class="grid sumgrid"><div class="card"><b>${T('Bu hafta', 'This week')}</b><p>${T(`${wk.k} kanji ve ${wk.w} kelime öğrendin; ${wk.r} soru çözdün (%${pc(wk.c, wk.r)} doğru), ${wk.min} dk çalıştın.`, `${wk.k} kanji, ${wk.w} words, ${wk.r} answers, ${wk.min} min.`)}</p></div>
       <div class="card"><b>${T('Son 30 gün', 'Last 30 days')}</b><p>${T(`${mo.k} kanji ve ${mo.w} kelime öğrendin; ${mo.r} soru çözdün (%${pc(mo.c, mo.r)} doğru), ${mo.min} dk çalıştın.`, `${mo.k} kanji, ${mo.w} words, ${mo.r} answers, ${mo.min} min.`)}</p></div></div>
      <div class="card"><div class="row between"><b>${T('Tüm seviyeler', 'All levels')}</b><span class="row nowrap"><span class="pill green">${T('Aktif', 'Active')}: ${actL} · %${actPct}</span><a class="btn sm" href="#levels">${T('Seviyeler', 'Levels')} →</a></span></div><div class="scroll"><table class="atable"><thead><tr><th></th><th class="num">${T('Ders', 'Lessons')}</th><th class="num">${T('Kelime', 'Words')}</th><th class="num">Kanji</th></tr></thead><tbody>

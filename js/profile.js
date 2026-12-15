@@ -91,18 +91,18 @@ V.profil = {
     const pub = acc && !(A.S.settings && A.S.settings.lbHide);
     return `<section class="phero2"><button class="pav-btn" id="pav" type="button" aria-label="${T('Avatarı değiştir', 'Change avatar')}">${A.avatarHtml('xl')}<span class="pav-edit" aria-hidden="true">✎</span></button>
       <div class="pid"><h2>${acc && name ? '@' + esc(name) : T('Misafir öğrenci', 'Guest learner')}</h2>
-       <div class="ptags">${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill red">JLPT ${act}</span><span class="pill">${T('Sv.', 'Lv.')} ${x.lvl}</span></div>
-       <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${x.xp} XP · ${T(`sonraki seviyeye ${x.nxt - x.xp} XP`, `${x.nxt - x.xp} XP to next level`)}${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
+       <div class="ptags">${rk && A.unvanPill ? A.unvanPill(rk) : ''}<span class="pill red">JLPT ${act}</span>${A.leagueLevel ? `<a class="pill" href="#leaderboard" title="${T('Sıralama ligi (seviye yeterliliğine göre)', 'Leaderboard league (by level proficiency)')}">🎌 ${A.leagueLevel()} ${T('ligi', 'league')}</a>` : ''}</div>
+       ${rk && rk.next && rk.next.reqs ? `<p class="sm muted">${T('Sonraki unvan', 'Next title')}: <b>${esc(rk.next.name)}</b> — ${rk.next.reqs.map(q => `${q.done ? '✓' : '○'} ${esc(q.label)}`).join(' · ')} · <a href="#titles">${T('unvanlar', 'titles')}</a></p>` : ''}
        ${acc ? '' : `<p class="sm muted">${T('İlerlemen bu cihazda saklanıyor. Hesap açarsan telefon ve bilgisayar arasında eşitlenir ve sıralamaya katılabilirsin.', 'Your progress is stored on this device. With an account it syncs across devices and you can join the leaderboard.')} <a href="#login">${T('Hesap aç', 'Create account')}</a></p>`}</div></section>
      <div id="pavpick" class="card pavpick" hidden>${pickHtml()}</div>
      <div class="pstats">
       <div class="pst fire"><b>🔥 ${st}</b><span>${T('günlük seri', 'day streak')}</span><small>${T('en uzun', 'longest')}: ${lg}</small></div>
-      <div class="pst"><b>⭐ ${weekXp()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${x.xp}</small></div>
+      ${A.readiness ? (() => { const L = A.leagueLevel(), r = A.readiness(L); return `<a class="pst" href="#readiness"><b>🎓 ${L}</b><span>${T('seviye yeterliliği', 'level proficiency')}</span><small>${r.passed ? '✓' : '%' + r.pct}${r.weak.length && !r.passed ? ' · ' + T('eksik', 'gap') + ': ' + esc(r.weak[0].label) : ''}</small></a>`; })() : ''}
       <div class="pst"><b lang="ja">語 ${c.words}</b><span>${T('öğrenilen kelime', 'words learned')}</span></div>
       <div class="pst"><b lang="ja">漢 ${c.kanji}</b><span>${T('öğrenilen kanji', 'kanji learned')}</span></div>
       <div class="pst"><b>📘 ${c.les}</b><span>${T('tamamlanan ders', 'lessons completed')}</span></div>
       <div class="pst"><b>⏱ ${c.mins >= 60 ? Math.floor(c.mins / 60) + T(' sa', ' h') : c.mins + T(' dk', ' min')}</b><span>${T('toplam çalışma', 'total study')}</span><small>${days.length} ${T('gün', 'days')}</small></div>
-      ${A.ryo ? `<div class="pst ryo" title="${T('Ryo: çalışarak kazanılan para. Her 10 XP 1 ryo. Kaçırılan bir günde serini korumak için harcanır.', 'Ryo: coins earned by studying. Every 10 XP earns 1 ryo. Spend them to keep your streak when you miss a day.')}"><b>🪙 ${A.ryo()}</b><span>ryo</span><small>${T(`10 XP = 1 ryo · seri koruma ${A.RYO_FREEZE}`, `10 XP = 1 ryo · streak save ${A.RYO_FREEZE}`)}</small></div>` : ''}
+      ${A.ryo ? `<a class="pst ryo" href="#ryo" title="${T('Ryo: yeni ders, okuma, dinleme ve sınavları ilk kez bitirince, günlük hedefte, seri kilometre taşlarında ve başarımlarda (günde en fazla 25, haftada 120) kazanılan uygulama içi para. Gerçek parayla satılmaz. Kaçırılan bir günde serini korumak için harcanır.', 'Ryo: in-app coins from first-time lessons, readings, listening and tests, your daily goal, streak milestones and achievements (max 25 a day, 120 a week). Never sold for money. Spend them to keep your streak when you miss a day.')}"><b>🪙 ${A.ryo()}</b><span>ryo</span><small>${T(`seri koruma ${A.RYO_FREEZE} ryo`, `streak save ${A.RYO_FREEZE} ryo`)}</small></a>` : ''}
      </div>
      <div class="prgrid">
       <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heat()}</section>
@@ -112,7 +112,7 @@ V.profil = {
      <section class="card"><div class="row between"><h3>${T('Rozetler', 'Badges')} <span class="muted sm">${got.length}/${bd.length}</span></h3><a class="btn sm" href="#progress">${T('Ayrıntılı ilerleme', 'Detailed progress')}</a></div>
       ${got.length ? `<div class="pbadges">${got.map(b => `<span class="pbd" title="${esc(b.desc)}"><i>${b.tier || ''}${esc(b.icon)}</i><small>${esc(b.name)}</small></span>`).join('')}</div>` : `<p class="muted sm">${T('İlk rozetin ilk cevabında gelir. 🌱', 'Your first badge comes with your first answer. 🌱')}</p>`}
       ${next.length ? `<h4 class="sm">${T('Yaklaşanlar', 'Up next')}</h4><ul class="pnext">${next.map(b => `<li><span>${esc(b.icon)} ${esc(b.name)} <small class="muted">${esc(b.desc)}</small></span><div class="bar"><i style="width:${Math.round(b.prog * 100)}%"></i></div></li>`).join('')}</ul>` : ''}</section>
-     <section class="card pprivacy"><h3>🔒 ${T('Gizlilik', 'Privacy')}</h3><p class="sm">${acc ? (pub ? T('Sıralamada başkaları yalnız kullanıcı adını, XP\'ni, seviyeni, serini ve haftalık puanını görür. E-postan ve çalışma ayrıntıların görünmez.', 'On the leaderboard others only see your username, XP, level, streak and weekly points. Your email and study details are never shown.') : T('Sıralamada gizlisin; başkaları ilerlemeni görmez.', 'You are hidden from the leaderboard; others cannot see your progress.')) : T('Misafir modunda hiçbir bilgin başkalarına görünmez.', 'In guest mode nothing about you is visible to others.')} <a href="#settings">${T('Ayarlar', 'Settings')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></p></section>`;
+     <section class="card pprivacy"><h3>🔒 ${T('Gizlilik', 'Privacy')}</h3><p class="sm">${acc ? T('Sıralamaya katılmak isteğe bağlıdır; katılırsan yalnız kullanıcı adın, avatarın, unvanın, ligin ve puanın görünür. Arkadaşların profilinde serini ve çalışma günlerini görür. E-postan ve çalışma ayrıntıların görünmez.', 'Joining the leaderboard is optional; if you join only your username, avatar, title, league and points are shown. Friends see your streak and study days on your profile. Your email and study details are never shown.') + ` <a href="#leaderboard">${T('Sıralama tercihleri', 'Leaderboard preferences')}</a>` : T('Misafir modunda hiçbir bilgin başkalarına görünmez.', 'In guest mode nothing about you is visible to others.')} <a href="#settings">${T('Ayarlar', 'Settings')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></p></section>`;
   },
   bind() {
     const b = $('#pav'), pk = $('#pavpick');
@@ -150,7 +150,7 @@ A.route = function () {
   $('#view').innerHTML = V.profil.html(); V.profil.bind(); window.scrollTo(0, 0);
 };
 // Başka bir kullanıcının profili (#u-ad): arkadaşlar/sıralamadan açılır. Yalnız herkese açık özet (pub/{uid}) kullanılır:
-// kullanıcı adı, XP, seviye, seri, son 60 çalışma günü ve haftalık XP. Yeni veri paylaşılmaz.
+// kullanıcı adı, avatar, seri ve son 60 çalışma günü gösterilir (pub belgesindeki XP alanları 15 Ara'dan beri gösterilmez).
 function heatDays(set, weeks) {
   const end = today(), start = A.addDays(end, -weeks * 7 + 1), cells = [];
   const dow = (new Date(start + 'T12:00:00').getDay() + 6) % 7;
@@ -175,26 +175,22 @@ const uprofNew = {
       const iFollow = myF.includes(uid), followsMe = myR.includes(uid), friends = iFollow && followsMe;
       const mine = (await So.pub(me.uid)) || So.snapshot();
       const fs = friends ? So.friendStreak(mine.d, P.d) : 0;
-      const lvl = P.lvl || 1, xp = P.xp || 0, rk = A.rank ? A.rank({ lvl }) : null;
-      const cur = 60 * (lvl - 1) ** 2, nxt = 60 * lvl ** 2, lvp = Math.max(0, Math.min(100, Math.round((xp - cur) / Math.max(1, nxt - cur) * 100)));
-      const wk = P['wx_' + So.weekKey()] || 0, days = new Set(P.d || []), myDays = new Set(mine.d || []);
+      const days = new Set(P.d || []), myDays = new Set(mine.d || []);
       const d30 = [...days].filter(d => d > A.addDays(today(), -30)).length;
       const both = [...days].filter(d => myDays.has(d) && d > A.addDays(today(), -30)).length;
-      const tags = `${rk ? `<span class="pill">${rk.ic} <span class="jp" lang="ja">${rk.jp}</span> ${esc(rk.name)}</span>` : ''}<span class="pill">${T('Sv.', 'Lv.')} ${lvl}</span>${self ? `<span class="pill">${T('sen', 'you')}</span>` : ''}${friends ? `<span class="pill green">${T('arkadaş', 'friend')}</span>` : followsMe ? `<span class="pill">${T('seni takip ediyor', 'follows you')}</span>` : ''}`;
+      const tags = `${self ? `<span class="pill">${T('sen', 'you')}</span>` : ''}${friends ? `<span class="pill green">${T('arkadaş', 'friend')}</span>` : followsMe ? `<span class="pill">${T('seni takip ediyor', 'follows you')}</span>` : ''}`;
       z.innerHTML = `<section class="phero2">${A.pubAvHtml(P.av, 'xl') || `<span class="av xl" aria-hidden="true">${esc(P.u[0].toUpperCase())}</span>`}
         <div class="pid"><h2>@${esc(P.u)}</h2><div class="ptags">${tags}</div>
-         <div class="pxp"><div class="bar"><i style="width:${lvp}%"></i></div><span class="sm muted">${xp.toLocaleString()} XP${rk && rk.next ? ` · ${T('sonraki rütbe', 'next rank')}: ${rk.next.ic} ${esc(rk.next.name)} (${T('Sv.', 'Lv.')} ${rk.next.lv})` : ''}</span></div>
          ${self ? `<p class="sm"><a href="#profile">${T('Kendi ayrıntılı profilini aç', 'Open your detailed profile')}</a></p>` : `<div class="row" style="margin-top:8px">${iFollow ? `<button class="btn" id="up-unf">${T('Takibi bırak', 'Unfollow')}</button>` : `<button class="btn pri" id="up-fol">${followsMe ? T('Geri takip et', 'Follow back') : T('Takip et', 'Follow')}</button>`}${followsMe ? `<button class="btn" id="up-rmf">${T('Takipçiyi kaldır', 'Remove follower')}</button>` : ''}</div>`}</div></section>
        <div class="pstats">
         <div class="pst fire"><b>🔥 ${P.st || 0}</b><span>${T('günlük seri', 'day streak')}</span></div>
-        <div class="pst"><b>⭐ ${wk.toLocaleString()}</b><span>${T('bu hafta XP', 'XP this week')}</span><small>${T('toplam', 'total')}: ${xp.toLocaleString()}</small></div>
         ${friends ? `<div class="pst"><b>🤝🔥 ${fs}</b><span>${T('dostluk serisi', 'friend streak')}</span></div>` : `<div class="pst"><b>📅 ${d30}</b><span>${T('son 30 günde çalıştı', 'study days, last 30')}</span></div>`}
         <div class="pst"><b>${hisR.length}</b><span>${T('takipçi', 'followers')}</span></div>
         <div class="pst"><b>${hisF.length}</b><span>${T('takip', 'following')}</span></div>
         ${self ? '' : `<div class="pst"><b>👥 ${both}</b><span>${T('son 30 günde birlikte çalıştığınız gün', 'days you both studied, last 30')}</span></div>`}
        </div>
        <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heatDays(days, 9)}<p class="sm muted">${T('Son çalışma günleri (en fazla 60 gün gösterilir).', 'Recent study days (up to 60 days shown).')}</p></section>
-       <p class="sm muted">🔒 ${T('Burada yalnız herkese açık özet görünür: kullanıcı adı, XP, seviye, seri ve çalışma günleri. E-posta ve ayrıntılı ilerleme görünmez.', 'Only the public summary is shown here: username, XP, level, streak and study days. Email and detailed progress stay private.')}</p>`;
+       <p class="sm muted">🔒 ${T('Burada yalnız kullanıcı adı, avatar, seri ve çalışma günleri görünür. E-posta ve ayrıntılı ilerleme görünmez.', 'Only username, avatar, streak and study days are shown here. Email and detailed progress stay private.')}</p>`;
       const act = (sel, fn, msg) => { const b = $(sel); if (b) b.onclick = async () => { b.disabled = true; try { await fn(uid); A.toast(msg); A.route(); } catch (e) { b.disabled = false; A.toast(T('İşlem yapılamadı; bağlantını kontrol et.', "Couldn't do that; check your connection.")); } }; };
       act('#up-fol', So.follow, T('Takip edildi', 'Following')); act('#up-unf', So.unfollow, T('Takip bırakıldı', 'Unfollowed')); act('#up-rmf', So.removeFollower, T('Takipçi kaldırıldı', 'Follower removed'));
     } catch (e) { z.innerHTML = `<div class="card"><p class="fb show">${T('Profil yüklenemedi; bağlantını kontrol et.', "Couldn't load the profile; check your connection.")}</p></div>`; }

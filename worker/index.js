@@ -11,12 +11,14 @@
      RESEND_KEY    Resend API anahtarı (roningakuen.app alan adı Resend'de doğrulanmış olmalı)
    İsteğe bağlı değişkenler (vars): MAIL_FROM, SITE_URL
 
+   /api/lg/*  → worker/league.js (JLPT liglerine göre sıralama, sıralama puanı ve ryo; sunucu doğrular)
    POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
    POST /api/feedback  → worker/feedback.js (giriş yapmamış kullanıcının geri bildirimi)
    Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
 
 import { handlePremium } from './premium.js';
 import { handleFeedback } from './feedback.js';
+import { handleLeague, pruneLeague } from './league-http.js';
 
 const PROJECT = 'roningakuen';
 const OK = { ok: true };
@@ -27,9 +29,12 @@ export default {
     if (url.pathname === '/api/auth-email') return handleAuthEmail(req, env);
     if (url.pathname === '/api/feedback') return handleFeedback(req, env); // misafir geri bildirimi (worker/feedback.js)
     if (url.pathname.startsWith('/api/play/')) return handlePremium(req, env, url); // Premium: Google Play abonelikleri (worker/premium.js)
+    if (url.pathname.startsWith('/api/lg/')) return handleLeague(req, env, url); // Sıralama, puan ve ryo (worker/league.js)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
     return env.ASSETS.fetch(req);
-  }
+  },
+  // Haftada bir: 8 haftadan eski haftalık sıralama kayıtları silinir (veri saklama süresi)
+  async scheduled(event, env, ctx) { ctx.waitUntil(pruneLeague(env)); }
 };
 
 async function handleAuthEmail(req, env) {

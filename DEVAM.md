@@ -61,6 +61,7 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Derleme: GitHub Actions `android.yml` imzasız AAB üretir → yerelde `jarsigner` ile imzalanır → Play Console'a yüklenir.
 - AdMob uygulama `ca-app-pub-5641713458682248~4843272608`; birimler: banner `/1060453619`, ödüllü `/1196184986`, geçiş `/9389856427`.
 - Google OAuth (Firebase projesi `roningakuen`): Web istemcisi + Android istemcileri (Play imza SHA-1 76:14:…, yükleme SHA-1 A0:0A:…).
+
 # DEVAM — Bugün sayfası: akıllı öğrenme merkezi
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
@@ -123,6 +124,7 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
    çevirip Program, Dersler, Yolculuk sayfalarına aşamalı uygula.
 3. Program blok başlıklarının İngilizce çevirisi.
 4. Fiziksel telefonda (Android uygulaması) Bugün sayfasını kontrol et.
+
 # DEVAM — Tasarım yenileme (Faz 1–12)
 
 Son güncelleme: 15 Aralık 2026. Her fazın sonunda güncellenir; sonraki oturum buradan devam eder.
@@ -297,3 +299,65 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Faz 4 kalan: İlerleme'deki kana ustalık ızgaraları (1600 px), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
 - Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
 - Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx
+
+# DEVAM — Öğrenme, Unvan, XP/Ryo ve sıralama (dal: claude/project-thread-dk3t9s)
+
+Ayrıntılı rapor: `docs/ogrenme-unvan-siralama-raporu.md` (18 başlık).
+
+## Yapılanlar
+- `js/learn.js`: N5–N1 seviye yeterliliği (`A.readiness`, `#readiness`): kana, dilbilgisi, kelime, kanji, okuma, dinleme, deneme sınavı. Sınav yolu: ilk iki denemede %80 genel + her alanda %60. "Resmî JLPT sonucu değildir" notu.
+- Unvan: Çırak → Piyade → Samuray → Ronin → Usta öğretici → Kılıç ermişi → Şogun; seviye yeterliliği + çalışma günü ister, XP'ye bağlı değil. Karar: herkes yeni kurala göre hesaplanır (eski unvan tabanı yok).
+- XP arayüzden kaldırıldı (yalnız sıralamada "puan"). Puan/ryo tablosu `worker/economy.js` (tek kaynak; `node tools/gen-league-data.mjs` ile `js/economy.js` üretilir).
+- Ryo defteri `S.rw`: eski bakiye korunur, her ödül bir kez. Dondurma harcaması sunucuda idempotent.
+- Sunucu: `worker/league.js` + `worker/fsrest.js` + `worker/league-http.js`, `/api/lg/sync|prefs|board|spend|wipe|me`. Lig N5–N1, haftalık (ISO hafta, Pazartesi 00:00 UTC) / tüm zamanlar, global / ülke (kullanıcı seçer, isteğe bağlı). Günlük/saatlik sınır, kötüye kullanım bayrağı, idempotent olaylar, hız sınırı (RL_LG), haftalık temizlik cron'u.
+- `firestore.rules`: lg/lgc/lga/lgw tarayıcıya kapalı. `firestore.indexes.json` eklendi.
+- Reklam izni: Android'de UMP → canRequestAds → SDK; web'de envanter yoksa AdSense kodu ve izin penceresi yüklenmez; Ayarlar → Reklam izinleri.
+
+## Test edildi (yerel)
+- `node --test tests/*.test.mjs`: 19/19.
+- Playwright (Chromium, 390×844 ve 1366×900, sahte oturumlu yerel sunucu `node tests/dev-server.mjs`): ryo göçü, seviye geçişi, zayıf alanlar, sınav yolu, tekrar sınırı, ilk eşitleme, katıl/ülke/ayrıl, çevrimdışı, taşma yok, XP kelimesi 0 sayfada.
+- Ekonomi simülasyonu (rapor §10).
+
+## Test edilmedi
+- Gerçek Firebase/Firestore/Worker (deploy yok), Firestore kuralları emülatörü, Android/WebView ve yerel reklam izni, fiziksel cihaz, tablet, gerçek Google hesabıyla giriş.
+
+## Onay bekleyenler
+- Worker deploy + FIREBASE_SA + RL_LG + cron; `firestore.rules` ve `firestore.indexes.json` yayını.
+- Eski `pub` XP/wx alanlarının sıfırlanması (kural değişikliği).
+- privacy.html ve Play Veri Güvenliği güncellemesi (ülke, sıralama, 8 hafta saklama); KVKK/GDPR hukuk incelemesi.
+
+## Sonraki adımlar
+- N4–N1 dilbilgisi, dinleme ve deneme sınavı havuzlarını genişletmek.
+- 師範 için "Usta öğretici" yerine "Dojo ustası" düşünülebilir.
+- Olay tamamlanmasını istemci bildiriyor; zarar günlük sınırla sınırlı. İleride sunucu tarafı doğrulama.
+
+## 2. tur (15 Ara) — Unvan, Yolculuk kilitleri, Ryo
+Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, `#titles`, kazanım ekranı), `css/gamify.css`.
+- Seviye erişimi `js/learn.js` (`A.levelUnlocked`, `A.maxLevelIdx`, `A.levelLockInfo`): N5; önceki seviyenin yeterliliği; seviye tespiti; eski ilerleme (`S.lvAcc`, bir kez).
+- Yolculuk'ta kilitli seviye = gelecek hedef kartı. Seçici kilitli seviyeyi seçtirmez.
+- Unvanlar yeni: Yolcu, Talebe, Ronin, Kılıççı, Usta vekili, Usta, Üstat. Karar: herkes yeni kurallarla (taban yok).
+- Ryo haftalık sınır 120, `#ryo` sayfası ve işlem geçmişi (`S.rw.h`).
+- N4–N1 ders: ön koşul notu ve sonuç sonrası yönlendirme.
+- Sonraki: Nişanları arma diline taşımak; N4–N1 içerik havuzları.
+
+## 3. tur (15 Ara, kullanıcı geri bildirimi)
+- Seviye kilitleri GERİ ALINDI: seçici serbest, sayfalar açık. Yolculuk artık yalnız seçili seviyenin bölümünü gösterir (`js/path.js` secOne).
+- Unvanlar 12 basamak, sade rozet (ince halka + tek kanji, unvan rengi): 入門 Yeni gelen, 見習い Çırak, 書生 Talebe, 浪人 Ronin, 門弟 Mürit, 剣士 Kılıççı, 武士 Savaşçı, 師範代 Usta yardımcısı, 師範 Usta, 達人 Üstat, 名人 Ünlü usta, 皆伝 Tam ehliyet. Her seviyede iki unvan (%50 yeterlilik, yeterlilik). Sunucu üst sınırı 2 + 2k.
+- Puan tavanı kaldırıldı (dayPts/hourPts yok). Mantık: olay başına bir kez; tekrar kart başına günde bir; rev 400 / lrn 60 bot koruması; saatte 400 üstü işaretlenir, kesilmez. Ryo sınırları sürüyor.
+- Yeni başarımlar (js/motivation.js extra()): N5–N1 yeterlilik, çalışma günü, cevap, hedef, haftalık sınav, kütüphane, Kitsune, deneme, %90, kusursuz ders, N5 kanji/kelime, seri koruyucu, sıralama.
+- Kullanıcı ChatGPT'den yardım alınmasını istedi; bu ortamda ChatGPT'ye erişim yok, isimler ve ikonlar burada hazırlandı.
+
+### 3. tur ek (15 Ara, 05:50)
+- Unvan adları ve renkleri ChatGPT (ücretsiz, oturumsuz) önerisinden alındı; 仮名士 yerine 見習い kullanıldı.
+- Kullanıcı isteği: ikonlar yazı olmayacak. Kanji ikonlar kaldırıldı, yerine ChatGPT'nin ürettiği basit 24x24 çizgi SVG ikonlar
+  kondu (`TITLE_ICONS`, js/learn.js). Torii, fırça, yelpaze, kiraz çiçeği ve bambu ikonları elle sadeleştirildi.
+  `u.ic` artık metin içinde kullanılan küçük satır içi SVG; arma (`A.titleCrest`) `u.svg` çizer.
+
+### 4. tur (15 Ara, 06:20): rütbe tarzı ünvanlar
+- Kullanıcı: "ünvanlar ünvan gibi gelmiyor, rank vari olsun, biraz fazla olsun, rank görseli olsun, isimlere sen karar ver".
+- 6 kademe × 3 derece = 18 rütbe: Çırak, Ashigaru (N5), Samuray (N4), Hatamoto (N3), Daimyo (N2), Şogun (N1); her biri I-II-III.
+  I = seviye yeterliliğinin %33'ü, II = %66'sı, III = seviye yeterliliği; ayrıca artan çalışma günü (3 → 170).
+- Amblem: kademe renginde kalkan, ortada kademe ikonu (ChatGPT önerisi; katana ve kabuto elle düzeltildi), derece elmasları,
+  üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
+- Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
+- Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.

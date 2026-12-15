@@ -49,7 +49,7 @@ body.rg-adbreak #rg-streak{visibility:hidden}`;
     if (!A.ryo) return '';
     const have = A.ryo(), cost = A.RYO_FREEZE;
     if (have >= cost) return `<button class="btn pri" data-a="ry">🪙 ${T(`${cost} ryo harca, serini koru`, `Spend ${cost} ryo to keep it`)} <small>(${T('bakiye', 'balance')}: ${have})</small></button>`;
-    return `<p class="sm muted">🪙 ${T(`Ryo ile korumak için ${cost} ryo gerekir, sende ${have} var. Her 10 XP 1 ryo kazandırır.`, `Keeping it with ryo costs ${cost}; you have ${have}. Every 10 XP earns 1 ryo.`)}</p>`;
+    return `<p class="sm muted">🪙 ${T(`Ryo ile korumak için ${cost} ryo gerekir, sende ${have} var. Ryo; yeni dersleri, okumaları ve sınavları ilk kez bitirince ve günlük hedefte kazanılır.`, `Keeping it with ryo costs ${cost}; you have ${have}. Ryo come from first-time lessons, readings, tests and your daily goal.`)}</p>`;
   }
   function show(day, n, ad) {
     const d = document.createElement('div');
