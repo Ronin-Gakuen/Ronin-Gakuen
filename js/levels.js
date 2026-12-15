@@ -725,7 +725,7 @@ function mountLevelSelect() {
   };
   // hızlı furigana aç/kapa (Ayarlar'daki ayarla aynı)
   const fb = document.createElement('button'); fb.className = 'btn sm furibtn'; fb.type = 'button';
-  const upd = () => { const on = A.S.settings.furigana !== false; fb.innerHTML = `<ruby>字<rt>じ</rt></ruby> ${on ? T('açık', 'on') : T('kapalı', 'off')}`; fb.setAttribute('aria-pressed', String(on)); fb.title = T('Kanji okunuşlarını (furigana) göster/gizle', 'Toggle furigana'); };
+  const upd = () => { const on = A.S.settings.furigana !== false; fb.innerHTML = `<ruby>字<rt>じ</rt></ruby> ${on ? T('Furigana açık', 'Furigana on') : T('Furigana kapalı', 'Furigana off')}`; fb.setAttribute('aria-label', on ? T('Furigana açık', 'Furigana on') : T('Furigana kapalı', 'Furigana off')); fb.setAttribute('aria-pressed', String(on)); fb.title = T('Kanji okunuşlarını (furigana) göster/gizle', 'Toggle furigana'); };
   fb.onclick = () => { A.S.settings.furigana = A.S.settings.furigana === false; A.save(); document.body.classList.toggle('nofuri', !A.S.settings.furigana); upd(); const f = $('#furi'); if (f) f.checked = A.S.settings.furigana; };
   upd(); hd.appendChild(fb);
 }

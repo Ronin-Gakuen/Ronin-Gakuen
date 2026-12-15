@@ -2,6 +2,26 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: uygulama değerlendirmesindeki işler (PR, claude/project-thread-16s0lm)
+
+Rapor: https://claude.ai/artifact/4Azjnm25PgBZyMkFUL9YdU
+- Sekme başlığı: `js/doctitle.js` her sayfaya kendi başlığını yazar; İngilizce arayüzdeki "Japanese öğren" hatası giderildi
+  (`js/i18n-dom.js` artık başlığa dokunmuyor).
+- Paylaşılan bağlantı (ör. `#lesson-1-2`) ile ilk kez gelen kişi giriş ekranı yerine içeriği görür: `js/boot.js` misafir
+  modunu kendiliğinden açar. Ana sayfa, Bugün ve giriş/hesap sayfalarında giriş ekranı eskisi gibi.
+- Tanıtım turu 8 adımdan 4'e indi (`js/kanjiguide.js`, TOUR); paylaşılan bağlantıyla gelinen ilk oturumda tur çıkmaz.
+- Arama motorları için düz HTML sayfalar: `node tools/gen-static.mjs` → `/jlpt/…` (Türkçe) ve `/en/jlpt/…` (İngilizce),
+  102 sayfa + `sitemap.xml`. İçerik (data/) değişince betiği yeniden çalıştır. Elle düzenleme yok. Stil: `jlpt/jlpt.css`.
+- `llms.txt`, ana sayfaya JSON-LD (Organization, WebSite, WebApplication), Rehber'de JLPT listelerine bağlantı.
+- Premium sayfasında emoji yerine çizgi ikonlar; furigana düğmesi "Furigana açık/kapalı" yazar.
+- Test: `node tests/smoke.mjs` (Playwright; 390 ve 1440 px, 12 sayfa, paylaşılan bağlantı, İngilizce başlık, JLPT sayfaları).
+  `.github/workflows/web-test.yml` bunu her PR'da çalıştırır.
+- Bilerek yapılmayanlar: workers.dev kopyası asıl adrese yönlendirilmedi (js/move.js oradaki misafir ilerlemesini taşıyor;
+  kanonik etiket yeterli). E-posta uçlarına bot koruması için önce Firebase App Check (reCAPTCHA) site anahtarı gerekir
+  (`firebase-config.js` → appCheckSiteKey); anahtar gelince Worker'a eklenecek.
+- Kullanıcının yapacakları: Search Console + Bing Webmaster'a siteyi ve sitemap.xml'i eklemek; Play'de ürün sayfalarına
+  "Uygulama dili: Türkçe ve İngilizce" satırı; imza anahtarı yedeği; yayındaki Firestore kuralını depodakiyle karşılaştırmak.
+
 ## Durum özeti
 
 | Sürüm | Play kapalı test | Not |

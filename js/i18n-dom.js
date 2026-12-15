@@ -59,7 +59,7 @@
     }
     if (!sched) { sched = true; queueMicrotask(flush); }
   });
-  try { document.title = document.title.replace('Japonca', 'Japanese'); document.documentElement.lang = u; } catch (e) { }
+  try { document.documentElement.lang = u; } catch (e) { } // sekme başlığı: js/doctitle.js
   const start = () => { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

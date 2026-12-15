@@ -189,20 +189,29 @@
     return m ? T(m[0], m[1]) : T('Bir sorun oldu, ödeme alındıysa "Satın alımları geri yükle" ile Premium açılır.', 'Something went wrong. If you were charged, "Restore purchases" will turn Premium on.');
   };
 
+  // Çizgi ikonlar (menüdeki ikon setiyle aynı çizim dili; emoji her cihazda farklı göründüğü için kullanılmaz)
+  const PI = {
+    noads: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12M8.5 10.5h4M8.5 13.5h7"/>',
+    streak: '<path d="M12 3.5c3 3 5.5 5.6 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.5-5.2.3 1.7 1.2 2.7 2.3 3.2-.4-2.8.2-5.2.7-7.5z"/>',
+    support: '<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/>',
+    devices: '<rect x="3" y="5" width="13" height="10" rx="1.5"/><path d="M6.5 18.5h6"/><rect x="17" y="9" width="4.5" height="10" rx="1"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'
+  };
+  const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
   function premiumHtml() {
     const u = user();
     const perks = [
-      ['🚫', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
-      ['🔥', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
-      ['🤝', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'New lessons, audio and features are funded by your support.')],
-      ['📱', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web dahil) Premium açık olur.', 'Premium is on wherever you sign in, including the web.')],
+      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
+      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
+      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'New lessons, audio and features are funded by your support.')],
+      ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web dahil) Premium açık olur.', 'Premium is on wherever you sign in, including the web.')],
     ];
-    let h = `<h2>⭐ Ronin Gakuen Premium</h2>
+    let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div style="font-size:26px">${p[0]}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
 <div id="pm-box" class="card">`;
     if (st.active) {
-      h += `<p><b>✅ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>
+      h += `<p><b>✓ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>
 <p class="muted">${T('Aboneliğini Google Play → Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. İptal edersen ödediğin süre sonuna kadar Premium sürer.', 'Manage or cancel your subscription in Google Play → Subscriptions. If you cancel, Premium lasts until the end of the period you paid for.')}</p>
 <a class="btn" href="https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aboneliği yönet', 'Manage subscription')}</a>`;
     } else if (!u) {
@@ -278,7 +287,7 @@
         const base = orig.apply(this, arguments);
         if (!user()) return base;
         const card = `<a class="card" href="#premium" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;margin:12px 0">
-<span style="font-size:26px">⭐</span><span><b>${st.active ? T('Premium açık', 'Premium is active') : 'Ronin Gakuen Premium'}</b><br>
+${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active') : 'Ronin Gakuen Premium'}</b><br>
 <span class="muted">${st.active ? T('Geçerlilik', 'Valid until') + ': ' + esc(fmtDate(st.until)) : T('Reklamsız öğren, uygulamaya destek ol', 'Learn without ads and support the app')}</span></span></a>`;
         return base.replace(/(<\/h2>)/, '$1' + card);
       };

@@ -227,8 +227,12 @@ const STEPS = [
   { i: '設', h: T('Ayarlar ve hesap', 'Settings and account'), p: T('Kanjilerin üstündeki okunuş (furigana) üstteki <ruby>字<rt>じ</rt></ruby> düğmesiyle açılıp kapanır. <b>Ayarlar</b>\'da günlük süre hedefi, ses hızı, ses efektleri, tema ve dil bulunur; sesleri internetsiz kullanım için indirebilirsin. Hesap açarsan ilerlemen buluta kaydedilir ve başka cihazda da devam edersin; şifreni unutursan e-postana gelen bağlantıyla yenileyebilirsin.', 'Furigana (the readings above kanji) can be switched on and off with the <ruby>字<rt>じ</rt></ruby> button at the top. <b>Settings</b> holds your daily time goal, audio speed, sound effects, theme and language, and lets you download the audio for offline use. With an account your progress is saved to the cloud so you can continue on another device; if you forget your password, you can reset it from the link sent to your email.'), a: [['#settings', T('Ayarlara git', 'Open settings')]] },
   { i: '旅', h: T('Hazırsın!', 'You\'re ready!'), p: T('Bu rehbere istediğin zaman menüdeki <b>Rehber</b> bağlantısından dönebilirsin. がんばって！ (Başarılar!)', 'You can come back to this guide anytime from <b>Guide</b> in the menu. がんばって！ (Good luck!)'), a: [['#journey', T('Yolculuğa başla', 'Start the Journey')]] }
 ];
+// Tanıtım turu kısa tutulur (8 adım çoğu kişinin atlamasına yol açıyordu): hoş geldin, nereden başlamalı, her gün, hazırsın.
+// Diğer adımların içeriği Rehber sayfasında (#guide) duruyor.
+const TOUR = [STEPS[0], STEPS[1], STEPS[3], STEPS[STEPS.length - 1]];
 A.showTour = function (k = 0) {
   const old = $('#tour'); if (old) old.remove();
+  const STEPS = TOUR;
   const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose>${t}</a>`).join('')}</div>` : ''}
    <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
@@ -266,6 +270,8 @@ A.maybeTour = function () {
     try { if (localStorage.getItem('rg-tour')) return false; } catch (e) { }
     if (document.querySelector('#tour, .celebrate') || A.sess || (A._dj && A._dj())) return false;
     if (document.body.classList.contains('authscreen')) return false;
+    // Paylaşılan bir bağlantıyla (ör. bir ders) gelen kişi önce o içeriği görsün; tur bir sonraki açılışta çıkar
+    try { if (sessionStorage.getItem('rg-deeplink')) return false; } catch (e) { }
     const h = A.rt((location.hash || '#today').slice(1));
     if (/^(giris|sifre-yenile|seviye-tespit|rehber|ders|okumaders|dinlemeders|hafta|deneme|kana-tespit|gelistirici)/.test(h)) return false;
     const m = $('#modal'); if (m && !m.hidden) return false;           // ör. kullanıcı adı seçme penceresi açık
