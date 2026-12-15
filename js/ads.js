@@ -32,6 +32,9 @@
   const NATIVE = !!(window.RG_NATIVE && window.RG_NATIVE.android);
   if (!NATIVE && !/^ca-pub-\d{10,20}$/.test(RG_ADS.client)) return;
   const hasSlot = /^\d{5,20}$/.test(RG_ADS.slot);
+  // 15 Ara (izin denetimi): web'de gerçek reklam envanteri (görüntülü birim ya da ödüllü reklam) yoksa AdSense kodu hiç
+  // yüklenmez ve izin penceresi açılmaz. Site doğrulaması index.html'deki meta etiketi ve ads.txt ile yapılır.
+  const webInventory = hasSlot || !!RG_ADS.rewarded;
 
   // Reklam gösterilebilecek sayfalar (iç adlarla; A.rt adres çubuğundaki İngilizce adları çevirir)
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
@@ -127,6 +130,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
 
   // Türkiye (KVKK): kişiselleştirilmiş reklam için bir kez sor
   function askConsent() {
+    if (document.documentElement.classList.contains('premium') || (!NATIVE && !webInventory)) return;
     if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
     const d = document.createElement('div');
     d.id = 'rg-ad-consent';
@@ -149,12 +153,15 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
 
   // Ayarlar sayfasından tekrar sormak için
   APP.adsConsentReset = () => { localStorage.removeItem(CONSENT_KEY); askConsent(); };
+  // Ayarlar'da "Reklam izinleri" yalnız gerçekten sorulacak bir izin varken görünür
+  APP.adsConsentAvailable = () => !document.documentElement.classList.contains('premium') && (NATIVE || (webInventory && inTurkey));
 
   let started = false;
   function start() {
     if (started || document.documentElement.classList.contains('premium')) return;
     started = true;
-    loadScript(); // AdSense kodu her sayfada (site onayı ve ödüllü reklam için); reklam alanı yalnız izinli sayfalarda
+    if (!webInventory) return; // gerçek reklam yok: kod yüklenmez, izin sorulmaz
+    loadScript(); // reklam alanı yalnız izinli sayfalarda
     askConsent();
     place();
     const view = document.getElementById('view');
@@ -174,17 +181,18 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     const npa = () => inTurkey && localStorage.getItem(CONSENT_KEY) !== 'yes';
     if (!AD) { APP.ads = { offerRewarded: () => Promise.resolve(null) }; return; }
 
-    let ready = null;
+    let ready = null, consent = null;
     function init() {
       if (!ready) ready = (async () => {
+        // 15 Ara (izin denetimi): Google'ın önerdiği sıra — önce UMP izin bilgisi ve gerekirse form, sonra canRequestAds
+        // denetimi; SDK yalnız reklam istenebiliyorsa başlatılır. canRequestAds false ise hiçbir reklam isteği gönderilmez.
+        let info = await AD.requestConsentInfo();
+        if (info && info.status === 'REQUIRED' && info.isConsentFormAvailable) info = await AD.showConsentForm();
+        consent = info || null;
+        if (!info || !info.canRequestAds) { ready = null; return false; } // bir sonraki denemede yeniden sorulur
         await AD.initialize({ initializeForTesting: !!RG_ADMOB.test });
-        // AB/İngiltere vb.: Google'ın onay formu (gerekmeyen ülkelerde hiçbir şey göstermez)
-        try {
-          const info = await AD.requestConsentInfo();
-          if (info && info.status === 'REQUIRED' && info.isConsentFormAvailable) await AD.showConsentForm();
-        } catch (e) { }
         return true;
-      })().catch(() => false);
+      })().catch(() => { ready = null; return false; });
       return ready;
     }
 
@@ -274,9 +282,13 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     window.addEventListener('hashchange', () => setTimeout(maybeIst, 400));
 
     APP.ads = { offerRewarded };
-    APP.adsConsentReset = () => {
+    // Ayarlar → Reklam izinleri: Google'ın gizlilik seçenekleri formu (gerekliyse, ör. AB) ve Türkiye için kendi kutumuz
+    APP.adsConsentReset = async () => {
       localStorage.removeItem(CONSENT_KEY); askConsent();
-      init().then(() => AD.showPrivacyOptionsForm()).catch(() => { });
+      try {
+        const info = consent || await AD.requestConsentInfo();
+        if (info && info.privacyOptionsRequirementStatus === 'REQUIRED') { await AD.showPrivacyOptionsForm(); ready = null; place(); }
+      } catch (e) { }
     };
 
     let started = false;

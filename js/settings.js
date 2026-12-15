@@ -49,6 +49,8 @@ V.ayarlar = {
       <h3>${T('Hesap ve veriler', 'Account and data')}</h3>
       ${acc ? row(`☁️ ${esc((prof && prof.username) || '')}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor.', 'Your progress is saved to your account.'))
             : row(T('Misafir', 'Guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
+      ${acc ? row(`🎌 ${T('Sıralama', 'Leaderboard')}`, `<a class="btn sm" href="#leaderboard">${T('Tercihler', 'Preferences')}</a>`, T('Katılım isteğe bağlı; ülke seçimi ve sıralamadan çıkma buradan.', 'Optional; choose a country or leave the leaderboard here.')) : ''}
+      ${A.adsConsentAvailable && A.adsConsentAvailable() ? row(`📣 ${T('Reklam izinleri', 'Ad consent')}`, `<button class="btn sm" id="st-adc">${T('Değiştir', 'Change')}</button>`, T('Kişiselleştirilmiş reklam iznini yeniden seç. Premium\'da reklam ve izin penceresi yoktur.', 'Choose again whether ads may be personalised. Premium has no ads or consent prompts.')) : ''}
       <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div>
     </div>
     <details class="card set set-adv"><summary><b>${T('Gelişmiş', 'Advanced')}</b></summary>
@@ -74,6 +76,7 @@ V.ayarlar = {
     </details>`;
   },
   bind() {
+    { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
     const S = A.S.settings, saved = () => A.toast(T('Kaydedildi', 'Saved'));
     $('#st-ui').onchange = e => { S.ui = e.target.value; try { localStorage.setItem('rg-ui', e.target.value); } catch (er) { } A.save(); location.reload(); };
     $('#st-theme').onchange = e => { S.theme = e.target.value; A.save(); A.applyTheme && A.applyTheme(); };
