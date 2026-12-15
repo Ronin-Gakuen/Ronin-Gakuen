@@ -261,3 +261,34 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
 - Faz 4 kalan: İlerleme'deki kana ustalık ızgaraları (1600 px), Profil, Ayarlar (küçük gün çipleri), Kana tablosu hedefleri. Sonra Faz 5 (Kitsune hikâye kartı).
 - Kullanıcıdan: Kelime ekran görüntüleri; PR 28 → PR 29 birleşme sırası varsayıldı.
 - Discord davet bağlantısı (doğrulandı): https://discord.gg/twDwBMMAqx
+
+# DEVAM — Öğrenme, Unvan, XP/Ryo ve sıralama (dal: claude/project-thread-dk3t9s)
+
+Ayrıntılı rapor: `docs/ogrenme-unvan-siralama-raporu.md` (18 başlık).
+
+## Yapılanlar
+- `js/learn.js`: N5–N1 seviye yeterliliği (`A.readiness`, `#readiness`): kana, dilbilgisi, kelime, kanji, okuma, dinleme, deneme sınavı. Sınav yolu: ilk iki denemede %80 genel + her alanda %60. "Resmî JLPT sonucu değildir" notu.
+- Unvan: Çırak → Piyade → Samuray → Ronin → Usta öğretici → Kılıç ermişi → Şogun; seviye yeterliliği + çalışma günü ister, XP'ye bağlı değil. Karar: herkes yeni kurala göre hesaplanır (eski unvan tabanı yok).
+- XP arayüzden kaldırıldı (yalnız sıralamada "puan"). Puan/ryo tablosu `worker/economy.js` (tek kaynak; `node tools/gen-league-data.mjs` ile `js/economy.js` üretilir).
+- Ryo defteri `S.rw`: eski bakiye korunur, her ödül bir kez. Dondurma harcaması sunucuda idempotent.
+- Sunucu: `worker/league.js` + `worker/fsrest.js` + `worker/league-http.js`, `/api/lg/sync|prefs|board|spend|wipe|me`. Lig N5–N1, haftalık (ISO hafta, Pazartesi 00:00 UTC) / tüm zamanlar, global / ülke (kullanıcı seçer, isteğe bağlı). Günlük/saatlik sınır, kötüye kullanım bayrağı, idempotent olaylar, hız sınırı (RL_LG), haftalık temizlik cron'u.
+- `firestore.rules`: lg/lgc/lga/lgw tarayıcıya kapalı. `firestore.indexes.json` eklendi.
+- Reklam izni: Android'de UMP → canRequestAds → SDK; web'de envanter yoksa AdSense kodu ve izin penceresi yüklenmez; Ayarlar → Reklam izinleri.
+
+## Test edildi (yerel)
+- `node --test tests/*.test.mjs`: 19/19.
+- Playwright (Chromium, 390×844 ve 1366×900, sahte oturumlu yerel sunucu `node tests/dev-server.mjs`): ryo göçü, seviye geçişi, zayıf alanlar, sınav yolu, tekrar sınırı, ilk eşitleme, katıl/ülke/ayrıl, çevrimdışı, taşma yok, XP kelimesi 0 sayfada.
+- Ekonomi simülasyonu (rapor §10).
+
+## Test edilmedi
+- Gerçek Firebase/Firestore/Worker (deploy yok), Firestore kuralları emülatörü, Android/WebView ve yerel reklam izni, fiziksel cihaz, tablet, gerçek Google hesabıyla giriş.
+
+## Onay bekleyenler
+- Worker deploy + FIREBASE_SA + RL_LG + cron; `firestore.rules` ve `firestore.indexes.json` yayını.
+- Eski `pub` XP/wx alanlarının sıfırlanması (kural değişikliği).
+- privacy.html ve Play Veri Güvenliği güncellemesi (ülke, sıralama, 8 hafta saklama); KVKK/GDPR hukuk incelemesi.
+
+## Sonraki adımlar
+- N4–N1 dilbilgisi, dinleme ve deneme sınavı havuzlarını genişletmek.
+- 師範 için "Usta öğretici" yerine "Dojo ustası" düşünülebilir.
+- Olay tamamlanmasını istemci bildiriyor; zarar günlük sınırla sınırlı. İleride sunucu tarafı doğrulama.
