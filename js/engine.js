@@ -61,7 +61,7 @@ A.qWord = function (id, mode) {
 };
 A.qGram = function (id) { const it = ITEM[id]; return { id, area: 'g', glyph: A.fmt(it.q), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(it.o), ans: it.a, ex: it.ex }; };
 A.qRaw = function (q, area, extra) { // [soru, cevap, seçenekler, açıklama]
-  return Object.assign({ id: null, area, glyph: A.fmt(q[0]), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(q[2]), ans: q[1], ex: q[3] }, extra || {});
+  return Object.assign({ id: null, raw: q, area, glyph: A.fmt(q[0]), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(q[2]), ans: q[1], ex: q[3] }, extra || {});
 };
 A.qFor = function (id, opt = {}) {
   const it = ITEM[id]; if (!it) return null;

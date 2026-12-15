@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8790 + Math.floor(Math.random() * 100), BASE = `http://localhost:${PORT}/`;
 const srv = spawn(process.execPath, [path.join(root, 'tests/dev-server.mjs'), String(PORT)], { stdio: 'ignore' });
-const ROUTES = ['#lesson-1-1', '#kana', '#kanji', '#lv-n4-vocab', '#reading', '#listening', '#journey', '#mock', '#premium', '#community', '#guide', '#settings'];
+const ROUTES = ['#lesson-1-1', '#kana', '#kanji', '#lv-n4-vocab', '#reading', '#listening', '#journey', '#mock', '#premium', '#weak-spots', '#decks', '#community', '#guide', '#settings'];
 // Dışarıya giden (reklam, yazı tipi, Firebase) istekler testte kesilir; bunlardan doğan ağ hataları sayılmaz
 const NET = /Failed to load resource|ERR_|net::|googlesyndication|gstatic|googleapis|firebase/i;
 const fails = [];

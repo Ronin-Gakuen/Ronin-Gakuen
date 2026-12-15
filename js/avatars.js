@@ -37,7 +37,9 @@ const FR = [
   ['moss', '#5c8a4f', 'Yosun', 'Moss', null],
   ['ink', '#2b2118', 'Mürekkep', 'Ink', null],
   ['gold', '#d4a017', 'Altın', 'Gold', ['lv', 10]],
-  ['jade', '#2fa38a', 'Yeşim', 'Jade', ['st', 14]]
+  ['jade', '#2fa38a', 'Yeşim', 'Jade', ['st', 14]],
+  // 16 Ara: Premium destekçi / kurucu öğrenci çerçevesi. Resmî çıkışa kadar herkese açık (APP.perk); açan kalıcı saklar.
+  ['kur', '#8c1d18', 'Kurucu öğrenci', 'Founding learner', ['pm']]
 ];
 // Rozetler: [id, emoji, TR, EN, açılma]
 const BD = [
@@ -50,8 +52,13 @@ const BD = [
   ['ong', '🍙', 'Onigiri', 'Onigiri', null],
   ['fire', '🔥', 'Seri ateşi', 'Streak flame', ['st', 7]],
   ['crown', '👑', 'Taç', 'Crown', ['lv', 10]],
-  ['fox', '🦊', 'Kitsune', 'Kitsune', 's10']
+  ['fox', '🦊', 'Kitsune', 'Kitsune', 's10'],
+  ['kur', '🏯', 'Kurucu öğrenci', 'Founding learner', ['pm']]
 ];
+// Herkese açık profilde (pub/{uid}.av) henüz gösterilemeyenler: yayındaki Firestore kuralı (avOk) bu kimlikleri tanımıyor.
+// Kural yayınlanınca (depodaki firestore.rules'ta eklendi) bu liste boşaltılır.
+const LOCAL_ONLY = { f: ['kur'], b: ['kur'] };
+A.avLocalOnly = (k, id) => !!id && (LOCAL_ONLY[k] || []).includes(id);
 const S = () => A.S || {};
 const prof = () => (S().prof = S().prof || {});
 const st = () => S().story || {};
@@ -65,6 +72,7 @@ const meets = u => {
   if (u[0] === 'st') return safe(() => A.streak()) >= u[1];
   // 15 Ara: eski XP seviyesi koşulu Unvan'a bağlandı (5 → Piyade, 10 → Samuray, 15 → Ronin). Önceden açılanlar prof.unl'de kalır.
   if (u[0] === 'lv') return safe(() => A.unvan ? A.unvan().idx : 0) >= LV2TI(u[1]);
+  if (u[0] === 'pm') return safe(() => (A.perk ? A.perk() : false) ? 1 : 0) === 1;
   return false;
 };
 const unl = () => (Array.isArray(prof().unl) ? prof().unl : []);
@@ -81,6 +89,7 @@ const hint = u => {
     return x ? T(`${n}. bölümü oku: ${x.t[0]}`, `Read chapter ${n}: ${x.t[1]}`) : T(`Hikâyenin ${n}. bölümüyle açılır`, `Unlocks with chapter ${n}`);
   }
   if (u[0] === 'st') return T(`${u[1]} günlük seriyle açılır`, `Unlocks with a ${u[1]}-day streak`);
+  if (u[0] === 'pm') return T('Premium ile açılır', 'Unlocks with Premium');
   if (u[0] === 'lv') { const t = (A.UNVAN || [])[LV2TI(u[1])]; return t ? T(`${t.tr} unvanıyla açılır`, `Unlocks with the ${t.en} title`) : ''; }
   return '';
 };

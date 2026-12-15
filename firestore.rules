@@ -132,7 +132,7 @@ service cloud.firestore {
     // Serbest metin, bağlantı ya da resim yazılamaz.
     function avOk(a) {
       return a is string && a.size() <= 40
-        && a.matches('^(c-kon|c-kurogane|c-karakasa|c-ponta|c-kage|c-hana|c-sarujii|c-yuki|c-gonbe|c-usagi|c-kitsunebaba|x-kuro|x-taro|x-mochi|x-karasu|kitsune|tanuki|samurai|sakura|tsuki|yama|nami|ryu|neko|tsuru|take|hi)([.](ver|ind|sak|moss|ink|gold|jade)?[.](sak|star|tea|lan|book|ong|fire|crown|fox)?)?$');
+        && a.matches('^(c-kon|c-kurogane|c-karakasa|c-ponta|c-kage|c-hana|c-sarujii|c-yuki|c-gonbe|c-usagi|c-kitsunebaba|x-kuro|x-taro|x-mochi|x-karasu|kitsune|tanuki|samurai|sakura|tsuki|yama|nami|ryu|neko|tsuru|take|hi)([.](ver|ind|sak|moss|ink|gold|jade|kur)?[.](sak|star|tea|lan|book|ong|fire|crown|fox|kur)?)?$');
     }
     function pubOk(uid) {
       return request.auth != null && request.auth.uid == uid

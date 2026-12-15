@@ -48,7 +48,8 @@ const bdOk = b => !b || !!(A.avBadgeOf && A.avBadgeOf(b));
 A.pubAvId = () => {
   const p = prof(), id = p.av || DEF_AV();
   if (!id || !avIds().includes(id)) return '';
-  const f = frOk(p.avf) ? (p.avf || '') : '', b = bdOk(p.avb) ? (p.avb || '') : '';
+  const loc = (k, x) => !!(A.avLocalOnly && A.avLocalOnly(k, x));
+  const f = frOk(p.avf) && !loc('f', p.avf) ? (p.avf || '') : '', b = bdOk(p.avb) && !loc('b', p.avb) ? (p.avb || '') : '';
   return f || b ? `${id}.${f}.${b}` : id;
 };
 // Avatar seçmemiş (ya da eski sürümden kalma, av alanı olmayan) kullanıcılar uygulamadaki varsayılan avatarla gösterilir.

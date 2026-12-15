@@ -2,6 +2,19 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık (3. tur): Premium vaatleri yapıldı, çıkışa kadar herkese açık (claude/project-thread-tbmljm, PR 41'in üstüne)
+- `js/premium.js`: `PREVIEW_ALL = true` → `APP.perk()` herkes için true. Çıkışta false yapılınca bu özellikler yalnız Premium'a kalır.
+  Reklamsızlık ve otomatik seri koruma yalnız gerçek Premium'da (değişmedi). Satın alma hâlâ kapalı. Karşılaştırma tablosu güncel;
+  yalnız "Kitsune'nin Yolu yeni bölümlere erken erişim" hâlâ "Yakında" (yeni bölüm yok).
+- `js/perks.js` (yeni): deneme sınavı ayrıntılı raporu (N5 ve N4–N1; bölüm bölüm %, önce çalışılacaklar, önceki denemeye göre fark,
+  süre, "yanlışları çöz"); yanlış deneme soruları `A.S.missBank`'a (en çok 150, iki doğru cevapla çıkar);
+  `#weak-spots` özel test (tür, seviye, soru sayısı); `#decks` kendi destelerin (`A.S.decks`), çalış, Anki .txt ve panoya kopyala.
+- `js/avatars.js`: "Kurucu öğrenci" çerçevesi ve rozeti (koşul `['pm']`, açan kalıcı saklar). Yayındaki Firestore kuralı bu kimliği
+  tanımadığı için herkese açık profile gönderilmez (`LOCAL_ONLY`). Depodaki `firestore.rules` avOk'a `kur` eklendi: kural yayınlanınca
+  `LOCAL_ONLY` boşaltılır.
+- `js/engine.js` qRaw sorunun ham hâlini `raw` alanında tutar (banka için). Menü: Öğren → Destelerim, Sınavlar → Zayıf noktalar.
+- Test: birim 20/20, duman testi 14 sayfa (yeni iki sayfa eklendi), ek Playwright betiğiyle deneme → rapor → banka → özel test → deste → Anki indirme.
+
 ## 16 Aralık (2. tur): ikinci değerlendirmedeki işler (aynı PR)
 Rapor: https://claude.ai/artifact/JxaLxdBU39PfKu2nJC3DBq (fiyat önerisi dahil; fiyat henüz kararlaştırılmadı).
 - `js/authfirst.js`: giriş ekranında en üstte "Hemen başla, hesap gerekmez" (asıl #guest'e tıklar), 3 satırlık tanıtım; web'de e-posta formu

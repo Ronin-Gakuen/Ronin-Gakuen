@@ -407,9 +407,11 @@ V.deneme = {
   bind() {
     $('#m-go').onclick = () => { const noAudio = !A.canSpeak(); A.startSession(A.mockExam(), { title: 'N5 deneme', mode: 'exam', srs: false, limit: $('#m-time').checked ? 90 * 60 : 0, back: '#mock-exam', doneLabel: 'Sonuçlara dön', onDone: r => {
       const sc = A.mockScore(r); if (noAudio) Object.assign(sc, { ls: null, total: null, jlptPass: false, appPass: false, noAudio: true });
+      const prevM = A.lv().mock.filter(m => m.total != null).slice(-1)[0];
+      const rep = A.examReport ? A.examReport(r, { L: 'N5', prev: prevM ? prevM.total : null, total: sc.total }) : '';
       A.lv().mock.push(Object.assign({ date: today(), pct: r.pct, areas: r.areas }, sc));
       const i = PLAN.findIndex(p => p.type === 'deneme'); if (i >= 0 && sc.appPass) A.markBlock(i, 'main'); A.save();
-      return { pass: sc.appPass, html: `<div class="card"><p class="c" style="font-size:20px">${noAudio ? `Dil Bilgisi・Okuma <b>${sc.lk}/120</b> · Dinleme yapılamadı (ses yok), toplam puan hesaplanmadı` : `<b>${sc.total}/180</b> · Dil Bilgisi・Okuma ${sc.lk}/120 · Dinleme ${sc.ls}/60`}</p><p class="c">JLPT geçme ölçütüne göre: ${noAudio ? '<b>hesaplanamadı</b>' : sc.jlptPass ? '<b>geçer</b>' : '<b>geçmez</b>'} · Uygulama ölçütü: ${sc.appPass ? '<b>geçti</b>' : '<b>geçemedi</b>'}${noAudio ? ' (dinleme yapılamadı)' : ''}</p></div>` };
+      return { pass: sc.appPass, html: `<div class="card"><p class="c" style="font-size:20px">${noAudio ? `Dil Bilgisi・Okuma <b>${sc.lk}/120</b> · Dinleme yapılamadı (ses yok), toplam puan hesaplanmadı` : `<b>${sc.total}/180</b> · Dil Bilgisi・Okuma ${sc.lk}/120 · Dinleme ${sc.ls}/60`}</p><p class="c">JLPT geçme ölçütüne göre: ${noAudio ? '<b>hesaplanamadı</b>' : sc.jlptPass ? '<b>geçer</b>' : '<b>geçmez</b>'} · Uygulama ölçütü: ${sc.appPass ? '<b>geçti</b>' : '<b>geçemedi</b>'}${noAudio ? ' (dinleme yapılamadı)' : ''}</p></div>${rep}` };
     } }); };
   }
 };
