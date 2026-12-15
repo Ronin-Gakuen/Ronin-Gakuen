@@ -2,6 +2,20 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık (2. tur): ikinci değerlendirmedeki işler (aynı PR)
+Rapor: https://claude.ai/artifact/JxaLxdBU39PfKu2nJC3DBq (fiyat önerisi dahil; fiyat henüz kararlaştırılmadı).
+- `js/authfirst.js`: giriş ekranında en üstte "Hemen başla, hesap gerekmez" (asıl #guest'e tıklar), 3 satırlık tanıtım; web'de e-posta formu
+  "E-posta ile giriş yap" arkasına katlanır (Android'de native.js zaten yapıyordu); altta /jlpt/ bağlantısı. account.js'e dokunulmadı.
+- Tanıtım turunun ilk adımı somut: "İlk dersin yaklaşık 8 dakika sürer" (js/kanjiguide.js STEPS[0]).
+- `tools/gen-static.mjs`: /hiragana/, /katakana/ (+ /en/), kana tabloları js/core.js'teki HROWS/DROWS/YBASE'den okunur;
+  dilbilgisi konusu başına sayfa (/jlpt/n4/dilbilgisi/n4g01/, /en/jlpt/n5/grammar/1-3/ …: açıklama, örnekler, sık hatalar);
+  seviye sayfalarında 4 kısa soru-cevap. Toplam 329 sayfa, sitemap 332 adres. llms.txt güncellendi.
+- `js/premium.js`: Ücretsiz / Premium karşılaştırma tablosu; yapılmamış özellikler "Yakında" işaretli (deneme sınavı raporu,
+  zayıf nokta testi, kendi deste + Anki, hikâyeye erken erişim, destekçi rozeti). Satın alma hâlâ kapalı.
+- Duman testi: giriş ekranında "Hemen başla" ilk ekranda görünmeli; kana ve konu sayfaları da gezilir.
+- Sırada (rapordaki öncelik listesi): Premium'un "Yakında" özellikleri (önce deneme sınavı raporu), N5 kanji sayfaları,
+  "Türkçe ile Japonca neden benzer" yazısı. Birleşince: Search Console "Doğrula" + sitemap.xml gönder, Bing'e aktar.
+
 ## 16 Aralık: uygulama değerlendirmesindeki işler (PR, claude/project-thread-16s0lm)
 
 Rapor: https://claude.ai/artifact/4Azjnm25PgBZyMkFUL9YdU

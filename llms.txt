@@ -13,6 +13,11 @@
 - [JLPT N5–N1 lists, English](https://roningakuen.app/en/jlpt/): the same lists with English meanings
 - [JLPT N5 vocabulary](https://roningakuen.app/en/jlpt/n5/vocabulary/), [N5 kanji](https://roningakuen.app/en/jlpt/n5/kanji/), [N5 grammar](https://roningakuen.app/en/jlpt/n5/grammar/)
 
+## Writing systems and grammar (plain HTML)
+
+- [Hiragana chart](https://roningakuen.app/en/hiragana/) and [katakana chart](https://roningakuen.app/en/katakana/) with romaji; Turkish: [hiragana](https://roningakuen.app/hiragana/), [katakana](https://roningakuen.app/katakana/)
+- One page per grammar point, with explanation, example sentences and common mistakes, e.g. [JLPT N4 grammar](https://roningakuen.app/en/jlpt/n4/grammar/) (each item links to its own page)
+
 ## Policies
 
 - [Privacy](https://roningakuen.app/privacy.html)

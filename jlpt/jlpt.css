@@ -32,3 +32,13 @@ rt{font-size:.6em;color:var(--mute)}
 footer{border-top:1px solid var(--line);padding:16px max(4vw,14px) 32px;color:var(--mute);font-size:14px;text-align:center}
 @media (max-width:760px){table.kanji{display:block;overflow-x:auto}.big{font-size:26px}
 table.vocab,table.vocab tbody{display:block}table.vocab thead{display:none}table.vocab tr{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}table.vocab td{border:0;padding:2px 0}table.vocab td:nth-child(3),table.vocab td:nth-child(4){grid-column:1/-1}}
+/* 16 Ara: kana tabloları, konu sayfaları, sık sorulanlar */
+table.kana{width:auto;border-collapse:separate;border-spacing:6px;margin:0 -6px}
+table.kana td{border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:center;padding:8px 4px;min-width:58px;width:20%}
+table.kana td:empty{background:none;border-color:transparent}
+.kc{display:block;font-size:28px;line-height:1.2}.kr{display:block;font-size:14px;color:var(--mute)}
+table.kana.yoon td{width:33%}
+@media (max-width:760px){table.kana{border-spacing:4px;margin:0 -4px;width:100%}table.kana td{min-width:0;padding:6px 2px}.kc{font-size:24px}}
+.exs{padding-left:1.2em}.exs li{margin:0 0 10px;font-size:17px}
+.pager.pn{justify-content:space-between;margin-top:28px}.pager.pn a{padding:0 14px}
+.faq{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}.faq h2{font-size:18px;margin:18px 0 4px}.faq p{margin:0;max-width:70ch}

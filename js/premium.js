@@ -198,6 +198,24 @@
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'
   };
   const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
+  // Ücretsiz / Premium karşılaştırması (16 Ara). "Yakında" yazanlar henüz yapılmadı; söz verilen değil, planlanan özelliklerdir.
+  function compareHtml() {
+    const Y = `<span class="pill">${T('Yakında', 'Soon')}</span>`, ok = '✓', no = '—';
+    const rows = [
+      [T('Tüm dersler, kana, kanji, kelime, okuma, dinleme', 'All lessons, kana, kanji, vocabulary, reading, listening'), ok, ok],
+      [T('Haftalık sınavlar ve deneme sınavları', 'Weekly quizzes and mock exams'), ok, ok],
+      [T('Reklamsız', 'No ads'), no, ok],
+      [T('Seri koruma', 'Streak protection'), T('Reklam ya da ryo ile', 'With an ad or ryo'), T('Otomatik', 'Automatic')],
+      [T('Deneme sınavı ayrıntılı raporu (bölüm puanları, zayıf konular)', 'Detailed mock exam report (section scores, weak topics)'), T('Toplam puan', 'Total score'), Y],
+      [T('Zayıf noktalarından özel test', 'Custom drills from your weak spots'), no, Y],
+      [T('Kendi kelime desteni oluşturma ve Anki\'ye aktarma', 'Your own word decks and Anki export'), no, Y],
+      [T('Kitsune\'nin Yolu\'nda yeni bölümlere erken erişim', 'Early access to new Kitsune\'s Path chapters'), no, Y],
+      [T('Destekçi rozeti ve avatar çerçevesi', 'Supporter badge and avatar frame'), no, Y],
+    ];
+    return `<div class="card" style="margin:0 0 16px"><h3 style="margin:0 0 8px">${T('Ücretsiz ve Premium', 'Free and Premium')}</h3><div class="scroll"><table class="jtable" style="width:100%">
+<thead><tr><th></th><th>${T('Ücretsiz', 'Free')}</th><th>Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td><td style="text-align:center">${r[2]}</td></tr>`).join('')}</tbody></table></div>
+<p class="muted sm" style="margin:8px 0 0">${T('"Yakında" yazan özellikler geliştiriliyor; hazır oldukça Premium\'a eklenecek.', 'Features marked "Soon" are in development and will be added to Premium as they are ready.')}</p></div>`;
+  }
   function premiumHtml() {
     const u = user();
     const perks = [
@@ -209,6 +227,7 @@
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
 <div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${compareHtml()}
 <div id="pm-box" class="card">`;
     if (st.active) {
       h += `<p><b>✓ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>

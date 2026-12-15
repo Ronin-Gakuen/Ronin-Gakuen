@@ -28,6 +28,15 @@ try {
     cur = 'paylaşılan bağlantı';
     await page.goto(BASE + '#lesson-1-1'); await page.waitForTimeout(1500);
     if (await page.evaluate(() => document.body.classList.contains('authscreen'))) fails.push(`${tag}: paylaşılan ders bağlantısı giriş ekranına düştü`);
+    // 1b) Giriş ekranı: "hesap açmadan başla" ilk ekranda görünmeli (js/authfirst.js)
+    cur = 'giriş ekranı';
+    { const c2 = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, locale: 'tr-TR' });
+      await c2.route(u => !u.href.startsWith(BASE), r => r.abort());
+      const p2 = await c2.newPage(); await p2.goto(BASE); await p2.waitForTimeout(1200);
+      const box = await p2.evaluate(() => { const b = document.querySelector('#rg-start'); if (!b) return null; const r = b.getBoundingClientRect(); return { bottom: r.bottom, vh: innerHeight }; });
+      if (!box) fails.push(`${tag}: giriş ekranında "Hemen başla" düğmesi yok`);
+      else if (box.bottom > box.vh) fails.push(`${tag}: "Hemen başla" düğmesi ilk ekranda görünmüyor`);
+      await c2.close(); }
     // 2) Sayfalar
     for (const r of ROUTES) {
       cur = r;
@@ -38,11 +47,11 @@ try {
       if (!/Ronin Gakuen/.test(m.t)) fails.push(`${tag} ${r}: sekme başlığı beklenmedik: ${m.t}`);
     }
     // 3) Arama motorları için üretilen düz HTML sayfalar (tools/gen-static.mjs)
-    for (const u of ['jlpt/', 'jlpt/n4/kelime/', 'jlpt/n5/kanji/', 'en/jlpt/n3/grammar/']) {
+    for (const u of ['jlpt/', 'jlpt/n4/kelime/', 'jlpt/n5/kanji/', 'en/jlpt/n3/grammar/', 'hiragana/', 'en/katakana/', 'jlpt/n4/dilbilgisi/n4g01/', 'en/jlpt/n5/grammar/1-3/']) {
       cur = '/' + u;
       const r = await page.goto(BASE + u); await page.waitForTimeout(200);
       if (!r || r.status() !== 200) { fails.push(`${tag} /${u}: durum ${r && r.status()}`); continue; }
-      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h1: (document.querySelector('h1') || {}).textContent || '', rows: document.querySelectorAll('tbody tr, ol.gram li').length }));
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h1: (document.querySelector('h1') || {}).textContent || '', rows: document.querySelectorAll('tbody tr, ol.gram li, ul.exs li').length }));
       if (m.sw > m.cw + 1) fails.push(`${tag} /${u}: yatay taşma ${m.sw - m.cw} px`);
       if (!m.h1 || !m.rows) fails.push(`${tag} /${u}: başlık ya da liste boş`);
     }
