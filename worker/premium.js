@@ -15,8 +15,8 @@ const JSON_HEADERS = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
 };
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
-class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+export class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 
 export async function handlePremium(req, env, url) {
     try {
@@ -52,11 +52,11 @@ function bytesToB64url(bytes) {
 }
 const b64urlJson = o => bytesToB64url(enc.encode(JSON.stringify(o)));
 const parseJwtPart = s => JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
-async function sha256Hex(s) {
+export async function sha256Hex(s) {
   const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
   return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function safeEqual(a, b) {
+export function safeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -75,7 +75,7 @@ async function firebaseKeys() {
   return jwksCache.keys;
 }
 // Başarılıysa kullanıcının uid'sini döndürür
-async function verifyFirebaseUser(req, env) {
+export async function verifyFirebaseUser(req, env) {
   const h = req.headers.get('Authorization') || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
   const parts = token.split('.');
@@ -141,7 +141,7 @@ function toFields(o) {
   }
   return f;
 }
-async function fsGet(env, path) {
+export async function fsGet(env, path) {
   const r = await gfetch(env, fsBase(env) + path);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore get ' + r.status);
@@ -150,7 +150,7 @@ async function fsGet(env, path) {
   return out;
 }
 // Belgeyi baştan yazar. onlyIfNew: belge zaten varsa yazmaz ve false döner.
-async function fsSet(env, path, data, onlyIfNew = false) {
+export async function fsSet(env, path, data, onlyIfNew = false) {
   const r = await gfetch(env, fsBase(env) + path + (onlyIfNew ? '?currentDocument.exists=false' : ''), {
     method: 'PATCH', body: JSON.stringify({ fields: toFields(data) }),
   });
@@ -182,11 +182,19 @@ async function playAcknowledge(env, productId, token) {
   const r = await gfetch(env, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${env.PLAY_PACKAGE}/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, { method: 'POST', body: '{}' });
   if (!r.ok && r.status !== 400) throw new Error('play ack ' + r.status);
 }
-async function writePremium(env, uid, ent, ref) {
+// src: 'play' (Google Play) ya da 'web' (sitedeki ödeme sağlayıcısı, worker/web-billing.js). İstemci src'ye bakarak
+// aboneliğin nereden yönetildiğini gösterir ve öbür yoldan ikinci kez satın almayı engeller.
+export async function writePremium(env, uid, ent, ref, src = 'play') {
   // Aynı hesapta başka (daha uzun süreli) bir satın alma varsa, eski bir aboneliğin bitiş bildirimi onu kapatmasın
   const cur = await fsGet(env, 'premium/' + uid);
   if (cur && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
-  await fsSet(env, 'premium/' + uid, { until: ent.until, src: 'play', product: ent.product, ref, upd: new Date() });
+  await fsSet(env, 'premium/' + uid, { until: ent.until, src, product: ent.product, ref, upd: new Date() });
+}
+// Hesapta şu an açık Premium varsa { src, until } döner
+export async function activePremium(env, uid) {
+  const cur = await fsGet(env, 'premium/' + uid);
+  const until = cur && Date.parse(cur.until);
+  return until > Date.now() ? { src: cur.src || 'play', until, ref: cur.ref } : null;
 }
 
 // Uygulama içinden satın alma sonrası (ve "satın alımları geri yükle"de) çağrılır
@@ -211,6 +219,11 @@ async function playVerify(req, env) {
     if (old && old.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
   }
   if (!owner) {
+    // Çift satın alma koruması: hesapta web'den alınmış, hâlâ süren bir Premium varsa yeni Play aboneliği hesaba bağlanmaz
+    // ve onaylanmaz (acknowledge). Google onaylanmayan satın almayı 3 gün içinde kendiliğinden iade eder.
+    // Uygulama bu durumda satın alma düğmelerini zaten göstermez; bu yalnız arka kapı.
+    const other = await activePremium(env, uid);
+    if (other && other.src === 'web' && ent.active) throw new HttpError(409, 'active_elsewhere');
     const created = await fsSet(env, key, { uid, product: ent.product, t: new Date() }, true);
     owner = created ? { uid } : await fsGet(env, key);
   }
