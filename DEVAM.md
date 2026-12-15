@@ -139,6 +139,10 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   Giriş yapmışsa js/account.js'deki eski akış; misafirse üyeliksiz form → POST /api/feedback (worker/feedback.js) → reports/g_<dilim>_<rastgele>, uid "guest". Firestore kuralları DEĞİŞMEDİ (Worker hizmet hesabıyla yazar).
   Koruma: Origin, IP başına dk'da 2 (RL_EMAIL "fb:" anahtarı) + 10 (RL_IP), metin 3–2000, tuzak alan. Worker yayınlanmadan (main'e birleşme) misafir gönderimi "henüz açık değil" der.
 - js/ads.js: telefondaki banner yeri artık yeni alt menüye (#rgbar) göre hesaplanır.
+- js/settings.js: Ayarlar 10 kategori (Hesap, Görünüm, Öğrenme tercihleri, Ses, Bildirimler, Gizlilik, Erişilebilirlik, Dil, Reklam ve gizlilik tercihleri, Hakkında); denetim kimlikleri aynı. Yeni: seviye (#st-lv), tekrar hedefi (#st-rg), kana testi (#st-km), reklam kişiselleştirme (yalnız Europe/Istanbul; PR 32'deki A.adsConsentAvailable varsa onun düğmesi).
+- js/guide.js: Rehber artık kullanım kılavuzu (V.rehber); eski tur ve öneri kartları js/kanjiguide.js'de (A.showTour, A.guideTips). Unvanlar/Sıralama yalnız A.titleCard / A.lgSync varsa anlatılır ve menüde gösterilir.
+- Önizleme: claude/preview-nav = PR 32 + bu dal (çakışmalar çözülmüş: index.html ve worker ikisini de tutar, sw.js PR 32 listesi + yeni dosyalar, settings.js bu dalınki).
+- Rapor: https://claude.ai/artifact/Kb99zJTKgop7VAtY6QDRJ4 · ekran görüntüleri: proje dosyaları tasarim/navigasyon/
 
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
