@@ -143,13 +143,18 @@ function dayTitle(L, p) {
   return T(`JLPT ${L} deneme sınavı`, `JLPT ${L} practice exam`);
 }
 A.lvDayTitle = (L, i) => dayTitle(L, build(L).plan[i]);
+// Bugün merkezi (js/hub.js) için: günün blokları, gerekli bloklar ve blok çalıştırma (dönüş adresi verilebilir)
+A.lvPlanDay = (L, i) => ({ p: build(L).plan[i], W: build(L).W, blocks: blocks(L, i), required: required(L, i).map(b => b.k), done: dayDone(L, i), title: dayTitle(L, build(L).plan[i]) });
+A.lvRunBlock = (L, i, k, back) => runBlock(L, i, k, back);
+A.lvMarkBlock = (L, i, k) => markBlock(L, i, k);
+A.lvAdvanceDay = L => { const P = build(L), s = lvS(L); if (dayDone(L, s.cur) && s.cur < P.plan.length - 1) { s.cur++; dayRec(L, s.cur); A.save(); } };
 
 /* ---------- blokları çalıştır ---------- */
 function weekPool(L, w) { const ps = build(L).weekOf(w); return { words: ps.flatMap(p => p.words), kanji: ps.flatMap(p => p.kanji).map(c => 'kj:' + c), les: ps.flatMap(p => p.les), rd: ps.flatMap(p => p.rd) }; }
-function runBlock(L, i, k) {
-  const P = build(L), p = P.plan[i], back = `#lv-${lo(L)}-program-${i + 1}`, f = (A.S.settings.minutes || 60) / 60;
+function runBlock(L, i, k, back0) {
+  const P = build(L), p = P.plan[i], back = back0 || `#lv-${lo(L)}-program-${i + 1}`, f = (A.S.settings.minutes || 60) / 60;
   const fin = key => r => { if (!r.aborted) markBlock(L, i, key); return null; };
-  const dojo = (ids, title, key) => A.dojo ? A.dojo(A.dojoItems(ids), { title, back, backLabel: T('Programa dön', 'Back to the plan'), onDone: () => { markBlock(L, i, key); return null; } })
+  const dojo = (ids, title, key) => A.dojo ? A.dojo(A.dojoItems(ids), { title, back, backLabel: back0 ? T('Bugün\'e dön', 'Back to Today') : T('Programa dön', 'Back to the plan'), onDone: () => { markBlock(L, i, key); return null; } })
     : A.startSession(ids.map(id => ITEM[id].kind === 'kanji' ? A.qKanji(id) : A.qWord(id)), { title, back, onDone: fin(key) });
   if (k === 'rev') { const ids = dueOf(L).slice(0, Math.round(30 * f)); if (!ids.length) { markBlock(L, i, 'rev'); A.toast(T('Bugün tekrar zamanı gelen öğe yok — blok tamamlandı', 'Nothing due today — block done')); return A.route(); } return A.startSession(ids.map(id => A.qFor(id)), { title: T('Günün tekrarı', "Today's review"), back, onDone: fin('rev') }); }
   if (k === 'voc') return dojo(p.words, T('Günün kelimeleri', "Today's words"), 'voc');
@@ -187,7 +192,7 @@ function runBlock(L, i, k) {
     sample(les.flatMap(id => JD.lv[L].les[id].quiz.map((_, n) => `q:${id}:${n}`)), 6).forEach(id => qs.push(Object.assign(A.qGram(id), { sec: T('Gramer', 'Grammar') })));
     const rq = pool.rd.flatMap(t => { const x = t.x ? (A.readXList(L).find(y => y.id === t.id)) : JD.lv[L].read.find(y => y.id === t.id); if (!x) return []; const text = t.x ? x.s.map(s => s[0]).join('') : x.text; return (x.quiz || []).map(q => Object.assign(A.qRaw(q, 'rd'), { passage: text, sec: T('Okuma', 'Reading') })); });
     sample(rq, 3).forEach(q => qs.push(q));
-    return A.startSession(qs.filter(Boolean), { title: T(`${L} · ${p.w}. hafta sınavı`, `${L} · week ${p.w} exam`), mode: 'exam', back, doneLabel: T('Programa dön', 'Back to the plan'),
+    return A.startSession(qs.filter(Boolean), { title: T(`${L} · ${p.w}. hafta sınavı`, `${L} · week ${p.w} exam`), mode: 'exam', back, doneLabel: back0 ? T('Bugün\'e dön', 'Back to Today') : T('Programa dön', 'Back to the plan'),
       onDone: r => { if (r.aborted) return null; const s = lvS(L); s.wk = s.wk || {}; const old = s.wk[p.w]; const pass = r.pct >= WEEK_PASS; if (!old || r.pct >= (old.p || 0)) s.wk[p.w] = { p: r.pct, pass: pass || !!(old && old.pass), d: today() }; markBlock(L, i, 'main'); return { pass, html: `<p class="lead c">${pass ? T('Hafta sınavı geçildi.', 'Week exam passed.') : T(`Geçmek için %${WEEK_PASS} gerekiyor; yanlışlarını tekrar edip yeniden dene.`, `You need ${WEEK_PASS}%; review your mistakes and try again.`)}</p>` }; } });
   }
 }

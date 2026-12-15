@@ -87,6 +87,7 @@ function runBlock(i, k) {
   if (k === 'weak') { const ids = A.weakIds().slice(0, Math.round(25 * f)); if (!ids.length) { A.markBlock(i, 'weak'); A.toast('Zayıf öğe yok — blok tamamlandı'); return A.route(); } return A.startSession(ids.map(id => A.qFor(id)), { title: 'Eksik konular', onDone: fin('weak'), back }); }
   if (k === 'retake') { A.markBlock(i, 'retake'); location.hash = '#lessons'; }
 }
+A.runPlanBlock = runBlock; // Bugün merkezi (js/hub.js) aynı blokları çalıştırır
 
 /* ================= PROGRAM ================= */
 V.program = {
@@ -106,9 +107,15 @@ V.dersler = {
   html() {
     let h = `<h2>N5 dersleri</h2><p class="lead">36 ders, 12 hafta. Her ders: konu anlatımı, yeni kelimeler, yeni kanji, örnekler, okuma, çeviri ve mini sınav. Geçme eşiği: mini sınavda %${A.LESSON_PASS}.</p>`;
     const nx = N5.lessonOrder.find(id => !A.lessonPassed(id));
-    for (let w = 1; w <= 12; w++) h += `<h3>${w}. hafta</h3><div class="grid">${A.weekLessons(w).map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''} ${L.id === nx ? 'next' : ''}" href="#lesson-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">${TL('En iyi', 'Best')}: %${st.best}</span>` : ''}</a>`; }).join('')}</div>`;
+    // haftalar açılır gruplar: sıradaki dersin haftası açık gelir, diğerleri tek satırlık özet (telefonda 36 kart alt alta dizilmiyordu)
+    const nxW = nx ? (N5.lessons[nx] || {}).w : 0;
+    for (let w = 1; w <= 12; w++) {
+      const ls = A.weekLessons(w), done = ls.filter(L => (A.lv().les[L.id] || {}).pass).length;
+      h += `<details class="wkgrp${done === ls.length ? ' done' : ''}" data-w="${w}" ${w === nxW || (!nx && w === 12) ? 'open' : ''}><summary><span class="wkgrp-t">${TL(`${w}. hafta`, `Week ${w}`)}</span><span class="wkgrp-s">${ls.map(L => esc(L.title)).join(' · ')}</span><span class="wkgrp-n${done === ls.length ? ' ok' : ''}">${done}/${ls.length}</span></summary><div class="grid">${ls.map(L => { const st = A.lv().les[L.id]; return `<a class="card lcard ${st && st.pass ? 'done' : ''} ${L.id === nx ? 'next' : ''}" href="#lesson-${L.id.replace('.', '-')}"><span class="pill">${L.id}</span>${st && st.pass ? '<span class="chk">✓</span>' : ''}<b>${esc(L.title)}</b><span class="muted sm">${L.words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji · ${L.kanji.join(' ')}</span>${st ? `<span class="muted sm">${TL('En iyi', 'Best')}: %${st.best}</span>` : ''}</a>`; }).join('')}</div></details>`;
+    }
     return h;
-  }
+  },
+  bind() { if (window.matchMedia && matchMedia('(min-width:900px)').matches) document.querySelectorAll('#view details.wkgrp').forEach(d => { d.open = true; }); }
 };
 V.ders = {
   html(arg) {

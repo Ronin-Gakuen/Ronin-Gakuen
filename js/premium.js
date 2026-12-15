@@ -125,6 +125,7 @@
     return s ? s.getDetails(skus) : [];
   }
   async function buy(sku) {
+    if (!PURCHASES_OPEN) throw Object.assign(new Error('paused'), { code: 'paused' });
     if (!user()) throw Object.assign(new Error('login'), { code: 'login' });
     const svc = await playService();
     if (!svc) throw Object.assign(new Error('no_play'), { code: 'no_play' });
@@ -169,11 +170,15 @@
   ];
   const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
   const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
+  // Yeni Premium satın alma geçici olarak kapalı (abonelikler Play'de henüz hazır değil). Mevcut Premium hakları etkilenmez:
+  // Premium durumu Firestore'dan okunmaya, reklamlar Premium'da gizlenmeye ve "Satın alımları geri yükle" çalışmaya devam eder.
+  const PURCHASES_OPEN = false;
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
   const esc = x => (APP.esc ? APP.esc(String(x)) : String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
   const fmtDate = t => new Date(t).toLocaleDateString(T('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' });
   const fmtPrice = (p, d) => { if (d && d.priceString) return d.priceString; try { return new Intl.NumberFormat(T('tr-TR', 'en-US'), { style: 'currency', currency: p.currency }).format(+p.value); } catch (e) { return p.value + ' ' + p.currency; } };
   const ERR = {
+    paused: ['Premium satın alma şu an geçici olarak kapalı.', 'Buying Premium is temporarily unavailable.'],
     login: ['Önce giriş yapmalısın: Premium hesabına bağlanır.', 'Please sign in first: Premium is tied to your account.'],
     owned_by_other_account: ['Bu satın alma başka bir Ronin Gakuen hesabına bağlı. O hesapla giriş yap.', 'This purchase belongs to another Ronin Gakuen account. Sign in with that account.'],
     invalid_purchase: ['Satın alma doğrulanamadı. Biraz sonra "Satın alımları geri yükle"yi dene.', 'The purchase could not be verified. Try "Restore purchases" in a moment.'],
@@ -215,6 +220,19 @@
   async function premiumBind() {
     const box = document.getElementById('pm-plans');
     if (!box) return;
+    if (!PURCHASES_OPEN) {
+      box.innerHTML = `<p>${T('Premium satın alma şu an geçici olarak kapalı, çok yakında açılacak. Bu sürede tüm dersler ücretsiz olarak açık. Daha önce Premium aldıysan hakkın aynen geçerli.', 'Buying Premium is temporarily unavailable and will open soon. All lessons stay free in the meantime. If you already have Premium, it stays active.')}</p>`
+        + (window.RG_NATIVE ? `<p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>` : '');
+      const r = document.getElementById('pm-restore');
+      if (r) r.onclick = async e => {
+        const m = document.getElementById('pm-msg');
+        e.target.disabled = true; if (m) m.textContent = T('Kontrol ediliyor…', 'Checking…');
+        try { const on = await restore(); if (m) m.textContent = on ? '' : T('Bu Google hesabında etkin bir abonelik bulunamadı.', 'No active subscription found on this Google account.'); if (on && APP.route) APP.route(); }
+        catch (err) { if (m) m.textContent = errText(err); }
+        e.target.disabled = false;
+      };
+      return;
+    }
     const msg = t => { const m = document.getElementById('pm-msg'); if (m) m.textContent = t || ''; };
     if (!(await playService())) {
       box.innerHTML = window.RG_NATIVE

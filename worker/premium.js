@@ -243,3 +243,8 @@ async function playRtdn(req, env, url) {
   await writePremium(env, owner.uid, ent, hash);
   return new Response(null, { status: 204 });
 }
+
+// worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır
+export { fsSet };
+// Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
+export { HttpError, verifyFirebaseUser, gfetch };

@@ -16,3 +16,7 @@ node_modules
 android
 
 mobile
+DEVAM.md
+tests
+firestore.indexes.json
+docs

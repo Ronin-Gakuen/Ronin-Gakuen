@@ -1,0 +1,106 @@
+[
+ {
+  "sleep": 4
+ },
+ {
+  "name": "state",
+  "js": "({href:location.href,cap:!!window.Capacitor,native:!!window.RG_NATIVE,plat:window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform(),isNative:window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(),plugins:window.Capacitor&&Object.keys(Capacitor.Plugins||{}),cls:document.documentElement.className,body:document.body.className,ua:navigator.userAgent,dpr:devicePixelRatio})"
+ },
+ {
+  "shot": "01-login"
+ },
+ {
+  "adbshot": "01-login-screen"
+ },
+ {
+  "name": "login-overflow",
+  "js": "(()=>{const W=document.documentElement.clientWidth;const o=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&r.right>W+1&&getComputedStyle(e).position!=='fixed')o.push((e.id?'#'+e.id:'')+'.'+String(e.className).slice(0,40)+' '+e.tagName+' r='+Math.round(r.right));if(o.length>15)break}return {W,iw:innerWidth,sw:document.documentElement.scrollWidth,bw:document.body.scrollWidth,sx:scrollX,sh:document.documentElement.scrollHeight,ih:innerHeight,o}})()"
+ },
+ {
+  "name": "chip",
+  "js": "(()=>{const c=document.getElementById('userchip');return c&&{hidden:c.hidden,txt:c.innerText,disp:getComputedStyle(c).display}})()"
+ },
+ {
+  "name": "auth-ui",
+  "js": "({mail:!!document.getElementById('rg-mail'),sh:document.documentElement.scrollHeight,ih:innerHeight,vp:document.querySelector('meta[name=viewport]').content})"
+ },
+ {
+  "name": "google",
+  "js": "(async()=>{const t0=Date.now();try{const r=await Promise.race([window.RG_NATIVE.googleSignIn(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 25s')),25000))]);return {ok:true,ms:Date.now()-t0,r:Object.keys(r)}}catch(e){return {ok:false,ms:Date.now()-t0,code:e.code,msg:String(e.message||e)}}})()"
+ },
+ {
+  "adbshot": "02-after-google"
+ },
+ {
+  "adb": "shell input keyevent 4"
+ },
+ {
+  "sleep": 2
+ },
+ {
+  "name": "guest",
+  "js": "(document.getElementById('guest')||{click(){}}).click(),'clicked'"
+ },
+ {
+  "sleep": 6
+ },
+ {
+  "name": "after-guest",
+  "js": "({href:location.href,body:document.body.className,tour:!!document.querySelector('#tour:not([hidden])')})"
+ },
+ {
+  "shot": "03-home"
+ },
+ {
+  "adbshot": "03-home-screen"
+ },
+ {
+  "name": "home-overflow",
+  "js": "(()=>{const W=document.documentElement.clientWidth;const o=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&r.right>W+1&&getComputedStyle(e).position!=='fixed')o.push((e.id?'#'+e.id:'')+'.'+String(e.className).slice(0,40)+' '+e.tagName+' r='+Math.round(r.right));if(o.length>15)break}return {W,iw:innerWidth,sw:document.documentElement.scrollWidth,bw:document.body.scrollWidth,sx:scrollX,sh:document.documentElement.scrollHeight,ih:innerHeight,o}})()"
+ },
+ {
+  "name": "skip-tour",
+  "js": "(()=>{const t=document.querySelector('#tour');if(t){const b=[...t.querySelectorAll('button')].find(b=>/Atla|Geç|Skip|Kapat|Close/i.test(b.innerText))||t.querySelector('button');b&&b.click();return b&&b.innerText}return null})()"
+ },
+ {
+  "sleep": 8
+ },
+ {
+  "name": "ads",
+  "js": "({banner:document.body.classList.contains('rg-banner'),h:getComputedStyle(document.body).getPropertyValue('--rg-banner-h')})"
+ },
+ {
+  "adbshot": "04-home-ad"
+ },
+ {
+  "name": "words",
+  "js": "location.hash='#words','ok'"
+ },
+ {
+  "sleep": 4
+ },
+ {
+  "shot": "05-words"
+ },
+ {
+  "adbshot": "05-words-screen"
+ },
+ {
+  "name": "words-overflow",
+  "js": "(()=>{const W=document.documentElement.clientWidth;const o=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&r.right>W+1&&getComputedStyle(e).position!=='fixed')o.push((e.id?'#'+e.id:'')+'.'+String(e.className).slice(0,40)+' '+e.tagName+' r='+Math.round(r.right));if(o.length>15)break}return {W,iw:innerWidth,sw:document.documentElement.scrollWidth,bw:document.body.scrollWidth,sx:scrollX,sh:document.documentElement.scrollHeight,ih:innerHeight,o}})()"
+ },
+ {
+  "name": "kana",
+  "js": "location.hash='#kana','ok'"
+ },
+ {
+  "sleep": 4
+ },
+ {
+  "adbshot": "06-kana-screen"
+ },
+ {
+  "name": "kana-overflow",
+  "js": "(()=>{const W=document.documentElement.clientWidth;const o=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&r.right>W+1&&getComputedStyle(e).position!=='fixed')o.push((e.id?'#'+e.id:'')+'.'+String(e.className).slice(0,40)+' '+e.tagName+' r='+Math.round(r.right));if(o.length>15)break}return {W,iw:innerWidth,sw:document.documentElement.scrollWidth,bw:document.body.scrollWidth,sx:scrollX,sh:document.documentElement.scrollHeight,ih:innerHeight,o}})()"
+ }
+]

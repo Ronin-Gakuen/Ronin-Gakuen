@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Açılış ekranı simgesi (Android 12+ simgeyi daireye kırpar; kenarda boşluk bırakılır) -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@mipmap/ic_maskable"
-    android:inset="22dp" />
+<!-- Açılış ekranı simgesi: vektör (her ekranda keskin). Android 12+ simgeyi ortadaki daireye kırpar;
+     kart bu dairenin içinde kalacak boyutta. Kaynak tasarım: store/play-icon-512.png -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="240dp"
+    android:viewportWidth="240" android:viewportHeight="240">
+    <group android:pivotX="120" android:pivotY="120" android:rotation="-6">
+        <path android:fillColor="#FFFFFF" android:strokeColor="#D23A2B" android:strokeWidth="9"
+            android:pathData="M90,68 L150,68 A22,22 0 0 1 172,90 L172,150 A22,22 0 0 1 150,172 L90,172 A22,22 0 0 1 68,150 L68,90 A22,22 0 0 1 90,68 Z" />
+    </group>
+    <path android:fillColor="#D23A2B" android:strokeColor="#D23A2B" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M104.19 103.55 103.99 103.15Q102.27 98.65 99.29 93.91L103.92 91.89Q106.74 95.7 109.42 101.79L104.78 103.55H127.86Q132.3 97.42 135.41 91L140.55 93.32Q137.2 98.91 133.49 103.55H147.53V118.12H142.67V107.75H97.47V118.12H92.6V103.55ZM122.6 126.46V128.98H150.51V133.32H122.93V145.5Q122.93 151 116.14 151Q110.71 151 105.98 150.34L105.02 145.11Q110.25 146.2 115.18 146.2Q117.83 146.2 117.83 143.68V133.32H89.49V128.98H117.57V124.08L117.9 123.95Q123.82 121.7 129.72 118.12H101.64V113.85H136.47L139.25 116.56Q132.07 121.99 122.6 126.46ZM118.1 103.32Q116.11 97.62 113.36 93.02L117.96 91.07Q120.81 95.37 123.2 101.43Z" />
+</vector>
