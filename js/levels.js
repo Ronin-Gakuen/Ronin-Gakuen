@@ -299,7 +299,7 @@ function renderWordList(L) {
      <span class="wc-m">${esc(v.tr)}${v.trMissing ? ' <span class="pill">EN</span>' : ''}</span>
      <span class="wc-meta">${v.c ? `<span class="pill">${esc(catName(v.c))}</span>` : ''}${A.S.items[v.id] ? ' ' + A.masteryBadge(v.id) : ''}${v.ex ? `<span class="wc-more">${T('örnek', 'example')} ▾</span>` : ''}</span>
    </button>
-   <span class="wc-say">${A.sayBtn(v.r.replace(/〜/g, ''))}</span>
+   <span class="wc-say">${A.sayBtn(v.r.replace(/〜/g, ''))}${A.deckBtn ? A.deckBtn(v.id, true) : ''}</span>
    <div class="wc-ex" id="wx-${v.id}" hidden>${v.ex ? `<div class="exs"><div class="jp" lang="ja">${A.fmt(v.ex)}</div><div class="muted sm">${esc(exTr(v) || v.et || '')}</div>${A.sayBtn(v.ex)}</div>${v.src ? `<p class="muted sm">${T('Örnek', 'Example')}: Tatoeba #${esc((v.src || '').split(':')[1] || '')} (CC BY 2.0 FR)</p>` : ''}` : ''}${v.en && !v.trMissing && A.S.settings.ui !== 'en' ? `<p class="sm muted">EN: ${esc(v.en)}</p>` : ''}</div></li>`).join('')}</ul>
   ${pages > 1 ? `<div class="row c"><button class="btn sm" id="k-prev" ${kv.page ? '' : 'disabled'}>←</button><span class="muted">${kv.page + 1} / ${pages}</span><button class="btn sm" id="k-next" ${kv.page < pages - 1 ? '' : 'disabled'}>→</button></div>` : ''}`;
   A.bindSay($('#k-list'));
@@ -432,7 +432,7 @@ views.kanjiDetail = (L, ch) => {
   const kx = (JD.kx || {})[ch] || {}, ws = (k.ws || []).map(id => ITEM[id]).filter(Boolean);
   const where = c => { for (const l of ['N5', ...LVS]) { if (l === 'N5') { if (A.N5.kanji[c]) return 'N5'; } else if (JD.lv[l] && JD.lv[l].kanji && JD.lv[l].kanji.some(x => x.k === c)) return l; } return null; };
   return `${head(L, ch, 'kanji')}
-  <div class="kdetail"><div class="kleft"><div id="kd-svg">${A.strokeSvg(ch)}</div><div class="row c"><button class="btn sm" id="kd-replay">${T('Çizgi sırasını oynat', 'Replay strokes')}</button><a class="btn sm ind" href="#write-${encodeURIComponent(ch)}-${lo(L)}">✍ ${T('Yaz', 'Write')}</a></div></div>
+  <div class="kdetail"><div class="kleft"><div id="kd-svg">${A.strokeSvg(ch)}</div><div class="row c"><button class="btn sm" id="kd-replay">${T('Çizgi sırasını oynat', 'Replay strokes')}</button><a class="btn sm ind" href="#write-${encodeURIComponent(ch)}-${lo(L)}">✍ ${T('Yaz', 'Write')}</a>${A.deckBtn ? A.deckBtn('kj:' + ch) : ''}</div></div>
    <div class="kright"><div class="jp" style="font-size:64px;line-height:1">${esc(ch)}</div>
     <p><b>${esc(k.tr || k.en)}</b>${k.trTR !== undefined ? '' : k.trMissing ? ' <span class="pill">EN</span>' : `<br><span class="muted sm">EN: ${esc(k.en)}</span>`}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
@@ -441,7 +441,7 @@ views.kanjiDetail = (L, ch) => {
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-readings">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>
     <div class="sm">${T('Ustalık', 'Mastery')}: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="kd-unl">${T('Öğrenildi işaretini kaldır', 'Unmark learned')}</button>` : ''}</div></div>
   <div id="kan-here"></div>
-  <h3>${T('Örnek kelimeler', 'Example words')}</h3>${ws.length ? `<ul class="wlist">${ws.map(v => `<li><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r.replace(/〜/g, ''))}${L === 'N5' && v.ex ? `<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et || '')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${T('Bu seviyenin kelime listesinde örnek yok.', 'No example word in this level list.')}</p>`}
+  <h3>${T('Örnek kelimeler', 'Example words')}</h3>${ws.length ? `<ul class="wlist">${ws.map(v => `<li><span class="jp w">${A.fmt(wordRuby(v))}</span> <span class="muted">${esc(v.r)}</span> — ${esc(v.tr)} ${A.sayBtn(v.r.replace(/〜/g, ''))}${A.deckBtn ? A.deckBtn(v.id, true) : ''}${L === 'N5' && v.ex ? `<div class="jp sm">${A.fmt(v.ex)}</div><div class="muted sm">${esc(v.et || '')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${T('Bu seviyenin kelime listesinde örnek yok.', 'No example word in this level list.')}</p>`}
   <h3>${T('Benzer bileşenli kanji', 'Kanji with shared components')}</h3><div class="row">${(kx.sim || []).map(c => { const l = where(c); return l ? `<a class="btn sm jp" href="${kanjiHref(l, c)}">${esc(c)} <small>${l}</small></a>` : `<span class="btn sm jp" aria-disabled="true">${esc(c)} <small>${l || ''}</small></span>`; }).join('') || '—'}</div>
   <p class="muted sm">${T('Benzerlik KanjiVG bileşen bilgisine göre hesaplanır; karıştırılmaya yatkın kanjileri birlikte çalış.', 'Similarity is computed from KanjiVG components.')}</p>`;
 };

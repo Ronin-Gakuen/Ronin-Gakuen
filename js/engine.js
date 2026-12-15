@@ -141,6 +141,7 @@ function answer(ok, given, btn) {
   fb.innerHTML = `${ok ? '<div class="okc">Doğru!</div>' : `<div><span class="muted">Doğru cevap:</span> <span class="ans ${p.optJp ? 'jp' : ''}">${/\{/.test(ansTxt) ? A.fmt(ansTxt) : esc(ansTxt)}</span></div>`}
    ${!ok && p._scriptMiss ? `<div class="ex">✍ ${A.T ? A.T('Kelime doğru ama yazı türü yanlış: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' bekleniyordu.', 'Right word, wrong script: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' was expected.') : ''}</div>` : ''}   ${p.ex ? `<div class="ex">💡 ${A.fmt(p.ex)}</div>` : ''}${p.after ? `<div class="after">${p.after}</div>` : ''}
    ${p.say && !p.listen && A.canSpeak() ? `<button class="btn sm" data-say="${esc(p.say)}">🔊 Dinle</button>` : ''}`;
+  if (p.id && A.deckBtn && ITEM[p.id] && (ITEM[p.id].kind === 'word' || ITEM[p.id].kind === 'kanji')) fb.insertAdjacentHTML('beforeend', ' ' + A.deckBtn(p.id));
   A.bindSay(fb); bindStroke(fb);
   if (p.sayAfter && p.say && s.o.autoSpeak !== false && A.canSpeak()) A.speak(p.say);
   $('#s-next').hidden = false; $('#s-next').focus();

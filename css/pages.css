@@ -263,3 +263,18 @@ a.pst{text-decoration:none;color:inherit}
 .rg-dkres{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow:auto}
 .rg-dkres li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--rg-line)}
 .rg-dkres li .btn{margin-left:auto}
+.rg-dbtn{white-space:nowrap}
+.rg-dbtn.sm2{padding:2px 8px;font-size:var(--rg-fs-xs);min-height:32px}
+.wc-say .rg-dbtn{margin-left:4px}
+.rg-dpick{display:flex;flex-wrap:wrap;gap:8px}
+.rg-steps{margin:0 0 14px;padding-left:1.3em}
+.rg-steps li{margin:4px 0}
+.rg-tabs{display:flex;gap:4px;border-bottom:1px solid var(--rg-line);overflow-x:auto}
+.rg-tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;cursor:pointer;color:var(--rg-ink-2);white-space:nowrap}
+.rg-tab.on{border-bottom-color:var(--rg-red);color:inherit;font-weight:700}
+.rg-yaz label{display:block;margin:8px 0}
+.rg-yaz input{width:100%}
+.rg-opts{margin-top:10px}
+.rg-opts label{display:inline-block;margin:8px 12px 0 0}
+.rg-dtable td.nowrap{white-space:nowrap}
+.rg-fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}

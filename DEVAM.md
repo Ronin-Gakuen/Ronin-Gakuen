@@ -13,6 +13,11 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   tanımadığı için herkese açık profile gönderilmez (`LOCAL_ONLY`). Depodaki `firestore.rules` avOk'a `kur` eklendi: kural yayınlanınca
   `LOCAL_ONLY` boşaltılır.
 - `js/engine.js` qRaw sorunun ham hâlini `raw` alanında tutar (banka için). Menü: Öğren → Destelerim, Sınavlar → Zayıf noktalar.
+- 16 Ara (emir'in isteği) desteler genişletildi: her yerde "＋ Deste" düğmesi (`A.deckBtn`: N4–N1 kelime kartları, N5 ders kelime ve
+  kanji kartları, kanji ayrıntı sayfası ve örnek kelimeleri, test cevabından sonra) → deste seçici. Deste içinde 3 sekme: Ara (kelime+kanji,
+  seviye, romaji), Kendin yaz (listede olmayan kelime/kanji → `my:` kartı, `A.S.myWords`, düzenlenebilir), Toplu ekle (satır başına bir kart;
+  yalnız Japonca ya da `Japonca ; okunuş ; anlam ; örnek`, sekmeyle de). Kartlarla çalışma (çevir, Biliyorum/Bilmiyorum → `A.grade`,
+  yön ve kart seçimi ayarı), test, Anki (Basic not tipi, etiketler), yeniden adlandırma, sıralama, favorilerden/zorlandıklarından deste.
 - Test: birim 20/20, duman testi 14 sayfa (yeni iki sayfa eklendi), ek Playwright betiğiyle deneme → rapor → banka → özel test → deste → Anki indirme.
 
 ## 16 Aralık (2. tur): ikinci değerlendirmedeki işler (aynı PR)
