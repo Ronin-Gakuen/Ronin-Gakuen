@@ -1,0 +1,347 @@
+/* Ronin Gakuen — sayfa yerleşimleri (yeniden tasarım). js/layout.js'in kurduğu .pg iskeletini biçimler.
+   Bütün kurallar .pg altında: Bugün (hub), Yolculuk, giriş ve soru ekranları ETKİLENMEZ.
+   Görsel dil Bugün sayfasından alınır: hafif kırmızı tonlu odak kartı (20 px köşe), 16 px köşeli düz kartlar,
+   14 px köşeli satırlar, 40 px simge kareleri, kırmızı "şimdi" çizgisi.
+   Üç yerleşim:
+     telefon  ≤760 px   tek sütun; sıra: başlık → yan panel (ana eylemler) → içerik → ek bilgi
+     tablet   761–1023  tek içerik sütunu + başlığın altında iki sütunlu panel şeridi; ızgaralar 2–3 sütun
+     masaüstü ≥1024     içerik + sağ bilgi paneli (280–320 px); bazı sayfalarda panel yapışkan */
+
+/* ================= iskelet ================= */
+.pg{display:flex;flex-direction:column;gap:16px}
+.pg-hero,.pg-main,.pg-side,.pg-tail{min-width:0;display:flex;flex-direction:column;gap:12px}
+.pg-col{display:contents}
+.pg-hero{order:1}.pg-side{order:2}.pg-main{order:3}.pg-tail{order:4}
+.pg :is(.pg-hero,.pg-main,.pg-side,.pg-tail)>*{margin-top:0;margin-bottom:0}
+.pg :is(.pg-main,.pg-side,.pg-tail)>h3{margin:8px 2px -2px;font-size:var(--rg-fs-lg)}
+.pg .crumbs{font-size:var(--rg-fs-sm);color:var(--rg-mute);margin:0 2px -4px}
+.pg .crumbs a{color:var(--rg-ink-2);text-decoration:none;font-weight:600}
+.pg .crumbs a:hover{color:var(--rg-red-ink)}
+
+/* ---------- odak kartı (Bugün'deki odak kartının dili) ---------- */
+.pg .hero{--hbg:color-mix(in srgb,var(--rg-red) 6%,var(--rg-bg));position:relative;background:var(--hbg);border:1px solid color-mix(in srgb,var(--rg-red) 24%,var(--rg-line));border-radius:var(--rg-r-xl);padding:22px 24px;gap:18px}
+.pg .hero .lvl-tag{border:0;border-radius:0;padding:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--rg-red-ink)}
+.pg .hero h2{font-size:clamp(22px,2.6vw,30px);line-height:1.2;margin:6px 0 6px}
+.pg .hero .lead,.pg .hero p{color:var(--rg-mute);font-size:15px;line-height:1.55;margin:0}
+.pg .hero .hero-acts{margin-top:14px;gap:8px}
+.pg .hero .ring{background:radial-gradient(closest-side,var(--hbg) 79%,transparent 80% 100%),conic-gradient(var(--rg-red) calc(var(--p)*1%),color-mix(in srgb,var(--rg-red) 14%,var(--rg-line)) 0);width:104px;height:104px}
+.pg .hero .ring b{font-size:24px}
+.pg .hero .ring span{font-size:11px;color:var(--rg-mute)}
+.pg .hero.pg-h>div{flex:1 1 auto}
+
+/* ---------- panel kartı (Bugün'deki ilerleme kartının dili) ---------- */
+.pg-box{padding:16px;border-radius:var(--rg-r-lg);box-shadow:none;display:flex;flex-direction:column;gap:10px}
+.pg-box>*{margin:0}
+.pg-box-h{font-size:15px;font-weight:700;margin:0}
+.pg-box h3{font-size:15px;margin:0}
+.pg-box .row{gap:8px}
+.pg-side>.card,.pg-tail>.card{box-shadow:none}
+
+/* özet kutuları: 2×2 sayı ızgarası */
+.pg-stat .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.pg-stat .tile{padding:10px 12px;border-radius:12px;display:flex;flex-direction:column;gap:2px}
+.pg-stat .tile b{font-size:22px;line-height:1.1}
+.pg-stat .tile b small{font-size:13px}
+.pg-stat .tile span{font-size:12px;line-height:1.3}
+.pg-stat p{font-size:13px;color:var(--rg-mute);line-height:1.5}
+
+/* simgeli satır (Bugün'deki öneri satırı): kart listelerinde ortak */
+.pg .grid>a.lcard{transition:border-color var(--rg-t),box-shadow var(--rg-t),transform var(--rg-t-fast)}
+.pg .grid>a.lcard:active{transform:translateY(1px)}
+.pg a.lcard.next{border-color:var(--rg-red);box-shadow:inset 3px 0 0 var(--rg-red)}
+
+/* ================= TELEFON (≤760) ================= */
+@media (max-width:760px){
+  .pg{gap:12px}
+  .pg .hero{padding:16px;border-radius:18px;gap:12px}
+  .pg .hero h2{font-size:22px;margin:4px 0}
+  .pg .hero .lead,.pg .hero p{font-size:14px}
+  .pg .hero .ring{position:absolute;top:14px;right:14px;width:60px;height:60px}
+  .pg .hero .ring b{font-size:16px}.pg .hero .ring span{font-size:8.5px;max-width:52px}
+  .pg .hero:has(.ring)>div:first-child{padding-right:66px}
+  .pg .hero .hero-acts{margin-right:-66px;margin-top:12px}
+  .pg .hero .hero-acts .btn.pri{flex:1 1 100%}
+  .pg-box{padding:14px}
+  .pg-stat .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .pg-stat .tile{padding:8px;align-items:flex-start}
+  .pg-stat .tile b{font-size:18px}
+  .pg-stat .tile b small{font-size:11px}
+  .pg-stat .tile span{font-size:11px}
+}
+
+/* ================= TABLET (761–1023) ================= */
+@media (min-width:761px) and (max-width:1023px){
+  .pg{gap:16px}
+  .pg-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+  .pg-side>:only-child{grid-column:1/-1}
+  .pg-tail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .pg-tail>:only-child{grid-column:1/-1}
+}
+
+/* ================= MASAÜSTÜ (≥1024) ================= */
+@media (min-width:1024px){
+  .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,320px);grid-template-rows:auto 1fr;gap:20px 24px;align-items:start}
+  .pg-hero{grid-column:1;grid-row:1}
+  .pg-main{grid-column:1;grid-row:2}
+  .pg-col{display:flex;flex-direction:column;gap:16px;grid-column:2;grid-row:1/span 2;min-width:0}
+  .pg-col>.pg-side,.pg-col>.pg-tail{gap:16px}
+  /* yan paneli olmayan sayfalar: tek geniş sütun, ek bilgi en altta */
+  .pg.pg-noside{grid-template-columns:minmax(0,1fr)}
+  .pg.pg-noside .pg-col{grid-column:1;grid-row:3}
+  /* kısa yan paneller kaydırırken görünür kalır */
+  .pg.pg-stick .pg-col{position:sticky;top:84px}
+}
+
+/* =====================================================================
+   SAYFALAR
+   ===================================================================== */
+
+/* ---------- DERSLER: hafta/ünite çizelgesi ---------- */
+.pg-syl .pg-main{gap:10px;counter-reset:wk}
+.pg-syl details.wkgrp{margin:0;position:relative;counter-increment:wk;border-radius:var(--rg-r-lg)}
+.pg-syl details.wkgrp>summary{grid-template-columns:40px auto minmax(0,1fr) auto;min-height:60px;padding:10px 14px 10px 10px}
+.pg-syl details.wkgrp>summary::before{content:counter(wk);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--rg-paper);color:var(--rg-red);font:700 17px var(--rg-font-jp)}
+.pg-syl details.wkgrp:has(.wkgrp-n.ok)>summary::before{content:"✓";background:var(--rg-ok);color:#fff}
+.pg-syl details.wkgrp:has(.lcard.next)>summary::before{background:var(--rg-red);color:var(--rg-on-red)}
+.pg-syl details.wkgrp:has(.lcard.next){border-color:color-mix(in srgb,var(--rg-red) 45%,var(--rg-line))}
+.pg-syl details.wkgrp>.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.pg-syl details.wkgrp .lcard{border-radius:14px;padding:12px 14px}
+.pg-syl details.wkgrp .lcard.done{background:var(--rg-paper);border-color:transparent}
+@media (max-width:760px){
+  .pg-syl details.wkgrp>summary{grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px}
+  .pg-syl details.wkgrp>summary::before{width:36px;height:36px;font-size:15px;grid-row:1/3}
+  .pg-syl .wkgrp-t{grid-column:2;grid-row:1}
+  .pg-syl .wkgrp-s{grid-column:2;grid-row:2}
+  .pg-syl .wkgrp-n{grid-column:3;grid-row:1/3}
+  .pg-syl details.wkgrp>.grid{padding:8px;gap:6px}
+}
+@media (min-width:761px) and (max-width:1023px){.pg-syl details.wkgrp>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.pg-syl details.wkgrp>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- DERS DETAYI: içindekiler ---------- */
+.pg-lesson nav.toc{display:flex;gap:6px;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 2px;background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px);position:sticky;top:56px;z-index:5}
+.pg-lesson nav.toc::-webkit-scrollbar{display:none}
+.pg-lesson nav.toc a{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--rg-line);border-radius:var(--rg-r-pill);background:var(--rg-surface);text-decoration:none;color:var(--rg-ink-2);font-size:13px;font-weight:600;white-space:nowrap}
+.pg-lesson nav.toc a:hover{border-color:var(--rg-red);color:var(--rg-red-ink)}
+.pg-lesson .pg-main>section{scroll-margin-top:110px}
+.pg-lesson .pg-side>.card.fill{border-radius:var(--rg-r-lg)}
+.pg-lesson .pg-tail>.row{justify-content:space-between}
+@media (max-width:760px){.pg-lesson .pg-side{display:contents}.pg-lesson nav.toc{order:2;margin:0 -14px;padding:6px 14px}.pg-lesson .pg-side>.card.fill{order:2}}
+@media (min-width:761px) and (max-width:1023px){.pg-lesson .pg-side{display:flex;flex-direction:column}.pg-lesson nav.toc{top:0}}
+@media (min-width:1024px){
+  .pg-lesson .pg-col{position:sticky;top:84px}
+  .pg-lesson nav.toc{position:static;flex-direction:column;overflow:visible;padding:8px;border:1px solid var(--rg-line);border-radius:var(--rg-r-lg);background:var(--rg-surface);gap:2px;counter-reset:tc}
+  .pg-lesson nav.toc::before{content:attr(aria-label);display:none}
+  .pg-lesson nav.toc a{border:0;border-radius:10px;min-height:40px;padding:6px 10px;background:none;white-space:normal;font-size:14px}
+  .pg-lesson nav.toc a:hover,.pg-lesson nav.toc a.on{background:var(--rg-paper)}
+  .pg-lesson .pg-main>section{scroll-margin-top:84px}
+}
+
+/* ---------- KELİME: çalışma paneli + liste ---------- */
+.pg-vocab .kstudy,.pg-vocab details.kq{margin:0;box-shadow:none}
+.pg-vocab .kstudy{border-color:color-mix(in srgb,var(--rg-red) 24%,var(--rg-line))}
+@media (min-width:761px) and (max-width:1023px){.pg-vocab .pg-side{align-items:start}.pg-vocab .kstudy-acts{grid-template-columns:1fr}}
+@media (min-width:1024px){
+  .pg-vocab .pg-col{position:sticky;top:84px}
+  .pg-vocab .kstudy-acts{grid-template-columns:1fr}
+  .pg-vocab .wcards{grid-template-columns:minmax(0,1fr)}
+  .pg-vocab .ktools{top:64px}
+}
+@media (min-width:1280px){.pg-vocab .wcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- KANJİ: ustalık + sınav paneli, yoğun ızgara ---------- */
+.pg-kanji .kman{margin:0}
+.pg-kanji .pg-quiz .row{display:grid;grid-template-columns:1fr;gap:8px}
+.pg-kanji .pg-quiz .btn{width:100%;justify-content:center}
+.pg-kanji .kgrid{margin:0;gap:8px;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.pg-kanji .kcell{border-radius:12px;padding:8px 4px 6px;gap:2px}
+.pg-kanji .kcell .jp{font-size:30px;line-height:1.15}
+.pg-kanji .kguide{gap:12px}
+@media (max-width:760px){
+  .pg-kanji .pg-quiz .row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pg-kanji .pg-quiz .btn{font-size:13px;padding:8px 6px;white-space:normal;line-height:1.25}
+  .pg-kanji .kgrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+  .pg-kanji .kcell .jp{font-size:26px}
+}
+@media (min-width:761px) and (max-width:1023px){.pg-kanji .kgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+@media (min-width:1024px){.pg-kanji .pg-col{position:sticky;top:84px}.pg-kanji .kgrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.pg-kanji .kguide{grid-template-columns:1fr}}
+
+/* ---------- KANA: alıştırma paneli + tablo ---------- */
+.pg-drill>h3{font-size:13px;color:var(--rg-mute);text-transform:none;margin:4px 0 -4px}
+.pg-drill .row{gap:6px}
+.pg-drill #sets{gap:6px}
+.pg-drill>.row:last-child{display:grid;grid-template-columns:1fr;gap:8px}
+.pg-drill>.row:last-child .btn{width:100%;justify-content:center}
+.pg-drill>.row:last-child .btn:first-child{background:var(--rg-red);border-color:var(--rg-red);border-bottom-color:color-mix(in srgb,var(--rg-red) 68%,#000);color:var(--rg-on-red)}
+.pg-kana .pg-tail>.card.fill{align-items:center}
+@media (max-width:760px){.pg-drill>.row:last-child{grid-template-columns:1fr}}
+@media (min-width:761px) and (max-width:1023px){.pg-kana .pg-side>.pg-drill{grid-column:1/-1}.pg-drill>.row:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1024px){
+  .pg-kana .pg-col{position:sticky;top:84px}
+  .pg-kana #kgrids{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ---------- OKUMA ---------- */
+.pg-read .storyban{margin:0;flex-direction:column;align-items:flex-start;animation:none}
+.pg-read .storyban .sb-act{width:100%}
+.pg-read .pg-note{background:var(--rg-paper);border-color:transparent}
+.pg-read .pg-note h3{font-size:14px}
+.pg-read .pg-note p{font-size:13px;line-height:1.5}
+.pg-read .grid:has(>.rdcard){grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.pg-read .rxlib{margin-top:8px}
+@media (max-width:760px){.pg-read .storyban{flex-direction:row;align-items:center}.pg-read .pg-note{display:none}}
+@media (min-width:761px) and (max-width:1023px){.pg-read .grid:has(>.rdcard){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.pg-read .grid:has(>.rdcard){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- DİNLEME: numaralı çalma listesi ---------- */
+.pg-listen .pg-main>.grid{counter-reset:tr;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.pg-listen .grid>a.lcard{counter-increment:tr;display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;align-items:center;padding:12px 14px;border-radius:14px}
+.pg-listen .grid>a.lcard::before{content:"▶";grid-row:1/4;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--rg-red-soft);color:var(--rg-red);font-size:15px}
+.pg-listen .grid>a.lcard.done::before{content:"✓";background:var(--rg-ok);color:#fff}
+.pg-listen .grid>a.lcard>*{grid-column:2}
+.pg-listen .grid>a.lcard .pill{justify-self:start;font-size:11px}
+.pg-listen .grid>a.lcard b{font-size:15px;line-height:1.3}
+.pg-listen .lsdrill{margin:0}
+@media (max-width:760px){.pg-listen .pg-main>.grid{gap:6px}.pg-listen .grid>a.lcard .muted{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}}
+@media (min-width:761px) and (max-width:1023px){.pg-listen .pg-main>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.pg-listen.pg-noside .pg-main>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- SINAVLAR: haftalık sınav merdiveni ---------- */
+.pg-exams .pg-main>.grid{counter-reset:ex;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.pg-exams .pg-main>.grid>a.lcard{counter-increment:ex;padding:12px;border-radius:14px;gap:4px;min-height:92px}
+.pg-exams .pg-main>.grid>a.lcard::before{content:counter(ex);width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--rg-paper);color:var(--rg-red);font:700 15px var(--rg-font-jp)}
+.pg-exams .pg-main>.grid>a.lcard.done::before{content:"✓";background:var(--rg-ok);color:#fff}
+.pg-exams .pg-main>.grid>a.lcard b{font-size:14px;line-height:1.3}
+.pg-exams .pg-main>.grid>a.lcard .muted{font-size:12px}
+.pg-exams .pg-mock,.pg-exams .pg-quick{border-color:color-mix(in srgb,var(--rg-indigo) 30%,var(--rg-line))}
+.pg-exams .pg-mock>.card,.pg-exams .pg-quick>.card,.pg-exams .pg-gen .card{border:0;padding:0;background:none;box-shadow:none}
+.pg-exams .pg-gen .grid2{grid-template-columns:1fr;gap:8px;margin:0}
+.pg-exams .pg-gen .grid2>*{border:1px solid var(--rg-line);border-radius:14px;padding:12px 14px;background:var(--rg-paper)}
+.pg-exams #jm-card{margin:0}
+@media (max-width:760px){.pg-exams .pg-main>.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pg-exams .pg-main>.grid>a.lcard{min-height:84px;padding:10px}.pg-exams .pg-main>.grid>a.lcard b{font-size:13px}}
+@media (min-width:761px) and (max-width:1023px){.pg-exams .pg-main>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.pg-exams .pg-gen .grid2{grid-template-columns:1fr 1fr}}
+@media (min-width:1024px){.pg-exams .pg-main>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---------- PROGRAM: takvim ---------- */
+.pg-plan .pg-main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.pg-plan .pg-main>details.wk{margin:0;padding:0;border-radius:14px;box-shadow:none}
+.pg-plan .pg-main>details.wk[open]{grid-column:1/-1;border-color:color-mix(in srgb,var(--rg-red) 35%,var(--rg-line))}
+.pg-plan details.wk>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;min-height:52px;font-weight:700}
+.pg-plan details.wk[open]>summary{border-bottom:1px solid var(--rg-line)}
+.pg-plan ol.days{margin:0;padding:8px;gap:6px}
+.pg-plan ol.days li{display:grid;grid-template-columns:92px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--rg-line);background:var(--rg-bg)}
+.pg-plan ol.days li.cur{border-color:var(--rg-red);box-shadow:inset 3px 0 0 var(--rg-red);background:var(--rg-bg)}
+.pg-plan ol.days li.done{background:var(--rg-paper);border-color:transparent}
+.pg-plan ol.days .dname{font-size:13px;font-weight:700;color:var(--rg-mute)}
+.pg-plan ol.days .dtitle{font-size:15px;line-height:1.35}
+@media (max-width:760px){
+  .pg-plan .pg-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .pg-plan ol.days li{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px}
+  .pg-plan ol.days .dname{grid-column:1}
+  .pg-plan ol.days .dtitle{grid-column:1;font-size:14px}
+  .pg-plan ol.days li>.btn{grid-column:2;grid-row:1/3}
+  .pg-plan ol.days li>.pill{grid-column:1;grid-row:1;justify-self:end}
+}
+@media (min-width:1024px){.pg-plan .pg-main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---------- İLERLEME ---------- */
+.pg-prog .rankcard,.pg-prog .sumgrid{margin:0}
+.pg-prog .pg-side .sumgrid{grid-template-columns:1fr;gap:12px}
+.pg-prog .pg-main>.card{margin:0}
+.pg-prog .pg-main>table{border-radius:var(--rg-r-lg);overflow:hidden}
+.pg-prog .pg-data{background:var(--rg-paper);border-color:transparent}
+.pg-prog .pg-data h3{font-size:14px;margin-top:4px}
+.pg-prog .pg-data .row{gap:6px}
+.pg-prog .pg-data .btn{font-size:14px}
+@media (min-width:761px) and (max-width:1023px){.pg-prog .pg-side .sumgrid{grid-template-columns:1fr 1fr}.pg-prog .pg-side{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1024px){.pg-prog .pg-main .grid2{grid-template-columns:1fr 1fr}}
+
+/* ---------- PROFİL ---------- */
+.pg-profile .phero2{margin:0}
+.pg-profile .pstats{margin:0}
+.pg-profile .prgrid{margin:0}
+@media (min-width:761px) and (max-width:1023px){.pg-profile .pg-side{grid-template-columns:minmax(0,1fr)}.pg-profile .pstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1024px){.pg-profile .pstats{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-profile .prgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- KİTSUNE'NİN YOLU: bölüm rafları ---------- */
+.pg-story .pg-main{gap:10px}
+.pg-story h3.sb-part{margin:14px 2px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pg-story .sbgrid{margin:0;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pg-story .sbc{border-radius:14px}
+.pg-story .pg-hero>p.muted{font-size:13px;margin:0 2px}
+@media (max-width:760px){
+  .pg-story .sbgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 8px;scroll-padding-inline:14px;scrollbar-width:none}
+  .pg-story .sbgrid::-webkit-scrollbar{display:none}
+  .pg-story .sbgrid>.sbc{flex:0 0 76%;scroll-snap-align:start}
+}
+@media (min-width:761px) and (max-width:1023px){.pg-story .sbgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- REHBER: konu kartları ---------- */
+.pg-guide .pg-main{display:block;columns:2 320px;column-gap:14px}
+.pg-guide .pg-main>.card{break-inside:avoid;margin:0 0 14px;box-shadow:none}
+.pg-guide .pg-main>.card>h3:first-child{display:flex;align-items:center;gap:10px}
+@media (max-width:760px){.pg-guide .pg-main{columns:1}}
+
+/* ---------- RADİKALLER ---------- */
+.pg-rad .pg-main>details{margin:0}
+@media (min-width:1024px){.pg-rad .pg-col{position:sticky;top:84px}}
+
+/* ---------- AYARLAR: ayar panosu ---------- */
+.pg-set .pg-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pg-set .pg-main>.card.set{margin:0;box-shadow:none;padding:16px 18px}
+.pg-set .pg-main>.card.set>h3{margin:0 0 4px}
+.pg-set .pg-main>.set-adv{grid-column:1/-1}
+@media (max-width:760px){.pg-set .pg-main{grid-template-columns:minmax(0,1fr);gap:10px}.pg-set .pg-main>.card.set{padding:14px}}
+
+/* ---------- TOPLULUK ---------- */
+.pg-comm .cm-hero,.pg-comm .cm-perks{margin:0}
+.pg-comm .cm-note{margin:0}
+
+/* ---------- PREMIUM ---------- */
+.pg-prem .pg-main>.grid2{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pg-prem .pg-main>.grid2>*{border-radius:14px}
+.pg-prem #pm-box{margin:0;border-color:color-mix(in srgb,var(--rg-gold) 45%,var(--rg-line));box-shadow:none}
+.pg-prem .pg-side>p{font-size:12px}
+@media (max-width:760px){.pg-prem .pg-main>.grid2{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (min-width:1024px){.pg-prem .pg-col{position:sticky;top:84px}}
+
+/* ---------- ODAK EKRANLARI: sınav girişi, ders içi okuma/dinleme ---------- */
+@media (min-width:761px){
+  .pg.pg-focus{max-width:780px;margin:0 auto}
+  .pg.pg-focus.pg-examstart{max-width:680px}
+}
+@media (min-width:1024px){.pg.pg-focus{display:flex}}
+.pg-examstart .pg-main>.card{margin:0}
+.pg-examstart .pg-main>ul{margin:0;padding:14px 16px 14px 34px;border:1px solid var(--rg-line);border-radius:var(--rg-r-lg);line-height:1.7}
+.pg-examstart .pg-main>#w-go{align-self:stretch;min-height:52px;font-size:16px}
+@media (min-width:761px){.pg-examstart .pg-main>#w-go{align-self:flex-start;min-width:240px}}
+.pg-readx .rtext,.pg-lsx ol.litems{margin:0}
+
+/* ---------- GERİ BİLDİRİM, ARKADAŞLAR (misafir) ---------- */
+@media (min-width:761px){.pg.pg-narrow{max-width:720px;margin:0 auto}}
+.pg-social .pg-main>.card{margin:0}
+
+/* ---- düzeltmeler (ilk ekran görüntüsü turundan) ---- */
+.pg-kanji .kgrid{max-width:none}
+.pg-kana .kgrid.gojuon{max-width:520px}
+@media (max-width:760px){
+  /* telefonda alıştırma paneli kısa kalsın: seçenekler tek satırda yana kayar */
+  .pg-drill>.row:not(:last-child),.pg-drill #sets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px}
+  .pg-drill>.row:not(:last-child)::-webkit-scrollbar,.pg-drill #sets::-webkit-scrollbar{display:none}
+  .pg-drill>.row>*,.pg-drill #sets>*{flex:none}
+  .pg-drill>.row:last-child{grid-template-columns:1fr 1fr}
+  .pg-drill>.row:last-child .btn:first-child{grid-column:1/-1}
+  .pg-kana .kgrid.gojuon{max-width:none}
+}
+/* telefonda asıl iş önce: sınav merdiveni ve haftalık okumalar yan panelden önce gelir */
+@media (max-width:760px){
+  .pg-exams .pg-main,.pg-read .pg-main{order:2}
+  .pg-exams .pg-side,.pg-read .pg-side{order:3}
+  .pg-plan ol.days li>.pill{grid-row:auto;grid-column:1;justify-self:start}
+}
+/* ayarlar: farklı yükseklikteki kartlar boşluk bırakmadan iki sütunda akar */
+.pg-set .pg-main{display:block;columns:2 340px;column-gap:14px}
+.pg-set .pg-main>.card.set{break-inside:avoid;margin:0 0 14px;display:block}
+.pg-set .pg-main>.set-adv{column-span:all}
+@media (max-width:760px){.pg-set .pg-main{columns:1}.pg-set .pg-main>.card.set{margin-bottom:10px}}
+.pg-prog .pg-side .sumgrid .card{font-size:14px;line-height:1.5}

@@ -106,6 +106,24 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   kilitli 9 karakter ve 5 öğe tıklanamıyor, eski 'tanuki' mührü çerçeve+rozetle çiziliyor; hata 0. Cihazda test edilmedi.
 - PR 31 (herkese açık avatar) bu commit'ten sonra güncellenmeli: çerçeve/rozet de yayınlansın, kural listesine yeni kimlikler.
 
+## Yeniden tasarım (2026-12-15 talimatı, bölüm 2–3): Bugün dışındaki sayfaların yerleşimi
+- Bugün sayfasına DOKUNULMADI (hub.js / today.js / Bugün CSS'i değişmedi); tasarım dili ondan alındı: hafif kırmızı tonlu
+  odak kartı, 16 px köşeli düz kartlar, 14 px satırlar, 40 px simge kareleri, kırmızı "şimdi" çizgisi.
+- Yeni `js/layout.js`: görünümler HTML'ini aynen üretir; #view çizildikten sonra üst düzey öğeler sayfaya özgü tarifle dört
+  bölgeye taşınır (.pg-hero, .pg-main, .pg-side, .pg-tail). Öğeler taşındığı için olay dinleyicileri ve id'ler korunur.
+  Bugün, Yolculuk, giriş/hesap ve soru (oturum) ekranları kapsam dışı. Veri, hesap, Firebase değişmedi.
+- Yeni `css/layout.css`: üç ayrı yerleşim. Telefon ≤760 (tek sütun, sayfaya göre sıra), tablet 761–1023 (başlık altında iki
+  sütunlu panel şeridi, 2–3 sütunlu ızgaralar), masaüstü ≥1024 (içerik + 280–320 px sağ panel; Ders, Kelime, Kanji, Kana,
+  Radikaller, Premium'da yapışkan).
+- Sayfa tarifleri: Dersler (numaralı hafta çizelgesi + seviye durumu paneli), Ders detayı (masaüstünde yapışkan içindekiler,
+  telefonda kayan bölüm çipleri), Kelime (çalış paneli + liste), Kanji (ustalık + sınav paneli, tam genişlik ızgara), Kana
+  (alıştırma kur paneli, telefonda yana kayan seçenekler), Okuma, Dinleme (numaralı çalma listesi), Sınavlar (haftalık sınav
+  merdiveni + deneme/genel testler paneli), Program (takvim: kapalı haftalar ızgara, açık hafta tam genişlik), İlerleme,
+  Profil, Kitsune'nin Yolu (telefonda yatay bölüm rafları), Rehber (iki sütun akış), Radikaller, Ayarlar (iki sütun pano),
+  Topluluk, Geri bildirim (bildirim yaz düğmesi), Arkadaşlar (misafir), Premium, sınav giriş ve ders içi okuma/dinleme (dar odak).
+- Test: PR 32'nin ucuna eklenerek yerelde Playwright ile 390/820/1440 px ekran görüntüleri; JS hatası 0, yatay taşma 0.
+  sw.js 202612151300.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.
