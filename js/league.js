@@ -201,9 +201,6 @@ function boardHtml(b) {
   const tabs = `<div class="lg-tabs"><div class="soc-tabs" role="tablist" aria-label="${T('Genel sıralama', 'Overall ranking')}">
      <a role="tab" href="#leaderboard" data-p="xpw" class="${st.p === 'xpw' ? 'on' : ''}" aria-selected="${st.p === 'xpw'}">${T('Bu hafta', 'This week')}</a>
      <a role="tab" href="#leaderboard" data-p="xp" class="${st.p === 'xp' ? 'on' : ''}" aria-selected="${st.p === 'xp'}">${T('Tüm zamanlar', 'All time')}</a></div>
-     <div class="soc-tabs" role="tablist" aria-label="${T('Lig', 'League')}">
-     <a role="tab" href="#leaderboard" data-p="week" class="${st.p === 'week' ? 'on' : ''}" aria-selected="${st.p === 'week'}">${T('Lig · haftalık', 'League · weekly')}</a>
-     <a role="tab" href="#leaderboard" data-p="all" class="${st.p === 'all' ? 'on' : ''}" aria-selected="${st.p === 'all'}">${T('Lig · tüm zamanlar', 'League · all time')}</a></div>
      </div>`; // 15 Ara: ülke tablosu kaldırıldı (kullanıcı isteği); lig tablosu yalnız global
 
   const head = `<div class="card lg-head"><div class="row between"><b>🎌 ${esc(me.L)} ${T('ligi', 'league')}</b><span class="sm muted">${T('Bu hafta', 'This week')}: <b>${num(me.week)}</b> · ${T('bu ligde', 'in league')}: <b>${num(me.all)}</b> ${T('puan', 'pts')}</span></div>
@@ -213,7 +210,7 @@ function boardHtml(b) {
   if (isXp()) {
     const wk = st.p === 'xpw', key = wk && A.social ? 'wx_' + A.social.weekKey() : 'xp', uid = A.account.user.uid;
     const rows = (b.xp || []).filter(r => (+r[key] || 0) > 0 || !wk);
-    list = rows.length ? `<p class="sm muted">${T('Genel sıralama: hesabı olan herkes, çalışma puanına göre ("sıralamada gizle" seçenler hariç). Lig tablosu için "Lig" sekmelerine bak.', 'Overall ranking: everyone with an account, by study points (except those who chose to hide). See the League tabs for the league board.')}</p>
+    list = rows.length ? `<p class="sm muted">${T('Genel sıralama: hesabı olan herkes, çalışma puanına göre ("sıralamada gizle" seçenler hariç). ', 'Overall ranking: everyone with an account, by study points (except those who chose to hide).')}</p>
       <div class="card lg-card"><ol class="lb">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="lbn">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b>${r.id === uid ? ` <span class="pill sm">${T('sen', 'you')}</span>` : ''}<small class="lbmeta">${Number.isInteger(r.ti) ? titleOf(r.ti) : ''} 🔥 ${+r.st || 0}</small></span></a><b class="lbx">${num(r[key])} ${T('puan', 'pts')}</b></div></li>`).join('')}</ol></div>`
       : `<div class="card"><p class="muted">${T('Bu hafta henüz kimse puan kazanmadı.', 'Nobody has earned points this week yet.')}</p></div>`;
   } else if (b.needCountry) list = `<div class="card"><p>${T('Ülke tablosu için önce ülkeni seç (aşağıda, isteğe bağlı).', 'Choose your country first (below, optional).')}</p></div>`;
@@ -233,7 +230,9 @@ function boardHtml(b) {
     <li>${T('Günlük hedefi tamamlamak', 'Completing your daily goal')}: ${E.kinds.goal.pts} · ${T('deneme sınavı bitirmek', 'finishing a mock exam')}: ${E.kinds.mock.pts} ${T('(günde bir)', '(once a day)')}</li>
     <li>${T('Seviye yeterliliği', 'Level proficiency')}: ${E.kinds.lvp.pts}</li></ul>
     <p class="sm muted">${T(`Puan tavanı yok: ne kadar çok yeni şey öğrenirsen o kadar puan kazanırsın. Ama aynı ders ya da sınav ikinci kez puan vermez, bir kartın tekrarı günde bir kez sayılır. Puanı sunucu hesaplar. Ryo ayrıdır ve günde en fazla ${E.dayRyo}, haftada en fazla ${E.weekRyo} kazanılır (seviye ve seri ödülleri hariç).`, `No points ceiling: the more new things you learn, the more you earn. A lesson or test never pays twice and a card's review counts once a day. Points are calculated on the server. Ryo is separate: max ${E.dayRyo} a day and ${E.weekRyo} a week (level and streak rewards excluded).`)}</p></details>`;
-  return shell(`${isXp() ? '' : head}${me.on || isXp() ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${prefsCard(me)}${how}`);
+  // 15 Ara (kullanıcı isteği): lig sekmeleri, lig tercihleri ve lig puanı açıklaması sayfadan kaldırıldı; yalnız genel sıralama
+  // (bu hafta / tüm zamanlar) gösterilir. Lig sunucusu ryo için çalışmaya devam eder.
+  return shell(`${isXp() ? '' : head}${me.on || isXp() ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${isXp() ? '' : prefsCard(me) + how}`);
 }
 async function render() {
   const view = $('#view');
