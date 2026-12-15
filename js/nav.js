@@ -26,6 +26,7 @@ const P = {
   profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
   ayarlar: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   rehber: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6M12 16.8v.4"/>',
+  dev: '<path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/>',
   premium: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
   more: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   fold: '<path d="M14.5 6 8.5 12l6 6"/>',
@@ -47,7 +48,9 @@ const G0 = () => [
   { id: 'profil', href: '#profile', t: T('Profil', 'Profile'), kids: [['profil', '#profile', T('Profil', 'Profile')], ['ilerleme', '#progress', T('İlerleme', 'Progress')], ['titles', '#titles', T('Unvanlar', 'Titles')], ['achievements', '#achievements', T('Başarımlar', 'Achievements')]] },
   { id: 'ayarlar', href: '#settings', t: T('Ayarlar', 'Settings') }
 ];
-const EXTRA = () => [['rehber', '#guide', T('Rehber', 'Guide')], ['premium', '#premium', 'Premium']];
+// Geliştirici paneli yalnız yetkili hesapta görünür: account.js bunu eski menüye ekler; yeni menü oradan okur
+const isDev = () => !!document.querySelector('#nav [data-h=gelistirici]');
+const EXTRA = () => [['rehber', '#guide', T('Rehber', 'Guide')], ['premium', '#premium', 'Premium']].concat(isDev() ? [['dev', '#developer', T('Geliştirici', 'Developer')]] : []);
 
 // adres → { g: ana alan, k: alt sayfa }
 function where() {
@@ -69,7 +72,7 @@ function where() {
     [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'],
     [/^(sosyal|u-)/, 'topluluk', 'sosyal'], [/^leaderboard/, 'topluluk', 'leaderboard'], [/^community/, 'topluluk', 'community'],
     [/^(profil|hesap|account)$/, 'profil', 'profil'], [/^ilerleme/, 'profil', 'ilerleme'], [/^(titles|ryo)/, 'profil', 'titles'], [/^achievements/, 'profil', 'achievements'],
-    [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir']
+    [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir'], [/^gelistirici/, 'more', 'dev']
   ];
   for (const [re, g, k] of R) if (re.test(h)) return { g, k };
   return { g: '', k: h };
@@ -150,6 +153,9 @@ function openMore(on) {
   else { more.hidden = true; more.innerHTML = ''; document.body.classList.remove('rg-sheet'); const b = document.getElementById('rg-more'); b && b.focus({ preventScroll: true }); }
   const b = document.getElementById('rg-more'); if (b) b.setAttribute('aria-expanded', String(!!on));
 }
+// eski menü değişince (giriş/çıkış, geliştirici bağlantısı) yeni menüyü yeniden çiz
+const oldNav = document.getElementById('nav');
+if (oldNav) new MutationObserver(() => { const d = isDev(); if (d !== render.dev) { render.dev = d; render(); } }).observe(oldNav, { childList: true });
 function render() {
   if (!side) return;
   // açık tutulan grupları koru
