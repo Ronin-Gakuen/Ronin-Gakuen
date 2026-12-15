@@ -129,6 +129,17 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   Bugün ve Yolculuk: aynı commit'te layout dosyaları varken/yokken piksel karşılaştırması, 6/6 ekranda 0 fark.
   Karşılaştırma görselleri: proje dosyaları `tasarim/yeniden-tasarim/`. Cihazda test edilmedi. sw.js 202612151300.
 
+## Navigasyon ve geri bildirim (2026-12-15 03:03 talimatı)
+- js/nav.js + css/nav.css: eski düz menü (#nav) gizlendi, silinmedi. Yedi ana alan: Bugün · Yolculuk (Öğrenme yolu, Kitsune'nin Yolu) · Öğren (Genel bakış, Program, Dersler, Kana, Kanji, Kelime, Okuma, Dinleme) · Sınavlar (Sınavlar, Deneme, Seviye tespiti) · Topluluk (Arkadaşlar, Sıralama, Discord) · Profil (Profil, İlerleme, Unvanlar, Başarımlar) · Ayarlar; ek: Rehber, Premium, Geri bildirim.
+  - telefon ≤760: altta 5 sekme (Bugün, Yolculuk, Öğren, Sınavlar, Daha fazla); "Daha fazla" alttan açılan sayfa. Alanın alt sayfaları sayfanın üstünde çip şeridi.
+  - tablet 761–1023: üstte 7 alan + çip şeridi. masaüstü ≥1024: solda gruplu, açılır, daraltılabilir menü (localStorage rg-nav-c; 1280 altı varsayılan dar).
+  - Yeni sayfalar: #learn (Öğren genel bakış), #achievements (Başarımlar).
+  - Sayfa değişince açık kalan pencere (#modal) kapanır (data-keep olan hariç).
+- js/feedback.js: "Bildir" menüden kalktı, #report adresi duruyor. Telefonda her sayfanın altında küçük "Bu sayfa hakkında geri bildirim" satırı; tablet/masaüstünde sağ alttaki 💬; masaüstü menüsünde ve "Daha fazla"da "Geri bildirim".
+  Giriş yapmışsa js/account.js'deki eski akış; misafirse üyeliksiz form → POST /api/feedback (worker/feedback.js) → reports/g_<dilim>_<rastgele>, uid "guest". Firestore kuralları DEĞİŞMEDİ (Worker hizmet hesabıyla yazar).
+  Koruma: Origin, IP başına dk'da 2 (RL_EMAIL "fb:" anahtarı) + 10 (RL_IP), metin 3–2000, tuzak alan. Worker yayınlanmadan (main'e birleşme) misafir gönderimi "henüz açık değil" der.
+- js/ads.js: telefondaki banner yeri artık yeni alt menüye (#rgbar) göre hesaplanır.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.

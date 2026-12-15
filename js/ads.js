@@ -191,10 +191,10 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     AD.addListener('bannerAdFailedToLoad', () => { lastH = 0; setH(0); });
     // Telefonda alt gezinme çubuğu sabit; banner onun üstüne yerleşir
     function navH() {
-      const n = document.getElementById('nav');
-      if (!n) return 0;
-      const cs = getComputedStyle(n);
-      return cs.position === 'fixed' && cs.display !== 'none' ? Math.round(n.getBoundingClientRect().height) : 0;
+      // yeni alt menü (#rgbar, js/nav.js) ya da eski #nav: hangisi telefonda sabit görünüyorsa
+      let h = 0;
+      ['rgbar', 'nav'].forEach(id => { const n = document.getElementById(id); if (!n) return; const cs = getComputedStyle(n); if (cs.position === 'fixed' && cs.display !== 'none') h = Math.max(h, Math.round(n.getBoundingClientRect().height)); });
+      return h;
     }
     const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
     let chain = Promise.resolve();
