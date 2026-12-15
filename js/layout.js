@@ -185,6 +185,8 @@ function layout() {
     if (!S.children.length) pg.classList.add('pg-noside');
     view.appendChild(pg);
     view.classList.add('pg-on');
+    // sayfaya özel iç düzen (js/interiors.js): yerleşim kurulduktan sonra çalışır
+    const hk = A.pgHooks && A.pgHooks[key]; if (hk) try { hk(pg, { M, S, L, C }); } catch (e) { console.error('interior', key, e); }
   } catch (e) { console.error('layout', key, e); }
 }
 A.layoutPage = layout;

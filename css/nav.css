@@ -51,14 +51,14 @@ html.rg-newnav nav#nav{display:none!important}
 
 /* ---------- tablet ---------- */
 @media (min-width:761px) and (max-width:1023px){
-  .rgnav{display:block;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(2vw,8px)}
+  .rgnav{display:block;position:sticky;top:var(--rg-hh,56px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(2vw,8px)}
   .rgnav .rg-list:first-child{display:flex;gap:2px}
   .rgnav .rg-g{flex:1}
   .rg-row{display:block}
   .rg-a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;color:var(--mute);text-decoration:none;font-weight:700;font-size:13px;border-bottom:3px solid transparent}
   .rg-g.on .rg-a{color:var(--red);border-color:var(--red)}
   .rg-x,.rg-kids,.rg-foot{display:none!important}
-  .rgsub{display:block;position:sticky;top:61px;z-index:4}
+  .rgsub{display:block;position:sticky;top:calc(var(--rg-hh,56px) + 61px);z-index:4}
   body[data-rgg=bugun] .rgsub{display:none}
 }
 
@@ -73,7 +73,8 @@ html.rg-newnav nav#nav{display:none!important}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   body.pg-sess .rgbar,body.authscreen .rgbar,body.djon .rgbar,body.rg-sheet .rgbar{display:none}
   body.pg-sess,body.authscreen{padding-bottom:0}
-  .rgsub{display:block;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}
+  /* telefonda şerit yapışmaz: ekranın üstü dar, altta zaten menü var */
+  .rgsub{display:block;position:static;border-bottom:1px solid var(--line)}
   .rg-sub-in{padding:8px 12px}
   /* "Daha fazla" alttan açılan sayfa */
   #rgmore:not([hidden]){position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end}
@@ -182,11 +183,11 @@ html.rg-newnav nav#nav{display:none!important}
 }
 @media (min-width:761px) and (max-width:1023px){.st-idx{top:140px}.st-sec{scroll-margin-top:140px}}
 @media (max-width:760px){
-  .st-idx{position:sticky;top:0;z-index:3;background:var(--bg);margin:10px -12px 10px;padding:6px 12px;border-bottom:1px solid var(--line)}
+  .st-idx{position:sticky;top:var(--rg-hh,56px);z-index:3;background:var(--bg);margin:10px -12px 10px;padding:6px 12px;border-bottom:1px solid var(--line)}
   .st-idx ul{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
   .st-idx ul::-webkit-scrollbar{display:none}
   .st-idx button{width:auto;flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:99px;min-height:40px;font-size:13.5px}
-  .st-sec{scroll-margin-top:64px}
+  .st-sec{scroll-margin-top:calc(var(--rg-hh,56px) + 64px)}
   .st-sec .set-row{flex-wrap:wrap}
 }
 
@@ -205,3 +206,6 @@ html.rg-newnav nav#nav{display:none!important}
 .rg-skip:focus{top:8px}
 #view:focus{outline:none}
 .lt-load.bad{color:var(--red)}
+/* ders sayfasındaki yapışkan bölüm şeridi, üst çubuk + alt sayfa şeridinin altına */
+@media (min-width:761px) and (max-width:1023px){body:has(#rgsub:not([hidden])) .pg-lesson nav.toc{top:calc(var(--rg-hh,56px) + 118px)}}
+@media (min-width:1024px){body.nav-c:has(#rgsub:not([hidden])) .pg .pg-col{top:130px}}
