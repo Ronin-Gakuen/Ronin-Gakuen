@@ -174,7 +174,10 @@ const cname = c => { try { dn = dn || new Intl.DisplayNames([T('tr', 'en')], { t
 const countryOptions = sel => `<option value="">${T('— Seçilmedi —', '— Not set —')}</option>` + CC.map(c => [c, cname(c)]).sort((a, b) => a[1].localeCompare(b[1], T('tr', 'en'))).map(([c, n]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
 
 /* ---------- sıralama ekranı ---------- */
-const st = { p: 'week', s: 'global' };
+// p: xpw (bu haftanın XP'si) · xp (toplam XP) — eski, herkese açık XP tablosu (pub; "sıralamada gizle" seçenler görünmez)
+//    week · all — lig tablosu (yalnız "Sıralamaya katıl" diyenler). Varsayılan XP: sayfa boş açılmasın.
+const st = { p: 'xpw', s: 'global' };
+const isXp = () => st.p === 'xp' || st.p === 'xpw';
 const titleOf = i => (A.titleTag ? A.titleTag(i, true) : '');
 const avOf = (av, u) => (av && A.pubAvHtml && A.pubAvHtml(av, '')) || `<span class="av">${esc(((u || '?')[0] || '?').toUpperCase())}</span>`;
 const num = n => (+n || 0).toLocaleString(T('tr-TR', 'en-GB'));
@@ -196,17 +199,26 @@ function prefsCard(me) {
 }
 function boardHtml(b) {
   const me = b.me;
-  const tabs = `<div class="lg-tabs"><div class="soc-tabs" role="tablist" aria-label="${T('Dönem', 'Period')}">
-     <a role="tab" href="#leaderboard" data-p="week" class="${st.p === 'week' ? 'on' : ''}" aria-selected="${st.p === 'week'}">${T('Haftalık', 'Weekly')}</a>
-     <a role="tab" href="#leaderboard" data-p="all" class="${st.p === 'all' ? 'on' : ''}" aria-selected="${st.p === 'all'}">${T('Tüm zamanlar', 'All time')}</a></div>
-     <div class="soc-tabs" role="tablist" aria-label="${T('Bölge', 'Region')}">
+  const tabs = `<div class="lg-tabs"><div class="soc-tabs" role="tablist" aria-label="${T('Genel XP', 'Overall XP')}">
+     <a role="tab" href="#leaderboard" data-p="xpw" class="${st.p === 'xpw' ? 'on' : ''}" aria-selected="${st.p === 'xpw'}">${T('Bu hafta XP', 'XP this week')}</a>
+     <a role="tab" href="#leaderboard" data-p="xp" class="${st.p === 'xp' ? 'on' : ''}" aria-selected="${st.p === 'xp'}">${T('Toplam XP', 'Total XP')}</a></div>
+     <div class="soc-tabs" role="tablist" aria-label="${T('Lig', 'League')}">
+     <a role="tab" href="#leaderboard" data-p="week" class="${st.p === 'week' ? 'on' : ''}" aria-selected="${st.p === 'week'}">${T('Lig · haftalık', 'League · weekly')}</a>
+     <a role="tab" href="#leaderboard" data-p="all" class="${st.p === 'all' ? 'on' : ''}" aria-selected="${st.p === 'all'}">${T('Lig · tüm zamanlar', 'League · all time')}</a></div>
+     ${isXp() ? '' : `<div class="soc-tabs" role="tablist" aria-label="${T('Bölge', 'Region')}">
      <a role="tab" href="#leaderboard" data-s="global" class="${st.s === 'global' ? 'on' : ''}" aria-selected="${st.s === 'global'}">🌐 Global</a>
-     <a role="tab" href="#leaderboard" data-s="country" class="${st.s === 'country' ? 'on' : ''}" aria-selected="${st.s === 'country'}">📍 ${me.c ? esc(cname(me.c)) : T('Ülke', 'Country')}</a></div></div>`;
+     <a role="tab" href="#leaderboard" data-s="country" class="${st.s === 'country' ? 'on' : ''}" aria-selected="${st.s === 'country'}">📍 ${me.c ? esc(cname(me.c)) : T('Ülke', 'Country')}</a></div>`}</div>`;
   const head = `<div class="card lg-head"><div class="row between"><b>🎌 ${esc(me.L)} ${T('ligi', 'league')}</b><span class="sm muted">${T('Bu hafta', 'This week')}: <b>${num(me.week)}</b> · ${T('bu ligde', 'in league')}: <b>${num(me.all)}</b> ${T('puan', 'pts')}</span></div>
      <p class="sm muted">${T(`Her JLPT seviyesinin ligi ayrıdır. Ligin seviye yeterliliğine göre belirlenir (seviye seçicisi değiştirmez); ${me.L} yeterliliğini kazanıp bu ligde ${me.minPts} puana ulaşınca bir üst lige geçersin. Önceki liglerdeki puanların silinmez.`, `Each JLPT level has its own league, set by your level proficiency (not the level picker). Earn ${me.L} proficiency and ${me.minPts} points here to move up. Earlier league points are kept.`)}
      ${st.p === 'week' ? `<br>${T('Haftalık tablo sıfırlanır', 'Weekly board resets')}: <b>${esc(resetText(b.resetAt))}</b> (${T('senin saatinle', 'your time')})` : ''}</p></div>`;
   let list;
-  if (b.needCountry) list = `<div class="card"><p>${T('Ülke tablosu için önce ülkeni seç (aşağıda, isteğe bağlı).', 'Choose your country first (below, optional).')}</p></div>`;
+  if (isXp()) {
+    const wk = st.p === 'xpw', key = wk && A.social ? 'wx_' + A.social.weekKey() : 'xp', uid = A.account.user.uid;
+    const rows = (b.xp || []).filter(r => (+r[key] || 0) > 0 || !wk);
+    list = rows.length ? `<p class="sm muted">${T('Genel XP tablosu: hesabı olan herkes (Arkadaşlar → ayarlardan "sıralamada gizle" seçenler hariç). Lig tablosu için "Lig" sekmelerine bak.', 'Overall XP board: everyone with an account (except those who chose to hide). See the League tabs for the league board.')}</p>
+      <div class="card lg-card"><ol class="lb">${rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="lbn">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><div class="row between soc-row"><a class="row nowrap soc-u" href="#u-${esc(r.u)}">${avOf(r.av, r.u)}<span><b>${esc(r.u)}</b>${r.id === uid ? ` <span class="pill sm">${T('sen', 'you')}</span>` : ''}<small class="lbmeta">🔥 ${+r.st || 0} · Lv ${+r.lvl || 1}</small></span></a><b class="lbx">${num(r[key])} XP</b></div></li>`).join('')}</ol></div>`
+      : `<div class="card"><p class="muted">${T('Bu hafta henüz kimse XP kazanmadı.', 'Nobody has earned XP this week yet.')}</p></div>`;
+  } else if (b.needCountry) list = `<div class="card"><p>${T('Ülke tablosu için önce ülkeni seç (aşağıda, isteğe bağlı).', 'Choose your country first (below, optional).')}</p></div>`;
   else if (!b.top.length) list = `<div class="card"><p class="muted">${T('Bu tabloda henüz kimse yok. İlk sen ol!', 'Nobody here yet. Be the first!')}</p></div>`;
   else {
     const mineTop = b.top.find(r => r.me), mine = mineTop || b.mine;
@@ -223,7 +235,7 @@ function boardHtml(b) {
     <li>${T('Günlük hedefi tamamlamak', 'Completing your daily goal')}: ${E.kinds.goal.pts} · ${T('deneme sınavı bitirmek', 'finishing a mock exam')}: ${E.kinds.mock.pts} ${T('(günde bir)', '(once a day)')}</li>
     <li>${T('Seviye yeterliliği', 'Level proficiency')}: ${E.kinds.lvp.pts}</li></ul>
     <p class="sm muted">${T(`Puan tavanı yok: ne kadar çok yeni şey öğrenirsen o kadar puan kazanırsın. Ama aynı ders ya da sınav ikinci kez puan vermez, bir kartın tekrarı günde bir kez sayılır. Puanı sunucu hesaplar. Ryo ayrıdır ve günde en fazla ${E.dayRyo}, haftada en fazla ${E.weekRyo} kazanılır (seviye ve seri ödülleri hariç).`, `No points ceiling: the more new things you learn, the more you earn. A lesson or test never pays twice and a card's review counts once a day. Points are calculated on the server. Ryo is separate: max ${E.dayRyo} a day and ${E.weekRyo} a week (level and streak rewards excluded).`)}</p></details>`;
-  return shell(`${head}${me.on ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${prefsCard(me)}${how}`);
+  return shell(`${isXp() ? '' : head}${me.on || isXp() ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${prefsCard(me)}${how}`);
 }
 async function render() {
   const view = $('#view');
@@ -240,7 +252,12 @@ async function render() {
   let b;
   try {
     await A.lgSync(true);
-    b = await api('GET', `/api/lg/board?p=${st.p}&s=${st.s}`);
+    if (isXp()) {
+      // lig sunucusu kapalı olsa bile XP tablosu açılsın
+      const xp = A.social ? await A.social.board(st.p === 'xpw' ? 'week' : 'xp') : [];
+      b = await api('GET', '/api/lg/board?p=week&s=global').catch(() => ({ top: [] }));
+      b.xp = xp;
+    } else b = await api('GET', `/api/lg/board?p=${st.p}&s=${st.s}`);
   } catch (e) {
     if (location.hash !== '#leaderboard') return;
     view.innerHTML = shell(`<div class="card"><p>${e.code === 'not-configured' ? T('Sıralama sunucusu henüz etkin değil.', 'The leaderboard server is not active yet.') : T('Sıralama yüklenemedi; bağlantını kontrol edip tekrar dene.', 'Could not load the leaderboard; check your connection and try again.')}</p><button class="btn" id="lg-retry">${T('Tekrar dene', 'Retry')}</button></div>`);
