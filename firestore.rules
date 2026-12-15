@@ -124,10 +124,12 @@ service cloud.firestore {
       allow update: if pubOk(uid) && growthOk(request.resource.data, resource.data)
         && weekOk(request.resource.data, resource.data);
     }
-    // Herkese açık avatar kimlikleri: js/avatars.js (A.CHARS) + js/profile.js (AV) ile aynı liste.
+    // Herkese açık avatar: "kimlik" ya da "kimlik.çerçeve.rozet" (ör. "c-ponta.ind.tea", "c-kon..sak").
+    // Kimlik, çerçeve ve rozet yalnız bilinen listelerden olabilir: js/avatars.js (CH, FR, BD) + js/profile.js (AV) ile aynı.
+    // Serbest metin, bağlantı ya da resim yazılamaz.
     function avOk(a) {
-      return a is string && a in ['c-kon', 'c-kurogane', 'c-karakasa', 'c-ponta', 'c-kage', 'c-sarujii', 'c-yuki', 'c-gonbe', 'c-usagi', 'c-kitsunebaba',
-        'kitsune', 'tanuki', 'samurai', 'sakura', 'tsuki', 'yama', 'nami', 'ryu', 'neko', 'tsuru', 'take', 'hi'];
+      return a is string && a.size() <= 40
+        && a.matches('^(c-kon|c-kurogane|c-karakasa|c-ponta|c-kage|c-hana|c-sarujii|c-yuki|c-gonbe|c-usagi|c-kitsunebaba|x-kuro|x-taro|x-mochi|x-karasu|kitsune|tanuki|samurai|sakura|tsuki|yama|nami|ryu|neko|tsuru|take|hi)([.](ver|ind|sak|moss|ink|gold|jade)?[.](sak|star|tea|lan|book|ong|fire|crown|fox)?)?$');
     }
     function pubOk(uid) {
       return request.auth != null && request.auth.uid == uid
@@ -142,7 +144,7 @@ service cloud.firestore {
         && nearNow(request.resource.data.upd)
         && lvlOk(request.resource.data)
         && request.resource.data.keys().hasAll(['u', 'xp', 'lvl', 'st', 'd', 'hide', 'upd'])
-        // 15 Ara: isteğe bağlı 'av' (seçilen avatar kimliği) eklendi: 7 zorunlu + haftalık puan + av = en fazla 9 alan.
+        // 15 Ara: isteğe bağlı 'av' (seçilen avatar, çerçeve ve rozet) eklendi: 7 zorunlu + haftalık puan + av = en fazla 9 alan.
         // Değer yalnız bilinen listeden olabilir (serbest metin, bağlantı veya resim yazılamaz). Eski istemciler av göndermez; onlar aynen geçer.
         && request.resource.data.keys().size() <= 9
         && (!('av' in request.resource.data) || avOk(request.resource.data.av));

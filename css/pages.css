@@ -190,14 +190,15 @@ details:not(.wkgrp)>summary~.radgrid{margin-top:8px}
 }
 
 /* ============ PROFİL: karakter avatarları ============ */
-.pavatar.pchar{padding:0;overflow:hidden;box-shadow:inset 0 0 0 2px color-mix(in srgb,#000 8%,var(--ac))}
-.pavatar.pchar svg{width:88%;height:88%;margin-top:6%}
+.pavatar{position:relative;container-type:inline-size}
+.pavatar.pchar{padding:0;overflow:visible;background:var(--ac)}
+.pavatar.pchar img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover;-webkit-user-drag:none;user-select:none}
 .pavatar.pchar.xl{box-shadow:0 0 0 4px var(--rg-surface),0 0 0 6px var(--rg-red),0 8px 24px rgb(0 0 0 / .12)}
 .pchars{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .pav-o{min-height:96px;transition:border-color var(--rg-t),transform var(--rg-t-fast)}
 .pav-o:not(.lock):hover{border-color:var(--rg-line-strong)}
 .pav-o.lock{cursor:default;background:var(--rg-paper)}
-.pav-o.lock .pavatar svg{filter:grayscale(1) brightness(.35);opacity:.45}
+.pav-o.lock .pavatar img{filter:grayscale(1) brightness(.55) contrast(.8);opacity:.5}
 .pav-o.lock small{font-size:10px;line-height:1.3;text-align:center;color:var(--rg-mute)}
 #userchip .av.hasav{background:none;padding:0;width:34px;height:34px;display:grid;place-items:center}
 #userchip .av.hasav .pavatar{width:34px;height:34px;font-size:17px}
@@ -206,3 +207,24 @@ details:not(.wkgrp)>summary~.radgrid{margin-top:8px}
 .av.hasav .pavatar{width:100%;height:100%;font-size:15px}
 .av.big.hasav .pavatar{font-size:26px}
 .av.xl.hasav .pavatar{font-size:48px}
+
+
+/* Faz 6c: çerçeve ve rozet */
+.pavatar.hasfr{box-shadow:0 0 0 2px var(--rg-surface),0 0 0 4px var(--fr)}
+.pavatar.hasfr.xl,.pavatar.pchar.hasfr.xl{box-shadow:0 0 0 4px var(--rg-surface),0 0 0 8px var(--fr),0 8px 24px rgb(0 0 0 / .12)}
+.pavatar.hasfr.big{box-shadow:0 0 0 3px var(--rg-surface),0 0 0 6px var(--fr)}
+.avb{position:absolute;right:-6%;bottom:-6%;width:40%;height:40%;display:grid;place-items:center;border-radius:50%;background:var(--rg-surface);box-shadow:0 1px 3px rgb(0 0 0 / .25);font-style:normal;font-size:24cqw;line-height:1}
+@container (max-width:40px){.avb{display:none}}
+.pav-prev{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pav-prev .pavatar{width:72px;height:72px;font-size:34px;flex:none}
+.pavpick>b{display:block;margin-top:14px}
+.pav-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.pav-ch{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px 4px 6px;border:1px solid var(--rg-line);border-radius:999px;background:var(--rg-surface);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.pav-ch.on{border-color:var(--rg-ink);box-shadow:inset 0 0 0 1px var(--rg-ink);font-weight:600}
+.pav-ch.lock{cursor:default;opacity:.6;background:var(--rg-paper)}
+.pav-dot{width:22px;height:22px;border-radius:50%;background:var(--rg-surface);box-shadow:inset 0 0 0 5px var(--fr),0 0 0 1px var(--rg-line)}
+.pav-emo{width:24px;height:24px;display:grid;place-items:center;font-style:normal;font-size:16px}
+details.pav-seals{margin-top:14px}
+details.pav-seals summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}
+.pav-credit{font-size:11px;opacity:.8}
+.pav-btn .avb{right:auto;left:-4%}

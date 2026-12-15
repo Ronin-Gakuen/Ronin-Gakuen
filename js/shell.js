@@ -37,6 +37,7 @@ function chip() {
 window.addEventListener('hashchange', () => setTimeout(() => { add(); chip(); }, 0));
 window.addEventListener('rg-auth-ready', () => setTimeout(chip, 300));
 setInterval(chip, 4000);
+document.addEventListener('rg-avatar', chip);
 window.addEventListener('rg-auth-ready', add);
 window.addEventListener('rg-lang', add);
 setTimeout(add, 0); setTimeout(add, 700); setTimeout(add, 2000);
