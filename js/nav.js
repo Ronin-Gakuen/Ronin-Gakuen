@@ -123,6 +123,10 @@ function mount() {
   document.body.appendChild(bar);
   sub = document.createElement('nav'); sub.id = 'rgsub'; sub.className = 'rgsub'; sub.setAttribute('aria-label', T('Bölüm sayfaları', 'Section pages'));
   main.before(sub); // #view'in içi her rotada yeniden yazılır; şerit dışarıda durur
+  // klavye ve ekran okuyucu: menüyü atlayıp içeriğe geç (yalnız odaklanınca görünür)
+  const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'rg-skip'; skip.textContent = T('İçeriğe geç', 'Skip to content');
+  skip.onclick = () => { main.setAttribute('tabindex', '-1'); main.focus(); };
+  document.body.insertBefore(skip, document.body.firstChild);
   more = document.createElement('div'); more.id = 'rgmore'; more.hidden = true;
   document.body.appendChild(more);
   side.addEventListener('click', e => {
@@ -197,12 +201,17 @@ V.learn = {
       <p class="lead">${esc(T('Hepsi aynı ilerlemeye yazar. Ne çalışacağını bilmiyorsan Bugün sayfası sıradaki adımı seçer.', 'Everything feeds the same progress. Not sure what to study? Today picks the next step.'))}</p>
       <div class="row hero-acts"><a class="btn pri" href="#today">${esc(T('Bugünün planına git', "Go to today's plan"))}</a>${due ? `<a class="btn ind" href="#vocab">${esc(T(`${due} tekrar bekliyor`, `${due} reviews due`))}</a>` : ''}</div></div></section>
       ${nx ? `<a class="lt-next" href="#lesson-${nx.replace('.', '-')}"><span class="lt-ic jp" aria-hidden="true">次</span><span class="lt-t"><small>${esc(T('Sıradaki ders', 'Next lesson'))}</small><b>${esc(nx)} · ${esc(N5.lessons[nx].title)}</b></span><span class="lt-go" aria-hidden="true">›</span></a>` : ''}
+      ${!st ? `<p class="muted sm lt-load" role="status">${esc(T(`${L} ilerlemesi yükleniyor…`, `Loading ${L} progress…`))}</p>` : ''}
       <div class="lt-list">${rows}</div>
       <section class="card lt-more"><h3>${esc(T('Yardımcı sayfalar', 'Helper pages'))}</h3><div class="row"><a class="btn sm" href="#radicals">${esc(T('Radikaller', 'Radicals'))}</a><a class="btn sm" href="#kana-check">${esc(T('Kana tespiti', 'Kana check'))}</a><a class="btn sm" href="#guide">${esc(T('Nasıl çalışmalıyım?', 'How should I study?'))}</a></div></section>`;
   },
   bind() {
     const L = A.activeLevel ? A.activeLevel() : 'N5';
-    if (L !== 'N5' && A.loadLevel && !(A.levelProgress && A.levelProgress(L))) A.loadLevel(L).then(() => { if (/^#learn/.test(location.hash) && !A.sess) A.route(); }).catch(() => { });
+    if (L !== 'N5' && A.loadLevel && !(A.levelProgress && A.levelProgress(L))) A.loadLevel(L).then(() => { if (/^#learn/.test(location.hash) && !A.sess) A.route(); }).catch(() => {
+      const m = document.querySelector('.lt-load'); if (!m) return;
+      m.innerHTML = `${esc(T('İlerleme yüklenemedi; bağlantını kontrol et.', 'Could not load progress; check your connection.'))} <button type="button" class="btn sm" id="lt-retry">${esc(T('Tekrar dene', 'Try again'))}</button>`;
+      m.classList.add('bad'); const b = document.getElementById('lt-retry'); if (b) b.onclick = () => A.route();
+    });
   }
 };
 

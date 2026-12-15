@@ -201,3 +201,7 @@ html.rg-newnav nav#nav{display:none!important}
 .rh-sec .row{gap:8px;flex-wrap:wrap}
 .rh-tips{display:flex;flex-direction:column;gap:14px}
 .rh-tips .card{margin:0}
+.rg-skip{position:fixed;left:8px;top:-60px;z-index:100;padding:10px 16px;border-radius:10px;border:2px solid var(--indigo,#3b4cca);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.rg-skip:focus{top:8px}
+#view:focus{outline:none}
+.lt-load.bad{color:var(--red)}
