@@ -29,7 +29,8 @@ const P = {
   premium: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
   more: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   fold: '<path d="M14.5 6 8.5 12l6 6"/>',
-  fb: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'
+  fb: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  gelistirici: '<path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5.5l-3 13"/>'
 };
 const ic = k => `<svg class="rg-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</svg>`;
 
@@ -47,7 +48,10 @@ const G0 = () => [
   { id: 'profil', href: '#profile', t: T('Profil', 'Profile'), kids: [['profil', '#profile', T('Profil', 'Profile')], ['ilerleme', '#progress', T('İlerleme', 'Progress')], ['titles', '#titles', T('Unvanlar', 'Titles')], ['achievements', '#achievements', T('Başarımlar', 'Achievements')]] },
   { id: 'ayarlar', href: '#settings', t: T('Ayarlar', 'Settings') }
 ];
-const EXTRA = () => [['rehber', '#guide', T('Rehber', 'Guide')], ['premium', '#premium', 'Premium']];
+// Geliştirici düğmesi yalnız geliştirici hesabında görünür (A.reports.isAdmin, js/account.js). Sayfanın verileri ayrıca
+// Firestore kurallarıyla yalnız bu hesaba açıktır; düğme yalnızca kolay erişim içindir.
+const isDev = () => { try { return !!(A.reports && A.reports.isAdmin && A.reports.isAdmin()); } catch (e) { return false; } };
+const EXTRA = () => [['rehber', '#guide', T('Rehber', 'Guide')], ['premium', '#premium', 'Premium']].concat(isDev() ? [['gelistirici', '#developer', T('Geliştirici', 'Developer')]] : []);
 
 // adres → { g: ana alan, k: alt sayfa }
 function where() {
@@ -69,7 +73,7 @@ function where() {
     [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'],
     [/^(sosyal|u-)/, 'topluluk', 'sosyal'], [/^leaderboard/, 'topluluk', 'leaderboard'], [/^community/, 'topluluk', 'community'],
     [/^(profil|hesap|account)$/, 'profil', 'profil'], [/^ilerleme/, 'profil', 'ilerleme'], [/^(titles|ryo)/, 'profil', 'titles'], [/^achievements/, 'profil', 'achievements'],
-    [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir']
+    [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir'], [/^gelistirici$/, 'more', 'gelistirici']
   ];
   for (const [re, g, k] of R) if (re.test(h)) return { g, k };
   return { g: '', k: h };
@@ -245,6 +249,7 @@ addEventListener('hashchange', () => {
   setTimeout(render, 0);
 });
 addEventListener('rg-lang', () => setTimeout(render, 0));
+addEventListener('rg-user', () => setTimeout(render, 0)); // giriş/çıkışta geliştirici düğmesi görünsün/kalksın
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 // Uygulama ilk rotayı bu dosya yüklenmeden çizebilir: doğrudan #learn / #achievements ile açıldıysa yeniden çiz
 const again = () => { try { const h = A.rt((location.hash || '').slice(1)); if ((h === 'learn' && !document.querySelector('#view .lt-list')) || (h === 'achievements' && !document.querySelector('#view .ach-sec, #view .empty-st'))) { if (!A.sess) A.route(); } } catch (e) { } };
