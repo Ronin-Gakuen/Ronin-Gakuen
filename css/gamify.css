@@ -96,12 +96,14 @@ body.calm .tearn-rays,body.calm .tearn-crest .tcrest{animation:none}
 .lvpeek{margin:0 0 12px}
 /* Yolculuk: kilitli bölüm = gelecekteki hedef; geçilmiş bölüm = mühürlü */
 .psec.future{filter:none;opacity:1;background:var(--rg-paper);border-style:dashed}
-.psec.future .psec-seal{background:var(--rg-sunk);color:var(--rg-mute);position:relative;border:2px dashed var(--rg-line-strong)}
+.psec.future .psec-seal{writing-mode:horizontal-tb;font-size:16px;line-height:1;background:var(--rg-surface);color:var(--rg-ink-2);position:relative;border:2px dashed var(--rg-line-strong);box-shadow:none;text-shadow:none}
 .psec.future h3{color:var(--rg-ink-2)}
 .psec-lock{position:absolute;right:-8px;bottom:-8px;font-style:normal;font-size:16px;writing-mode:horizontal-tb}
 .psec.future:not(.nextup){opacity:.72}
 .psec.future:not(.nextup) .psec-h{padding-top:10px;padding-bottom:10px}
 .psec.future.nextup{border-color:var(--rg-indigo)}
+.psec-prog.lk{flex-direction:column;align-items:stretch;gap:4px}
+.psec-prog.lk .bar{width:100%;flex:none}
 .psec-prog.lk .bar i{background:var(--rg-indigo)}
 .psec.passed .psec-seal{background:var(--rg-ok)}
 .psec-pass{color:var(--rg-ok);font-weight:700;margin:6px 0 0}
@@ -120,3 +122,15 @@ body.calm .tearn-rays,body.calm .tearn-crest .tcrest{animation:none}
 .lb li.flash{animation:lb-flash 1.6s var(--rg-ease)}
 @keyframes lb-flash{0%,60%{box-shadow:0 0 0 3px var(--rg-red)}100%{box-shadow:none}}
 .rdline{margin:-6px 0 var(--rg-s4)}
+
+/* ---------- Ryo sayfası ---------- */
+.ryohero{display:flex;gap:var(--rg-s5);align-items:center}
+.ryohero h2{margin:2px 0}
+.ryo-coin{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f7d77a,#c0901f 70%,#8a6420);box-shadow:inset 0 0 0 4px rgb(255 255 255 / .35),var(--rg-sh-2);color:#5a3d05;font:700 34px/1 var(--rg-font-jp)}
+.ryohist{list-style:none;padding:var(--rg-s2) var(--rg-s4);margin:0}
+.ryohist li{display:grid;grid-template-columns:92px 1fr auto;gap:var(--rg-s3);padding:8px 0;border-bottom:1px solid var(--rg-line);align-items:center}
+.ryohist li:last-child{border-bottom:0}
+.ryohist .pos{color:var(--rg-ok)}.ryohist .neg{color:var(--rg-red-ink)}
+.ryoearn{padding-left:18px}
+a.pst{color:inherit;text-decoration:none}
+@media (max-width:599px){.ryohist li{grid-template-columns:1fr auto}.ryohist li span.muted{grid-column:1/-1}}

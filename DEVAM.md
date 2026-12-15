@@ -292,3 +292,12 @@ Ayrıntılı rapor: `docs/ogrenme-unvan-siralama-raporu.md` (18 başlık).
 - N4–N1 dilbilgisi, dinleme ve deneme sınavı havuzlarını genişletmek.
 - 師範 için "Usta öğretici" yerine "Dojo ustası" düşünülebilir.
 - Olay tamamlanmasını istemci bildiriyor; zarar günlük sınırla sınırlı. İleride sunucu tarafı doğrulama.
+
+## 2. tur (15 Ara) — Unvan, Yolculuk kilitleri, Ryo
+Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, `#titles`, kazanım ekranı), `css/gamify.css`.
+- Seviye erişimi `js/learn.js` (`A.levelUnlocked`, `A.maxLevelIdx`, `A.levelLockInfo`): N5; önceki seviyenin yeterliliği; seviye tespiti; eski ilerleme (`S.lvAcc`, bir kez).
+- Yolculuk'ta kilitli seviye = gelecek hedef kartı. Seçici kilitli seviyeyi seçtirmez.
+- Unvanlar yeni: Yolcu, Talebe, Ronin, Kılıççı, Usta vekili, Usta, Üstat. Karar: herkes yeni kurallarla (taban yok).
+- Ryo haftalık sınır 120, `#ryo` sayfası ve işlem geçmişi (`S.rw.h`).
+- N4–N1 ders: ön koşul notu ve sonuç sonrası yönlendirme.
+- Sonraki: Nişanları arma diline taşımak; N4–N1 içerik havuzları.

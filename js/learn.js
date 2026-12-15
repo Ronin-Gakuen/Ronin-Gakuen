@@ -268,4 +268,43 @@ A.route = function () {
 A.readinessCard = L => levelCard(L, true);
 // Oturum bittiğinde ve sayfa değişiminde yeni yeterlilikleri denetle
 window.addEventListener('hashchange', () => setTimeout(() => { try { A.checkLevelPass(); } catch (e) { } }, 300));
+
+/* ---------- N4–N1 ders akışı: ön koşul ve sonuçtan sonra yönlendirme ----------
+   Ders sayfası zaten "hedef → kalıp → açıklama → örnekler → dinleme → gölgeleme → hatalar → alıştırma → tekrar" sırasındadır.
+   Eksik iki adım burada eklenir (N5 dersleriyle aynı standart):
+     1) Ön koşul: bir önceki ders %80 ile bitmemişse dersin başında uyarı ve bağlantı (engellemez).
+     6) Gerekirse tekrar öner: alıştırma %80'in altındaysa açıklama/örneklere dönüş ve yanlışların tekrar listesine girdiği bilgisi;
+        geçince sıradaki ders. */
+(function lvLessonFlow() {
+  const views = A.lvViews; if (!views || !views.ders) return;
+  const d0 = views.ders, b0 = views.dersBind;
+  views.ders = (L, id) => {
+    const h = d0(L, id), D = (window.JD.lv || {})[L]; if (!D || !D.les[id]) return h;
+    const i = D.lesOrder.indexOf(id), prev = D.lesOrder[i - 1], pr = prev && (lvS(L).les || {})[prev];
+    if (!prev || (pr && pr.p >= 80)) return h;
+    const note = `<p class="notice sm lpre">${T(`Ön koşul: bu ders "${esc(D.les[prev].title)}" dersinin üzerine kurulur${pr ? ` (en iyi sonucun %${pr.p})` : ''}. Önce onu %80 ile bitirmeni öneririz.`, `Prerequisite: this lesson builds on "${esc(D.les[prev].title)}"${pr ? ` (your best ${pr.p}%)` : ''}. We suggest finishing it with 80% first.`)} <a href="#lv-${lo(L)}-lesson-${prev}">${T('Önceki derse git', 'Go to previous lesson')}</a></p>`;
+    return h.replace('<article class="lesson">', note + '<article class="lesson">');
+  };
+  views.dersBind = (L, id) => {
+    b0(L, id);
+    const btn = $('#l-quiz'); if (!btn || !btn.onclick) return;
+    const orig = btn.onclick, D = window.JD.lv[L], i = D.lesOrder.indexOf(id), next = D.lesOrder[i + 1];
+    btn.onclick = function () {
+      const ss = A.startSession;
+      A.startSession = (qs, o) => {
+        A.startSession = ss;
+        const od = o.onDone;
+        o.onDone = r => {
+          const x = od ? od(r) : {}, pass = r.pct >= 80;
+          const more = pass
+            ? `<div class="row center">${next ? `<a class="btn pri" href="#lv-${lo(L)}-lesson-${next}">${T('Sıradaki ders', 'Next lesson')}: ${esc(D.les[next].title)}</a>` : `<a class="btn pri" href="#readiness">${T(`${L} yeterliliğine bak`, `Check ${L} proficiency`)}</a>`}</div>`
+            : `<div class="card"><b>${T('Önerilen tekrar', 'Suggested review')}</b><ol class="sm"><li>${T('Dersin "Açıklama" ve "Örnek cümleler" bölümlerini yeniden oku.', 'Re-read the explanation and examples.')}</li><li>${T('Aşağıdaki yanlışlarına bak; bunlar tekrar kartlarına eklendi.', 'Look at your mistakes below; they were added to your reviews.')}</li><li>${T('Alıştırmayı yeniden çöz (%80 hedef).', 'Retake the practice (80% target).')}</li></ol><a class="btn" href="#lv-${lo(L)}-lesson-${id}">${T('Derse dön', 'Back to lesson')}</a></div>`;
+          return { ...x, pass, html: (x && x.html || '') + more };
+        };
+        return ss(qs, o);
+      };
+      try { return orig.apply(this, arguments); } finally { A.startSession = ss; }
+    };
+  };
+})();
 })();

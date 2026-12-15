@@ -72,6 +72,8 @@ const ryoOf = id => { const r = E.kinds[kindOf(id)].ryo; return typeof r === 'ob
 
 /* ---------- ryo defteri (yerel) ---------- */
 const oldBalance = () => { try { return Math.max(0, Math.floor(A.xp().xp / 10) - ((S().ryo && S().ryo.sp) || 0)); } catch (e) { return 0; } };
+// ISO hafta anahtarı (yerel gün için; sunucu UTC kullanır — küçük fark yalnız misafir defterini etkiler)
+const isoWeekL = d => { const t = new Date(d + 'T12:00:00Z'), day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day + 3); const y = t.getUTCFullYear(), f = new Date(Date.UTC(y, 0, 4)); return y + '_W' + String(1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0'); };
 function ledger() {
   const s = S();
   if (!s.rw || s.rw.v !== 1) {
@@ -85,15 +87,19 @@ function ledger() {
 A.rwTick = function () {
   const rw = ledger(); let got = 0, changed = false;
   if (rw.dk !== today()) { rw.dk = today(); rw.dr = 0; }
+  const wk = isoWeekL(today()); if (rw.wk !== wk) { rw.wk = wk; rw.wr = 0; }
+  rw.h = rw.h || [];
   for (const e of A.rwEvents()) {
     const K = E.kinds[kindOf(e.id)], prev = rw.ev[e.id] || 0, n = e.n || 1;
     if (prev >= n) continue;
     rw.ev[e.id] = n; changed = true;
     if (K.scope === 'count') continue;
     let r = ryoOf(e.id);
-    if (!K.nocap) { r = Math.max(0, Math.min(r, E.dayRyo - rw.dr)); rw.dr += r; }
+    if (!K.nocap) { r = Math.max(0, Math.min(r, E.dayRyo - rw.dr, E.weekRyo - (rw.wr || 0))); rw.dr += r; rw.wr = (rw.wr || 0) + r; }
     rw.earned += r; got += r;
+    if (r > 0) rw.h.unshift({ d: today(), id: e.id, r });
   }
+  if (rw.h.length > 60) rw.h.length = 60;
   // tarihli olay kayıtları bir hafta sonra silinir (kayıt büyümesin)
   const old = A.addDays(today(), -7);
   for (const id of Object.keys(rw.ev)) { const m = id.match(/(\d{4}-\d{2}-\d{2})$/); if (m && m[1] < old) { delete rw.ev[id]; delete rw.ack[id]; changed = true; } }
@@ -110,7 +116,7 @@ A.ryo = () => {
 };
 A.ryoSpend = n => {
   if (!(n > 0) || A.ryo() < n) return false;
-  const rw = ledger(); rw.sp += n;
+  const rw = ledger(); rw.sp += n; rw.h = rw.h || []; rw.h.unshift({ d: today(), id: 'spend', r: -n }); if (rw.h.length > 60) rw.h.length = 60;
   if (rw.srv && signedIn()) rw.srv.ryo -= n; // sunucuya seri koruması günüyle bildirilir (aşağıda)
   A.save(); return true;
 };
@@ -263,5 +269,35 @@ A.route = function () {
   A.stopSpeak && A.stopSpeak();
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === 'sosyal'));
   window.scrollTo(0, 0); render();
+};
+
+/* ---------- Ryo sayfası (#ryo): bakiye, günlük/haftalık sınır, işlem geçmişi ---------- */
+const RYO_LABEL = id => { const k = kindOf(id), p = id.split(':');
+  return { les: T(`Yeni ders (${p[1]} ${p[2]})`, `New lesson (${p[1]} ${p[2]})`), wk: T(`${p[2]}. hafta sınavı`, `Week ${p[2]} test`), rd: T('Okuma metni', 'Reading'), ls: T('Dinleme', 'Listening'),
+    mockp: T(`${p[1]} deneme sınavı geçildi`, `${p[1]} mock passed`), lvp: T(`${p[1]} seviye yeterliliği`, `${p[1]} level proficiency`), goal: T('Günlük hedef', 'Daily goal'),
+    stk: T(`${p[1]} günlük seri`, `${p[1]}-day streak`), bdg: T('Başarım', 'Achievement') }[k] || (id === 'spend' ? T('Seri koruması', 'Streak protection') : id); };
+function ryoHtml() {
+  A.rwTick(); const rw = ledger(), bal = A.ryo(), srv = signedIn() && rw.srv && rw.srv.uid === A.account.user.uid;
+  const wkR = srv && A.lgMe ? A.lgMe.weekRyo : (rw.wr || 0), dR = rw.dk === today() ? rw.dr : 0;
+  const bar = (v, m) => `<div class="bar"><i style="width:${Math.min(100, Math.round(v / m * 100))}%"></i></div>`;
+  const hist = (rw.h || []).slice(0, 30);
+  return `<div class="crumbs"><a href="#profile">${T('Profil', 'Profile')}</a></div>
+   <section class="ryohero card"><div class="ryo-coin" aria-hidden="true"><span lang="ja">両</span></div><div><small class="muted">${T('Ryo bakiyen', 'Your ryo balance')}</small><h2>${num(bal)} <span class="muted">ryo</span></h2>
+    <p class="sm muted">${srv ? T('Bakiye sunucuda tutulur; cihazlar arasında aynıdır.', 'Balance is kept on the server and is the same on all devices.') : T('Misafir: bakiye bu cihazda. Hesap açınca aktarılır.', 'Guest: balance is on this device and moves to your account when you sign up.')}</p></div></section>
+   <div class="grid2"><div class="card"><div class="row between"><b>${T('Bugün', 'Today')}</b><span class="sm">${dR}/${E.dayRyo}</span></div>${bar(dR, E.dayRyo)}</div>
+    <div class="card"><div class="row between"><b>${T('Bu hafta', 'This week')}</b><span class="sm">${wkR}/${E.weekRyo}</span></div>${bar(wkR, E.weekRyo)}</div></div>
+   <p class="sm muted">${T(`Ryo sınırlıdır: günde en fazla ${E.dayRyo}, haftada en fazla ${E.weekRyo} (seviye yeterliliği ve seri kilometre taşları hariç). Aynı etkinliği tekrar etmek ryo vermez. Ryo puan (sıralama) değildir.`, `Ryo is limited: max ${E.dayRyo} a day and ${E.weekRyo} a week (level proficiency and streak milestones excluded). Repeating an activity gives none. Ryo is not leaderboard points.`)}</p>
+   <h3>${T('Nereye harcanır?', 'What is it for?')}</h3><div class="card"><p class="sm"><b>${T('Seri koruması', 'Streak protection')}</b> — ${E.freezeCost} ryo: ${T('çalışamadığın bir günde serin bozulmaz. Seri sayfasından kullanılır.', 'keeps your streak on a day you could not study. Used from the streak card.')}</p>
+    <p class="sm muted">${T('İleride kozmetik ve temalar eklenebilir; şimdilik başka mağaza yok.', 'Cosmetics and themes may come later; there is no other shop for now.')}</p></div>
+   <h3>${T('Nasıl kazanılır?', 'How to earn')}</h3><ul class="sm ryoearn"><li>${T('Yeni bir dersi ilk kez bitirmek', 'Finishing a new lesson')}: ${E.kinds.les.ryo}</li><li>${T('Haftalık sınavı ilk kez geçmek', 'Passing a weekly test')}: ${E.kinds.wk.ryo}</li><li>${T('Okuma / dinleme', 'Reading / listening')}: ${E.kinds.rd.ryo}</li><li>${T('Deneme sınavını geçmek', 'Passing a mock exam')}: ${E.kinds.mockp.ryo}</li><li>${T('Günlük hedef', 'Daily goal')}: ${E.kinds.goal.ryo}</li><li>${T('Seviye yeterliliği', 'Level proficiency')}: ${E.kinds.lvp.ryo}</li><li>${T('Seri 7 / 30 / 100 / 365 gün', 'Streak 7 / 30 / 100 / 365 days')}: ${Object.values(E.kinds.stk.ryo).join(' / ')}</li></ul>
+   <h3>${T('İşlem geçmişi', 'History')}</h3>${hist.length ? `<ol class="card ryohist">${hist.map(h => `<li><span class="muted sm">${esc(h.d)}</span><span>${esc(RYO_LABEL(h.id))}</span><b class="${h.r < 0 ? 'neg' : 'pos'}">${h.r > 0 ? '+' : ''}${h.r}</b></li>`).join('')}</ol>` : `<p class="card muted sm">${T('Henüz kayıt yok. Bir ders bitirdiğinde burada görünür.', 'Nothing yet. Finish a lesson and it shows up here.')}</p>`}
+   <p class="sm muted">${T('Geçmiş bu cihazda tutulur (son 60 işlem). Bu değişiklikten önceki bakiyen başlangıç bakiyesi olarak korunur.', 'History is kept on this device (last 60). Your earlier balance is kept as the opening balance.')}</p>`;
+}
+const rr0 = A.route;
+A.route = function () {
+  const h = A.rt((location.hash || '').slice(1));
+  if (h !== 'ryo' || A.sess) return rr0.apply(this, arguments);
+  A.stopSpeak && A.stopSpeak();
+  $('#view').innerHTML = ryoHtml(); window.scrollTo(0, 0);
 };
 })();
