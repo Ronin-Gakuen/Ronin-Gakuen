@@ -255,6 +255,40 @@ değeri; menüde Kitsune'nin Yolu, Premium, Discord yok; sabit "Bildir" balonu i
   kilitli 9 karakter ve 5 öğe tıklanamıyor, eski 'tanuki' mührü çerçeve+rozetle çiziliyor; hata 0. Cihazda test edilmedi.
 - PR 31 (herkese açık avatar) bu commit'ten sonra güncellenmeli: çerçeve/rozet de yayınlansın, kural listesine yeni kimlikler.
 
+## Yeniden tasarım (2026-12-15 talimatı, bölüm 2–3): Bugün dışındaki sayfaların yerleşimi
+- Bugün sayfasına DOKUNULMADI (hub.js / today.js / Bugün CSS'i değişmedi); tasarım dili ondan alındı: hafif kırmızı tonlu
+  odak kartı, 16 px köşeli düz kartlar, 14 px satırlar, 40 px simge kareleri, kırmızı "şimdi" çizgisi.
+- Yeni `js/layout.js`: görünümler HTML'ini aynen üretir; #view çizildikten sonra üst düzey öğeler sayfaya özgü tarifle dört
+  bölgeye taşınır (.pg-hero, .pg-main, .pg-side, .pg-tail). Öğeler taşındığı için olay dinleyicileri ve id'ler korunur.
+  Bugün, Yolculuk, giriş/hesap ve soru (oturum) ekranları kapsam dışı. Veri, hesap, Firebase değişmedi.
+- Yeni `css/layout.css`: üç ayrı yerleşim. Telefon ≤760 (tek sütun, sayfaya göre sıra), tablet 761–1023 (başlık altında iki
+  sütunlu panel şeridi, 2–3 sütunlu ızgaralar), masaüstü ≥1024 (içerik + 280–320 px sağ panel; Ders, Kelime, Kanji, Kana,
+  Radikaller, Premium'da yapışkan).
+- Sayfa tarifleri: Dersler (numaralı hafta çizelgesi + seviye durumu paneli), Ders detayı (masaüstünde yapışkan içindekiler,
+  telefonda kayan bölüm çipleri), Kelime (çalış paneli + liste), Kanji (ustalık + sınav paneli, tam genişlik ızgara), Kana
+  (alıştırma kur paneli, telefonda yana kayan seçenekler), Okuma, Dinleme (numaralı çalma listesi), Sınavlar (haftalık sınav
+  merdiveni + deneme/genel testler paneli), Program (takvim: kapalı haftalar ızgara, açık hafta tam genişlik), İlerleme,
+  Profil, Kitsune'nin Yolu (telefonda yatay bölüm rafları), Rehber (iki sütun akış), Radikaller, Ayarlar (iki sütun pano),
+  Topluluk, Geri bildirim (bildirim yaz düğmesi), Arkadaşlar (misafir), Premium, sınav giriş ve ders içi okuma/dinleme (dar odak).
+- Soru/sınav/sonuç ekranları (.sess): telefonda alt menü gizlenir (tam odak, gövdede `pg-sess`), şıklar 56 px, sonuç
+  ekranında "Devam" düğmeleri altta yapışkan; masaüstünde ortalanmış sınav kâğıdı, şıklar iki sütun.
+- Açılır pencereler (#modal): telefonda alttan açılan sayfa (tutamaklı), tablet/masaüstünde ortada kart.
+- İlerleme yan paneli öğrenme dizisinin yeni unvan kartını (.tcard, A.titleCard) da alır.
+- Test: PR 32'nin ucuna (9e387fa5) eklenerek yerelde Playwright ile 21 sayfa × 390/820/1440 px; JS hatası 0, yatay taşma 0.
+  Bugün ve Yolculuk: aynı commit'te layout dosyaları varken/yokken piksel karşılaştırması, 6/6 ekranda 0 fark.
+  Karşılaştırma görselleri: proje dosyaları `tasarim/yeniden-tasarim/`. Cihazda test edilmedi. sw.js 202612151300.
+
+## Navigasyon ve geri bildirim (2026-12-15 03:03 talimatı)
+- js/nav.js + css/nav.css: eski düz menü (#nav) gizlendi, silinmedi. Yedi ana alan: Bugün · Yolculuk (Öğrenme yolu, Kitsune'nin Yolu) · Öğren (Genel bakış, Program, Dersler, Kana, Kanji, Kelime, Okuma, Dinleme) · Sınavlar (Sınavlar, Deneme, Seviye tespiti) · Topluluk (Arkadaşlar, Sıralama, Discord) · Profil (Profil, İlerleme, Unvanlar, Başarımlar) · Ayarlar; ek: Rehber, Premium, Geri bildirim.
+  - telefon ≤760: altta 5 sekme (Bugün, Yolculuk, Öğren, Sınavlar, Daha fazla); "Daha fazla" alttan açılan sayfa. Alanın alt sayfaları sayfanın üstünde çip şeridi.
+  - tablet 761–1023: üstte 7 alan + çip şeridi. masaüstü ≥1024: solda gruplu, açılır, daraltılabilir menü (localStorage rg-nav-c; 1280 altı varsayılan dar).
+  - Yeni sayfalar: #learn (Öğren genel bakış), #achievements (Başarımlar).
+  - Sayfa değişince açık kalan pencere (#modal) kapanır (data-keep olan hariç).
+- js/feedback.js: "Bildir" menüden kalktı, #report adresi duruyor. Telefonda her sayfanın altında küçük "Bu sayfa hakkında geri bildirim" satırı; tablet/masaüstünde sağ alttaki 💬; masaüstü menüsünde ve "Daha fazla"da "Geri bildirim".
+  Giriş yapmışsa js/account.js'deki eski akış; misafirse üyeliksiz form → POST /api/feedback (worker/feedback.js) → reports/g_<dilim>_<rastgele>, uid "guest". Firestore kuralları DEĞİŞMEDİ (Worker hizmet hesabıyla yazar).
+  Koruma: Origin, IP başına dk'da 2 (RL_EMAIL "fb:" anahtarı) + 10 (RL_IP), metin 3–2000, tuzak alan. Worker yayınlanmadan (main'e birleşme) misafir gönderimi "henüz açık değil" der.
+- js/ads.js: telefondaki banner yeri artık yeni alt menüye (#rgbar) göre hesaplanır.
+
 ## Sonraki adımlar
 - Faz 3b: alt menü Bugün · Yolculuk · Çalış · Sınavlar · Menü (kullanıcı onayı bekleniyor), gruplu Menü,
   sabit Bildir balonunun kaldırılması.

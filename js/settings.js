@@ -1,6 +1,6 @@
-/* Ronin Gakuen — sade Ayarlar sayfası.
-   Önceki modüllerin (app.js, levels.js, motivation.js, ui.js) ayar kartlarının yerini alır; ayar anahtarları aynıdır.
-   Sık kullanılanlar üstte, nadir kullanılanlar kapalı "Gelişmiş" bölümünde. */
+/* Ronin Gakuen — Ayarlar sayfası (10 kategori: Hesap, Görünüm, Öğrenme tercihleri, Ses, Bildirimler, Gizlilik,
+   Erişilebilirlik, Dil, Reklam ve gizlilik tercihleri, Hakkında).
+   Önceki modüllerin (app.js, levels.js, motivation.js, ui.js) ayar kartlarının yerini alır; ayar anahtarları ve denetim kimlikleri aynıdır. */
 (function () {
 'use strict';
 const A = window.APP, { $, $$, esc, today } = A, V = A.V;
@@ -9,58 +9,82 @@ const sw = (id, on, label, hint) => `<label class="sw-row"><span><b>${label}</b>
 const row = (label, ctl, hint) => `<div class="set-row"><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span>${ctl}</div>`;
 const sel = (id, opts, cur, attr) => `<select id="${id}" ${attr || ''}>${opts.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
+// Ayarlar 10 kategoride (2026-12-15 talimatı, bölüm 6). Her denetim gerçekten bir şeyi değiştirir; başka sayfada yaşayan
+// ayarlar (profil görünürlüğü, sıralamada görünme, hesap silme) kopyalanmaz, oraya bağlantı verilir.
+const CATS = () => [
+  ['hesap', '👤', T('Hesap', 'Account')], ['gorunum', '🎨', T('Görünüm', 'Appearance')], ['ogrenme', '📚', T('Öğrenme tercihleri', 'Learning')],
+  ['ses', '🔊', T('Ses', 'Sound')], ['bildirim', '🔔', T('Bildirimler', 'Notifications')], ['gizlilik', '🔒', T('Gizlilik', 'Privacy')],
+  ['erisim', '♿', T('Erişilebilirlik', 'Accessibility')], ['dil', '🌐', T('Dil', 'Language')], ['reklam', '📢', T('Reklam ve gizlilik tercihleri', 'Ads and privacy choices')],
+  ['hakkinda', 'ℹ️', T('Hakkında', 'About')]
+];
+const inTR = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Istanbul'; } catch (e) { return false; } })();
+const sec = (id, body, lead) => { const c = CATS().find(x => x[0] === id); return `<section class="card set st-sec" id="set-${id}" aria-labelledby="seth-${id}"><h3 id="seth-${id}"><span class="st-ic" aria-hidden="true">${c[1]}</span>${c[2]}</h3>${lead ? `<p class="muted sm st-lead">${lead}</p>` : ''}${body}</section>`; };
+const link = (href, label, hint, ext) => `<a class="set-row st-link" href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><span class="st-go" aria-hidden="true">›</span></a>`;
+
 V.ayarlar = {
   html() {
     const s = A.S.settings, acc = A.account && A.account.user, prof = A.account && A.account.profile;
     const rm = s.remind || {}, DAYS = [['MO', T('Pzt', 'Mon')], ['TU', T('Sal', 'Tue')], ['WE', T('Çar', 'Wed')], ['TH', T('Per', 'Thu')], ['FR', T('Cum', 'Fri')], ['SA', T('Cmt', 'Sat')], ['SU', T('Paz', 'Sun')]];
     const rdays = rm.days || DAYS.map(d => d[0]);
     const langs = Object.entries((window.JD && JD.i18n) || { tr: { name: 'Türkçe' }, en: { name: 'English' } }).filter(([k]) => k === 'tr' || k === 'en').map(([k, p]) => [k, p.name]);
-    const PLAN = A.PLAN || [];
-    return `<h2>${T('Ayarlar', 'Settings')}</h2>
-    <div class="card set">
-      <h3>${T('Genel', 'General')}</h3>
-      ${row(T('Dil', 'Language'), sel('st-ui', langs, s.ui || 'tr', 'data-noi18n'))}
-      ${row(T('Tema', 'Theme'), sel('st-theme', [['auto', T('Sistem', 'System')], ['light', T('Açık', 'Light')], ['dark', T('Koyu', 'Dark')]], s.theme || 'auto'))}
-      ${row(T('Yazı boyutu', 'Text size'), sel('st-fs', [[90, T('Küçük', 'Small')], [100, T('Normal', 'Normal')], [115, T('Büyük', 'Large')], [130, T('Çok büyük', 'Extra large')]], s.fs || 100))}
-    </div>
-    <div class="card set">
-      <h3>${T('Çalışma', 'Study')}</h3>
+    const premium = document.documentElement.classList.contains('premium');
+    const consent = (() => { try { return localStorage.getItem('rg-ad-consent') || ''; } catch (e) { return ''; } })();
+    const lastB = A.S.lastBackup;
+    const L = A.activeLevel ? A.activeLevel() : 'N5';
+    const nav = `<nav class="st-idx" aria-label="${T('Ayar kategorileri', 'Settings categories')}"><ul>${CATS().map(([k, ic, t]) => `<li><button type="button" data-st="${k}"><span aria-hidden="true">${ic}</span>${t}</button></li>`).join('')}</ul></nav>`;
+    return `<div class="pg pg-set2">
+    <section class="hero st-hero"><div><div class="lvl-tag">設定 · ${T('Ayarlar', 'Settings')}</div><h2>${T('Ayarlar', 'Settings')}</h2>
+      <p class="lead">${T('Değişiklikler hemen uygulanır ve bu cihazda saklanır; giriş yaptıysan hesabına da eşitlenir.', 'Changes apply immediately and are saved on this device; if you are signed in they also sync to your account.')}</p></div></section>
+    <div class="st-wrap">${nav}<div class="st-body">
+    ${sec('hesap', `${acc ? row(`☁️ ${esc((prof && prof.username) || T('Hesabın', 'Your account'))}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor. Şifre, e-posta ve hesap silme Hesabım sayfasında.', 'Your progress is saved to your account. Password, email and account deletion are on the My account page.'))
+            : row(T('Misafir olarak kullanıyorsun', 'You are using it as a guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
+      <div class="set-row col"><span><b>${T('Yedek', 'Backup')}</b><small>${lastB ? T(`Son yedek: ${esc(lastB)}`, `Last backup: ${esc(lastB)}`) : T('Henüz yedek almadın.', 'No backup yet.')} ${T('Yedek, tüm ilerlemeni tek bir dosyada saklar.', 'A backup keeps all your progress in one file.')}</small></span>
+        <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf" tabindex="0" role="button">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div></div>
+      <details class="set-more danger"><summary>${T('Bu cihazdaki tüm ilerlemeyi sıfırla', 'Reset all progress on this device')}</summary><p class="muted sm">${T('Önce yedek indir. Sıfırlamadan önceki durum bu tarayıcıda bir kopya olarak saklanır. Onay için SIFIRLA yaz.', 'Download a backup first. The previous state is kept as a copy in this browser. Type RESET to confirm.')}</p>
+        <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>`)}
+    ${sec('gorunum', `${row(T('Tema', 'Theme'), sel('st-theme', [['auto', T('Sistem', 'System')], ['light', T('Açık', 'Light')], ['dark', T('Koyu', 'Dark')]], s.theme || 'auto'))}
+      ${row(T('Yazı boyutu', 'Text size'), sel('st-fs', [[90, T('Küçük', 'Small')], [100, T('Normal', 'Normal')], [115, T('Büyük', 'Large')], [130, T('Çok büyük', 'Extra large')]], s.fs || 100), T('Tüm uygulamadaki yazıları büyütür.', 'Scales text across the app.'))}
+      ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım ya da unvan kazanınca', 'When you earn a badge or title'))}`)}
+    ${sec('ogrenme', `${row(T('Çalıştığın seviye', 'Your level'), sel('st-lv', ['N5', 'N4', 'N3', 'N2', 'N1'].map(x => [x, 'JLPT ' + x]), L), T('Bugün, Öğren ve Sınavlar bu seviyeyi gösterir. Üst çubuktaki seviye düğmesiyle de değişir.', 'Today, Learn and Exams follow this level. The level button in the top bar changes it too.'))}
       <div class="set-row col"><span><b>${T('Günlük hedef', 'Daily goal')}</b><small>${T('Günün programı bu süreye göre ayarlanır.', 'Today\'s plan is scaled to this time.')}</small></span>
         <div class="chips">${[15, 30, 45, 60, 90].map(m => `<label class="chip"><input type="radio" name="min" value="${m}" ${s.minutes === m ? 'checked' : ''}><span>${m} ${T('dk', 'min')}</span></label>`).join('')}</div></div>
-      ${sw('furi', s.furigana, T('Furigana', 'Furigana'), T('Kanjilerin üstünde okunuşu göster', 'Show readings above kanji'))}
+      ${row(T('Günlük tekrar hedefi', 'Daily review goal'), sel('st-rg', [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [100, '100']], s.reviewGoal || 30), T('Kelime sayfasındaki günlük tekrar sayacı bu hedefe göre dolar.', 'The daily review counter on the Vocabulary page fills toward this goal.'))}
       ${row(T('Öğrenildi sayılması için', 'Counts as learned after'), sel('st-mg', [[5, T('5 doğru', '5 correct')], [10, T('10 doğru', '10 correct')], [20, T('20 doğru', '20 correct')]], A.masteryGoal ? A.masteryGoal() : 10), T('Yanlış cevap ilerlemeyi geri alır.', 'Wrong answers set progress back.'))}
-    </div>
-    <div class="card set">
-      <h3>${T('Ses', 'Sound')}</h3>
-      ${sw('slowdef', s.slow, T('Yavaş telaffuz', 'Slow pronunciation'), T('Japonca sesleri %70 hızda çal', 'Play Japanese audio at 70% speed'))}
+      ${row(T('Kana testi', 'Kana quiz'), sel('st-km', [['type', T('Okunuşu yaz (romaji)', 'Type the reading (romaji)')], ['mc', T('Şıklardan seç', 'Multiple choice')]], s.kanaMode || 'type'))}
+      ${sw('furi', s.furigana, T('Furigana', 'Furigana'), T('Kanjilerin üstünde okunuşu göster. Üst çubuktaki 字 düğmesiyle her sayfada açıp kapatabilirsin.', 'Show readings above kanji. The 字 button in the top bar toggles it on any page.'))}`)}
+    ${sec('ses', `${sw('slowdef', s.slow, T('Yavaş telaffuz', 'Slow pronunciation'), T('Japonca sesleri %70 hızda çal', 'Play Japanese audio at 70% speed'))}
       ${sw('st-sfx', s.sfx !== false, T('Efekt sesleri', 'Sound effects'), T('Doğru/yanlış cevapta kısa ton', 'Short tone on right/wrong answers'))}
       <div class="row"><button class="btn sm" data-say="こんにちは。にほんごの べんきょうを がんばりましょう。">🔊 ${T('Sesi dene', 'Test voice')}</button></div>
-      <details class="set-more"><summary>${T('İnternetsiz ses paketleri', 'Offline audio packs')}</summary><p class="muted sm">${T('İndirilen paketler internet yokken de çalar.', 'Downloaded packs play without internet.')}</p><div id="packs" class="stack"><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></div>
-        <p class="muted sm">${esc(A.audioLabel ? A.audioLabel() : '')} · ${T('Ses kredisi', 'Voice credit')}: ${esc(A.AUDIO_CREDIT || '')}</p></details>
-    </div>
-    <div class="card set">
-      <h3>${T('Hatırlatma', 'Reminder')}</h3>
-      <div class="set-row col"><span><b>${T('Her gün çalışma hatırlatması', 'Daily study reminder')}</b><small>${T('Takvimine eklenir; uygulama kapalıyken de hatırlatır.', 'Added to your calendar; works even when the app is closed.')}</small></span>
-        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div>
+      <details class="set-more st-packs"><summary>${T('İnternetsiz ses paketleri', 'Offline audio packs')}</summary><p class="muted sm">${T('İndirilen paketler internet yokken de çalar.', 'Downloaded packs play without internet.')}</p><div id="packs" class="stack"><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></div>
+        <p class="muted sm">${esc(A.audioLabel ? A.audioLabel() : '')} · ${T('Ses kredisi', 'Voice credit')}: ${esc(A.AUDIO_CREDIT || '')}</p></details>`)}
+    ${sec('bildirim', `<div class="set-row col"><span><b>${T('Her gün çalışma hatırlatması', 'Daily study reminder')}</b><small>${T('Takvimine eklenir; uygulama kapalıyken de hatırlatır.', 'Added to your calendar; works even when the app is closed.')}</small></span>
+        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div>
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
-      ${sw('rm-notif', rm.notif, T('Uygulama açıkken bildir', 'Notify while the app is open'), T('O gün henüz çalışmadıysan', 'If you haven\'t studied yet that day'))}
-    </div>
-    <div class="card set">
-      <h3>${T('Hesap ve veriler', 'Account and data')}</h3>
-      ${acc ? row(`☁️ ${esc((prof && prof.username) || '')}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor.', 'Your progress is saved to your account.'))
-            : row(T('Misafir', 'Guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
-      ${acc ? row(`🎌 ${T('Sıralama', 'Leaderboard')}`, `<a class="btn sm" href="#leaderboard">${T('Tercihler', 'Preferences')}</a>`, T('Katılım isteğe bağlı; ülke seçimi ve sıralamadan çıkma buradan.', 'Optional; choose a country or leave the leaderboard here.')) : ''}
-      ${A.adsConsentAvailable && A.adsConsentAvailable() ? row(`📣 ${T('Reklam izinleri', 'Ad consent')}`, `<button class="btn sm" id="st-adc">${T('Değiştir', 'Change')}</button>`, T('Kişiselleştirilmiş reklam iznini yeniden seç. Premium\'da reklam ve izin penceresi yoktur.', 'Choose again whether ads may be personalised. Premium has no ads or consent prompts.')) : ''}
-      <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div>
-    </div>
-    <details class="card set set-adv"><summary><b>${T('Gelişmiş', 'Advanced')}</b></summary>
-      ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım kazanınca', 'When you earn a badge'))}
-      ${sw('st-calm', s.calm, T('Hareketleri azalt', 'Reduce motion'), T('Animasyon ve konfeti yok', 'No animations or confetti'))}
-      ${sw('st-hc', s.hc, T('Yüksek kontrast', 'High contrast'))}
-      <div class="row"><button class="btn sm" id="st-keys">⌨ ${T('Klavye kısayolları', 'Keyboard shortcuts')}</button></div>
-      <details class="set-more danger"><summary>${T('Tüm ilerlemeyi sıfırla', 'Reset all progress')}</summary><p class="muted sm">${T('Geri alınamaz. Önce yedek indir. Onay için SIFIRLA yaz.', 'Can\'t be undone. Download a backup first. Type RESET to confirm.')}</p>
-        <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>
-      <div class="row"><a class="btn sm" href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">🔒 ${T('Gizlilik politikası', 'Privacy policy')}</a><a class="btn sm" href="terms.html#${T('tr', 'en')}" target="_blank" rel="noopener">📄 ${T('Kullanım koşulları', 'Terms of use')}</a></div>
+      ${sw('rm-notif', rm.notif, T('Uygulama açıkken bildir', 'Notify while the app is open'), T('O gün henüz çalışmadıysan; tarayıcı izin ister', 'If you haven\'t studied yet that day; the browser asks for permission'))}`)}
+    ${sec('gizlilik', `${link('#profile', T('Profilimi kimler görebilir', 'Who can see my profile'), T('Profil sayfasındaki "Gizlilik" bölümünde', 'In the "Privacy" part of your Profile'))}
+      ${A.lgSync ? link('#leaderboard', T('Sıralamaya katılım', 'Leaderboard participation'), T('İsteğe bağlı; katılma, ülke seçimi ve sıralamadan çıkma Sıralama sayfasında', 'Optional; join, pick a country or leave on the Leaderboard page')) : ''}
+      ${acc ? link('#account', T('Hesabımı sil', 'Delete my account'), T('Hesabım sayfasında, onaylı', 'On the My account page, with confirmation')) : ''}
+      ${link('privacy.html#' + T('tr', 'en'), T('Gizlilik politikası', 'Privacy policy'), T('Hangi verinin nerede saklandığı', 'What data is stored where'), true)}
+      <p class="muted sm">${acc ? T('İlerlemen bu cihazda ve hesabında (Firebase) saklanır.', 'Your progress is stored on this device and in your account (Firebase).') : T('Misafirken ilerlemen yalnız bu tarayıcıda saklanır; sunucuya gönderilmez.', 'As a guest your progress stays in this browser only; it is not sent to a server.')}</p>`)}
+    ${sec('erisim', `${sw('st-hc', s.hc, T('Yüksek kontrast', 'High contrast'), T('Gri yazıları koyulaştırır, bağlantıların altını çizer', 'Darker grey text, underlined links'))}
+      ${sw('st-calm', s.calm, T('Hareketleri azalt', 'Reduce motion'), T('Animasyon ve konfeti yok. Cihazında "hareketi azalt" açıksa zaten azaltılır.', 'No animations or confetti. Already reduced if your device asks for less motion.'))}
+      <div class="set-row"><span><b>${T('Klavye kısayolları', 'Keyboard shortcuts')}</b><small>${T('Sorularda 1–4 ile şık seçme, Enter ile devam', 'Pick answers with 1–4, continue with Enter')}</small></span><button class="btn sm" id="st-keys">⌨ ${T('Göster', 'Show')}</button></div>
+      <p class="muted sm">${T('Yazı boyutu Görünüm\'de, furigana Öğrenme tercihleri\'nde.', 'Text size is under Appearance, furigana under Learning.')}</p>`)}
+    ${sec('dil', `${row(T('Arayüz dili', 'App language'), sel('st-ui', langs, s.ui || 'tr', 'data-noi18n'), T('Değiştirince sayfa yenilenir.', 'The page reloads when you change it.'))}
+      <p class="muted sm">${T('Japonca içerik her dilde aynıdır; açıklamalar ve çeviriler seçtiğin dilde gösterilir.', 'Japanese content is the same in every language; explanations and translations follow your choice.')}</p>`)}
+    ${sec('reklam', premium ? `<p>${T('Premium üyesin: reklam gösterilmiyor ve reklam kodu yüklenmiyor.', 'You are Premium: no ads are shown and no ad code is loaded.')}</p>`
+      : `${A.adsConsentAvailable ? (A.adsConsentAvailable() ? row(T('Reklam izinleri', 'Ad consent'), `<button class="btn sm" id="st-adc">${T('Yeniden seç', 'Choose again')}</button>`, T('Kişiselleştirilmiş reklam iznini yeniden seçersin; izin penceresi tekrar açılır.', 'Choose again whether ads may be personalised; the consent window opens again.')) : `<p class="muted sm">${T('Bu cihazda değiştirilecek bir reklam izni yok.', 'There is no ad consent to change on this device.')}</p>`)
+        : inTR ? `<div class="set-row col"><span><b>${T('Kişiselleştirilmiş reklam', 'Personalized ads')}</b><small id="st-adc-now">${consent === 'yes' ? T('Şu an: izin verdin.', 'Now: allowed.') : consent === 'no' ? T('Şu an: kişiselleştirilmemiş reklam.', 'Now: non-personalized ads.') : T('Şu an: seçim yapılmadı (kişiselleştirilmemiş reklam).', 'Now: no choice yet (non-personalized ads).')}</small></span>
+        <div class="row" role="group" aria-label="${T('Kişiselleştirilmiş reklam', 'Personalized ads')}"><button class="btn sm ${consent === 'no' || !consent ? 'on' : ''}" data-adc="no" aria-pressed="${consent !== 'yes'}">${T('Kişiselleştirme', 'Don\'t personalize')}</button><button class="btn sm ${consent === 'yes' ? 'on' : ''}" data-adc="yes" aria-pressed="${consent === 'yes'}">${T('İzin ver', 'Allow')}</button></div></div>
+        <p class="muted sm">${T('Seçimin bir sonraki sayfa yüklemesinde tam uygulanır. İzin vermesen de reklam görürsün, ama ilgi alanına göre seçilmez.', 'Your choice fully applies on the next page load. Without permission you still see ads, but not interest-based ones.')}</p>`
+        : `<p class="muted sm">${T('Bulunduğun bölgede reklam izni Google\'ın kendi onay penceresiyle sorulur (Avrupa ve İngiltere\'de); orada verdiğin seçim geçerlidir.', 'In your region ad consent is asked by Google\'s own consent window (in Europe and the UK); the choice you make there applies.')}</p>`}
+        <p class="muted sm">${T('Reklamlar yalnız sakin sayfaların en altında görünür; ders, alıştırma ve sınav sırasında görünmez.', 'Ads only appear at the bottom of calm pages, never during lessons, practice or exams.')}</p>
+        ${link('#premium', T('Reklamsız kullanım: Premium', 'Ad-free: Premium'))}`)}
+    ${sec('hakkinda', `<p class="muted sm">Ronin Gakuen · 浪人学園 · ${T('JLPT N5\'ten N1\'e Japonca', 'Japanese from JLPT N5 to N1')}</p>
+      ${link('#guide', T('Rehber: uygulama nasıl kullanılır', 'Guide: how to use the app'))}
+      <button type="button" class="set-row st-link" data-feedback><span><b>${T('Geri bildirim gönder', 'Send feedback')}</b><small>${T('Hata, öneri, içerik yanlışı', 'Bug, idea, content error')}</small></span><span class="st-go" aria-hidden="true">›</span></button>
+      ${link('#community', T('Topluluk', 'Community'), 'Discord')}
+      ${link('terms.html#' + T('tr', 'en'), T('Kullanım koşulları', 'Terms of use'), '', true)}
       <details class="set-more"><summary>${T('Kaynaklar ve lisanslar', 'Sources and licences')}</summary>
        <p class="muted sm">${T('Bu veriler açık lisanslıdır; lisansları kaynağın belirtilmesini istediği için hepsi burada tek yerde listelenir.', 'These datasets are openly licensed and their licences require attribution, so they are all listed here in one place.')}</p>
        <ul class="srclist sm">
@@ -72,8 +96,8 @@ V.ayarlar = {
         <li>${T('Sınav yapısı ve geçme puanları', 'Exam structure and pass marks')}: <a href="https://www.jlpt.jp/" target="_blank" rel="noopener">jlpt.jp</a></li>
        </ul>
        <p class="muted sm">${T('Dersler, açıklamalar, okuma ve dinleme metinleri ile Türkçe çeviriler bu uygulama için özgün olarak yazıldı. JLPT resmî kelime/kanji listesi yayımlamaz; bu uygulama resmî JLPT materyali değildir.', 'Lessons, explanations, reading and listening texts and translations are original to this app. JLPT publishes no official word/kanji lists; this is not official JLPT material.')}</p>
-      </details>
-    </details>`;
+      </details>`)}
+    </div></div></div>`;
   },
   bind() {
     { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
@@ -86,7 +110,7 @@ V.ayarlar = {
     $('#st-mg').onchange = e => { S.masteryGoal = +e.target.value; A.save(); saved(); };
     $('#slowdef').onchange = e => { S.slow = e.target.checked; A.save(); };
     $('#st-sfx').onchange = e => { S.sfx = e.target.checked; A.save(); if (e.target.checked && A.sfx) A.sfx('ok'); };
-    const pk = $('.set details.set-more'); if (pk) pk.addEventListener('toggle', () => { if (pk.open && !pk.dataset.l) { pk.dataset.l = 1; A.renderPacks && A.renderPacks($('#packs')); } });
+    const pk = $('.st-packs'); if (pk) pk.addEventListener('toggle', () => { if (pk.open && !pk.dataset.l) { pk.dataset.l = 1; A.renderPacks && A.renderPacks($('#packs')); } });
     const saveRm = () => { S.remind = Object.assign(S.remind || {}, { time: $('#rm-time').value || '19:00', days: $$('.rm-day').filter(x => x.checked).map(x => x.value) }); A.save(); };
     $('#rm-time').onchange = saveRm; $$('.rm-day').forEach(x => x.onchange = saveRm);
     $('#rm-ics').onclick = () => { saveRm(); if (!S.remind.days.length) { A.toast(T('En az bir gün seç', 'Pick at least one day')); return; } A.downloadIcs && A.downloadIcs(S.remind); };
@@ -109,6 +133,24 @@ V.ayarlar = {
       f.text().then(t => { const o = JSON.parse(t); if (!o || !o.v || typeof o.items !== 'object') throw 0; if (!confirm(T('Bu yedek mevcut ilerlemenin yerine geçecek. Devam edilsin mi?', 'This backup will replace your current progress. Continue?'))) return; A.S = A.migrate(o); A.save(); A.toast(T('Yedek geri yüklendi', 'Backup restored')); setTimeout(() => location.reload(), 400); })
         .catch(() => A.toast(T('Bu dosya geçerli bir Ronin Gakuen yedeği değil', 'Not a valid backup file')));
     };
+    $('#st-lv').onchange = e => { if (A.setLevel) A.setLevel(e.target.value); };
+    $('#st-rg').onchange = e => { S.reviewGoal = +e.target.value; A.save(); saved(); };
+    $('#st-km').onchange = e => { S.kanaMode = e.target.value; A.save(); saved(); };
+    { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
+    $$('[data-adc]').forEach(b => b.onclick = () => {
+      const v = b.dataset.adc; try { localStorage.setItem('rg-ad-consent', v); } catch (er) { }
+      if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = v === 'yes' ? 0 : 1;
+      $$('[data-adc]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      const n = $('#st-adc-now'); if (n) n.textContent = v === 'yes' ? T('Şu an: izin verdin.', 'Now: allowed.') : T('Şu an: kişiselleştirilmemiş reklam.', 'Now: non-personalized ads.');
+      saved();
+    });
+    const lab = $('label[for=st-impf]'); if (lab) lab.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#st-impf').click(); } };
+    // kategori dizini: bölüme kaydır (adres değişmez; geri tuşu sayfadan çıkar)
+    $$('.st-idx button').forEach(a => a.onclick = e => { const t = document.getElementById('set-' + a.dataset.st); if (t) { t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || S.calm ? 'auto' : 'smooth', block: 'start' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } });
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { $$('.st-idx button').forEach(a => a.classList.toggle('on', 'set-' + a.dataset.st === x.target.id)); } }), { rootMargin: '-20% 0px -70% 0px' });
+      $$('.st-sec').forEach(x => io.observe(x));
+    }
     $('#st-cel').onchange = e => { S.celebrate = e.target.checked; A.save(); };
     $('#st-calm').onchange = e => { S.calm = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
     $('#st-hc').onchange = e => { S.hc = e.target.checked; A.save(); A.applyLook && A.applyLook(); };

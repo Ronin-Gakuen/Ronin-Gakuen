@@ -246,3 +246,5 @@ async function playRtdn(req, env, url) {
 
 // Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
 export { HttpError, verifyFirebaseUser, gfetch };
+// worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır
+export { fsSet };

@@ -13,10 +13,12 @@
 
    /api/lg/*  → worker/league.js (JLPT liglerine göre sıralama, sıralama puanı ve ryo; sunucu doğrular)
    POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
+   POST /api/feedback  → worker/feedback.js (giriş yapmamış kullanıcının geri bildirimi)
    Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
 
 import { handlePremium } from './premium.js';
 import { handleLeague, pruneLeague } from './league-http.js';
+import { handleFeedback } from './feedback.js';
 
 const PROJECT = 'roningakuen';
 const OK = { ok: true };
@@ -25,6 +27,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/api/auth-email') return handleAuthEmail(req, env);
+    if (url.pathname === '/api/feedback') return handleFeedback(req, env); // misafir geri bildirimi (worker/feedback.js)
     if (url.pathname.startsWith('/api/play/')) return handlePremium(req, env, url); // Premium: Google Play abonelikleri (worker/premium.js)
     if (url.pathname.startsWith('/api/lg/')) return handleLeague(req, env, url); // Sıralama, puan ve ryo (worker/league.js)
     if (url.pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
