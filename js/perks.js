@@ -480,8 +480,9 @@ function drawDeck(d, keep) {
 let DICT = null, dictP = null;
 function loadDict() {
   if (DICT || dictP) return dictP || Promise.resolve(DICT);
-  dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])))
-    .then(parts => { const rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); }); DICT = { rows, byId }; return DICT; })
+  const tr = fetch('data/dict/tr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])).concat([tr]))
+    .then(parts => { const TR = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } }); DICT = { rows, byId }; return DICT; })
     .catch(() => { dictP = null; return null; });
   return dictP;
 }
@@ -489,13 +490,14 @@ const ITEM_W = () => index().w;
 function dictSearch(q, qk, known) {
   if (!DICT || !q) return { rows: [], exact: false };
   const jp = /[぀-ヿ一-鿿]/.test(q), qh = jp && A.toH ? A.toH(q) : q, latin = /^[a-z\s'-]+$/.test(q);
-  const wre = latin && q.length >= 2 ? new RegExp('(^|[^a-z])' + q.replace(/[^a-z\s'-]/g, '') + '(?![a-z])') : null;
+  const wre = /^[a-z\s'-]+$/.test(q) && q.length >= 2 ? new RegExp('(^|[^a-z])' + q.replace(/[^a-z\s'-]/g, '') + '(?![a-z])') : null;
   const out = []; let exact = false;
   for (const r of DICT.rows) {
     let sc = -1;
     if (jp) { if (r[0] === q || r[2] === q || r.h === qh || r[1].split('・').includes(q)) sc = 0; else if (q.length >= 1 && (r[0].startsWith(q) || r.h.startsWith(qh))) sc = 1; else if (q.length >= 2 && (r[0].includes(q) || r[1].includes(q))) sc = 2; }
     else {
-      if (qk && r.h === qk) sc = 0; else if (wre && r.e.split(/;\s*/).some(g => g.replace(/^to /, '').replace(/\s*\(.*?\)\s*/g, '').trim() === q)) sc = 0;
+      if (qk && r.h === qk) sc = 0; else if (r.t && r.t.split(/[,;]\s*/).some(g => g.replace(/\s*\(.*?\)\s*/g, ' ').trim() === q)) sc = 0; else if (wre && r.e.split(/;\s*/).some(g => g.replace(/^to /, '').replace(/\s*\(.*?\)\s*/g, '').trim() === q)) sc = 0;
+      else if (r.t && q.length >= 3 && (' ' + r.t).includes(' ' + q)) sc = 2;
       else if (qk && qk.length >= 2 && r.h.startsWith(qk)) sc = 1; else if (wre && wre.test(r.e)) sc = 2;
     }
     if (sc < 0) continue;
@@ -531,16 +533,18 @@ function addPanel(d, keep, redraw) {
       // genel sözlük (JMdict, en sık 30.000 kelime): JLPT listelerinde olmayan kelimeler
       const dh = ty === 'kanji' ? { rows: [], exact: false } : dictSearch(q, qk, ITEM_W());
       const inMy = new Set(d.w.map(id => myWords()[id] && myWords()[id].jm).filter(Boolean));
-      const dictHtml = dh.rows.map(r => { const on = inMy.has(r[6]); return `<li><span class="jp" style="font-size:18px">${esc(r[0])}</span> <span class="muted jp">${esc(r[2] !== r[0] ? r[2] : '')}</span> <span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.lang === 'en' ? 'en' : 'tr')}</span> · <span lang="en">${esc(r[3].slice(0, 70))}</span> <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-jm="${r[6]}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
+      const dictHtml = dh.rows.map(r => { const on = inMy.has(r[6]); return `<li><span class="jp" style="font-size:18px">${esc(r[0])}</span> <span class="muted jp">${esc(r[2] !== r[0] ? r[2] : '')}</span> <span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.lang === 'en' ? 'en' : 'tr')}</span> · ${r.tr && A.lang !== 'en' ? `${esc(r.tr)} <span class="muted sm" lang="en">(${esc(r[3].slice(0, 40))})</span>` : `<span lang="en">${esc(r[3].slice(0, 70))}</span>`} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-jm="${r[6]}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
       const exact = hits.some(id => ex(id) === 0) || dh.exact;
       const mkLi = m2 => `<li class="muted">${m2} <button type="button" class="btn sm pri" id="dk-mk">${T('Kendi kartın olarak ekle', 'Add as your own card')}</button></li>`;
-      out.innerHTML = appHtml + (dictHtml ? `<li class="rg-dkh">${T('Genel sözlük · JLPT dışı kelimeler (anlam İngilizce; eklerken Türkçesini yazabilirsin)', 'General dictionary · beyond JLPT')}</li>` + dictHtml : '')
+      const dictBlock = dictHtml ? `<li class="rg-dkh">${T('Genel sözlük · JLPT dışı, gerçek kullanımda sık kelimeler', 'General dictionary · beyond JLPT')}</li>` + dictHtml : '';
+      const appExact = hits.some(id => ex(id) === 0);
+      out.innerHTML = (dh.exact && !appExact ? dictBlock + (appHtml ? `<li class="rg-dkh">${T('Uygulamanın JLPT listeleri', "The app's JLPT lists")}</li>` + appHtml : '') : appHtml + dictBlock)
         + (!DICT && ty !== 'kanji' ? `<li class="muted sm">${T('Genel sözlük yükleniyor…', 'Loading the general dictionary…')}</li>` : '')
         + (exact ? '' : mkLi(appHtml || dictHtml ? T(`Tam olarak "${esc(qraw)}" bulunamadı.`, `No exact match for "${esc(qraw)}".`) : T(`"${esc(qraw)}" bulunamadı${L !== 'all' ? ' (yalnız ' + L + ' arandı)' : ''}.`, `"${esc(qraw)}" not found${L !== 'all' ? ' (only ' + L + ' searched)' : ''}.`)));
       out.querySelectorAll('[data-jm]').forEach(b => b.onclick = () => {
         const r = DICT && DICT.byId[b.dataset.jm]; if (!r) return;
-        const id = resolve(r[0], r[2], r[3], '', '');
-        if (id && myWords()[id] && id.startsWith('my:')) { Object.assign(myWords()[id], { jm: r[6], fr: r[5], en: 1 }); regMy(id); }
+        const useTr = r.tr && A.lang !== 'en', id = resolve(r[0], r[2], useTr ? r.tr : r[3], '', useTr ? r[3] : '');
+        if (id && myWords()[id] && id.startsWith('my:')) { Object.assign(myWords()[id], { jm: r[6], fr: r[5] }, useTr ? {} : { en: 1 }); regMy(id); }
         if (id && addTo(d, id)) A.save();
         redraw({ q: $('#dk-q').value, L: $('#dk-src').value, ty: $('#dk-type').value }); const q2 = $('#dk-q'); if (q2) q2.focus({ preventScroll: true });
       });
