@@ -239,6 +239,75 @@
     };
   }
 
+  /* ───────────── Kullanım (kimliksiz sayaçlar, worker/metrics.js) ───────────── */
+  const EV = () => [['open', T('Açan cihaz', 'Devices opened')], ['new', T('Yeni cihaz', 'New devices')],
+    ['guest', T('Misafir (hesapsız) açan', 'Opened as guest (no account)')], ['acct', T('Hesapla açan', 'Opened signed in')], ['tour', T('Turu bitirdi', 'Finished tour')],
+    ['step1', T('İlk adım (あ satırı)', 'First step (あ row)')], ['les1', T('Ders 1.1 geçti', 'Passed lesson 1.1')], ['study', T('Çalıştı', 'Studied')],
+    ['ret1', T('Ertesi gün döndü', 'Back next day')], ['ret7', T('7. gün döndü', 'Back day 7–13')], ['ret30', T('30. gün döndü', 'Back day 30–59')],
+    ['mock', T('Deneme bitirdi', 'Finished mock')], ['signup', T('Hesap açtı/girdi (ilk kez)', 'Signed in (first time)')], ['remind', T('Hatırlatma açtı', 'Turned on reminders')],
+    ['notif', T('Bildirimden açtı', 'Opened from notification')], ['rate_ask', T('Puan isteği', 'Rating prompt')], ['share', T('Paylaştı', 'Shared')]];
+  async function usageTab(pane, force) {
+    pane.innerHTML = `<p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p>`;
+    const u = A.account && A.account.user;
+    if (!u || u.isAnonymous) { pane.innerHTML = `<p>${T('Giriş yapmalısın.', 'Sign in first.')}</p>`; return; }
+    let d;
+    try {
+      const r = await fetch('/api/m?n=30', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+      if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).error || ''));
+      d = await r.json();
+    } catch (e) { pane.innerHTML = `<p>${T('Sayaçlar okunamadı', 'Could not read counters')}: ${esc(e.message || e)}</p>`; return; }
+    const v = (c, k) => (c[k + '_w'] || 0) + (c[k + '_a'] || 0);
+    const tot = k => d.days.reduce((x, y) => x + v(y.c, k), 0);
+    const n = tot('new');
+    pane.innerHTML = `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
+     <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
+     <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
+      ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
+     <p class="muted sm">${T('Oranlar kaba: son günlerde gelenlerin "geri gelme" günü henüz gelmemiş olabilir.', 'Rough ratios: the most recent newcomers may not have reached their return day yet.')}</p>
+     ${sourcesHtml(d)}
+     <h4>${T('Gün gün', 'Day by day')}</h4>
+     <div class="scroll"><table class="atable"><thead><tr><th>${T('Gün', 'Day')}</th>${EV().map(([k, l]) => `<th class="num" title="${esc(l)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
+      ${d.days.map(x => `<tr><td>${esc(x.d.slice(5))}</td>${EV().map(([k]) => `<td class="num" title="W ${x.c[k + '_w'] || 0} · A ${x.c[k + '_a'] || 0}">${v(x.c, k) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+     <details><summary>${T('Sütunlar', 'Columns')}</summary><ul class="sm">${EV().map(([k, l]) => `<li><code>${k}</code>: ${esc(l)}</li>`).join('')}</ul></details>`;
+  }
+
+  const SRCL = () => ({ direct: T('Doğrudan (adres, yer imi, ana ekran)', 'Direct (typed, bookmark, home screen)'), android: T('Android uygulaması', 'Android app'),
+    jlpt: T('Sitedeki JLPT sayfaları (çoğu Google aramasından)', 'Site JLPT pages (mostly from Google search)'), google: 'Google', bing: 'Bing', yandex: 'Yandex',
+    duckduckgo: 'DuckDuckGo', yahoo: 'Yahoo', ecosia: 'Ecosia', brave: 'Brave', chatgpt: 'ChatGPT', perplexity: 'Perplexity', gemini: 'Gemini', youtube: 'YouTube',
+    discord: 'Discord', reddit: 'Reddit', x: 'X / Twitter', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', github: 'GitHub',
+    telegram: 'Telegram', whatsapp: 'WhatsApp', pinterest: 'Pinterest', eksisozluk: 'Ekşi Sözlük', play: 'Google Play', other: T('Başka site', 'Other site') });
+  const VIAL = () => ({ app: T('Android uygulaması (Google Play)', 'Android app (Google Play)'), pwa: T('Ana ekrana eklenmiş site', 'Site added to home screen'),
+    chrome: 'Chrome', safari: 'Safari', samsung: 'Samsung Internet', firefox: 'Firefox', edge: 'Edge', opera: 'Opera', yandex: 'Yandex Browser', other: T('Diğer tarayıcı', 'Other browser') });
+  const OSL = { android: 'Android', ios: 'iPhone/iPad', windows: 'Windows', mac: 'Mac', linux: 'Linux', chromeos: 'ChromeOS', other: '?' };
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  function sourcesHtml(d) {
+    const sum = pre => { const o = {}; d.days.forEach(x => Object.keys(x.c).forEach(k => { if (k.startsWith(pre)) { const s = k.slice(pre.length); o[s] = (o[s] || 0) + x.c[k]; } })); return o; };
+    const vis = sum('src_'), nw = sum('nsrc_'), keys = [...new Set([...Object.keys(vis), ...Object.keys(nw)])].sort((a, b) => (nw[b] || 0) - (nw[a] || 0) || (vis[b] || 0) - (vis[a] || 0));
+    const L = SRCL(), g = d.days.reduce((x, y) => x + (y.c.guest_w || 0) + (y.c.guest_a || 0), 0), a = d.days.reduce((x, y) => x + (y.c.acct_w || 0) + (y.c.acct_a || 0), 0);
+    const camp = {}; d.days.forEach(x => Object.entries(x.k || {}).forEach(([k, v]) => { const n = k.slice(2), t = k[0]; camp[n] = camp[n] || { n: 0, o: 0 }; camp[n][t] = (camp[n][t] || 0) + v; }));
+    const ck = Object.keys(camp).sort((x, y) => camp[y].n - camp[x].n || camp[y].o - camp[x].o).slice(0, 30);
+    const via = sum('via_'), nvia = sum('nvia_'), os = sum('os_'), VL = VIAL();
+    const vk = Object.keys(via).concat(Object.keys(nvia)).filter((x, i, a) => a.indexOf(x) === i).sort((x, y) => (via[y] || 0) - (via[x] || 0));
+    const ok = Object.keys(os).sort((x, y) => os[y] - os[x]), ot = ok.reduce((x, k) => x + os[k], 0);
+    return `<h4>${T('Nasıl açıyorlar? (son 30 gün)', 'How do they open it? (last 30 days)')}</h4>
+     ${vk.length ? `<table class="atable"><thead><tr><th>${T('Uygulama / tarayıcı', 'App / browser')}</th><th class="num">${T('Yeni cihaz', 'New devices')}</th><th class="num">${T('Günlük ziyaret', 'Daily visits')}</th></tr></thead><tbody>
+      ${vk.map(k => `<tr><td>${esc(VL[k] || k)}</td><td class="num">${nvia[k] || 0}</td><td class="num">${via[k] || 0}</td></tr>`).join('')}</tbody></table>
+      <p class="muted sm">${T('İşletim sistemi', 'Operating system')}: ${ok.map(k => `${esc(OSL[k] || k)} ${pct(os[k], ot)}`).join(' · ')}</p>`
+      : `<p class="muted sm">${T('Henüz veri yok (bu özellik yeni).', 'No data yet (this feature is new).')}</p>`}
+     <h4>${T('Misafir mi, hesaplı mı? (son 30 gün, cihaz-gün)', 'Guest or signed in? (last 30 days, device-days)')}</h4>
+     <table class="atable"><tbody><tr><td>${T('Hesap açmadan kullanan', 'Using without an account')}</td><td class="num">${g}</td><td class="num">${pct(g, g + a)}</td></tr>
+      <tr><td>${T('Hesapla kullanan', 'Using with an account')}</td><td class="num">${a}</td><td class="num">${pct(a, g + a)}</td></tr></tbody></table>
+     <p class="muted sm">${T('Her gün o gün açan cihazlar sayılır; aynı kişi 5 gün geldiyse 5 kez sayılır. Kişi listesi yok, olamaz: kimlik tutulmuyor.', 'Each day counts the devices that opened that day; someone who came on 5 days counts 5 times. There is no list of people: no identity is kept.')}</p>
+     <h4>${T('Nereden geliyorlar? (son 30 gün)', 'Where do they come from? (last 30 days)')}</h4>
+     ${keys.length ? `<table class="atable"><thead><tr><th>${T('Kaynak', 'Source')}</th><th class="num">${T('Yeni cihaz', 'New devices')}</th><th class="num">${T('Günlük ziyaret', 'Daily visits')}</th></tr></thead><tbody>
+      ${keys.map(k => `<tr><td>${esc(L[k] || k)}</td><td class="num">${nw[k] || 0}</td><td class="num">${vis[k] || 0}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="muted sm">${T('Henüz kaynak bilgisi yok (bu özellik yeni).', 'No source data yet (this feature is new).')}</p>`}
+     <p class="muted sm">${T('Kaynak, o günün ilk açılışında tarayıcının söylediği önceki sitedir (yalnız adı). Paylaştığın bağlantıya ?utm_source=instagram&utm_campaign=kis gibi bir etiket eklersen aşağıda ayrıca görünür. Android uygulamasında kaynak, Play\'in kurulum bilgisinden gelir: "Google Play" = Play\'de arayıp ya da göz atıp kuranlar; bağlantına etiket koyduysan o görünür (uygulamanın 2.2.0 sürümünden itibaren).', 'Source is the previous site the browser reports on the first open of the day (name only). Add ?utm_source=instagram&utm_campaign=winter to links you share to see them below. In the Android app the source comes from the Play install referrer: "Google Play" = found by searching or browsing Play; your tagged links show their tag (from app version 2.2.0).')}</p>
+     ${ck.length ? `<h4>${T('Kampanya etiketleri (utm_campaign)', 'Campaign tags (utm_campaign)')}</h4><table class="atable"><thead><tr><th>${T('Etiket', 'Tag')}</th><th class="num">${T('Yeni cihaz', 'New devices')}</th><th class="num">${T('Günlük ziyaret', 'Daily visits')}</th></tr></thead><tbody>
+      ${ck.map(k => `<tr><td><code>${esc(k)}</code></td><td class="num">${camp[k].n || 0}</td><td class="num">${camp[k].o || 0}</td></tr>`).join('')}</tbody></table>` : ''}`;
+  }
+
+  reg({ id: 'kullanim', label: () => '📈 ' + T('Kullanım', 'Usage'), run: usageTab });
   reg({ id: 'hata-ayiklama', label: () => '🐞 ' + T('Hata ayıklama', 'Debugging'), run: debugTab });
   reg({ id: 'guvenlik', label: () => '🛡 ' + T('Güvenlik', 'Security'), run: securityTab });
 })();

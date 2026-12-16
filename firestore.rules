@@ -232,6 +232,9 @@ service cloud.firestore {
     match /lgc/{id} { allow read, write: if false; }
     match /lga/{id} { allow read, write: if false; }
     match /lgw/{id} { allow read, write: if false; }
+    // m/{gün} kimliksiz günlük kullanım sayaçları (worker/metrics.js): yalnız Worker yazar ve okur (kural yayını gerekmez, varsayılan zaten kapalı)
+    match /m/{id} { allow read, write: if false; }
+    match /mc/{id} { allow read, write: if false; }
     // Satın alma kodu → hesap eşlemesi (bir satın alma yalnız bir hesaba bağlanır). Yalnız sunucu kullanır.
     match /playTokens/{id} {
       allow read, write: if false;

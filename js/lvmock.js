@@ -133,7 +133,12 @@ A.lvMockPoolInfo = L => {
 
 A.lvMock = function (L) {
   const S = SPEC[L], seen = new Set(A.S.examSeen || []), used = [], qs = [];
-  const pick = (arr, n) => { const f = shuffle(arr.filter(x => !seen.has(x.k))), o = shuffle(arr.filter(x => seen.has(x.k))); return f.concat(o).slice(0, n); };
+  const taken = new Set(); // aynı soru bir denemede iki kez gelmesin (havuzlar çakışabilir)
+  const pick = (arr, n) => {
+    const f = shuffle(arr.filter(x => !seen.has(x.k))), o = shuffle(arr.filter(x => seen.has(x.k))), out = [];
+    for (const x of f.concat(o)) { if (out.length >= n) break; if (x.k != null && taken.has(x.k)) continue; if (x.k != null) taken.add(x.k); out.push(x); }
+    return out;
+  };
   for (const [p, n] of S.parts) {
     const [area, jp, tr] = PART[p], sec = `${jp} · ${tr}`;
     if (p === 'dok') {
@@ -211,7 +216,7 @@ if (LV && LV.sinav) {
     go.onclick = () => {
       const S = SPEC[L], qs = A.lvMock(L), timed = $('#jm-time').checked, mins = S.time.reduce((a, b) => a + b, 0);
       A.startSession(qs, {
-        title: `${L} JLPT ${T('denemesi', 'practice')}`, mode: 'exam', srs: false, limit: timed ? mins * 60 : 0, back: `#lv-${L.toLowerCase()}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
+        title: `${L} JLPT ${T('denemesi', 'practice')}`, mode: 'exam', defer: true, srs: false, limit: timed ? mins * 60 : 0, back: `#lv-${L.toLowerCase()}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
         onDone: r => {
           const sc = A.lvMockScore(L, r), lv = A.S.lv[L] || (A.S.lv[L] = {});
           const prevM = (lv.jmock || []).slice(-1)[0];

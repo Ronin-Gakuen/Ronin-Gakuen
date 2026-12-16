@@ -76,6 +76,33 @@ V.dersler = {
   },
   bind() { if (window.matchMedia && matchMedia('(min-width:900px)').matches) document.querySelectorAll('#view details.wkgrp').forEach(d => { d.open = true; }); }
 };
+/* İlk ders (1.1) küçük adımlara bölündü (denetim kararı 7, 16 Ara): yeni gelen ilk 2–3 dakikada "Japonca okuyabiliyorum" hissini
+   yaşasın. 46 hiragana tek seferde değil, 3 kısa adımda: önce あ satırı (5 harf, 5 soru), sonra か・さ・た・な, sonra は〜ん.
+   4. adım dersin geri kalanı (kelimeler ve mini sınav). Ders kimliği ve geçme ölçütü değişmedi (mini sınav %80);
+   adımların durumu A.lv().les['1.1'].st = { a: 1, ks: 1, hw: 1 }. */
+const FIRST_STEPS = [
+  { k: 'a', rows: ['a'], t: () => TL('あ satırı: a・i・u・e・o', 'The あ row: a・i・u・e・o'), d: () => TL('5 harf, 5 soru. Yaklaşık 2 dakika.', '5 letters, 5 questions. About 2 minutes.') },
+  { k: 'ks', rows: ['ka', 'sa', 'ta', 'na'], t: () => TL('か・さ・た・な satırları', 'The か・さ・た・な rows'), d: () => TL('20 harf. Yaklaşık 4 dakika.', '20 letters. About 4 minutes.') },
+  { k: 'hw', rows: ['ha', 'ma', 'ya', 'ra', 'wa', 'n'], t: () => TL('は・ま・や・ら・わ satırları ve ん', 'The は・ま・や・ら・わ rows and ん'), d: () => TL('21 harf. Yaklaşık 4 dakika. Bitince 46 hiragananın hepsini gördün.', '21 letters. About 4 minutes. Then you have seen all 46 hiragana.') }
+];
+const stepKana = st => A.HROWS.filter(r => st.rows.includes(r[0])).flatMap(r => [...r[1]].filter(c => c !== '_')).map(c => 'h:' + c).filter(id => A.ITEM[id]);
+function stepQs(st) {
+  const ids = stepKana(st), pool = ids.map(id => A.ITEM[id].ro[0]);
+  // yanlış şıklar aynı adımın harflerinden: henüz görülmemiş harflerin okunuşu şık olmasın
+  return ids.map(id => { const it = A.ITEM[id], o = [it.ro[0], ...pool.filter(x => x !== it.ro[0]).sort(() => Math.random() - 0.5).slice(0, 3)];
+    return { id, area: 'kn', glyph: esc(it.ch), prompt: TL('Okunuşu hangisi?', 'How is it read?'), opts: o.sort(() => Math.random() - 0.5), ans: it.ro[0], say: it.ch, sayAfter: true }; })
+    .sort(() => Math.random() - 0.5);
+}
+function firstStepsHtml(L, st) {
+  const done = (st.st || {}), nx = FIRST_STEPS.findIndex(x => !done[x.k]);
+  const chips = x => stepKana(x).map(id => { const it = A.ITEM[id]; return `<button type="button" class="kchip" data-say="${esc(it.ch)}" aria-label="${esc(it.ch)} ${esc(it.ro[0])}"><span class="jp" lang="ja">${esc(it.ch)}</span><small>${esc(it.ro[0])}</small></button>`; }).join('');
+  return `<section class="card fsteps" id="fsteps" aria-labelledby="fsteps-h"><h3 id="fsteps-h">${TL('Küçük adımlarla başla', 'Start in small steps')}</h3>
+   <p class="muted sm">${TL('Harflere dokun, sesini dinle; sonra kısa testi çöz. Her adım birkaç dakika. Dersin geri kalanını adımlardan sonra yaparsın.', 'Tap a letter to hear it, then take the short quiz. Each step takes a few minutes. The rest of the lesson comes after the steps.')}</p>
+   <ol class="fs-list">${FIRST_STEPS.map((x, i) => `<li class="${done[x.k] ? 'ok' : i === nx ? 'now' : ''}"><div class="fs-h"><span class="fs-n" aria-hidden="true">${done[x.k] ? '✓' : i + 1}</span><div><b>${x.t()}</b><small class="muted">${x.d()}</small></div></div>
+     ${i === nx || done[x.k] ? `<div class="fs-chips">${chips(x)}</div><button class="btn ${done[x.k] ? 'sm' : 'pri'}" data-fstep="${i}">${done[x.k] ? TL('Tekrar dene', 'Try again') : TL('Kısa testi başlat', 'Start the short quiz')}</button>` : ''}</li>`).join('')}
+    <li class="${nx < 0 ? 'now' : ''}"><div class="fs-h"><span class="fs-n" aria-hidden="true">4</span><div><b>${TL('Kelimeler ve mini sınav', 'Words and the mini quiz')}</b><small class="muted">${TL('İlk kelimelerin ve dersi geçiren mini sınav.', 'Your first words and the mini quiz that completes the lesson.')}</small></div></div>
+     ${nx < 0 ? `<div class="row"><a class="btn" href="#lesson-1-1-s2">${TL('Kelimeler', 'Words')}</a><a class="btn pri" href="#lesson-1-1-s7">${TL('Mini sınav', 'Mini quiz')}</a></div>` : ''}</li></ol></section>`;
+}
 V.ders = {
   html(arg) {
     const L = N5.lessons[arg.id]; if (!L) return '<p>Ders bulunamadı.</p>';
@@ -88,6 +115,7 @@ V.ders = {
      <p class="lead">${words.length} ${TL('kelime', 'words')} · ${L.kanji.length} kanji ${L.kanji.length ? `<span class="jp" lang="ja">${L.kanji.join(' ')}</span>` : ''} · ${TL('mini sınav', 'mini quiz')} ≥ ${A.pctTxt(A.LESSON_PASS)}${st.best ? ` · ${TL('en iyi', 'best')} ${A.pctTxt(st.best)}` : ''}</p></div>${st.pass ? '<div class="ring" style="--p:100"><b>✓</b><span>' + TL('geçildi', 'passed') + '</span></div>' : ''}</section>
     ${st.pass ? `<div class="notice good">✓ Bu dersi geçtin (en iyi %${st.best}). Tekrar çalışabilirsin.</div>` : ''}
     <nav class="toc">${['Konu', 'Kelimeler', 'Kanji', 'Örnekler', 'Okuma', 'Çeviri', 'Mini sınav'].map((t, k) => `<a href="#lesson-${L.id.replace('.', '-')}-s${k + 1}">${k + 1}. ${t}</a>`).join('')}</nav>
+    ${L.id === '1.1' && !st.pass ? firstStepsHtml(L, st) : ''}
     <div class="card fill"><b>Bu dersin sonunda:</b><ul>${L.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
     <section id="s1"><h3>1. Konu anlatımı</h3>${L.sec.map(s => `<div class="lsec"><h4>${esc(s.h)}</h4><p>${A.fmt(s.t)}</p>${s.tb ? `<div class="scroll"><table class="jtable">${s.tb.map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th>${A.fmt(c)}</th>` : `<td>${A.fmt(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div>`).join('')}
      ${L.drill ? `<div class="row"><a class="btn ind" href="#kana">Kana pratiğine git</a></div>` : ''}</section>
@@ -118,6 +146,7 @@ V.ders = {
       const lv = A.lv(), st = lv.les[L.id] || (lv.les[L.id] = { att: 0, best: 0 });
       st.att++; st.best = Math.max(st.best, r.pct); st.last = r.pct; st.date = today();
       const pass = r.pct >= A.LESSON_PASS; if (pass) st.pass = true;
+      if (pass && L.id === '1.1' && A.metric) A.metric('les1');
       const i = PLAN.findIndex(p => p.type === 'ders' && p.ref === L.id); if (i >= 0) { if (pass) A.markBlock(i, 'main'); }
       A.save();
       return { pass, html: `<p class="lead c">${pass ? `Ders geçildi (eşik %${A.LESSON_PASS}).` : `Eşik %${A.LESSON_PASS}. Konu anlatımını ve yanlışların açıklamalarını gözden geçirip tekrar dene.`}</p>` };
@@ -125,6 +154,20 @@ V.ders = {
     bindRead($('#s5'), L.read, 'L' + L.id, () => { const i = PLAN.findIndex(p => p.type === 'ders' && p.ref === L.id); if (i >= 0) A.markBlock(i, 'read'); });
     A.bindTrans($('#s6'), A._tasks, () => { const i = PLAN.findIndex(p => p.type === 'ders' && p.ref === L.id); const lv = A.lv(); const st = lv.les[L.id] || (lv.les[L.id] = { att: 0, best: 0 }); st.tr = (st.tr || 0) + 1; if (i >= 0 && st.rq) A.markBlock(i, 'read'); A.save(); });
     bindKanjiCards($('#s3'));
+    const fs = $('#fsteps');
+    if (fs) {
+      A.bindSay(fs);
+      fs.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => {
+        const x = FIRST_STEPS[+b.dataset.fstep];
+        A.startSession(stepQs(x), { title: x.t(), back: back + '-fsteps', doneLabel: TL('Derse dön', 'Back to the lesson'), onDone: r => {
+          const pass = r.pct >= 80, lv = A.lv(), s0 = lv.les[L.id] || (lv.les[L.id] = { att: 0, best: 0 });
+          if (pass) { s0.st = Object.assign({}, s0.st, { [x.k]: 1 }); if (x.k === 'a' && A.metric) A.metric('step1'); }
+          A.save();
+          const left = FIRST_STEPS.filter(y => !(s0.st || {})[y.k]).length;
+          return { pass, html: `<p class="lead c">${pass ? (left ? TL(`Harika! ${left === 2 ? 'İlk 5 hiraganayı okuyabiliyorsun.' : 'Bir adım daha bitti.'} Sıradaki adım derste seni bekliyor.`, `Great! ${left === 2 ? 'You can read your first 5 hiragana.' : 'One more step done.'} The next step is waiting in the lesson.`) : TL('Harika! 46 hiragananın hepsini gördün. Şimdi kelimeler ve mini sınav.', 'Great! You have seen all 46 hiragana. Now the words and the mini quiz.')) : TL('Neredeyse! Harflere dokunup seslerini bir kez daha dinle, sonra tekrar dene.', 'Almost! Tap the letters to hear them once more, then try again.')}</p>` };
+        } });
+      });
+    }
   }
 };
 function vocabRow(v) {
@@ -353,7 +396,7 @@ V.deneme = {
     ${ms.length ? `<h3>Sonuçlar</h3><table><thead><tr><th>Tarih</th><th class="num">Toplam</th><th class="num">Dil Bilgisi・Okuma</th><th class="num">Dinleme</th><th>JLPT ölçütü</th><th>Uygulama ölçütü</th></tr></thead><tbody>${ms.slice().reverse().map(m => `<tr><td>${m.date}</td><td class="num">${m.total === null ? '—' : m.total + '/180'}</td><td class="num">${m.lk}/120</td><td class="num">${m.ls === null ? 'ses yok' : m.ls + '/60'}</td><td>${m.jlptPass ? '✓' : '✗'}</td><td>${m.appPass ? '✓' : '✗'}</td></tr>`).join('')}</tbody></table>` : ''}`;
   },
   bind() {
-    $('#m-go').onclick = () => { const noAudio = !A.canSpeak(); A.startSession(A.mockExam(), { title: 'N5 deneme', mode: 'exam', srs: false, limit: $('#m-time').checked ? 90 * 60 : 0, back: '#mock-exam', doneLabel: 'Sonuçlara dön', onDone: r => {
+    $('#m-go').onclick = () => { const noAudio = !A.canSpeak(); A.startSession(A.mockExam(), { title: 'N5 deneme', mode: 'exam', defer: true, srs: false, limit: $('#m-time').checked ? 90 * 60 : 0, back: '#mock-exam', doneLabel: 'Sonuçlara dön', onDone: r => {
       const sc = A.mockScore(r); if (noAudio) Object.assign(sc, { ls: null, total: null, jlptPass: false, appPass: false, noAudio: true });
       const prevM = A.lv().mock.filter(m => m.total != null).slice(-1)[0];
       const rep = A.examReport ? A.examReport(r, { L: 'N5', prev: prevM ? prevM.total : null, total: sc.total }) : '';

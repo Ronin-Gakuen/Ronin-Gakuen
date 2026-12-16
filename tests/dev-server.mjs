@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { memStore } from './memstore.mjs';
 import * as LG from '../worker/league.js';
+import * as M from '../worker/metrics.js';
 const root = process.env.ROOT ? path.resolve(process.env.ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = +process.argv[2] || 8787;
 const store = memStore();
@@ -16,6 +17,12 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (url.pathname === '/__clock') { let b = ''; for await (const c of req) b += c; clockOffset += JSON.parse(b || '{}').ms || 0; return send(200, { clockOffset }); }
+  if (url.pathname === '/api/m') { // kimliksiz sayaçlar (worker/metrics.js); GET için "Bearer test:<ADMIN_UID>"
+    const now = Date.now() + clockOffset;
+    if (req.method === 'POST') { let b = ''; for await (const c of req) b += c; let body = null; try { body = JSON.parse(b || 'null'); } catch { } await M.record(store, body, now); return send(200, { ok: true }); }
+    if ((req.headers.authorization || '') !== 'Bearer test:' + M.ADMIN_UID) return send(403, { error: 'forbidden' });
+    return send(200, await M.summary(store, url.searchParams.get('n'), now));
+  }
   if (url.pathname.startsWith('/api/lg/')) {
     const m = /^Bearer test:([a-z0-9_]+)$/.exec(req.headers.authorization || '');
     if (!m) return send(401, { error: 'auth' });
