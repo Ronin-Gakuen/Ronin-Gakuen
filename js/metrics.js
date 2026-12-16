@@ -112,6 +112,21 @@
     const acc = () => { const u = A.account && A.account.user; if (u && !u.isAnonymous) { A.metric('signup'); A.metric('acct'); } else A.metric('guest'); };
     setTimeout(acc, 8000); window.addEventListener('rg-auth-ok', () => setTimeout(acc, 2000));
   }
+  /* Şu an aktif: sekme görünürken ve kişi son 5 dakikada dokunduysa/yazdıysa, 5 dakikalık dilim başına bir "buradayım" sinyali.
+     Gönderilen: platform, uygulama/tarayıcı ailesi, misafir mi hesaplı mı, kaynak adı. Kimlik yok; sinyaller birbirine bağlanamaz. */
+  const SLOT = 5 * 60e3;
+  let lastAct = Date.now(), lastSlot = 0;
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(t => addEventListener(t, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+  function live() {
+    if (off() || document.visibilityState !== 'visible' || Date.now() - lastAct > SLOT) return;
+    const slot = Math.floor(Date.now() / SLOT); if (slot === lastSlot) return; lastSlot = slot;
+    const u = A.account && A.account.user;
+    const o = { live: 1, p: window.RG_NATIVE ? 'a' : 'w', v: how.v, u: u && !u.isAnonymous ? 'h' : 'g', s: arrival.s };
+    try { fetch('/api/m', { method: 'POST', body: JSON.stringify(o), keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
+  }
+  setTimeout(() => { live(); setInterval(live, 60e3); }, 9000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastAct = Date.now(); setTimeout(live, 1500); } });
+
   window.addEventListener('rg-sess-end', ev => {
     const d = ev.detail || {}; if (d.aborted) return;
     A.metric('study');

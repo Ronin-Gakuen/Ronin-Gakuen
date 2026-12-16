@@ -90,6 +90,35 @@ export async function record(store, body, now) {
   return true;
 }
 
+/* ---------- Şu an aktif (16 Ara, emir: "sadece canlı sayı", kimlik yok) ----------
+   Açık ve kullanılan her sekme/uygulama 5 dakikalık dilim başına EN FAZLA BİR "buradayım" sinyali yollar:
+     POST /api/m { live: 1, p: 'a'|'w', v: 'chrome', u: 'g'|'h', s: 'google' }
+   Sunucu yalnız o dilimin toplamlarını artırır: ml/{YYYYMMDD-HHMM} { n: 3, via_chrome: 2, u_g: 1, src_google: 1, … }
+   Kimlik, IP, cihaz izi YOK: aynı kişinin iki sinyali birbirine bağlanamaz. "Şu an aktif" = son dilimdeki sayı. */
+export const SLOT = 5 * 60e3;
+export const slotKey = t => { const d = new Date(Math.floor(t / SLOT) * SLOT).toISOString(); return d.slice(0, 10).replace(/-/g, '') + '-' + d.slice(11, 13) + d.slice(14, 16); };
+export function liveCounters(body) {
+  if (!body || body.live !== 1) return {};
+  const inc = { n: 1 };
+  inc['p_' + (PLAT[body.p] || 'w')] = 1;
+  if (typeof body.v === 'string') inc['via_' + (VIA.includes(body.v) ? body.v : 'other')] = 1;
+  if (body.u === 'g' || body.u === 'h') inc['u_' + body.u] = 1;
+  if (typeof body.s === 'string') inc['src_' + (SOURCES.includes(body.s) ? body.s : 'other')] = 1;
+  return inc;
+}
+export async function recordLive(store, body, now) {
+  const inc = liveCounters(body);
+  if (!inc.n) return false;
+  await store.commit([{ path: 'ml/' + slotKey(now), data: {}, mask: [], inc }]);
+  return true;
+}
+// son 1 saat (12 dilim), yeniden eskiye; ilki şu anki (dolmakta olan) dilim
+export async function liveSummary(store, now) {
+  const keys = []; for (let i = 0; i < 12; i++) keys.push(slotKey(now - i * SLOT));
+  const got = await store.getMany(keys.map(k => 'ml/' + k));
+  return keys.map((k, i) => ({ t: Math.floor((now - i * SLOT) / SLOT) * SLOT, c: (got.get('ml/' + k) || {}).data || {} }));
+}
+
 export async function summary(store, n, now) {
   n = Math.max(1, Math.min(90, +n || 30));
   const keys = []; for (let i = 0; i < n; i++) keys.push(dayKey(now - i * 864e5));
@@ -111,12 +140,13 @@ export async function handleMetrics(req, env, url) {
       const ip = req.headers.get('CF-Connecting-IP') || '';
       if (env.RL_LG && !(await env.RL_LG.limit({ key: 'm:' + ip })).success) return json({ error: 'too-many' }, 429);
       const body = await req.json().catch(() => null);
-      await record(store, body, now);
+      if (body && body.live === 1) await recordLive(store, body, now); else await record(store, body, now);
       return json({ ok: true });
     }
     if (req.method === 'GET') {
       const uid = await verifyFirebaseUser(req, env);
       if (uid !== (env.ADMIN_UID || ADMIN_UID)) return json({ error: 'forbidden' }, 403);
+      if (url.searchParams.get('live')) return json({ live: await liveSummary(store, now), now });
       return json(await summary(store, url.searchParams.get('n'), now));
     }
     return json({ error: 'method' }, 405);

@@ -16,6 +16,8 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Durum `A.lv().les['1.1'].st`. Ders kimliği ve geçme ölçütü değişmedi. `js/layout.js` adım kartını başlığın altına koyar.
 - Deneme sınavı (`defer: true`, N5 + N4–N1 iki deneme türü): cevap hemen puanlanmaz, Önceki/Sonraki ile değiştirilebilir, doğru cevaplar
   sonda; boş bırakılan yanlış sayılır (bitirirken uyarır). Süre dolunca boşlar "cevapsız". Aynı soru bir denemede iki kez gelmez.
+- "Şu an aktif" (emir 16 Ara, "sadece canlı sayı"; PR 63): görünür + son 5 dk etkileşim varsa 5 dk dilim başına 1 sinyal
+  (POST /api/m {live:1,p,v,u,s}) → Firestore ml/{YYYYMMDD-HHMM} toplamları; panelde kart + son 1 saat çubukları. Kimlik/IP yok.
 - Kullanım sekmesi (emir 16 Ara): misafir/hesaplı sayısı (`guest`/`acct` olayları) ve "nereden geliyorlar" (kaynak ADI: google,
   discord, direct, jlpt sayfaları, android…; yeni cihaz + günlük ziyaret) + `utm_campaign` etiketleri (`mc/{gün}` ayrı belge).
   Tam adres/sayfa/arama sözcüğü tutulmaz; gizlilik metni güncellendi. Kişi listesi yok (kimlik tutulmuyor). Android'in Play'den

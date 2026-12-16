@@ -56,3 +56,17 @@ test('nasıl açtı: uygulama/tarayıcı ve işletim sistemi yalnız listedeki a
   assert.deepEqual(counters({ e: ['open'], p: 'w', v: 'Mozilla/5.0 (X11)', o: 'beos' }), { open_w: 1, via_other: 1, os_other: 1 });
   assert.deepEqual(counters({ e: ['study'], p: 'w', v: 'chrome' }), { study_w: 1 });
 });
+
+test('canlı sayaç: 5 dakikalık dilim, yalnız toplamlar, kimlik yok', async () => {
+  const { recordLive, liveSummary, liveCounters, slotKey } = await import('../worker/metrics.js');
+  const s = memStore(), t = Date.UTC(2026, 11, 20, 10, 7);
+  assert.equal(slotKey(t), '20261220-1005');
+  assert.deepEqual(liveCounters({ live: 1, p: 'a', v: 'app', u: 'g', s: 'play', id: 'x' }), { n: 1, p_a: 1, via_app: 1, u_g: 1, src_play: 1 });
+  assert.deepEqual(liveCounters({ e: ['open'] }), {});
+  await recordLive(s, { live: 1, p: 'w', v: 'chrome', u: 'h', s: 'google' }, t);
+  await recordLive(s, { live: 1, p: 'w', v: 'weird', u: 'zz' }, t + 1000);
+  const l = await liveSummary(s, t + 2000);
+  assert.equal(l.length, 12);
+  assert.deepEqual(l[0].c, { n: 2, p_w: 2, via_chrome: 1, via_other: 1, u_h: 1, src_google: 1 });
+  assert.ok(!Object.keys(l[0].c).some(k => /uid|ip|id/i.test(k)));
+});

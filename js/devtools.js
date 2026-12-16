@@ -250,16 +250,18 @@
     pane.innerHTML = `<p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p>`;
     const u = A.account && A.account.user;
     if (!u || u.isAnonymous) { pane.innerHTML = `<p>${T('Giriş yapmalısın.', 'Sign in first.')}</p>`; return; }
-    let d;
+    let d, lv = null;
     try {
-      const r = await fetch('/api/m?n=30', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+      const H = { Authorization: 'Bearer ' + await u.getIdToken() };
+      const [r, rl] = await Promise.all([fetch('/api/m?n=30', { headers: H }), fetch('/api/m?live=1', { headers: H }).catch(() => null)]);
       if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).error || ''));
       d = await r.json();
+      if (rl && rl.ok) lv = await rl.json().catch(() => null);
     } catch (e) { pane.innerHTML = `<p>${T('Sayaçlar okunamadı', 'Could not read counters')}: ${esc(e.message || e)}</p>`; return; }
     const v = (c, k) => (c[k + '_w'] || 0) + (c[k + '_a'] || 0);
     const tot = k => d.days.reduce((x, y) => x + v(y.c, k), 0);
     const n = tot('new');
-    pane.innerHTML = `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
+    pane.innerHTML = liveHtml(lv) + `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
      <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
      <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
       ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
@@ -269,6 +271,7 @@
      <div class="scroll"><table class="atable"><thead><tr><th>${T('Gün', 'Day')}</th>${EV().map(([k, l]) => `<th class="num" title="${esc(l)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
       ${d.days.map(x => `<tr><td>${esc(x.d.slice(5))}</td>${EV().map(([k]) => `<td class="num" title="W ${x.c[k + '_w'] || 0} · A ${x.c[k + '_a'] || 0}">${v(x.c, k) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
      <details><summary>${T('Sütunlar', 'Columns')}</summary><ul class="sm">${EV().map(([k, l]) => `<li><code>${k}</code>: ${esc(l)}</li>`).join('')}</ul></details>`;
+    const rb = pane.querySelector('#dv-live-r'); if (rb) rb.onclick = () => usageTab(pane, true);
   }
 
   const SRCL = () => ({ direct: T('Doğrudan (adres, yer imi, ana ekran)', 'Direct (typed, bookmark, home screen)'), android: T('Android uygulaması', 'Android app'),
@@ -280,6 +283,23 @@
     chrome: 'Chrome', safari: 'Safari', samsung: 'Samsung Internet', firefox: 'Firefox', edge: 'Edge', opera: 'Opera', yandex: 'Yandex Browser', other: T('Diğer tarayıcı', 'Other browser') });
   const OSL = { android: 'Android', ios: 'iPhone/iPad', windows: 'Windows', mac: 'Mac', linux: 'Linux', chromeos: 'ChromeOS', other: '?' };
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  // Şu an aktif: 5 dakikalık dilimler (worker/metrics.js liveSummary). Dilim yeni başladıysa (ilk 90 sn) bir öncekini göster.
+  function liveHtml(lv) {
+    if (!lv || !lv.live) return '';
+    const L = lv.live, age = lv.now - L[0].t, cur = age < 90e3 ? L[1] : L[0], c = cur.c, n = c.n || 0, VL = VIAL(), SL = SRCL();
+    const part = (pre, names) => Object.keys(c).filter(k => k.startsWith(pre)).sort((a, b) => c[b] - c[a]).map(k => `${esc(names[k.slice(pre.length)] || k.slice(pre.length))} <b>${c[k]}</b>`).join(' · ') || '–';
+    const hm = t => new Date(t).toLocaleTimeString(A.S && A.S.settings && A.S.settings.ui === 'en' ? 'en-GB' : 'tr-TR', { hour: '2-digit', minute: '2-digit' });
+    const mx = Math.max(1, ...L.map(x => x.c.n || 0));
+    return `<section class="card" style="padding:14px;margin-bottom:14px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h4 style="margin:0">🟢 ${T('Şu an aktif', 'Active now')}</h4>
+       <b style="font-size:2rem;line-height:1">${n}</b><span class="muted sm">${T('cihaz', 'devices')} · ${hm(cur.t)}–${hm(cur.t + 5 * 60e3)}</span>
+       <button class="btn sm" id="dv-live-r" style="margin-left:auto">↻ ${T('Yenile', 'Refresh')}</button></div>
+      <p class="sm" style="margin:8px 0 2px">${T('Nereden', 'Via')}: ${part('via_', VL)}</p>
+      <p class="sm" style="margin:2px 0">${T('Hesap', 'Account')}: ${part('u_', { g: T('misafir', 'guest'), h: T('hesaplı', 'signed in') })}</p>
+      <p class="sm" style="margin:2px 0">${T('Kaynak', 'Source')}: ${part('src_', SL)}</p>
+      <div title="${T('Son 1 saat, 5 dakikalık dilimler', 'Last hour, 5-minute slots')}" style="display:flex;align-items:flex-end;gap:3px;height:36px;margin-top:8px">${L.slice().reverse().map(x => `<span title="${hm(x.t)}: ${x.c.n || 0}" style="flex:1;background:var(--rg-red);opacity:.75;border-radius:2px;height:${Math.max(2, Math.round((x.c.n || 0) / mx * 36))}px"></span>`).join('')}</div>
+      <p class="muted sm" style="margin:6px 0 0">${T('Son 5 dakikada uygulamayı ya da siteyi açık tutup kullanan cihaz sayısı. Kimlik yok: kim olduğu bilinmez, yalnız sayı.', 'Devices that had the app or site open and in use in the last 5 minutes. No identity: only a number.')}</p></section>`;
+  }
   function sourcesHtml(d) {
     const sum = pre => { const o = {}; d.days.forEach(x => Object.keys(x.c).forEach(k => { if (k.startsWith(pre)) { const s = k.slice(pre.length); o[s] = (o[s] || 0) + x.c[k]; } })); return o; };
     const vis = sum('src_'), nw = sum('nsrc_'), keys = [...new Set([...Object.keys(vis), ...Object.keys(nw)])].sort((a, b) => (nw[b] || 0) - (nw[a] || 0) || (vis[b] || 0) - (vis[a] || 0));
