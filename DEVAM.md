@@ -431,6 +431,6 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - İlk açılış (A): tanıtım turunun 2. adımı 'Hedefin ne?' (kanjiguide.js GOAL; seçim settings.goal + settings.goalAsked), son adımın düğmeleri hedefe göre. Turu görmüş eski kullanıcılara Bugün'de bir kez kapatılabilir hedef kartı (perks.js goalCard).
 
 ## 2026-12-16 · Sözlüğün tamamı Türkçe
-- data/dict/tr.json: 30.000 kelimelik genel sözlükte JLPT listelerinde olmayan 22.228 kelimenin hepsi Türkçe (önceden 1.462). Eski 1.462 anlam denetlendi, 28'i düzeltildi.
+- data/dict/tr.json: 30.000 kelimenin hepsi Türkçe (önceden 1.462). Uygulamada kartı olan 6.901 kelime o kartın Türkçesini kullanır. Eski 1.462 anlam denetlendi, 28'i düzeltildi.
 - Kaba/argo/aşağılayıcı anlamlar etiketli; perks.js RUDE ile hazır kütüphane setlerinden çıkarılır, aramada görünür.
 - Doğal Japonca setleri artık 5.000 sırasından sonraki kelimeleri de Türkçe gösterir.
