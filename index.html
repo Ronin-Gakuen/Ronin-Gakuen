@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="rg-boot">
 <head>
 <meta charset="utf-8">
 <!-- İçerik Güvenlik Politikası: yalnız bu sitenin ve Firebase/Google giriş adreslerinin betikleri çalışır. Bu sayfadaki satır içi
@@ -832,7 +832,7 @@ ol.hplan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
   <button class="btn" id="install" hidden>Bilgisayara uygulama olarak kur</button>
 </header>
 <nav id="nav" aria-label="Bölümler"></nav>
-<main id="view"><p>Yükleniyor…</p></main>
+<main id="view"><p data-boot>Yükleniyor…</p></main>
 <div id="toast" class="toast" hidden role="status"></div>
 <script>/* yüklenemeyen (404, ağ kesintisi) ya da yerine HTML gelen uygulama dosyalarını kaydet; boot.js sayfayı bir kez yeniler */
 window.RG_BAD = []; addEventListener('error', function (e) { var t = e.target, f = (t && t.tagName === 'SCRIPT' && t.src) || e.filename || ''; if (/\/(js|data)\/[^\/]+\.js(\?|$)/.test(f) && (t !== window || /SyntaxError|Unexpected token/.test(e.message || ''))) RG_BAD.push(f.split('/').slice(-2).join('/')); }, true);</script>
