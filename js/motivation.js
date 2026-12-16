@@ -121,7 +121,7 @@ function extra2() {
     // tekrar ve desteler
     ...tiered('ltm', '🧠', T('Uzun hafıza', 'Long memory'), ltm, [50, 250, 1000, 3000], T('kartı 1 aydan uzun hatırla (FSRS)', 'cards remembered 1+ month (FSRS)')),
     one('clean', '🧹', T('Temiz masa', 'Clean desk'), T('Bir gün tekrarı gelen bütün kartları bitir', 'Clear every due review in a day'), S.clean),
-    one('deck1', '🗂', T('Deste kurucu', 'Deck builder'), T('Kendi desteni oluştur', 'Create your own deck'), decks.length > 0),
+    one('deck1', '🗂', T('Deste kurucu', 'Deck builder'), T('Kendi desteni oluştur ve içine kart ekle', 'Create your own deck and add cards to it'), decks.some(d => d && Array.isArray(d.w) && d.w.length > 0)),
     ...tiered('myw', '🖋', T('Kendi kartların', 'Your own cards'), myW, [10, 50, 200], T('kartı kendin yaz ya da okumadan ekle', 'cards you wrote or saved from reading')),
     // Doğal Japonca
     ...tiered('dict', '🔎', T('Sözlük kâşifi', 'Dictionary explorer'), jm, [10, 100, 500], T('JLPT dışı sözlük kelimesi çalış', 'non-JLPT dictionary words studied')),
