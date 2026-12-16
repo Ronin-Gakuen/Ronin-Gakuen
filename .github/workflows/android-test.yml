@@ -61,7 +61,7 @@ jobs:
           arch: x86_64
           script: |
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
-            adb logcat -c
+            adb logcat -c || true  # API 26 emülatöründe günlük temizlenemeyebiliyor
             mkdir -p probe
             adb shell am start -n app.roningakuen.twa/.MainActivity || true
             sleep 1; adb exec-out screencap -p > probe/00-splash-1s.png
