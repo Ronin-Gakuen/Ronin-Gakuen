@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ana ekran widget'ları (widget seçicide görünen adlar). Türkçesi values-tr içinde. -->
+    <string name="rg_widget_today_name">Today</string>
+    <string name="rg_widget_today_desc">Your streak, today\'s goal and reviews due. Tap to continue.</string>
+    <string name="rg_widget_word_name">Word of the day</string>
+    <string name="rg_widget_word_desc">A new Japanese word every day, with reading and meaning.</string>
+</resources>

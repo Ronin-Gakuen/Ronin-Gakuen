@@ -38,6 +38,30 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
 
+        <!-- Ana ekran widget'ları (RGWidgets.java). Veri sitedeki js/widget.js'ten RGWidget eklentisiyle gelir. -->
+        <receiver
+            android:name=".RGTodayWidget"
+            android:label="@string/rg_widget_today_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rg_widget_today_info" />
+        </receiver>
+        <receiver
+            android:name=".RGWordWidget"
+            android:label="@string/rg_widget_word_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rg_widget_word_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
