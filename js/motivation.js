@@ -214,22 +214,5 @@ if (V.ilerleme) {
      ${ih.call(this, a)}`;
   };
 }
-// ayarlar: ses efektleri ve kutlamalar
-if (V.ayarlar) {
-  const ah = V.ayarlar.html, ab = V.ayarlar.bind;
-  V.ayarlar.html = function (a) {
-    return `<div class="card"><h3>${T('Geri bildirim', 'Feedback')}</h3>
-     <label class="chk"><input type="checkbox" id="st-sfx" ${A.S.settings.sfx === false ? '' : 'checked'}> ${T('Doğru/yanlış ve başarım ses efektleri', 'Sound effects')}</label>
-     <label class="chk"><input type="checkbox" id="st-cel" ${A.S.settings.celebrate === false ? '' : 'checked'}> ${T('Başarım kutlama ekranları', 'Celebration screens')}</label>
-     <p class="muted sm">${T('Efekt sesleri doğru/yanlış cevapta ve sınav sonunda kısa bir ton çalar; telaffuz seslerini etkilemez. Kutlama ekranı yeni bir başarım kazanınca açılır; bir oturum sürerken açılmaz.', 'Short tones for answers and results; pronunciation audio is not affected. Celebrations appear when you earn a badge, never mid-session.')}</p>
-     <button class="btn sm" id="st-sfxtest">${T('Sesi dene', 'Test sound')}</button></div>` + ah.call(this, a);
-  };
-  V.ayarlar.bind = function (a) {
-    ab && ab.call(this, a);
-    $('#st-sfx').onchange = e => { A.S.settings.sfx = e.target.checked; A.save(); if (e.target.checked) A.sfx('ok'); };
-    $('#st-cel').onchange = e => { A.S.settings.celebrate = e.target.checked; A.save(); };
-    $('#st-sfxtest').onclick = () => A.sfx('win');
-  };
-}
 setTimeout(() => A.checkBadges(), 1500);
 })();

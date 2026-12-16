@@ -5,7 +5,7 @@
    İlkeler: aralıklı tekrar, hatırlayarak çalışma, karışık çalışma, kısa ve düzenli oturumlar. */
 (function () {
 'use strict';
-const A = window.APP, { $, $$, esc, today } = A, V = A.V;
+const A = window.APP, { $, $$, esc, today } = A;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const AREAS = [['kn', T('Kana', 'Kana')], ['v', T('Kelime', 'Vocabulary')], ['k', T('Kanji', 'Kanji')], ['g', T('Gramer', 'Grammar')], ['rd', T('Okuma/çeviri', 'Reading')], ['ls', T('Dinleme', 'Listening')]];
 // her cevabı alan bazında kaydet (son 60)
@@ -49,13 +49,4 @@ A.statusParts = function (L) {
   parts.areas = st; parts.weak = weak;
   return parts;
 };
-A.statusHtml = function (L) { const x = A.statusParts(L); return x.head + '\n  ' + x.table + '\n  ' + x.tip + '\n  ' + x.week; };
-// N5 Bugün ekranında eski Durum bölümünü yenisiyle değiştir
-if (V.bugun) {
-  const h0 = V.bugun.html;
-  V.bugun.html = function (a) {
-    const s = h0.call(this, a), i = s.indexOf('<h3>Durum</h3>');
-    return (i >= 0 ? s.slice(0, i) : s) + A.statusHtml('N5');
-  };
-}
 })();

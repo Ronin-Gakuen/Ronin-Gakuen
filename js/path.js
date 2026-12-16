@@ -240,9 +240,7 @@ function backChip() {
   c.innerHTML = `<span lang="ja">道</span> ${T('Yolculuğa dön', 'Back to the journey')}`;
 }
 window.addEventListener('hashchange', () => setTimeout(backChip, 50));
-// Bugün sayfasına "yolculukta sıradaki" kartı
+// "yolculukta sıradaki" kartı (Yolculuk sayfasının üstünde)
 const todayCard = L => { const ps = A.pathStatus(L); if (!ps || !ps.cur) return ''; const i = LEVELS.indexOf(L); return `<a class="card ptoday" href="#journey" ${dojoable(ps.cur) ? `data-pstart="${esc(ps.cur.id)}" data-pl="${L}"` : ''}><span class="pn cur t-${ps.cur.t}"><span class="pn-ic" lang="ja">${ICON[ps.cur.t]}</span></span><span><small>${secName(i)} <span lang="ja">${SEC[L][0]}</span> · ${T(`${ps.unit + 1}. Ünite`, `Unit ${ps.unit + 1}`)} · ${T('yolculukta sıradaki', 'next on your journey')}</small><b>${esc(ps.cur.title)}</b></span><span class="btn pri sm">${T('Devam et', 'Continue')}</span></a>`; };
-if (V.bugun) { const h0 = V.bugun.html; V.bugun.html = function (a) { const h = h0.call(this, a); try { const c = todayCard(A.activeLevel ? A.activeLevel() : 'N5'); return c ? h.replace('</section>', '</section>' + c) : h; } catch (e) { return h; } }; }
-if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => { const h = t0(L); try { const c = todayCard(L); return c ? h.replace('</section>', '</section>' + c) : h; } catch (e) { return h; } }; }
 A.pathInvalidate = () => { for (const k in CACHE) delete CACHE[k]; };
 })();
