@@ -22,6 +22,14 @@
       sessionStorage.setItem('rg-deeplink', '1');
     }
   } catch (e) { }
+  // Oturum durumu (Firebase, js/account.js) hazır olunca işaretle. Hazır olmadan yapılan bir yönlendirme giriş yapmış kişiyi de
+  // "oturum yok" sanıp giriş ekranına atıyordu (16 Ara: hızlı açılıştan sonra betikler oturumdan önce bitiyor). js/authfirst.js
+  // o aradaki yönlendirmeleri bekletir, js/shell.js açılış perdesini oturum gelene kadar tutar. En geç 6 sn sonra hazır sayılır.
+  if (!window.RG_AUTH_OK) {
+    const ok = () => { if (!window.RG_AUTH_OK) { window.RG_AUTH_OK = 1; window.dispatchEvent(new Event('rg-auth-ok')); } };
+    if (!window.APP.accountsOn) ok();
+    else { window.addEventListener('rg-auth-ready', ok, { once: true }); setTimeout(ok, 6000); }
+  }
   window.APP.route();
   // Uygulama dosyaları artık önbellekten anında açılıyor (sw.js). Yeni sürüm yayınlanınca yeni service worker arka planda iner;
   // kullanıcı henüz hiçbir şeye dokunmadan devreye girerse sayfayı bir kez sessizce yenile (hızlı internette yeni sürüm hemen gelir).

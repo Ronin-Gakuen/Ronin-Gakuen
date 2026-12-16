@@ -55,6 +55,17 @@ try {
       if (m.sw > m.cw + 1) fails.push(`${tag} /${u}: yatay taşma ${m.sw - m.cw} px`);
       if (!m.h1 || !m.rows) fails.push(`${tag} /${u}: başlık ya da liste boş`);
     }
+    // 3b) Regresyonlar (16 Ara uçtan uca test turu)
+    cur = 'regresyon';
+    await page.goto(BASE + '#lessons'); await page.waitForTimeout(800);
+    // Sonuç yokken #placement-result boş "Tebrikler" açmamalı, seviye testine dönmeli
+    await page.evaluate(() => { location.hash = '#placement-result'; }); await page.waitForTimeout(1200);
+    { const m = await page.evaluate(() => ({ h: location.hash, pop: !!document.querySelector('.ach-pop') }));
+      if (m.pop) fails.push(`${tag}: #placement-result sonuç yokken tebrik penceresi açtı`);
+      if (!/placement|seviye-tespit/.test(m.h) || /result|sonuc/.test(m.h)) fails.push(`${tag}: #placement-result sonuç yokken seviye testine dönmedi (${m.h})`); }
+    // Misafirde Arkadaşlar sayfası boş durum kartını göstermeli
+    await page.evaluate(() => { location.hash = '#social'; }); await page.waitForTimeout(900);
+    if (!(await page.evaluate(() => !!document.querySelector('#view .soc-empty')))) fails.push(`${tag}: #social misafir boş durum kartı yok`);
     await ctx.close();
   }
   // 4) İngilizce arayüzde sekme başlığı karışık olmamalı
@@ -71,4 +82,4 @@ try {
   await browser.close(); srv.kill();
 }
 if (fails.length) { console.error('DUMAN TESTİ BAŞARISIZ:\n- ' + fails.join('\n- ')); process.exit(1); }
-console.log('Duman testi geçti: 2 ekran boyutu × ' + ROUTES.length + ' sayfa, paylaşılan bağlantı, İngilizce başlık.');
+console.log('Duman testi geçti: 2 ekran boyutu × ' + ROUTES.length + ' sayfa, paylaşılan bağlantı, regresyonlar, İngilizce başlık.');

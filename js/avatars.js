@@ -55,9 +55,9 @@ const BD = [
   ['fox', '🦊', 'Kitsune', 'Kitsune', 's10'],
   ['kur', '🏯', 'Kurucu öğrenci', 'Founding learner', ['pm']]
 ];
-// Herkese açık profilde (pub/{uid}.av) henüz gösterilemeyenler: yayındaki Firestore kuralı (avOk) bu kimlikleri tanımıyor.
-// Kural yayınlanınca (depodaki firestore.rules'ta eklendi) bu liste boşaltılır.
-const LOCAL_ONLY = { f: ['kur'], b: ['kur'] };
+// Herkese açık profilde (pub/{uid}.av) henüz gösterilemeyenler. 16 Ara 2026: 'kur' çerçeve/rozet kuralı yayınlandı, liste boş.
+// Yeni bir kimlik eklenip kural henüz yayınlanmadıysa buraya yazılır.
+const LOCAL_ONLY = { f: [], b: [] };
 A.avLocalOnly = (k, id) => !!id && (LOCAL_ONLY[k] || []).includes(id);
 const S = () => A.S || {};
 const prof = () => (S().prof = S().prof || {});

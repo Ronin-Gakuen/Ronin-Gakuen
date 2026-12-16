@@ -17,6 +17,9 @@ const KINDS = () => [['hata', T('Hata', 'Bug')], ['icerik', T('İçerik yanlış
 function source() {
   const page = (location.hash || '#today').slice(1).slice(0, 120);
   let title = '';
+  // Bugün sayfasındaki ilk başlık "sıradaki ders" kartıdır (ör. "Ders 1.1"); kayıtta sayfanın kendi adı görünsün
+  const r = A.rt ? A.rt(page) : page;
+  if (r === 'bugun' || r === 'today' || /^lv-n[1-4]-bugun$/.test(r)) return { page, title: T('Bugün', 'Today') };
   const h = document.querySelector('#view h2, #view h1, #view .prompt');
   if (h) title = h.textContent.replace(/\s+/g, ' ').trim();
   if (!title) { const on = document.querySelector('#rgnav .rg-kids a.on, #rgnav .rg-g.on .nl'); if (on) title = on.textContent.trim(); }

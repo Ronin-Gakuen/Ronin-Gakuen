@@ -51,6 +51,9 @@
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
   // İlk deneyim reklamsız: ilk açılış zamanı ve bitirilen ders/alıştırma sayısı (yalnız bu cihazda, sunucuya gitmez)
   const FIRST_KEY = 'rg-ad-first', DONE_KEY = 'rg-ad-done';
+  // Reklam SDK hataları kullanıcıya gösterilmez ama yutulmaz: konsola uyarı olarak yazılır (js/debuglog.js bunları
+  // geliştirici panelindeki "Hata ayıklama" kaydına da alır; Android'de ekran şeridiyle görülebilir).
+  const adWarn = tag => e => { try { console.warn('[ads] ' + tag + ':', (e && (e.message || e.code)) || e); } catch (x) { } };
   const lsNum = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
   if (!lsNum(FIRST_KEY)) { try { localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) { } }
   const doneCount = () => lsNum(DONE_KEY);
@@ -118,7 +121,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
           afterAd: () => { document.body.classList.remove('rg-adbreak'); },
           adBreakDone: () => { if (!offered) { clearTimeout(t); resolve(null); } done(watched); },
         });
-      } catch (e) { clearTimeout(t); resolve(null); }
+      } catch (e) { adWarn('adBreak')(e); clearTimeout(t); resolve(null); }
     });
   }
   APP.ads = { offerRewarded: offer };
@@ -150,7 +153,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     box.innerHTML = `<small>${T('Reklam', 'Advertisement')}${APP.buyOpen && !APP.buyOpen() ? '' : ` · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a>`}</small>`
       + `<ins class="adsbygoogle" style="display:block" data-ad-client="${RG_ADS.client}" data-ad-slot="${RG_ADS.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     view.appendChild(box);
-    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { adWarn('adsbygoogle.push')(e); }
   }
 
   // Türkiye (KVKK): kişiselleştirilmiş reklam için bir kez sor
@@ -228,7 +231,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         if (!info || !info.canRequestAds) { ready = null; return false; } // bir sonraki denemede yeniden sorulur
         await AD.initialize({ initializeForTesting: !!RG_ADMOB.test });
         return true;
-      })().catch(() => { ready = null; return false; });
+      })().catch(e => { adWarn('init/consent')(e); ready = null; return false; });
       return ready;
     }
 
@@ -246,7 +249,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     }
     const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
     let chain = Promise.resolve();
-    const place = () => { chain = chain.then(placeNow).catch(() => { }); };
+    const place = () => { chain = chain.then(placeNow).catch(adWarn('banner')); };
     async function placeNow() {
       const want = unit(RG_ADMOB.banner) && !premium() && allowedNow() && !overlay();
       if (!want) {
@@ -262,7 +265,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       root.style.setProperty('--rg-banner-off', m + 'px'); // sayfanın en altı (geri bildirim satırı dahil) banner'ın altında kalmasın
       await AD.showBanner({ adId: RG_ADMOB.banner, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: m, npa: npa(), isTesting: !!RG_ADMOB.test });
     }
-    function removeAll() { chain = chain.then(async () => { if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); } }).catch(() => { }); }
+    function removeAll() { chain = chain.then(async () => { if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); } }).catch(adWarn('removeBanner')); }
 
     /* Ödüllü reklam: js/streak.js offerRewarded('streak_save') çağırır; reklam yüklenebildiyse {show} döner, show() sonuna kadar
        izlendiyse true verir. Ödül uygulama dışında değeri olmayan bir şeydir (seri koruması); izlemeyi kullanıcı kendisi seçer. */
@@ -274,7 +277,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
           AD.prepareRewardVideoAd({ adId: RG_ADMOB.rewarded, npa: npa(), isTesting: !!RG_ADMOB.test }),
           new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000)),
         ]);
-      } catch (e) { return null; }
+      } catch (e) { adWarn('rewarded.prepare')(e); return null; }
       return {
         show: () => new Promise(resolve => {
           let rewarded = false, done = false;
@@ -283,8 +286,8 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
           hs.push(AD.addListener('onRewardedVideoAdReward', () => { rewarded = true; }));
           hs.push(AD.addListener('onRewardedVideoAdDismissed', () => setTimeout(() => finish(rewarded), 300)));
           hs.push(AD.addListener('onRewardedVideoAdFailedToShow', () => finish(false)));
-          if (state === 'shown') { state = 'hidden'; setH(0); AD.hideBanner().catch(() => { }); }
-          AD.showRewardVideoAd().then(() => { rewarded = true; }).catch(() => finish(false));
+          if (state === 'shown') { state = 'hidden'; setH(0); AD.hideBanner().catch(adWarn('hideBanner')); }
+          AD.showRewardVideoAd().then(() => { rewarded = true; }).catch(e => { adWarn('rewarded.show')(e); finish(false); });
         }),
       };
     }
@@ -300,7 +303,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       if (istReady || istLoading || !RG_ADMOB.interstitialOn || !unit(RG_ADMOB.interstitial) || premium()) return;
       istLoading = true;
       try { if (await init()) { await AD.prepareInterstitial({ adId: RG_ADMOB.interstitial, npa: npa(), isTesting: !!RG_ADMOB.test }); istReady = true; } }
-      catch (e) { } finally { istLoading = false; }
+      catch (e) { adWarn('interstitial.prepare')(e); } finally { istLoading = false; }
     }
     function maybeIst() {
       if (!istWant || !istReady || premium() || APP.sess || overlay() || !allowedNow()) return;
@@ -309,10 +312,10 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
         let end; const done = new Promise(r => { end = r; setTimeout(r, 120e3); });
         const hs = [AD.addListener('interstitialAdDismissed', () => end()), AD.addListener('interstitialAdFailedToShow', () => end())];
-        await AD.showInterstitial().catch(() => end());
+        await AD.showInterstitial().catch(e => { adWarn('interstitial.show')(e); end(); });
         await done;
         hs.forEach(h => Promise.resolve(h).then(x => x.remove()).catch(() => { }));
-      }).catch(() => { }).then(() => setTimeout(place, 300));
+      }).catch(adWarn('interstitial')).then(() => setTimeout(place, 300));
     }
     window.addEventListener('rg-sess-start', () => { if (istDue(finished + 1)) prepIst(); }); // ders başladı: gerekirse reklamı önceden yükle
     window.addEventListener('rg-sess-done', () => { finished++; if (istDue(finished)) { istWant = true; prepIst(); setTimeout(maybeIst, 700); } });
@@ -325,7 +328,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       try {
         const info = consent || await AD.requestConsentInfo();
         if (info && info.privacyOptionsRequirementStatus === 'REQUIRED') { await AD.showPrivacyOptionsForm(); ready = null; place(); }
-      } catch (e) { }
+      } catch (e) { adWarn('privacyOptions')(e); }
     };
 
     let started = false;

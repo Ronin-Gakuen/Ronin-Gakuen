@@ -69,6 +69,23 @@
       old.appendChild(p);
     }
   }
+  // Oturum hazır olmadan giriş ekranına atma (16 Ara). js/account.js'in yönlendirmesi oturum geri yüklenmeden çağrılınca
+  // (ör. js/story.js açılışta Bugün'ü yeniden çizer) giriş yapmış kişi bir an giriş ekranını görüyordu. Bu dosya account.js'ten
+  // sonra yüklenir: o aradaki yönlendirmeleri atlar; oturum gelince js/app.js zaten bir kez yönlendirir. Misafirler ve giriş/şifre
+  // sayfaları etkilenmez. İşaret (RG_AUTH_OK) js/boot.js'te konur.
+  const A0 = window.APP;
+  if (A0 && A0.accountsOn && A0.route && !window.RG_AUTH_OK) {
+    const r0 = A0.route; let held = false;
+    A0.route = function () {
+      if (!window.RG_AUTH_OK && !localStorage.getItem('rg-guest')) {
+        const h = A0.rt ? A0.rt((location.hash || '').slice(1)) : '';
+        if (h !== 'giris' && h !== 'sifre-yenile') { held = true; return; }
+      }
+      return r0.apply(this, arguments);
+    };
+    // bekletilen yönlendirmeyi oturum gelince bir kez yap (app.js'in kendi yönlendirmesi bu işaretten önce gelebilir)
+    window.addEventListener('rg-auth-ok', () => { if (held && !A0.sess) { held = false; try { A0.route(); } catch (e) { console.error(e); } } }, { once: true });
+  }
   const start = () => { const v = document.getElementById('view'); if (v) { new MutationObserver(fix).observe(v, { childList: true }); fix(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
