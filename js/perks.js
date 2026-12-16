@@ -180,7 +180,7 @@ function draw() {
    Deste = kart kimlikleri listesi: uygulama kelimeleri (v12, n4v0…), kanjiler (kj:字) ve öğrencinin kendi yazdığı kartlar
    (my:…, A.S.myWords; okuma kütüphanesinin "tekrar listesine ekle" özelliğiyle aynı kayıt). Kart eklemenin dört yolu var:
    uygulamanın her yerindeki "＋ Deste" düğmesi, deste sayfasında arama, kendin yaz, toplu yapıştır (Anki/Excel'den de). */
-const DECK_MAX = 50, DECK_CARDS = 2000;
+const DECK_MAX = 60, DECK_CARDS = 5000;
 const decks = () => (Array.isArray(A.S.decks) ? A.S.decks : (A.S.decks = []));
 const deckById = id => decks().find(d => d.id === id);
 const myWords = () => (A.S.myWords = A.S.myWords || {});
@@ -199,9 +199,19 @@ function info(id) {
 }
 const kindPill = f => f.kind === 'kanji' ? `<span class="pill">${T('Kanji', 'Kanji')}</span>` : f.my ? `<span class="pill">${T('Kendi', 'Own')}</span>` : '';
 const deckStats = d => {
-  const ids = d.w.filter(id => ITEM[id]), t = today();
-  return { n: d.w.length, k: ids.filter(id => ITEM[id].kind === 'kanji').length, learned: ids.filter(id => A.isLearned && A.isLearned(id)).length, due: ids.filter(id => A.S.items[id] && A.S.items[id].b > 0 && A.S.items[id].due <= t).length, fresh: ids.filter(id => !A.S.items[id]).length };
+  const ids = d.w.filter(id => ITEM[id]), t = today(), F = A.fsrs;
+  const it = id => A.S.items[id];
+  const studied = ids.filter(id => it(id) && it(id).n > 0);
+  const st = id => (F ? F.stability(id) : (it(id).b || 0) * 3);
+  const rs = F ? studied.map(id => F.recall(id)).filter(x => x != null) : [];
+  const fc = [...Array(7)].map((_, k) => { const day = new Date(Date.now() + k * 864e5).toLocaleDateString('sv-SE'); return studied.filter(id => k === 0 ? it(id).due <= day : it(id).due === day).length; });
+  return { n: d.w.length, k: ids.filter(id => ITEM[id].kind === 'kanji').length, learned: ids.filter(id => A.isLearned && A.isLearned(id)).length,
+    due: studied.filter(id => it(id).due <= t).length, fresh: ids.length - studied.length,
+    young: studied.filter(id => st(id) < 21).length, mature: studied.filter(id => st(id) >= 21).length,
+    avg: rs.length ? Math.round(rs.reduce((x, y) => x + y, 0) / rs.length * 100) : null, fc, newLeft: newLeft(d) };
 };
+const newLeft = d => { const lim = d.np || 10; return d.nt && d.nt.d === today() ? Math.max(0, lim - d.nt.n) : lim; };
+const noteNew = d => { if (!d.nt || d.nt.d !== today()) d.nt = { d: today(), n: 0 }; d.nt.n++; };
 const ensureDeck = d => ensureLevels(d.w);
 function addTo(d, id) { if (d.w.includes(id)) return false; if (d.w.length >= DECK_CARDS) { A.toast(T(`Bir destede en fazla ${DECK_CARDS} kart`, `At most ${DECK_CARDS} cards per deck`)); return false; } d.w.push(id); A.S.deckLast = d.id; return true; }
 function newDeck(name) {
@@ -275,48 +285,146 @@ V.desteler = {
   }
 };
 function drawList() {
-  openDeck = null;
+  openDeck = null; libView = null;
   const D = decks(), favs = Object.keys(A.S.fav || {}).filter(id => ITEM[id] || /^(kj:|n\dv)/.test(id)), weakW = weakList().filter(x => x.kind === 'word' || x.kind === 'kanji');
-  $('#dk-box').innerHTML = `<p class="lead">${T('Kendi kelime ve kanji destelerini kur, burada çalış ya da Anki\'ye aktar.', 'Build your own word and kanji decks, study them here or export them to Anki.')}</p>
-    <ol class="rg-steps">
-      <li><b>${T('Deste kur', 'Create a deck')}</b> ${T('(ör. "Sınav listem", "Anime kelimeleri")', '(e.g. "My exam list", "Anime words")')}</li>
-      <li><b>${T('Kart ekle', 'Add cards')}</b>: ${T('uygulamanın her yerindeki <b>＋ Deste</b> düğmesiyle, deste içinde arayarak, kendin yazarak ya da listeni toplu yapıştırarak', 'with the <b>＋ Deck</b> button anywhere in the app, by searching in the deck, writing your own card or pasting a whole list')}</li>
-      <li><b>${T('Çalış', 'Study')}</b>: ${T('kartlarla ya da testle; istersen Anki\'ye aktar', 'with cards or a quiz; export to Anki if you like')}</li></ol>
-    ${D.length ? `<div class="grid2">${D.map(d => { const st = deckStats(d); return `<button type="button" class="card rg-deck" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.learned} öğrenildi`, `${st.learned} learned`)}${st.due ? ' · <b>' + T(`${st.due} tekrar zamanı`, `${st.due} due`) + '</b>' : ''}</span></button>`; }).join('')}</div>` : ''}
-    <form class="card row" id="dk-new" style="gap:8px;align-items:flex-end;margin-top:12px"><label style="flex:1">${T('Yeni deste adı', 'New deck name')}<input type="text" id="dk-name" maxlength="40" required style="width:100%"></label><button class="btn pri" type="submit">${T('Oluştur', 'Create')}</button></form>
-    ${weakW.length || favs.length ? `<p class="row" style="gap:8px;flex-wrap:wrap">${weakW.length ? `<button type="button" class="btn ghost" id="dk-fromweak">${T('Zorlandıklarımdan deste', 'Deck from what I struggle with')} (${Math.min(weakW.length, 100)})</button>` : ''}${favs.length ? `<button type="button" class="btn ghost" id="dk-fromfav">${T('Favorilerimden deste', 'Deck from my favourites')} (${favs.length})</button>` : ''}</p>` : ''}`;
+  const dueAll = D.reduce((x, d) => x + deckStats(d).due, 0);
+  $('#dk-box').innerHTML = `<p class="lead">${T('Kendi kelime ve kanji destelerini kur ya da hazır kütüphaneden seç. Uygulama her kartı ne zaman unutmaya başlayacağını hesaplar ve tam o gün karşına çıkarır.', 'Build your own word and kanji decks or pick from the ready-made library. The app works out when you are about to forget each card and shows it on exactly that day.')}</p>
+    <div class="grid2 rg-dkhead">
+      <button type="button" class="card rg-deck rg-lib" id="dk-lib"><b>📚 ${T('Hazır kütüphane', 'Ready-made library')}</b><span class="muted sm">${T('N5–N1: 8.100+ kelime, 2.300+ kanji; seviyeye, konuya, türe, sıklığa ve derse göre', 'N5–N1: 8,100+ words, 2,300+ kanji; by level, topic, word type, frequency and lesson')}</span></button>
+      <form class="card" id="dk-new"><label><b>${T('Kendi desteni kur', 'Build your own deck')}</b><input type="text" id="dk-name" maxlength="40" required style="width:100%;margin-top:6px" placeholder="${esc(T('ör. Sınav listem, Anime kelimeleri', 'e.g. My exam list, Anime words'))}"></label><button class="btn pri" type="submit" style="margin-top:8px">${T('Oluştur', 'Create')}</button></form>
+    </div>
+    ${D.length ? `<h3>${T('Destelerim', 'My decks')}${dueAll ? ` <span class="pill red">${T(`bugün ${dueAll} tekrar`, `${dueAll} due today`)}</span>` : ''}</h3>
+    <div class="grid2">${D.map(d => { const st = deckStats(d), todo = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="card rg-deck" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.mature} oturmuş`, `${st.mature} mature`)}${st.avg != null ? ' · ' + T(`hatırlama %${st.avg}`, `recall ${st.avg}%`) : ''}</span>${todo ? `<span class="sm"><b>${T(`Bugün: ${st.due} tekrar, ${Math.min(st.newLeft, st.fresh)} yeni`, `Today: ${st.due} due, ${Math.min(st.newLeft, st.fresh)} new`)}</b></span>` : `<span class="sm muted">${T('Bugünlük bitti ✓', 'Done for today ✓')}</span>`}</button>`; }).join('')}</div>` : ''}
+    ${weakW.length || favs.length ? `<p class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">${weakW.length ? `<button type="button" class="btn ghost" id="dk-fromweak">${T('Zorlandıklarımdan deste', 'Deck from what I struggle with')} (${Math.min(weakW.length, 100)})</button>` : ''}${favs.length ? `<button type="button" class="btn ghost" id="dk-fromfav">${T('Favorilerimden deste', 'Deck from my favourites')} (${favs.length})</button>` : ''}</p>` : ''}
+    <details class="card rg-how"><summary><b>${T('Nasıl çalışır?', 'How does it work?')}</b></summary>
+      <ol class="rg-steps"><li>${T('Deste kur ya da kütüphaneden hazır bir deste al.', 'Create a deck or take one from the library.')}</li>
+      <li>${T('Kart ekle: uygulamanın her yerindeki <b>＋ Deste</b> düğmesiyle, deste içinde arayarak, kendin yazarak ya da listeni toplu yapıştırarak.', 'Add cards with the <b>＋ Deck</b> button anywhere in the app, by searching in the deck, writing your own or pasting a list.')}</li>
+      <li>${T('Her gün <b>Bugünün çalışması</b>na bas: zamanı gelen kartlar ve birkaç yeni kart gelir. Kartı çevir, ne kadar iyi hatırladığını seç (Tekrar / Zor / İyi / Kolay).', 'Every day press <b>Today\'s study</b>: due cards plus a few new ones. Flip the card and rate how well you remembered (Again / Hard / Good / Easy).')}</li></ol>
+      <p class="sm muted">${T('Arka planda FSRS çalışır: Anki\'nin de kullandığı, milyonlarca tekrar verisiyle eğitilmiş açık kaynak bellek modeli. Her kartın kararlılığını ve zorluğunu ölçer; hatırlama olasılığın hedefin (varsayılan %90) altına düşmeden kartı yeniden sorar. Kolay kartlar giderek aylarca seyrekleşir, zor kartlar sık gelir.', 'FSRS runs in the background: the open-source memory model also used by Anki, trained on millions of reviews. It measures each card\'s stability and difficulty and asks again just before your recall drops below your target (90% by default). Easy cards spread out to months; hard ones come back often.')}</p></details>`;
   $$('[data-deck]').forEach(b => b.onclick = () => { openDeck = b.dataset.deck; V.desteler.bind(); window.scrollTo(0, 0); });
+  $('#dk-lib').onclick = () => { libView = { L: (A.S.settings && A.S.settings.level) || 'N5', k: 'word' }; drawLib(); window.scrollTo(0, 0); };
   const open = d => { A.save(); openDeck = d.id; V.desteler.bind(); window.scrollTo(0, 0); };
   $('#dk-new').onsubmit = e => { e.preventDefault(); const d = newDeck($('#dk-name').value); if (d) open(d); };
   const fw = $('#dk-fromweak'); if (fw) fw.onclick = () => { const d = newDeck(T('Zorlandıklarım', 'My weak spots') + ' ' + today()); if (!d) return; weakW.slice(0, 100).forEach(x => addTo(d, x.id)); open(d); };
   const ff = $('#dk-fromfav'); if (ff) ff.onclick = () => { const d = newDeck(T('Favorilerim', 'My favourites')); if (!d) return; favs.forEach(id => addTo(d, id)); open(d); };
 }
-let tab = 'ara', sortBy = 'add';
+
+/* ---- hazır kütüphane ----
+   Kelime: seviyeye göre tümü, türe göre (fiil, isim, sıfat…), konuya göre (N5'te elle; N4–N1'de İngilizce anlamdaki anahtar
+   kelimelerle otomatik ve yaklaşık), N5'te derse göre. Kanji: seviyeye göre tümü, sıklık dilimleri, çizgi sayısı, N5'te derse göre. */
+let libView = null;
+const TOPICS = [
+  ['food', 'Yiyecek ve içecek', 'Food and drink', /\b(eat|food|rice|meal|drink|cook|fish|meat|vegetable|fruit|tea|coffee|sugar|salt|bread|egg|soup|noodle|sweets?|taste|delicious|restaurant|breakfast|lunch|dinner|beans?|alcohol|sake|beer|milk|juice|dish|snack|soy)\b/i],
+  ['body', 'Vücut ve sağlık', 'Body and health', /\b(body|head|hands?|foot|feet|legs?|eyes?|ears?|mouth|nose|face|tooth|teeth|hair|heart|blood|ill|illness|sick|disease|medicine|hospital|doctor|pain|injur\w*|health\w*|fever|skin|bones?|stomach|breath\w*)\b/i],
+  ['nature', 'Doğa ve hava', 'Nature and weather', /\b(weather|rain|snow|wind|cloud|sky|sun|moon|stars?|mountain|river|sea|ocean|trees?|flowers?|forest|island|earth|season|spring|summer|autumn|winter|storm|typhoon|earthquake|nature|grass|leaf|leaves|stone|rock|lake|beach)\b/i],
+  ['animal', 'Hayvanlar', 'Animals', /\b(animal|dog|cat|bird|horse|cow|insect|pig|mouse|bear|monkey|fox|wolf|snake|sheep|tiger|rabbit|chicken)\b/i],
+  ['people', 'İnsanlar ve aile', 'People and family', /\b(mother|father|brother|sister|family|child|children|parents?|husband|wife|son|daughter|friend|person|people|man|woman|grand\w*|baby|relative|neighbou?r|adult|guest)\b/i],
+  ['work', 'İş ve ekonomi', 'Work and economy', /\b(work|job|company|office|business|employ\w*|boss|staff|salary|meeting|contract|manager|industry|trade|econom\w*|profession|career|factory|product\w*|sales?|customer|profit)\b/i],
+  ['school', 'Okul ve bilgi', 'School and knowledge', /\b(school|study|student|teacher|class|lesson|exam|test|university|book|read|write|learn|homework|research|science|dictionary|knowledge|education|subject|essay|lecture)\b/i],
+  ['travel', 'Ulaşım ve seyahat', 'Transport and travel', /\b(travel|trip|train|station|car|bus|airport|plane|ticket|hotel|road|street|bridge|map|ship|driv\w*|bicycle|tour\w*|passport|traffic|journey)\b/i],
+  ['home', 'Ev ve günlük yaşam', 'Home and daily life', /\b(house|home|room|door|window|bed|bath|toilet|clean\w*|wash|clothes|clothing|wear|shoes?|kitchen|furniture|desk|chair|key|telephone|phone|towel|umbrella|bag)\b/i],
+  ['time', 'Zaman ve sayılar', 'Time and numbers', /\b(time|day|week|month|year|hour|minute|morning|evening|night|today|tomorrow|yesterday|date|calendar|number|counter|age|period|century|recently|soon)\b/i],
+  ['money', 'Para ve alışveriş', 'Money and shopping', /\b(money|price|buy|sell|shop|store|pay\w*|cost|cheap|expensive|yen|bank|market|purchase|tax|fee|discount)\b/i],
+  ['feel', 'Duygular', 'Feelings', /\b(feel\w*|happy|sad|angry|anger|fear|afraid|love|hate|worr\w*|surprise\w*|lonely|glad|emotion\w*|pleasant|enjoy|anxi\w*|embarrass\w*|ashamed|jealous|proud|regret)\b/i],
+  ['society', 'Toplum ve siyaset', 'Society and politics', /\b(government|politic\w*|law|legal|society|social|country|nation\w*|war|peace|election|public|citizen|crime|police|court|rights?|military|policy|religion|culture)\b/i],
+  ['talk', 'İletişim ve dil', 'Communication and language', /\b(say|speak|talk|tell|ask|answer|letter|mail|news|language|word|conversation|explain|call|message|reply|discuss\w*|opinion)\b/i]
+];
+const POS = [['fiil', 'Fiiller', 'Verbs'], ['isim', 'İsimler', 'Nouns'], ['i-sıfat', 'i-sıfatlar', 'i-adjectives'], ['na-sıfat', 'na-sıfatlar', 'na-adjectives'], ['zarf', 'Zarflar', 'Adverbs'], ['_other', 'Diğerleri (zamir, bağlaç, ek…)', 'Others (pronouns, conjunctions, affixes…)']];
+function libSets(L, k) {
+  const out = [], add = (key, title, ids, sub) => { if (ids.length) out.push({ key, title, ids, sub }); };
+  if (k === 'word') {
+    const all = L === 'N5' ? (JD.vocab || []).map(v => v.id) : ((JD.lv[L] || {}).vocab || []).map(v => v.id);
+    const W = all.filter(id => ITEM[id]);
+    add('all', T(`${L} kelimelerinin hepsi`, `All ${L} words`), W, T('Seviye listesi', 'Level list'));
+    if (L === 'N5') {
+      for (const [c, name] of Object.entries((A.N5 && A.N5.CATS) || {})) add('c:' + c, name, W.filter(id => ITEM[id].c === c), T('Konu', 'Topic'));
+      (JD.lessons || []).forEach(l => add('l:' + l.id, T(`Ders ${l.id}: ${l.t || ''}`, `Lesson ${l.id}: ${l.te || l.t || ''}`).replace(/:\s*$/, ''), (l.words || []).filter(id => ITEM[id]), T('Derse göre', 'By lesson')));
+    } else {
+      for (const [c, tr, en] of POS) add('p:' + c, T(tr, en), W.filter(id => c === '_other' ? !['fiil', 'isim', 'i-sıfat', 'na-sıfat', 'zarf'].includes(ITEM[id].c) : ITEM[id].c === c), T('Türe göre', 'By word type'));
+      for (const [key, tr, en, re] of TOPICS) add('t:' + key, T(tr, en), W.filter(id => re.test(ITEM[id].en || '')), T('Konuya göre (otomatik)', 'By topic (automatic)'));
+    }
+  } else {
+    const KS = (L === 'N5' ? (JD.kanji || []) : ((JD.lv[L] || {}).kanji || [])).map(x => 'kj:' + x.k).filter(id => ITEM[id]);
+    add('all', T(`${L} kanjilerinin hepsi`, `All ${L} kanji`), KS, T('Seviye listesi', 'Level list'));
+    if (L === 'N5') (JD.lessons || []).forEach(l => add('l:' + l.id, T(`Ders ${l.id} kanjileri`, `Lesson ${l.id} kanji`), (l.kanji || []).map(c => 'kj:' + c).filter(id => ITEM[id]), T('Derse göre', 'By lesson')));
+    const byF = KS.slice().sort((a, b) => (ITEM[a].freq || 9999) - (ITEM[b].freq || 9999));
+    for (let i = 0; i < byF.length; i += 50) add('f:' + i, T(`En sık ${i + 1}–${Math.min(i + 50, byF.length)}`, `Most frequent ${i + 1}–${Math.min(i + 50, byF.length)}`), byF.slice(i, i + 50), T('Gazete sıklığına göre', 'By newspaper frequency'));
+    for (const [a, b] of [[1, 4], [5, 7], [8, 10], [11, 13], [14, 30]]) add(`s:${a}`, T(`${a}–${b} çizgili`, `${a}–${b} strokes`), KS.filter(id => (ITEM[id].st || 0) >= a && (ITEM[id].st || 0) <= b), T('Çizgi sayısına göre', 'By stroke count'));
+  }
+  return out;
+}
+function drawLib() {
+  const { L, k } = libView;
+  $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="lb-back">← ${T('Destelerim', 'My decks')}</button></p>
+    <h3 style="margin:0 0 6px">📚 ${T('Hazır kütüphane', 'Ready-made library')}</h3>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${LEVELS.map(x => `<button type="button" class="btn sm ${x === L ? 'pri' : ''}" data-lbl="${x}" aria-pressed="${x === L}">${x}</button>`).join('')}</div>
+    <div class="rg-tabs" role="tablist" style="margin-top:8px">${[['word', T('Kelime', 'Words')], ['kanji', 'Kanji']].map(([x, t]) => `<button type="button" role="tab" class="rg-tab ${x === k ? 'on' : ''}" aria-selected="${x === k}" data-lbk="${x}">${t}</button>`).join('')}</div>
+    <div id="lb-list"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
+  $('#lb-back').onclick = () => { drawList(); window.scrollTo(0, 0); };
+  $$('[data-lbl]').forEach(b => b.onclick = () => { libView.L = b.dataset.lbl; drawLib(); });
+  $$('[data-lbk]').forEach(b => b.onclick = () => { libView.k = b.dataset.lbk; drawLib(); });
+  (L === 'N5' || !A.loadLevel ? Promise.resolve() : A.loadLevel(L)).then(() => {
+    const box = $('#lb-list'); if (!box) return;
+    const sets = libSets(L, k); let sub = '';
+    box.innerHTML = sets.map((x, i) => {
+      const learned = x.ids.filter(id => A.isLearned && A.isLearned(id)).length, head = x.sub !== sub ? `<h4 class="rg-lbh">${esc(x.sub)}</h4>` : ''; sub = x.sub;
+      const sample = x.ids.slice(0, 8).map(id => esc(info(id).jp)).join('・');
+      return `${head}<div class="card rg-lbset"><div style="flex:1;min-width:0"><b>${esc(x.title)}</b> <span class="muted sm">${T(`${x.ids.length} kart · ${learned} öğrenildi`, `${x.ids.length} cards · ${learned} learned`)}</span><div class="jp muted sm rg-lbs">${sample}${x.ids.length > 8 ? '…' : ''}</div></div>
+        <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-lbmk="${i}">${T('Deste yap', 'Make deck')}</button>${decks().length ? `<button type="button" class="btn sm" data-lbadd="${i}">${T('Desteme ekle', 'Add to deck')}</button>` : ''}</div></div>`;
+    }).join('') + (k === 'word' && L !== 'N5' ? `<p class="muted sm">${T('Konu grupları, kelimelerin İngilizce anlamındaki anahtar sözcüklerle otomatik oluşturuldu; bazı kelimeler birden çok konuda ya da hiçbirinde olmayabilir.', 'Topic groups are built automatically from keywords in the English meanings; some words may appear in several topics or none.')}</p>` : '');
+    $$('[data-lbmk]').forEach(b => b.onclick = () => { const x = sets[+b.dataset.lbmk], d = newDeck(`${L} · ${x.title}`.slice(0, 40)); if (!d) return; x.ids.forEach(id => addTo(d, id)); A.save(); openDeck = d.id; libView = null; V.desteler.bind(); window.scrollTo(0, 0); });
+    $$('[data-lbadd]').forEach(b => b.onclick = () => {
+      const x = sets[+b.dataset.lbadd];
+      A.modal(`<h3 style="margin-top:0">${T('Hangi desteye?', 'Which deck?')}</h3><p class="muted">${esc(x.title)} · ${x.ids.length}</p><div class="rg-dpick">${decks().map(d => `<button type="button" class="btn" data-lbto="${esc(d.id)}">${esc(d.name)} <span class="muted sm">(${d.w.length})</span></button>`).join('')}</div>`);
+      $$('#modal [data-lbto]').forEach(y => y.onclick = () => { const d = deckById(y.dataset.lbto); let n = 0; x.ids.forEach(id => { if (addTo(d, id)) n++; }); A.save(); $('#modal').hidden = true; $('#modal').innerHTML = ''; A.toast(T(`${n} kart "${d.name}" destesine eklendi`, `${n} cards added to "${d.name}"`)); });
+    });
+  }, () => { const box = $('#lb-list'); if (box) box.innerHTML = `<p>${T('Seviye yüklenemedi.', 'Could not load the level.')}</p>`; });
+}
+let tab = 'ara', sortBy = 'add', showAll = null;
+const memCells = id => {
+  const it = A.S.items[id]; if (!it || !(it.n > 0)) return `<td class="muted sm">${T('yeni', 'new')}</td><td></td>`;
+  const r = A.fsrs ? A.fsrs.recall(id) : null, t = today(), dd = it.due ? dDiff(t, it.due) : 0;
+  return `<td class="sm"${r != null && r < 0.8 ? ' style="color:var(--rg-red)"' : ''}>${r == null ? '–' : '%' + Math.round(r * 100)}</td><td class="sm nowrap">${dd <= 0 ? '<b>' + T('bugün', 'today') + '</b>' : A.fmtIvl(dd)}</td>`;
+};
 function drawDeck(d, keep) {
-  const st = deckStats(d);
+  const st = deckStats(d), todayN = todayQueue(d).length, srsOn = !A.fsrs || A.fsrs.on();
   let rows = d.w.map(info).filter(Boolean);
   if (sortBy === 'jp') rows.sort((a, b) => a.rd.localeCompare(b.rd, 'ja'));
   else if (sortBy === 'weak') rows.sort((a, b) => weakScore(A.S.items[b.id] || {}) - weakScore(A.S.items[a.id] || {}));
+  else if (sortBy === 'due') rows.sort((a, b) => ((A.S.items[a.id] || {}).due || '9') < ((A.S.items[b.id] || {}).due || '9') ? -1 : 1);
   const tabs = [['ara', T('Ara', 'Search')], ['yaz', T('Kendin yaz', 'Write your own')], ['toplu', T('Toplu ekle', 'Bulk add')]];
   $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="dk-back">← ${T('Tüm desteler', 'All decks')}</button></p>
     <div class="card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0" id="dk-title">${esc(d.name)}</h3><button type="button" class="btn sm ghost" id="dk-ren" aria-label="${esc(T('Adını değiştir', 'Rename'))}">✎</button></div>
-    <p class="muted sm" style="margin:4px 0 10px">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.learned} öğrenildi`, `${st.learned} learned`)} · ${T(`${st.fresh} yeni`, `${st.fresh} new`)}${st.due ? ' · <b>' + T(`${st.due} tekrar zamanı`, `${st.due} due`) + '</b>' : ''}</p>
+    <p class="muted sm" style="margin:4px 0 10px">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''}</p>
+    <div class="rg-dstat">
+      <div><b>${st.fresh}</b><span>${T('yeni', 'new')}</span></div>
+      <div><b>${st.young}</b><span>${T('öğreniliyor', 'learning')}</span></div>
+      <div><b>${st.mature}</b><span>${T('oturmuş', 'mature')}</span></div>
+      <div><b>${st.avg == null ? '–' : '%' + st.avg}</b><span>${T('ort. hatırlama', 'avg. recall')}</span></div></div>
+    ${st.fc.some(x => x) ? `<div class="rg-fcast" aria-label="${esc(T('7 günlük tekrar tahmini', '7-day review forecast'))}">${st.fc.map((x, k) => `<div title="${x}"><i style="height:${Math.max(4, x / Math.max(...st.fc) * 40)}px"></i><small>${k === 0 ? T('bugün', 'today') : new Date(Date.now() + k * 864e5).toLocaleDateString(A.lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'short' })}</small><b>${x}</b></div>`).join('')}</div>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn pri" id="dk-cards" ${rows.length ? '' : 'disabled'}>${T('Kartlarla çalış', 'Study with cards')}</button>
+      <button type="button" class="btn pri" id="dk-today" ${todayN ? '' : 'disabled'}>${todayN ? T(`Bugünün çalışması (${todayN})`, `Today's study (${todayN})`) : st.n ? T('Bugünlük bitti ✓', 'Done for today ✓') : T('Bugünün çalışması', "Today's study")}</button>
+      <button type="button" class="btn" id="dk-cards" ${rows.length ? '' : 'disabled'}>${T('Serbest çalış', 'Free study')}</button>
       <button type="button" class="btn" id="dk-quiz" ${rows.length >= 2 ? '' : 'disabled'}>${T('Test', 'Quiz')}</button>
       <button type="button" class="btn" id="dk-anki" ${rows.length ? '' : 'disabled'}>${T("Anki'ye aktar", 'Export to Anki')}</button>
       <button type="button" class="btn ghost" id="dk-copy" ${rows.length ? '' : 'disabled'}>${T('Panoya kopyala', 'Copy')}</button></div>
+    <p class="muted sm" style="margin:8px 0 0">${todayN ? T(`${st.due} tekrar + ${Math.min(st.fresh, st.newLeft)} yeni kart. Tekrarlar en çok unutmaya yakın olandan başlar.`, `${st.due} reviews + ${Math.min(st.fresh, st.newLeft)} new cards. Reviews start with the ones you are closest to forgetting.`) : st.n ? T(`Yarın yaklaşık ${tomorrowCount(d)} kart. İstersen "Serbest çalış" ile pekiştir.`, `About ${tomorrowCount(d)} cards tomorrow. Use "Free study" to reinforce if you like.`) : ''}</p>
     <details class="rg-opts"><summary>${T('Çalışma ayarları', 'Study settings')}</summary>
       <label>${T('Yön', 'Direction')} <select id="dk-dir"><option value="jp">${T('Japonca → anlam', 'Japanese → meaning')}</option><option value="mean">${T('Anlam → Japonca', 'Meaning → Japanese')}</option><option value="mix">${T('Karışık', 'Mixed')}</option></select></label>
-      <label>${T('Hangi kartlar', 'Which cards')} <select id="dk-which"><option value="all">${T('Hepsi (en zayıflar önce)', 'All (weakest first)')}</option><option value="due">${T('Yalnız tekrar zamanı gelenler ve yeniler', 'Only due and new cards')}</option><option value="rand">${T('Rastgele', 'Random')}</option></select></label>
+      <label>${T('Günde yeni kart', 'New cards a day')} <select id="dk-np">${[5, 10, 20, 30, 50].map(n => `<option ${n === (d.np || 10) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>${T('Serbest çalışmada', 'Free study')} <select id="dk-which"><option value="all">${T('En zayıflar önce', 'Weakest first')}</option><option value="due">${T('Tekrar zamanı gelenler ve yeniler', 'Due and new cards')}</option><option value="rand">${T('Rastgele', 'Random')}</option></select></label>
       <label>${T('En fazla', 'At most')} <select id="dk-max"><option>10</option><option selected>20</option><option>50</option><option value="9999">${T('Hepsi', 'All')}</option></select></label>
-      <p class="muted sm">${T('Kartta "Biliyorum / Bilmiyorum" cevabın aralıklı tekrar sistemine yazılır; kart, unutmaya başlayacağın gün yeniden gelir.', 'Your "Know / Don\'t know" goes into spaced repetition; the card comes back when you are about to forget it.')}</p></details>
+      <hr style="margin:12px 0;border:0;border-top:1px solid var(--line,#ddd)">
+      <p class="sm" style="margin:0"><b>${T('Öğrenme algoritması', 'Learning algorithm')}</b> <span class="muted">${T('(tüm uygulamada geçerli)', '(applies app-wide)')}</span></p>
+      <label>${T('Yöntem', 'Method')} <select id="dk-srs"><option value="fsrs" ${srsOn ? 'selected' : ''}>FSRS (${T('önerilen', 'recommended')})</option><option value="classic" ${srsOn ? '' : 'selected'}>${T('Klasik kutular', 'Classic boxes')}</option></select></label>
+      <label>${T('Hedef hatırlama', 'Target recall')} <select id="dk-ret" ${srsOn ? '' : 'disabled'}>${[[0.85, T('%85 · daha az tekrar', '85% · fewer reviews')], [0.9, T('%90 · dengeli', '90% · balanced')], [0.95, T('%95 · sınav öncesi', '95% · before an exam')]].map(([v, l]) => `<option value="${v}" ${Math.abs(v - (A.fsrs ? A.fsrs.ret() : 0.9)) < 0.001 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <p class="muted sm">${T('FSRS, Anki\'nin de kullandığı açık kaynak bellek modelidir. Her kart için ne kadar kalıcı olduğunu ve ne kadar zor olduğunu hesaplar, kartı tam unutmaya başlayacağın gün getirir. Cevabını dürüstçe seç: "Tekrar" unuttum, "Zor" zorlandım, "İyi" hatırladım, "Kolay" hiç düşünmeden bildim.', 'FSRS is the open-source memory model Anki uses too. It estimates how stable and how hard each card is, and brings it back right when you start to forget. Rate honestly: "Again" forgot, "Hard" with effort, "Good" remembered, "Easy" instantly.')}</p></details>
     <p class="muted sm" id="dk-msg" role="status"></p></div>
     <div class="card"><div class="rg-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" class="rg-tab ${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join('')}</div>
     <div id="dk-add"></div></div>
-    ${rows.length ? `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:8px 0">${T('Kartlar', 'Cards')}</h3><label class="sm">${T('Sırala', 'Sort')} <select id="dk-sort"><option value="add" ${sortBy === 'add' ? 'selected' : ''}>${T('Eklenme', 'Added')}</option><option value="jp" ${sortBy === 'jp' ? 'selected' : ''}>${T('Okunuş', 'Reading')}</option><option value="weak" ${sortBy === 'weak' ? 'selected' : ''}>${T('En zayıf', 'Weakest')}</option></select></label></div>
-    <div class="scroll"><table class="atable rg-dtable"><thead><tr><th>${T('Japonca', 'Japanese')}</th><th>${T('Okunuş', 'Reading')}</th><th>${T('Anlam', 'Meaning')}</th><th></th></tr></thead><tbody>
-    ${rows.map(f => `<tr><td class="jp">${esc(f.jp)} ${kindPill(f)}${A.isLearned && A.isLearned(f.id) ? ' <span title="' + esc(T('Öğrenildi', 'Learned')) + '">✓</span>' : ''}</td><td class="jp">${esc(f.rd)}</td><td>${esc(f.mean)}${f.note ? `<div class="muted sm">${esc(f.note)}</div>` : ''}</td><td class="nowrap">${f.my ? `<button type="button" class="btn sm ghost" data-ed="${esc(f.id)}" aria-label="${esc(T('Düzenle', 'Edit'))}">✎</button>` : ''}<button type="button" class="btn sm ghost" data-rm="${esc(f.id)}" aria-label="${esc(T('Desteden çıkar', 'Remove from deck'))}">✕</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${T('Deste boş. Yukarıdan kart ekle ya da uygulamada gezerken ＋ Deste düğmesine bas.', 'The deck is empty. Add cards above, or press ＋ Deck while browsing the app.')}</p>`}
+    ${rows.length ? `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:8px 0">${T('Kartlar', 'Cards')}</h3><label class="sm">${T('Sırala', 'Sort')} <select id="dk-sort"><option value="add" ${sortBy === 'add' ? 'selected' : ''}>${T('Eklenme', 'Added')}</option><option value="jp" ${sortBy === 'jp' ? 'selected' : ''}>${T('Okunuş', 'Reading')}</option><option value="weak" ${sortBy === 'weak' ? 'selected' : ''}>${T('En zayıf', 'Weakest')}</option><option value="due" ${sortBy === 'due' ? 'selected' : ''}>${T('Sonraki tekrar', 'Next review')}</option></select></label></div>
+    <div class="scroll"><table class="atable rg-dtable"><thead><tr><th>${T('Japonca', 'Japanese')}</th><th>${T('Okunuş', 'Reading')}</th><th>${T('Anlam', 'Meaning')}</th><th>${T('Hatırlama', 'Recall')}</th><th>${T('Sonraki', 'Next')}</th><th></th></tr></thead><tbody>
+    ${rows.slice(0, showAll === d.id ? rows.length : 150).map(f => `<tr><td class="jp">${esc(f.jp)} ${kindPill(f)}${A.isLearned && A.isLearned(f.id) ? ' <span title="' + esc(T('Öğrenildi', 'Learned')) + '">✓</span>' : ''}</td><td class="jp">${esc(f.rd)}</td><td>${esc(f.mean)}${f.note ? `<div class="muted sm">${esc(f.note)}</div>` : ''}</td>${memCells(f.id)}<td class="nowrap">${f.my ? `<button type="button" class="btn sm ghost" data-ed="${esc(f.id)}" aria-label="${esc(T('Düzenle', 'Edit'))}">✎</button>` : ''}<button type="button" class="btn sm ghost" data-rm="${esc(f.id)}" aria-label="${esc(T('Desteden çıkar', 'Remove from deck'))}">✕</button></td></tr>`).join('')}</tbody></table></div>${rows.length > 150 && showAll !== d.id ? `<p><button type="button" class="btn sm" id="dk-all">${T(`Tüm ${rows.length} kartı göster`, `Show all ${rows.length} cards`)}</button></p>` : ''}` : `<p class="muted">${T('Deste boş. Yukarıdan kart ekle ya da uygulamada gezerken ＋ Deste düğmesine bas.', 'The deck is empty. Add cards above, or press ＋ Deck while browsing the app.')}</p>`}
     <p style="margin-top:16px"><button type="button" class="btn sm ghost" id="dk-del">${T('Desteyi sil', 'Delete deck')}</button></p>`;
   const msg = t => { const m = $('#dk-msg'); if (m) m.textContent = t; };
   const redraw = k => { const y = window.scrollY; drawDeck(d, k); window.scrollTo(0, y); };
@@ -332,7 +440,12 @@ function drawDeck(d, keep) {
     ids = which === 'rand' ? shuffle(ids) : ids.slice().sort((a, b) => weakScore(A.S.items[b] || {}) - weakScore(A.S.items[a] || {}));
     return ids.slice(0, max);
   };
-  $('#dk-cards').onclick = () => { const ids = pickIds(); if (!ids.length) return msg(T('Bu ayarla çalışılacak kart yok; bugün hepsini tekrar etmişsin.', 'No cards for these settings; you have reviewed them all today.')); cards(d, shuffle(ids), $('#dk-dir').value); };
+  $('#dk-today').onclick = () => { const ids = todayQueue(d); if (ids.length) study(d, ids, $('#dk-dir').value, true); };
+  $('#dk-cards').onclick = () => { const ids = pickIds(); if (!ids.length) return msg(T('Bu ayarla çalışılacak kart yok; bugün hepsini tekrar etmişsin.', 'No cards for these settings; you have reviewed them all today.')); study(d, shuffle(ids), $('#dk-dir').value, false); };
+  $('#dk-np').onchange = e => { d.np = +e.target.value; A.save(); redraw(); };
+  const S1 = () => (A.S.settings = A.S.settings || {});
+  $('#dk-srs').onchange = e => { S1().srs = e.target.value; A.save(); redraw(); };
+  $('#dk-ret').onchange = e => { S1().ret = +e.target.value; A.save(); msg(T('Hedef kaydedildi; yeni aralıklar bir sonraki cevaptan itibaren buna göre hesaplanır.', 'Saved; new intervals use it from your next answer.')); };
   $('#dk-quiz').onclick = () => {
     const ids = pickIds(), dir = $('#dk-dir').value; if (!ids.length) return msg(T('Bu ayarla soru yok.', 'No questions for these settings.'));
     const q = id => ITEM[id].kind === 'kanji' ? A.qKanji(id) : A.qWord(id, (dir === 'mix' ? Math.random() < 0.5 : dir === 'mean') ? 'tr2jp' : 'jp2tr');
@@ -358,6 +471,7 @@ function drawDeck(d, keep) {
   };
   $$('[data-rm]').forEach(b => b.onclick = () => { d.w = d.w.filter(x => x !== b.dataset.rm); A.save(); redraw(); });
   $$('[data-ed]').forEach(b => b.onclick = () => { tab = 'yaz'; redraw({ edit: b.dataset.ed }); const f = $('#dy-jp'); if (f) f.scrollIntoView({ block: 'center' }); });
+  const al = $('#dk-all'); if (al) al.onclick = () => { showAll = d.id; redraw(); };
   const so = $('#dk-sort'); if (so) so.onchange = () => { sortBy = so.value; redraw(); };
   $$('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; redraw(); });
   addPanel(d, keep || {}, redraw);
@@ -431,38 +545,68 @@ function addPanel(d, keep, redraw) {
     });
   }
 }
-/* ---- kart çalışması: Japonca (ya da anlam) → çevir → Biliyorum / Bilmiyorum; cevap aralıklı tekrara yazılır ---- */
-function cards(d, ids, dir) {
-  let i = 0, known = 0; const again = [];
+/* ---- çalışma oturumu: kart → çevir → Tekrar / Zor / İyi / Kolay. Not FSRS'e gider, bir sonraki gün ondan çıkar ---- */
+const dDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const isNew = id => !(A.S.items[id] && A.S.items[id].n > 0);
+// bugünün kuyruğu: tekrar zamanı gelenler (en çok unutulan önce) + günlük sınır kadar yeni kart, aralara serpiştirilmiş
+function todayQueue(d) {
+  const t = today(), F = A.fsrs, ids = d.w.filter(id => ITEM[id]);
+  const due = ids.filter(id => !isNew(id) && A.S.items[id].due <= t)
+    .sort((a, b) => (F ? (F.recall(a) || 0) - (F.recall(b) || 0) : weakScore(A.S.items[b]) - weakScore(A.S.items[a])));
+  const fresh = ids.filter(isNew).slice(0, newLeft(d));
+  const q = []; let k = 0;
+  due.forEach((id, i) => { q.push(id); if (i % 3 === 2 && k < fresh.length) q.push(fresh[k++]); });
+  return q.concat(fresh.slice(k));
+}
+const tomorrowCount = d => { const t1 = new Date(Date.now() + 864e5).toLocaleDateString('sv-SE'); return d.w.filter(id => ITEM[id] && !isNew(id) && A.S.items[id].due <= t1).length + Math.min(d.w.filter(id => ITEM[id] && isNew(id)).length, d.np || 10); };
+function study(d, ids, dir, daily) {
+  const q = ids.slice(), again = {}, cnt = [0, 0, 0, 0]; let i = 0; const seen = new Set();
+  const left = () => { const r = q.slice(i); return { n: r.filter(isNew).length, r: r.filter(id => !isNew(id)).length }; };
   const end = () => {
-    $('#view').innerHTML = `<div class="sess"><h2 class="c">${esc(d.name)}</h2><p class="lead c">${T(`${known} / ${ids.length} kartı bildin.`, `You knew ${known} / ${ids.length} cards.`)}</p>
-      <div class="row c" style="gap:8px">${again.length ? `<button class="btn pri" id="fc-again">${T(`Bilmediklerini tekrar et (${again.length})`, `Repeat the ones you missed (${again.length})`)}</button>` : ''}<button class="btn" id="fc-back">${T('Desteye dön', 'Back to the deck')}</button></div></div>`;
-    const ag = $('#fc-again'); if (ag) ag.onclick = () => cards(d, shuffle(again), dir);
+    document.removeEventListener('keydown', key);
+    const tot = cnt.reduce((x, y) => x + y, 0), ok = tot - cnt[0];
+    const lbl = [T('Tekrar', 'Again'), T('Zor', 'Hard'), T('İyi', 'Good'), T('Kolay', 'Easy')];
+    $('#view').innerHTML = `<div class="sess"><h2 class="c">${esc(d.name)}</h2>
+      <p class="lead c">${daily ? T('Bugünün çalışması bitti.', 'Today\'s study is done.') : T('Oturum bitti.', 'Session done.')} ${T(`${seen.size} kartın %${tot ? Math.round(ok / tot * 100) : 0} kadarını ilk seferde hatırladın.`, `You recalled ${tot ? Math.round(ok / tot * 100) : 0}% of ${seen.size} cards on the first try.`)}</p>
+      <div class="rg-rate c" style="justify-content:center">${lbl.map((l, k) => `<span class="pill">${l}: ${cnt[k]}</span>`).join(' ')}</div>
+      <p class="c muted">${T(`Yarın bu destede yaklaşık ${tomorrowCount(d)} kart seni bekliyor.`, `About ${tomorrowCount(d)} cards await you in this deck tomorrow.`)}</p>
+      <div class="row c" style="gap:8px"><button class="btn pri" id="fc-back">${T('Desteye dön', 'Back to the deck')}</button></div></div>`;
     $('#fc-back').onclick = () => A.route();
+    window.scrollTo(0, 0);
   };
   const show = () => {
-    if (i >= ids.length) return end();
-    const f = info(ids[i]); if (!f) { i++; return show(); }
+    if (i >= q.length) return end();
+    const id = q[i], f = info(id); if (!f) { i++; return show(); }
+    const fresh = isNew(id), L = left();
     const rev = dir === 'mean' || (dir === 'mix' && Math.random() < 0.5);
     const front = rev ? `<div style="font-size:24px">${esc(f.mean)}</div>` : `<div class="jp" style="font-size:${[...f.jp].length > 5 ? 34 : 56}px">${esc(f.jp)}</div>`;
-    $('#view').innerHTML = `<div class="sess"><div class="shead"><button class="btn sm" id="fc-x" aria-label="${esc(T('Bitir', 'Finish'))}">✕</button><div class="bar"><i style="width:${i / ids.length * 100}%"></i></div><span class="muted">${i + 1}/${ids.length}</span></div>
-      <p class="prompt"><b>${esc(d.name)}</b> · ${rev ? T('Japoncasını hatırla', 'Recall the Japanese') : T('Anlamını ve okunuşunu hatırla', 'Recall the meaning and reading')}</p>
+    const F = A.fsrs, canAgain = (again[id] || 0) < 2;
+    const pv = g => F ? (g === 1 ? (canAgain ? T('birazdan', 'soon') : A.fmtIvl(1)) : A.fmtIvl(F.preview(id, g))) : '';
+    const B = [[1, T('Tekrar', 'Again'), ''], [2, T('Zor', 'Hard'), ''], [3, T('İyi', 'Good'), 'pri'], [4, T('Kolay', 'Easy'), '']];
+    $('#view').innerHTML = `<div class="sess"><div class="shead"><button class="btn sm" id="fc-x" aria-label="${esc(T('Bitir', 'Finish'))}">✕</button><div class="bar"><i style="width:${i / q.length * 100}%"></i></div>
+      <span class="muted sm" title="${esc(T('yeni · tekrar', 'new · review'))}"><b class="rg-cn">${L.n}</b> · <b class="rg-cr">${L.r}</b></span></div>
+      <p class="prompt"><b>${esc(d.name)}</b> · ${fresh ? `<span class="pill">${T('Yeni kart', 'New card')}</span> ` : ''}${rev ? T('Japoncasını hatırla', 'Recall the Japanese') : T('Anlamını ve okunuşunu hatırla', 'Recall the meaning and reading')}</p>
       <div class="flash rg-fc" id="fc-card" tabindex="0" role="button" aria-label="${esc(T('Kartı çevir', 'Flip card'))}"><div class="front">${front} ${kindPill(f)}</div>
       <div class="back" hidden>${rev ? `<div class="jp" style="font-size:40px">${esc(f.jp)}</div>` : ''}<div class="jp muted">${esc(f.rd)}</div>${rev ? '' : `<div><b>${esc(f.mean)}</b></div>`}${f.exr ? `<div class="jp sm" style="margin-top:8px">${A.fmt(f.exr)}</div><div class="muted sm">${esc(f.exm)}</div>` : f.ex ? `<div class="jp sm" style="margin-top:8px">${esc(f.ex)}</div>` : ''}${f.note ? `<div class="muted sm">📝 ${esc(f.note)}</div>` : ''}</div></div>
-      <div class="row c" style="gap:8px;margin-top:12px"><button class="btn" id="fc-flip">${T('Çevir (boşluk)', 'Flip (space)')}</button></div>
-      <div class="row c" id="fc-grade" style="gap:8px;margin-top:12px" hidden><button class="btn" id="fc-no">${T('Bilmiyorum (1)', "Don't know (1)")}</button><button class="btn pri" id="fc-yes">${T('Biliyorum (2)', 'Know it (2)')}</button></div></div>`;
-    const flip = () => { const b = $('#fc-card .back'); if (!b || !b.hidden) return; b.hidden = false; $('#fc-grade').hidden = false; $('#fc-flip').hidden = true; if (f.say && A.speak) A.speak(f.say); $('#fc-yes').focus(); };
-    const grade = ok => { if (ITEM[f.id]) A.grade(f.id, ok); if (ok) known++; else again.push(f.id); i++; show(); };
+      <div class="row c" style="gap:8px;margin-top:12px"><button class="btn pri" id="fc-flip">${T('Cevabı göster (boşluk)', 'Show answer (space)')}</button></div>
+      <div class="rg-rate" id="fc-grade" hidden>${B.map(([g, l, c]) => `<button type="button" class="btn ${c}" data-g="${g}"><span>${l}</span><small>${esc(pv(g))}</small><kbd>${g}</kbd></button>`).join('')}</div>
+      <p class="muted sm c" id="fc-hint" hidden>${T('Dürüst ol: zorlanarak hatırladıysan "Zor", hiç hatırlamadıysan "Tekrar". Algoritma buna göre ayarlanır.', 'Be honest: "Hard" if it took effort, "Again" if you forgot. The algorithm adapts to it.')}</p></div>`;
+    const flip = () => { const b = $('#fc-card .back'); if (!b || !b.hidden) return; b.hidden = false; $('#fc-grade').hidden = false; $('#fc-hint').hidden = false; $('#fc-flip').hidden = true; if (f.say && A.speak) A.speak(f.say); const g3 = $('[data-g="3"]'); if (g3) g3.focus(); };
+    const grade = g => {
+      if (ITEM[id]) { if (fresh && daily) noteNew(d); if (A.gradeAs) A.gradeAs(id, g); else A.grade(id, g > 1); }
+      if (!seen.has(id)) cnt[g - 1]++;
+      seen.add(id);
+      if (g === 1 && canAgain) { again[id] = (again[id] || 0) + 1; q.splice(Math.min(q.length, i + 4), 0, id); }
+      i++; show();
+    };
     $('#fc-card').onclick = flip; $('#fc-flip').onclick = flip;
-    $('#fc-no').onclick = () => grade(false); $('#fc-yes').onclick = () => grade(true);
-    $('#fc-x').onclick = () => A.route();
+    $$('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
+    $('#fc-x').onclick = () => { document.removeEventListener('keydown', key); A.route(); };
   };
   const key = e => {
-    if (!$('#fc-card') && !$('#fc-back')) { document.removeEventListener('keydown', key); return; }
-    if (!$('#fc-card')) return;
+    if (!$('#fc-card')) { if (!$('#fc-back')) document.removeEventListener('keydown', key); return; }
     if (e.key === ' ' || e.key === 'Enter') { if ($('#fc-card .back').hidden) { e.preventDefault(); $('#fc-card').click(); } }
-    else if (!$('#fc-grade').hidden && e.key === '1') $('#fc-no').click();
-    else if (!$('#fc-grade').hidden && e.key === '2') $('#fc-yes').click();
+    else if (!$('#fc-grade').hidden && /^[1-4]$/.test(e.key)) { const b = $(`[data-g="${e.key}"]`); if (b) b.click(); }
   };
   document.addEventListener('keydown', key);
   window.scrollTo(0, 0); show();

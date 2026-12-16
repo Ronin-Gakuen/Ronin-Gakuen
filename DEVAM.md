@@ -419,3 +419,8 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
 - Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
 - Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.
+
+### 2026-12-16 · Öğrenme algoritması (FSRS-6) ve hazır kütüphane (PR 44)
+- `js/fsrs.js`: FSRS-6 (ts-fsrs 6.0.1, MIT, bağımlılıksız yeniden yazım). `A.grade`'i sarar; her öğe için `s` (kararlılık, gün) ve `fd` (zorluk) tutar, `due`'yu hedef hatırlamaya (`A.S.settings.ret`, varsayılan 0.9) göre koyar. `A.gradeAs(id, 1–4)` dört notlu cevap. `A.S.settings.srs = 'classic'` eski kutu sistemine döner. Zamanı gelmeden verilen doğru cevap tekrarı öne çekmez. Test: `tests/fsrs.test.mjs` (ts-fsrs referans değerleri).
+- Desteler: "Bugünün çalışması" (tekrarlar en düşük hatırlamadan + günlük yeni kart sınırı `d.np`), Tekrar/Zor/İyi/Kolay + aralık önizlemesi, istatistik (yeni/öğreniliyor/oturmuş/ort. hatırlama), 7 günlük tahmin, tabloda hatırlama % ve sonraki tekrar. "Serbest çalış" eski seçimli çalışma.
+- Hazır kütüphane: N5–N1 kelime (seviye, tür, konu, N5 ders) ve kanji (seviye, sıklık, çizgi, N5 ders) setleri → tek dokunuşla deste.
