@@ -441,3 +441,14 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Desteler: "Bugünün çalışması" (tekrarlar en düşük hatırlamadan + günlük yeni kart sınırı `d.np`), Tekrar/Zor/İyi/Kolay + aralık önizlemesi, istatistik (yeni/öğreniliyor/oturmuş/ort. hatırlama), 7 günlük tahmin, tabloda hatırlama % ve sonraki tekrar. "Serbest çalış" eski seçimli çalışma.
 - Hazır kütüphane: N5–N1 kelime (seviye, tür, konu, N5 ders) ve kanji (seviye, sıklık, çizgi, N5 ders) setleri → tek dokunuşla deste.
 - Genel sözlük (Aşama 1, "doğal Japonca"): `data/dict/jm-0..2.json` = en sık 30.000 kelime (JMdict/EDRDG + sıklık sırası Langle/FrequencyWords, CC BY-SA 4.0; kaynaklar Ayarlar → Kaynaklar ve lisanslar). Üretici `tools/gen-dict.mjs` (`npm pack @langle/ja @langle/ja-en`). Yalnız deste aramasında yüklenir (~1,4 MB gzip). Eklenen sözlük kelimesi `my:` kartı olur (`jm`, `fr`, `en:1` alanları; anlam İngilizce, düzenlenebilir).
+
+## 2026-12-16 · Başarımlar yenilendi + dostluk serisi uyarısı (dal claude/project-thread-gcmkbz, PR 48'in üstünde)
+- Kutlama kartı yeniden tasarlandı (js/motivation.js A.celebrate, css/achieve.css): kademe renkli madalya (bronz→taç), kategori çipi,
+  "Sıradaki" ilerleme çubuğu, birden çok başarımda tek tek "Sonraki", "Tümünü gör". Hareket azaltma ayarına uyar.
+- Başarımlar sayfası (#achievements, js/nav.js) kategorilere ayrıldı: Başlangıç ve kana, Kanji ve kelime, Tekrar ve desteler,
+  Doğal Japonca, Dersler ve JLPT, Okuma/dinleme, Seri ve alışkanlık, Arkadaşlar. Kategori anahtardan çıkar (A.badgeCat).
+- ~40 yeni başarım (extra2): hiragana/katakana/dakuten/yoon, uzun hafıza (FSRS kararlılığı 30+ gün), temiz masa, deste, kendi kartların,
+  sözlük kâşifi (jm: kelimeler), JLPT sınav tarihi, beş seviye, kusursuz hafta, geri dönüş, hafta sonu, maraton, yoğun gün, keskin zihin,
+  yeni yıl, ilk dost, dost çevresi, dostluk serisi 3/7/30/100. Eski anahtarlar değişmedi.
+- js/friends.js: giriş yapmışsa 6 saatte bir karşılıklı takipleşilen arkadaşları (en fazla 40) okur, A.S.soc'a özet yazar.
+  Akşam bildirimine A.remindHooks.evening ile bağlanır: kaç arkadaş olursa olsun TEK bildirim. Ayar: Bildirimler → Dostluk serilerim.
