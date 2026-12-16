@@ -1,7 +1,7 @@
 /* Ronin Gakuen — çevrimdışı çalışma
    Uygulama dosyaları: önce ağ, ağ yoksa önbellek (güncellemeler hemen gelir).
    Ses dosyaları ve seviye verileri: önce önbellek (bir kez inen ses internetsiz çalar). */
-const CACHE = 'ronin-gakuen-202612162130';
+const CACHE = 'ronin-gakuen-202612162300';
 const AUDIO = 'rg-audio-v1';
 // Sözlük verisi (data/dict/*.json, ~4 MB) sürümsüz ayrı önbellekte: her yayında silinmesin, internetsiz de çalışsın
 const DICT = 'rg-dict-v1';
