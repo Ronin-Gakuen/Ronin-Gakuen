@@ -20,6 +20,7 @@ const tag = () => (A.perkTag ? A.perkTag() : '');
 const JPRE = /[ぁ-んァ-ヶ一-鿿]/;
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 const lvOf = id => {
+  if (/^(jm|my):/.test(id)) return '';
   const m = /(?:^|:)n([1-4])[vgk]/.exec(id); if (m) return 'N' + m[1];
   if (/^kj:/.test(id)) { const c = id.slice(3); if ((JD.kanji || []).some(k => k.k === c)) return 'N5'; const ix = JD.lvIndex || {}; for (const L of ['N4', 'N3', 'N2', 'N1']) if ((ix[L] && ix[L].kanji || '').includes(c)) return L; }
   const L = ITEM[id] && ITEM[id].lv; return LEVELS.includes(L) ? L : 'N5';
@@ -195,7 +196,7 @@ function info(id) {
     const ws = (x.ws || []).map(w => ITEM[w]).filter(Boolean)[0];
     return { id, kind: 'kanji', jp: x.ch || x.k, rd: [(x.on || []).join('・'), (x.kun || []).join('・')].filter(Boolean).join(' / '), mean: x.tr || x.en || '', ex: ws ? `${ws.w} (${ws.r}) ${ws.tr}` : '', exm: '', note: '', lv: lvOf(id), say: ws ? ws.r : '' };
   }
-  return { id, kind: 'word', my: id.startsWith('my:'), jm: !!x.jm, jp: x.w, rd: x.r || '', mean: x.tr || '', ex: A.plain(x.ex || ''), exr: x.ex || '', exm: x.et || '', note: x.note || '', lv: id.startsWith('my:') ? '' : lvOf(id), say: x.r || x.w };
+  return { id, kind: 'word', my: id.startsWith('my:'), jm: !!x.jm || id.startsWith('jm:'), jp: x.w, rd: x.r || '', mean: x.tr || '', ex: A.plain(x.ex || ''), exr: x.ex || '', exm: x.et || '', note: x.note || '', lv: id.startsWith('my:') ? '' : lvOf(id), say: x.r || x.w };
 }
 const kindPill = f => f.kind === 'kanji' ? `<span class="pill">${T('Kanji', 'Kanji')}</span>` : f.jm ? `<span class="pill">${T('Sözlük', 'Dictionary')}</span>` : f.my ? `<span class="pill">${T('Kendi', 'Own')}</span>` : '';
 const deckStats = d => {
@@ -212,7 +213,7 @@ const deckStats = d => {
 };
 const newLeft = d => { const lim = d.np || 10; return d.nt && d.nt.d === today() ? Math.max(0, lim - d.nt.n) : lim; };
 const noteNew = d => { if (!d.nt || d.nt.d !== today()) d.nt = { d: today(), n: 0 }; d.nt.n++; };
-const ensureDeck = d => ensureLevels(d.w);
+const ensureDeck = d => ensureLevels(d.w).then(() => d.w.some(id => id.startsWith('jm:')) ? loadDict() : null);
 function addTo(d, id) { if (d.w.includes(id)) return false; if (d.w.length >= DECK_CARDS) { A.toast(T(`Bir destede en fazla ${DECK_CARDS} kart`, `At most ${DECK_CARDS} cards per deck`)); return false; } d.w.push(id); A.S.deckLast = d.id; return true; }
 function newDeck(name) {
   name = clean1(name, 40); if (!name) return null;
@@ -224,7 +225,7 @@ let IDX = null, IDXn = 0;
 function index() {
   const n = Object.keys(ITEM).length; if (IDX && IDXn === n) return IDX;
   IDX = { w: {}, r: {} }; IDXn = n;
-  for (const id in ITEM) { const x = ITEM[id]; if (x.kind !== 'word' || id.startsWith('my:')) continue; (IDX.w[x.w] = IDX.w[x.w] || []).push(id); (IDX.r[x.r] = IDX.r[x.r] || []).push(id); }
+  for (const id in ITEM) { const x = ITEM[id]; if (x.kind !== 'word' || /^(my|jm):/.test(id)) continue; (IDX.w[x.w] = IDX.w[x.w] || []).push(id); (IDX.r[x.r] = IDX.r[x.r] || []).push(id); }
   // aynı yazılış birden çok seviyede varsa en alt seviye önce
   const ord = id => LEVELS.indexOf(lvOf(id));
   for (const m of [IDX.w, IDX.r]) for (const k in m) if (m[k].length > 1) m[k].sort((a, b) => ord(a) - ord(b));
@@ -281,7 +282,7 @@ V.desteler = {
   bind() {
     if (!perk()) { $('#dk-box').innerHTML = locked(); return; }
     const d = openDeck && deckById(openDeck);
-    if (d) ensureDeck(d).then(() => { if ($('#dk-box')) drawDeck(d); }); else drawList();
+    if (d) ensureDeck(d).then(() => { if ($('#dk-box')) drawDeck(d); }); else { drawList(); if (!DICT && decks().some(x => x.w.some(id => id.startsWith('jm:')))) loadDict().then(() => { if ($('#dk-box') && !openDeck && !libView) drawList(); }); }
   }
 };
 function drawList() {
@@ -290,7 +291,7 @@ function drawList() {
   const dueAll = D.reduce((x, d) => x + deckStats(d).due, 0);
   $('#dk-box').innerHTML = `<p class="lead">${T('Kendi kelime ve kanji destelerini kur ya da hazır kütüphaneden seç. Uygulama her kartı ne zaman unutmaya başlayacağını hesaplar ve tam o gün karşına çıkarır.', 'Build your own word and kanji decks or pick from the ready-made library. The app works out when you are about to forget each card and shows it on exactly that day.')}</p>
     <div class="grid2 rg-dkhead">
-      <button type="button" class="card rg-deck rg-lib" id="dk-lib"><b>📚 ${T('Hazır kütüphane', 'Ready-made library')}</b><span class="muted sm">${T('N5–N1: 8.100+ kelime, 2.300+ kanji; seviyeye, konuya, türe, sıklığa ve derse göre', 'N5–N1: 8,100+ words, 2,300+ kanji; by level, topic, word type, frequency and lesson')}</span></button>
+      <button type="button" class="card rg-deck rg-lib" id="dk-lib"><b>📚 ${T('Hazır kütüphane', 'Ready-made library')}</b><span class="muted sm">${T('Doğal Japonca (gerçek kullanımda en sık 15.000 kelime) ve JLPT N5–N1 (8.100+ kelime, 2.300+ kanji); sıklığa, konuya, türe ve derse göre', 'Natural Japanese (15,000 most used words) and JLPT N5–N1 (8,100+ words, 2,300+ kanji); by frequency, topic, word type and lesson')}</span></button>
       <form class="card" id="dk-new"><label><b>${T('Kendi desteni kur', 'Build your own deck')}</b><input type="text" id="dk-name" maxlength="40" required style="width:100%;margin-top:6px" placeholder="${esc(T('ör. Sınav listem, Anime kelimeleri', 'e.g. My exam list, Anime words'))}"></label><button class="btn pri" type="submit" style="margin-top:8px">${T('Oluştur', 'Create')}</button></form>
     </div>
     ${D.length ? `<h3>${T('Destelerim', 'My decks')}${dueAll ? ` <span class="pill red">${T(`bugün ${dueAll} tekrar`, `${dueAll} due today`)}</span>` : ''}</h3>
@@ -332,6 +333,24 @@ const TOPICS = [
 const POS = [['fiil', 'Fiiller', 'Verbs'], ['isim', 'İsimler', 'Nouns'], ['i-sıfat', 'i-sıfatlar', 'i-adjectives'], ['na-sıfat', 'na-sıfatlar', 'na-adjectives'], ['zarf', 'Zarflar', 'Adverbs'], ['_other', 'Diğerleri (zamir, bağlaç, ek…)', 'Others (pronouns, conjunctions, affixes…)']];
 function libSets(L, k) {
   const out = [], add = (key, title, ids, sub) => { if (ids.length) out.push({ key, title, ids, sub }); };
+  if (L === 'NAT') {
+    // Doğal Japonca: gerçek kullanım sıklığı (altyazı, web, Tatoeba). Uygulamada olan kelime Türkçe, örnek cümleli kartıyla gelir
+    if (!DICT) return out;
+    const X = index(), seen = new Set(), F = [];
+    for (const r of DICT.rows) {
+      if (r[5] > 15000) break;
+      if (r[4] === 'prt' || /^[Ａ-Ｚａ-ｚ０-９A-Za-z0-9Α-ω]/.test(r[0])) continue;
+      const app = appIdFor(r, X); if (!app && !(r.tr || A.lang === 'en') && r[5] <= 5000) continue;
+      const id = app || regJm(r); if (seen.has(id)) continue; seen.add(id); F.push({ id, r, app });
+    }
+    const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');
+    for (const [a, b] of [[1, 500], [501, 1000], [1001, 2000], [2001, 3000], [3001, 5000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
+    const beyond = F.filter(x => !x.app && x.r[5] <= 5000).map(x => x.id);
+    for (let i = 0; i < beyond.length; i += 500) add(`bj:${i}`, T(`JLPT listelerinde olmayan sık kelimeler ${i + 1}–${Math.min(i + 500, beyond.length)}`, `Common words beyond the JLPT lists ${i + 1}–${Math.min(i + 500, beyond.length)}`), beyond.slice(i, i + 500), T('JLPT dışı', 'Beyond JLPT'));
+    const top = F.slice(0, 8000);
+    for (const [key, tr, en, re] of TOPICS) add('nt:' + key, T(tr, en), top.filter(x => re.test(x.r[3])).map(x => x.id).slice(0, 300), T('Konuya göre (sıklık sırasıyla, otomatik)', 'By topic (frequency order, automatic)'));
+    return out;
+  }
   if (k === 'word') {
     const all = L === 'N5' ? (JD.vocab || []).map(v => v.id) : ((JD.lv[L] || {}).vocab || []).map(v => v.id);
     const W = all.filter(id => ITEM[id]);
@@ -357,22 +376,23 @@ function drawLib() {
   const { L, k } = libView;
   $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="lb-back">← ${T('Destelerim', 'My decks')}</button></p>
     <h3 style="margin:0 0 6px">📚 ${T('Hazır kütüphane', 'Ready-made library')}</h3>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${LEVELS.map(x => `<button type="button" class="btn sm ${x === L ? 'pri' : ''}" data-lbl="${x}" aria-pressed="${x === L}">${x}</button>`).join('')}</div>
-    <div class="rg-tabs" role="tablist" style="margin-top:8px">${[['word', T('Kelime', 'Words')], ['kanji', 'Kanji']].map(([x, t]) => `<button type="button" role="tab" class="rg-tab ${x === k ? 'on' : ''}" aria-selected="${x === k}" data-lbk="${x}">${t}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${L === 'NAT' ? 'pri' : ''}" data-lbl="NAT" aria-pressed="${L === 'NAT'}">🌸 ${T('Doğal Japonca', 'Natural Japanese')}</button>${LEVELS.map(x => `<button type="button" class="btn sm ${x === L ? 'pri' : ''}" data-lbl="${x}" aria-pressed="${x === L}">${x}</button>`).join('')}</div>
+    ${L === 'NAT' ? `<p class="muted sm" style="margin:8px 0 0">${T('Sınavdan bağımsız: Japonların gerçekte en sık kullandığı kelimeler (film ve dizi altyazıları, web yazıları, örnek cümleler). Uygulamada olan kelimeler Türkçe ve örnek cümleleriyle gelir.', 'Exam-independent: the words Japanese people actually use most (subtitles, web text, example sentences).')}</p>` : ''}
+    <div class="rg-tabs" role="tablist" style="margin-top:8px" ${L === 'NAT' ? 'hidden' : ''}>${[['word', T('Kelime', 'Words')], ['kanji', 'Kanji']].map(([x, t]) => `<button type="button" role="tab" class="rg-tab ${x === k ? 'on' : ''}" aria-selected="${x === k}" data-lbk="${x}">${t}</button>`).join('')}</div>
     <div id="lb-list"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
   $('#lb-back').onclick = () => { drawList(); window.scrollTo(0, 0); };
   $$('[data-lbl]').forEach(b => b.onclick = () => { libView.L = b.dataset.lbl; drawLib(); });
   $$('[data-lbk]').forEach(b => b.onclick = () => { libView.k = b.dataset.lbk; drawLib(); });
-  (L === 'N5' || !A.loadLevel ? Promise.resolve() : A.loadLevel(L)).then(() => {
+  (L === 'NAT' ? Promise.all(['N4', 'N3', 'N2', 'N1'].map(x => A.loadLevel ? A.loadLevel(x).catch(() => { }) : null).concat([loadDict()])) : L === 'N5' || !A.loadLevel ? Promise.resolve() : A.loadLevel(L)).then(() => {
     const box = $('#lb-list'); if (!box) return;
-    const sets = libSets(L, k); let sub = '';
+    const sets = libSets(L, L === 'NAT' ? 'word' : k); let sub = '';
     box.innerHTML = sets.map((x, i) => {
       const learned = x.ids.filter(id => A.isLearned && A.isLearned(id)).length, head = x.sub !== sub ? `<h4 class="rg-lbh">${esc(x.sub)}</h4>` : ''; sub = x.sub;
       const sample = x.ids.slice(0, 8).map(id => esc(info(id).jp)).join('・');
       return `${head}<div class="card rg-lbset"><div style="flex:1;min-width:0"><b>${esc(x.title)}</b> <span class="muted sm">${T(`${x.ids.length} kart · ${learned} öğrenildi`, `${x.ids.length} cards · ${learned} learned`)}</span><div class="jp muted sm rg-lbs">${sample}${x.ids.length > 8 ? '…' : ''}</div></div>
         <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-lbmk="${i}">${T('Deste yap', 'Make deck')}</button>${decks().length ? `<button type="button" class="btn sm" data-lbadd="${i}">${T('Desteme ekle', 'Add to deck')}</button>` : ''}</div></div>`;
     }).join('') + (k === 'word' && L !== 'N5' ? `<p class="muted sm">${T('Konu grupları, kelimelerin İngilizce anlamındaki anahtar sözcüklerle otomatik oluşturuldu; bazı kelimeler birden çok konuda ya da hiçbirinde olmayabilir.', 'Topic groups are built automatically from keywords in the English meanings; some words may appear in several topics or none.')}</p>` : '');
-    $$('[data-lbmk]').forEach(b => b.onclick = () => { const x = sets[+b.dataset.lbmk], d = newDeck(`${L} · ${x.title}`.slice(0, 40)); if (!d) return; x.ids.forEach(id => addTo(d, id)); A.save(); openDeck = d.id; libView = null; V.desteler.bind(); window.scrollTo(0, 0); });
+    $$('[data-lbmk]').forEach(b => b.onclick = () => { const x = sets[+b.dataset.lbmk], d = newDeck(`${L === 'NAT' ? T('Doğal', 'Natural') : L} · ${x.title}`.slice(0, 40)); if (!d) return; x.ids.forEach(id => addTo(d, id)); A.save(); openDeck = d.id; libView = null; V.desteler.bind(); window.scrollTo(0, 0); });
     $$('[data-lbadd]').forEach(b => b.onclick = () => {
       const x = sets[+b.dataset.lbadd];
       A.modal(`<h3 style="margin-top:0">${T('Hangi desteye?', 'Which deck?')}</h3><p class="muted">${esc(x.title)} · ${x.ids.length}</p><div class="rg-dpick">${decks().map(d => `<button type="button" class="btn" data-lbto="${esc(d.id)}">${esc(d.name)} <span class="muted sm">(${d.w.length})</span></button>`).join('')}</div>`);
@@ -482,11 +502,22 @@ function loadDict() {
   if (DICT || dictP) return dictP || Promise.resolve(DICT);
   const tr = fetch('data/dict/tr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])).concat([tr]))
-    .then(parts => { const TR = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } }); DICT = { rows, byId }; return DICT; })
+    .then(parts => { const TR = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } }); DICT = { rows, byId }; decks().forEach(d => d.w.forEach(id => { if (id.startsWith('jm:') && byId[id.slice(3)]) regJm(byId[id.slice(3)]); })); return DICT; })
     .catch(() => { dictP = null; return null; });
   return dictP;
 }
 const ITEM_W = () => index().w;
+// sözlük kelimesini karta çevir: jm:<JMdict no> (veri her açılışta sözlükten gelir, kayda yalnız kimlik yazılır)
+function regJm(r) {
+  const id = 'jm:' + r[6];
+  if (!ITEM[id]) ITEM[id] = { id, kind: 'word', w: r[0], r: r[2], tr: (A.lang !== 'en' && r.tr) || r[3], en: r[3], note: r.tr && A.lang !== 'en' ? r[3] : '', ex: '', et: '', c: '', jm: r[6], fr: r[5] };
+  return id;
+}
+// sözlük satırı uygulamada zaten varsa (Türkçe, örnek cümleli kart) onun kimliği
+function appIdFor(r, X) {
+  for (const sp of [r[0]].concat(r[1] ? r[1].split('・') : [])) { const ids = X.w[sp]; if (ids) { const m = ids.find(id => (A.toH ? A.toH(ITEM[id].r) : ITEM[id].r) === r.h); if (m) return m; } }
+  return null;
+}
 function dictSearch(q, qk, known) {
   if (!DICT || !q) return { rows: [], exact: false };
   const jp = /[぀-ヿ一-鿿]/.test(q), qh = jp && A.toH ? A.toH(q) : q, latin = /^[a-z\s'-]+$/.test(q);
@@ -521,7 +552,7 @@ function addPanel(d, keep, redraw) {
       if (!q) { out.innerHTML = ''; return; }
       const qk = /^[a-z\s-]+$/.test(q) && A.romajiToKana ? A.romajiToKana(q, true, 'h') : null;
       const inDeck = new Set(d.w);
-      const hit = id => { const x = ITEM[id]; if (x.kind === 'word') { if (id.startsWith('my:') || (L !== 'all' && (x.lv || 'N5') !== L)) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || norm(x.tr).includes(q); }
+      const hit = id => { const x = ITEM[id]; if (x.kind === 'word') { if (/^(my|jm):/.test(id) || (L !== 'all' && (x.lv || 'N5') !== L)) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || norm(x.tr).includes(q); }
         if (x.kind === 'kanji') { if (L !== 'all' && lvOf(id) !== L) return false; return (x.ch || '').includes(q) || norm(x.tr || x.en).includes(q) || (x.on || []).concat(x.kun || []).some(r => norm(r).includes(q) || (qk && A.toH && A.toH(r).replace(/[.-]/g, '').startsWith(qk))); }
         return false; };
       const hits = Object.keys(ITEM).filter(id => (ty ? ITEM[id].kind === ty : (ITEM[id].kind === 'word' || ITEM[id].kind === 'kanji')) && hit(id));
@@ -532,7 +563,7 @@ function addPanel(d, keep, redraw) {
       const appHtml = hits.map(id => { const f = info(id), on = inDeck.has(id); return `<li><span class="jp" style="font-size:18px">${esc(f.jp)}</span> <span class="muted jp">${esc(f.rd.slice(0, 30))}</span> ${kindPill(f)}${f.lv || lvOf(id) ? ` <span class="pill">${esc(f.lv || lvOf(id))}</span>` : ''} · ${esc(String(f.mean).slice(0, 50))} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-add="${esc(id)}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
       // genel sözlük (JMdict, en sık 30.000 kelime): JLPT listelerinde olmayan kelimeler
       const dh = ty === 'kanji' ? { rows: [], exact: false } : dictSearch(q, qk, ITEM_W());
-      const inMy = new Set(d.w.map(id => myWords()[id] && myWords()[id].jm).filter(Boolean));
+      const inMy = new Set(d.w.filter(id => id.startsWith('jm:')).map(id => +id.slice(3)).concat(d.w.map(id => myWords()[id] && myWords()[id].jm).filter(Boolean)));
       const dictHtml = dh.rows.map(r => { const on = inMy.has(r[6]); return `<li><span class="jp" style="font-size:18px">${esc(r[0])}</span> <span class="muted jp">${esc(r[2] !== r[0] ? r[2] : '')}</span> <span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.lang === 'en' ? 'en' : 'tr')}</span> · ${r.tr && A.lang !== 'en' ? `${esc(r.tr)} <span class="muted sm" lang="en">(${esc(r[3].slice(0, 40))})</span>` : `<span lang="en">${esc(r[3].slice(0, 70))}</span>`} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-jm="${r[6]}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
       const exact = hits.some(id => ex(id) === 0) || dh.exact;
       const mkLi = m2 => `<li class="muted">${m2} <button type="button" class="btn sm pri" id="dk-mk">${T('Kendi kartın olarak ekle', 'Add as your own card')}</button></li>`;
@@ -543,8 +574,7 @@ function addPanel(d, keep, redraw) {
         + (exact ? '' : mkLi(appHtml || dictHtml ? T(`Tam olarak "${esc(qraw)}" bulunamadı.`, `No exact match for "${esc(qraw)}".`) : T(`"${esc(qraw)}" bulunamadı${L !== 'all' ? ' (yalnız ' + L + ' arandı)' : ''}.`, `"${esc(qraw)}" not found${L !== 'all' ? ' (only ' + L + ' searched)' : ''}.`)));
       out.querySelectorAll('[data-jm]').forEach(b => b.onclick = () => {
         const r = DICT && DICT.byId[b.dataset.jm]; if (!r) return;
-        const useTr = r.tr && A.lang !== 'en', id = resolve(r[0], r[2], useTr ? r.tr : r[3], '', useTr ? r[3] : '');
-        if (id && myWords()[id] && id.startsWith('my:')) { Object.assign(myWords()[id], { jm: r[6], fr: r[5] }, useTr ? {} : { en: 1 }); regMy(id); }
+        const id = regJm(r);
         if (id && addTo(d, id)) A.save();
         redraw({ q: $('#dk-q').value, L: $('#dk-src').value, ty: $('#dk-type').value }); const q2 = $('#dk-q'); if (q2) q2.focus({ preventScroll: true });
       });
