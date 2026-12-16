@@ -319,7 +319,14 @@ let libView = null, pendingLib = null, natWait = 0;
 const goal = () => (A.S.settings && A.S.settings.goal) || 'both';
 A.openNatLib = () => { pendingLib = { L: 'NAT', k: 'word' }; openDeck = null; if (A.rt && A.rt(location.hash.slice(1)) === 'desteler') V.desteler.bind(); else location.hash = '#decks'; };
 A.openDeckById = id => { openDeck = id; if (A.rt && A.rt(location.hash.slice(1)) === 'desteler') V.desteler.bind(); else location.hash = '#decks'; };
+const asked = () => !!(A.S.settings && A.S.settings.goalAsked);
+function goalCard() {
+  return `<section class="card rg-natcard rg-goalcard"><b>${T('Hedefin ne?', 'What is your goal?')}</b><p class="sm muted" style="margin:4px 0 8px">${T('Bugün ekranını hedefine göre düzenleyelim. Sonra Ayarlar\'dan değiştirebilirsin; hiçbir bölüm kapanmaz.', 'We will tailor Today to your goal. Change it anytime in Settings.')}</p>
+    <div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese')], ['both', '⛩', T('İkisi de', 'Both')]].map(([v, ic, t]) => `<button type="button" class="rg-goal" data-setgoal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b></button>`).join('')}</div>
+    <button type="button" class="btn sm ghost" data-setgoal="later">${T('Şimdi değil', 'Not now')}</button></section>`;
+}
 function natCard() {
+  if (!asked() && A.S.tourSeen) return goalCard();
   if (goal() === 'jlpt' || !perk()) return '';
   const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
   let body;
@@ -332,9 +339,10 @@ function natCard() {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-natlib]'); if (a) { e.preventDefault(); A.openNatLib(); return; }
-  const b = e.target.closest('[data-natdeck]'); if (b) { e.preventDefault(); A.openDeckById(b.dataset.natdeck); }
+  const b = e.target.closest('[data-natdeck]'); if (b) { e.preventDefault(); A.openDeckById(b.dataset.natdeck); return; }
+  const g = e.target.closest('[data-setgoal]'); if (g) { A.S.settings = A.S.settings || {}; if (g.dataset.setgoal !== 'later') A.S.settings.goal = g.dataset.setgoal; A.S.settings.goalAsked = 1; A.save(); A.route(); }
 });
-const addNat = h => { try { const c = natCard(); if (!c) return h; const k = goal() === 'natural' ? h.indexOf('hub-focus') : h.indexOf('hub-prog'), i = h.indexOf('</section>', Math.max(0, k)); return i >= 0 ? h.slice(0, i + 10) + c + h.slice(i + 10) : h + c; } catch (e) { return h; } };
+const addNat = h => { try { const c = natCard(); if (!c) return h; const k = goal() === 'natural' || !asked() ? h.indexOf('hub-focus') : h.indexOf('hub-prog'), i = h.indexOf('</section>', Math.max(0, k)); return i >= 0 ? h.slice(0, i + 10) + c + h.slice(i + 10) : h + c; } catch (e) { return h; } };
 if (V.bugun) { const h0 = V.bugun.html; V.bugun.html = function (a) { return addNat(h0.call(this, a)); }; }
 if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => addNat(t0(L)); }
 const TOPICS = [

@@ -229,17 +229,26 @@ const STEPS = [
 ];
 // Tanıtım turu kısa tutulur (8 adım çoğu kişinin atlamasına yol açıyordu): hoş geldin, nereden başlamalı, her gün, hazırsın.
 // Diğer adımların içeriği Rehber sayfasında (#guide) duruyor.
-const TOUR = [STEPS[0], STEPS[1], STEPS[3], STEPS[STEPS.length - 1]];
+// 2. adım: hedef seçimi (JLPT / doğal Japonca / ikisi). Seçim A.S.settings.goal'a yazılır; son adımın düğmeleri buna göre değişir.
+const GOAL = { i: '志', goal: true, h: T('Hedefin ne?', 'What is your goal?'), p: T('Seçimine göre yolunu hazırlayalım. Sonra Ayarlar\'dan istediğin zaman değiştirebilirsin; hiçbir bölüm kapanmaz.', 'We will set up your path. You can change it anytime in Settings; nothing gets locked.') };
+const goalOf = () => (A.S.settings && A.S.settings.goal) || 'both';
+const LAST = () => { const g = goalOf(), s = STEPS[STEPS.length - 1];
+  const a = g === 'jlpt' ? [['#placement', T('Seviye tespit sınavı', 'Placement test')], ['#journey', T('JLPT yolculuğuna başla', 'Start the JLPT journey')]]
+    : g === 'natural' ? [['#lesson-1-1', T('Hiraganayla başla', 'Start with hiragana')], ['#decks', T('En sık kelimeler', 'Most common words')]]
+    : [['#journey', T('Yolculuğa başla', 'Start the journey')], ['#decks', T('Doğal Japonca kelimeler', 'Natural Japanese words')]];
+  return Object.assign({}, s, { a }); };
+const TOUR_ = () => [STEPS[0], GOAL, STEPS[3], LAST()];
 A.showTour = function (k = 0) {
   const old = $('#tour'); if (old) old.remove();
-  const STEPS = TOUR;
+  const STEPS = TOUR_();
   const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose>${t}</a>`).join('')}</div>` : ''}
+  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.goal ? `<div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam'), T('N5→N1 sınav programı, deneme sınavları', 'N5→N1 exam program, mock exams')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese'), T('Günlük hayatta en çok kullanılan Japonca, sınavsız', 'The Japanese people really use, no exam')], ['both', '⛩', T('İkisi de', 'Both'), T('JLPT yolu + sık kelimeler', 'JLPT path + common words')]].map(([v, ic, t, d]) => `<button type="button" class="rg-goal ${goalOf() === v && A.S.settings && A.S.settings.goalAsked ? 'on' : ''}" data-goal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>` : ''}${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose${h === "#decks" ? " data-natlib" : ""}>${t}</a>`).join('')}</div>` : ''}
    <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
    <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
   document.body.appendChild(el);
   const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.S.tourSeen = 1; A.save(); };
-  el.querySelector('#t-next').onclick = () => k < STEPS.length - 1 ? A.showTour(k + 1) : close();
+  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); A.showTour(k + 1); });
+  el.querySelector('#t-next').onclick = () => { if (s.goal && !(A.S.settings && A.S.settings.goalAsked)) { A.S.settings = A.S.settings || {}; A.S.settings.goal = A.S.settings.goal || 'both'; A.S.settings.goalAsked = 1; A.save(); } k < STEPS.length - 1 ? A.showTour(k + 1) : close(); };
   const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
   const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
   el.querySelectorAll('[data-tclose]').forEach(a => a.addEventListener('click', close));
