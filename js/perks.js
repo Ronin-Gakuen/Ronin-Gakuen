@@ -501,8 +501,9 @@ let DICT = null, dictP = null;
 function loadDict() {
   if (DICT || dictP) return dictP || Promise.resolve(DICT);
   const tr = fetch('data/dict/tr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])).concat([tr]))
-    .then(parts => { const TR = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } }); DICT = { rows, byId }; decks().forEach(d => d.w.forEach(id => { if (id.startsWith('jm:') && byId[id.slice(3)]) regJm(byId[id.slice(3)]); })); return DICT; })
+  const exs = fetch('data/dict/ex.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])).concat([exs, tr]))
+    .then(parts => { const TR = parts.pop() || {}, EXS = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } const x = EXS[r[6]]; if (x) r.x = x; }); DICT = { rows, byId }; decks().forEach(d => d.w.forEach(id => { if (id.startsWith('jm:') && byId[id.slice(3)]) regJm(byId[id.slice(3)]); })); return DICT; })
     .catch(() => { dictP = null; return null; });
   return dictP;
 }
@@ -510,7 +511,7 @@ const ITEM_W = () => index().w;
 // sözlük kelimesini karta çevir: jm:<JMdict no> (veri her açılışta sözlükten gelir, kayda yalnız kimlik yazılır)
 function regJm(r) {
   const id = 'jm:' + r[6];
-  if (!ITEM[id]) ITEM[id] = { id, kind: 'word', w: r[0], r: r[2], tr: (A.lang !== 'en' && r.tr) || r[3], en: r[3], note: r.tr && A.lang !== 'en' ? r[3] : '', ex: '', et: '', c: '', jm: r[6], fr: r[5] };
+  if (!ITEM[id]) ITEM[id] = { id, kind: 'word', w: r[0], r: r[2], tr: (A.lang !== 'en' && r.tr) || r[3], en: r[3], note: r.tr && A.lang !== 'en' ? r[3] : '', ex: r.x ? r.x[0] : '', et: r.x ? (A.lang === 'en' && r.x[2] ? r.x[2] : r.x[1]) : '', c: '', jm: r[6], fr: r[5] };
   return id;
 }
 // sözlük satırı uygulamada zaten varsa (Türkçe, örnek cümleli kart) onun kimliği
