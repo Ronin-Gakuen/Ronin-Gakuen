@@ -362,6 +362,7 @@ const TOPICS = [
   ['talk', 'İletişim ve dil', 'Communication and language', /\b(say|speak|talk|tell|ask|answer|letter|mail|news|language|word|conversation|explain|call|message|reply|discuss\w*|opinion)\b/i]
 ];
 const POS = [['fiil', 'Fiiller', 'Verbs'], ['isim', 'İsimler', 'Nouns'], ['i-sıfat', 'i-sıfatlar', 'i-adjectives'], ['na-sıfat', 'na-sıfatlar', 'na-adjectives'], ['zarf', 'Zarflar', 'Adverbs'], ['_other', 'Diğerleri (zamir, bağlaç, ek…)', 'Others (pronouns, conjunctions, affixes…)']];
+const RUDE = /\((?:[^)]*\b)?(kaba|aşağılayıcı|ayrımcı|hakaret|küfür)|\b(seks|penis|vajina|genelev|fahişe|cinsel)/i;
 function libSets(L, k) {
   const out = [], add = (key, title, ids, sub) => { if (ids.length) out.push({ key, title, ids, sub }); };
   if (L === 'NAT') {
@@ -371,7 +372,8 @@ function libSets(L, k) {
     for (const r of DICT.rows) {
       if (r[5] > 15000) break;
       if (r[4] === 'prt' || /^[Ａ-Ｚａ-ｚ０-９A-Za-z0-9Α-ω]/.test(r[0])) continue;
-      const app = appIdFor(r, X); if (!app && !(r.tr || A.lang === 'en') && r[5] <= 5000) continue;
+      if (r.tr && RUDE.test(r.tr)) continue; // kaba, argo, aşağılayıcı kelimeler hazır setlere girmez (aramada etiketli görünür)
+      const app = appIdFor(r, X); if (!app && !(r.tr || A.lang === 'en')) continue;
       const id = app || regJm(r); if (seen.has(id)) continue; seen.add(id); F.push({ id, r, app });
     }
     const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');

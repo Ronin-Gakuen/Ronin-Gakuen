@@ -429,3 +429,8 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Örnek cümleler (Aşama 4): `data/dict/ex.json` (tools/gen-dict-ex.mjs) sözlük kelimelerine uygulamanın kendi Türkçe çevirili cümlelerinden kelimeyi içerenleri eşler (~1.140 kelime). Ses: sözlük kartları A.speak ile okunuştan.
 - Hedef seçimi (Aşama 5): Ayarlar → Öğrenme → Hedefim (`A.S.settings.goal` = both | jlpt | natural, varsayılan both). both/natural iken Bugün sayfasına 🌸 Doğal Japonca kartı eklenir (perks.js natCard; natural'da üstte). JLPT dersleri her hedefte açık.
 - İlk açılış (A): tanıtım turunun 2. adımı 'Hedefin ne?' (kanjiguide.js GOAL; seçim settings.goal + settings.goalAsked), son adımın düğmeleri hedefe göre. Turu görmüş eski kullanıcılara Bugün'de bir kez kapatılabilir hedef kartı (perks.js goalCard).
+
+## 2026-12-16 · Sözlüğün tamamı Türkçe
+- data/dict/tr.json: 30.000 kelimelik genel sözlükte JLPT listelerinde olmayan 22.228 kelimenin hepsi Türkçe (önceden 1.462). Eski 1.462 anlam denetlendi, 28'i düzeltildi.
+- Kaba/argo/aşağılayıcı anlamlar etiketli; perks.js RUDE ile hazır kütüphane setlerinden çıkarılır, aramada görünür.
+- Doğal Japonca setleri artık 5.000 sırasından sonraki kelimeleri de Türkçe gösterir.
