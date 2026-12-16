@@ -4,4 +4,6 @@
     <string name="rg_widget_today_desc">Serin, günlük hedefin ve bekleyen tekrarların. Dokun, kaldığın yerden devam et.</string>
     <string name="rg_widget_word_name">Günün kelimesi</string>
     <string name="rg_widget_word_desc">Her gün yeni bir Japonca kelime: okunuşu ve anlamıyla.</string>
+    <!-- MainActivity: WebView bir dakikada üç kez kapanırsa -->
+    <string name="rg_low_memory">Telefonun belleği yetmedi. Diğer uygulamaları kapatıp Ronin Gakuen\'i yeniden aç.</string>
 </resources>

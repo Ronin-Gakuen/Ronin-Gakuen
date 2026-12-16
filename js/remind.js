@@ -255,7 +255,9 @@ function card(force) {
   if (r.on || r.ask || mode() === 'none' || mode() === 'app-old') return;
   const h = A.rt ? A.rt((location.hash || '#bugun').slice(1) || 'bugun') : '';
   if (!/^(bugun|lv-n[1-4]-bugun)?$/.test(h)) return;
-  if (!force && !studied(ymd(new Date())) && !r.offer) return;
+  // Teklif (ör. hedef seçimi) de ancak kişi en az bir kez çalıştıktan sonra kartı açar: ilk açılışta hiç sorulmaz
+  const ever = Object.keys(A.S.log || {}).some(studied);
+  if (!force && !studied(ymd(new Date())) && !(r.offer && ever)) return;
   const v = document.getElementById('view'); if (!v || v.querySelector('#rm-card')) return;
   // Bugün'de hedef kartının (seri burada) hemen altı; başka düzende sayfanın en üstü
   const after = v.querySelector('.hub-prog'), host = after ? after.parentNode : (v.querySelector('.pg') || v); if (!host.firstElementChild) return;
@@ -263,7 +265,7 @@ function card(force) {
   el.id = 'rm-card'; el.className = 'card rm-card';
   el.setAttribute('aria-labelledby', 'rm-card-h');
   el.innerHTML = `<div class="rm-ic" aria-hidden="true">⏰</div><div class="rm-tx"><h3 id="rm-card-h">${studied(ymd(new Date())) ? T('Yarın da hatırlatayım mı?', 'Want a reminder tomorrow?') : T('Her gün hatırlatayım mı?', 'Want a daily reminder?')}</h3>
-    <p class="muted sm">${T('Her gün aynı saatte kısa bir çalışma, alışkanlığı kolaylaştırır. O gün zaten çalıştıysan bildirim gelmez.', 'A short session at the same time each day makes the habit easier. No notification if you already studied that day.')}</p>
+    <p class="muted sm">${T('Her gün aynı saatte kısa bir çalışma, alışkanlığı kolaylaştırır. O gün zaten çalıştıysan bildirim gelmez.', 'A short session at the same time each day makes the habit easier. No notification if you already studied that day.')}${mode() === 'web' ? ' ' + T('Tarayıcıda bildirim yalnız bu sekme açıkken gelir; telefonda uygulama ya da Ayarlar → Bildirimler → Takvime ekle her zaman çalışır.', 'In the browser, reminders only arrive while this tab is open; the Android app or Settings → Notifications → Add to calendar always work.') : ''}</p>
     <div class="row"><label class="rm-t"><span>${T('Saat', 'Time')}</span><input type="time" id="rm-card-t" value="${r.time}"></label>
     <button class="btn pri sm" id="rm-card-y">${T('Hatırlat', 'Remind me')}</button><button class="btn ghost sm" id="rm-card-n">${T('Gerek yok', 'No thanks')}</button></div></div>`;
   host.insertBefore(el, after ? after.nextSibling : host.children[1] || null);
@@ -274,7 +276,7 @@ function card(force) {
   el.querySelector('#rm-card-n').onclick = () => { r.ask = 'no'; A.save(); el.remove(); };
 }
 // Başka akış (ör. ilk açılıştaki hedef seçimi) "şimdi sor" diyebilir: kart Bugün'e gelince bir kez çıkar. time: önerilecek saat.
-A.remindOffer = (time) => { const r = R(); if (r.on || r.ask) return; if (time && /^\d\d:\d\d$/.test(time)) r.time = time; r.offer = 1; A.save(); setTimeout(() => { try { card(true); } catch (e) { } }, 300); };
+A.remindOffer = (time) => { const r = R(); if (r.on || r.ask) return; if (time && /^\d\d:\d\d$/.test(time)) r.time = time; r.offer = 1; A.save(); setTimeout(() => { try { card(); } catch (e) { } }, 300); };
 const r0 = A.route;
 if (r0) A.route = function () { const o = r0.apply(this, arguments); setTimeout(() => { try { card(); } catch (e) { } }, 250); return o; };
 })();

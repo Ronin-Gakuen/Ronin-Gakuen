@@ -241,17 +241,27 @@ const TOUR_ = () => [STEPS[0], GOAL, STEPS[3], LAST()];
 A.showTour = function (k = 0) {
   const old = $('#tour'); if (old) old.remove();
   const STEPS = TOUR_();
-  const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.goal ? `<div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam'), T('N5→N1 sınav programı, deneme sınavları', 'N5→N1 exam program, mock exams')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese'), T('Günlük hayatta en çok kullanılan Japonca, sınavsız', 'The Japanese people really use, no exam')], ['both', '⛩', T('İkisi de', 'Both'), T('JLPT yolu + sık kelimeler', 'JLPT path + common words')]].map(([v, ic, t, d]) => `<button type="button" class="rg-goal ${goalOf() === v && A.S.settings && A.S.settings.goalAsked ? 'on' : ''}" data-goal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>` : ''}${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose${h === "#decks" ? " data-natlib" : ""}>${t}</a>`).join('')}</div>` : ''}
+  const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tour-h');
+  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3 id="tour-h">${s.h}</h3><p>${s.p}</p>${s.goal ? `<div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam'), T('N5→N1 sınav programı, deneme sınavları', 'N5→N1 exam program, mock exams')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese'), T('Günlük hayatta en çok kullanılan Japonca, sınavsız', 'The Japanese people really use, no exam')], ['both', '⛩', T('İkisi de', 'Both'), T('JLPT yolu + sık kelimeler', 'JLPT path + common words')]].map(([v, ic, t, d]) => `<button type="button" class="rg-goal ${goalOf() === v && A.S.settings && A.S.settings.goalAsked ? 'on' : ''}" data-goal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>` : ''}${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose${h === "#decks" ? " data-natlib" : ""}>${t}</a>`).join('')}</div>` : ''}
    <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
    <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
   document.body.appendChild(el);
   const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.S.tourSeen = 1; A.save(); };
-  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); try { A.remindOffer && A.remindOffer(); } catch (e) { } A.showTour(k + 1); });
+  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); A.showTour(k + 1); });
   el.querySelector('#t-next').onclick = () => { if (s.goal && !(A.S.settings && A.S.settings.goalAsked)) { A.S.settings = A.S.settings || {}; A.S.settings.goal = A.S.settings.goal || 'both'; A.S.settings.goalAsked = 1; A.save(); } k < STEPS.length - 1 ? A.showTour(k + 1) : close(); };
   const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
   const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
   el.querySelectorAll('[data-tclose]').forEach(a => a.addEventListener('click', close));
+  // Klavye: Esc kapatır, Tab pencerenin içinde döner
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...el.querySelectorAll('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
   el.querySelector('#t-next').focus();
 };
 const OLD_GUIDE = {

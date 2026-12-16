@@ -110,6 +110,7 @@ ${o.currentName ? `<p class="rg-upd-ver">${T('Yüklü sürüm', 'Installed versi
       setTimeout(() => { go.disabled = false; }, 1500);
       if (!force) close();
     };
+    setTimeout(() => { try { go.focus(); } catch (e) { } }, 50); // klavye/ekran okuyucu odağı pencereye gelsin
     shown = true;
     return true;
   }

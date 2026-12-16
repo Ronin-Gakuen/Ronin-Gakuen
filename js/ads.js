@@ -130,7 +130,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     const box = document.createElement('div');
     box.className = 'rg-ad';
     box.dataset.page = page();
-    box.innerHTML = `<small>${T('Reklam', 'Advertisement')} · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a></small>`
+    box.innerHTML = `<small>${T('Reklam', 'Advertisement')}${APP.buyOpen && !APP.buyOpen() ? '' : ` · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a>`}</small>`
       + `<ins class="adsbygoogle" style="display:block" data-ad-client="${RG_ADS.client}" data-ad-slot="${RG_ADS.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     view.appendChild(box);
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
@@ -140,14 +140,17 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   function askConsent() {
     if (document.documentElement.classList.contains('premium') || (!NATIVE && !webInventory)) return;
     if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
+    // Karşılama turu, bir pencere ya da güncelleme ekranı açıkken üstüne binmesin: kapanınca sorulur
+    if (document.querySelector('#tour, #modal:not([hidden]), [aria-modal="true"], body > .celebrate')) { clearTimeout(askConsent.t); askConsent.t = setTimeout(askConsent, 3000); return; }
     const d = document.createElement('div');
     d.id = 'rg-ad-consent';
     d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', T('Reklam izni', 'Ad consent'));
     d.innerHTML = `<div>${T(
       'Ronin Gakuen\'i ücretsiz tutmak için reklam gösteriyoruz. Google, ilgi alanlarına göre reklam göstermek için çerez kullanabilir. İzin vermezsen yine reklam görürsün ama kişiselleştirilmez.',
       'We show ads to keep Ronin Gakuen free. Google may use cookies to show ads based on your interests. If you decline, you will still see ads, but not personalized ones.')}
       <a href="privacy.html" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></div>
-      <div class="b"><button class="btn" data-c="no">${T('Kişiselleştirme', 'Don\'t personalize')}</button><button class="btn pri" data-c="yes">${T('İzin ver', 'Allow')}</button></div>`;
+      <div class="b"><button class="btn" data-c="no">${T('Kişiselleştirilmesin', 'Don\'t personalize')}</button><button class="btn pri" data-c="yes">${T('İzin ver', 'Allow')}</button></div>`;
     d.addEventListener('click', e => {
       const c = e.target.closest('button[data-c]');
       if (!c) return;

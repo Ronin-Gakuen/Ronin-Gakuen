@@ -280,7 +280,7 @@ a.pst{text-decoration:none;color:inherit}
 .rg-fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
 /* desteler: öğrenme istatistikleri ve 4'lü değerlendirme */
 .rg-dstat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
-.rg-dstat>div{background:var(--bg2,rgba(0,0,0,.04));border-radius:10px;padding:8px;text-align:center;display:flex;flex-direction:column}
+.rg-dstat>div{background:var(--rg-sunk);border-radius:10px;padding:8px;text-align:center;display:flex;flex-direction:column}
 .rg-dstat b{font-size:20px}.rg-dstat span{font-size:12px;opacity:.75}
 .rg-fcast{display:flex;gap:6px;align-items:flex-end;margin:0 0 12px;height:78px}
 .rg-fcast>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px}
@@ -291,11 +291,11 @@ a.pst{text-decoration:none;color:inherit}
 .rg-rate .btn small{font-size:11px;opacity:.8}
 .rg-rate kbd{position:absolute;top:3px;right:6px;font-size:10px;opacity:.55;font-family:inherit;background:none;border:0;box-shadow:none;padding:0;color:inherit;min-width:0}
 @media (hover:none),(max-width:480px){.rg-rate kbd{display:none}}
-.rg-cn{color:#2471a3}.rg-cr{color:#1e8449}
+.rg-cn{color:var(--rg-indigo)}.rg-cr{color:var(--rg-ok)}
 @media (max-width:420px){.rg-dstat b{font-size:17px}.rg-rate .btn{padding:8px 2px}}
 .rg-dkh{list-style:none;font-weight:600;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd);opacity:.85}
 .rg-goals{display:grid;gap:8px;margin:10px 0}
-.rg-goal{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.rg-goal{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--rg-line);border-radius:var(--rg-r-md);background:var(--rg-surface);color:var(--rg-ink);font:inherit;cursor:pointer}
 .rg-goal>span{grid-row:1/3;font-size:24px;align-self:center}
 .rg-goal small{opacity:.75}
 .rg-goal:hover,.rg-goal.on{border-color:var(--rg-red,#c0392b)}

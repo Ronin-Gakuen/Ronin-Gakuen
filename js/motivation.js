@@ -260,7 +260,7 @@ A.celebrate = function (kind, badges) {
       el.innerHTML = `<div class="ap-card ap-plain"><div class="ap-conf" aria-hidden="true">${conf('')}</div>${A.mascot ? `<div class="ap-fox" aria-hidden="true">${A.mascot('cheer', 84)}</div>` : ''}<h3 id="ap-h">${T('Tebrikler!', 'Congratulations!')}</h3><div class="ap-btns"><button class="btn pri" data-ap="ok">${T('Devam', 'Continue')}</button></div></div>`;
     } else {
       const tr = A.badgeTier(b), cat = CATS().find(c => c[0] === A.badgeCat(b)) || CATS()[6], nx = nextOf(b, all);
-      const nxv = nx && nx.val != null ? `<span class="ap-nv">${Math.min(nx.val, nx.n).toLocaleString(A.lang === 'en' ? 'en' : 'tr')}/${nx.n.toLocaleString(A.lang === 'en' ? 'en' : 'tr')}</span>` : '';
+      const nxv = nx && nx.val != null ? `<span class="ap-nv">${Math.min(nx.val, nx.n).toLocaleString(A.isEn() ? 'en' : 'tr')}/${nx.n.toLocaleString(A.isEn() ? 'en' : 'tr')}</span>` : '';
       el.innerHTML = `<div class="ap-card ${tr ? 'ap-' + tr.cls : 'ap-' + cat[0]}">
         <div class="ap-conf" aria-hidden="true">${conf('')}</div>
         <div class="ap-top"><span class="ap-kicker"><span lang="ja">実績</span> ${T('Yeni başarım', 'New achievement')}</span>${list.length > 1 ? `<span class="ap-count">${i + 1}/${list.length}</span>` : ''}</div>

@@ -13,7 +13,7 @@ function nextExams() {
   for (const yy of [y, y + 1, y + 2]) for (const m of [6, 11]) { const d = firstSunday(yy, m); if (iso(d) >= iso(now)) out.push(iso(d)); }
   return out.slice(0, 2);
 }
-const fmtD = s => new Date(s + 'T12:00:00').toLocaleDateString(A.lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+const fmtD = s => new Date(s + 'T12:00:00').toLocaleDateString(A.isEn() ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
 const ex = () => (A.S.settings && A.S.settings.jlptExam) || null;
 const lvl = () => (A.S.settings && A.S.settings.level) || 'N5';
 const daysTo = s => Math.round((new Date(s + 'T12:00:00') - new Date(iso(new Date()) + 'T12:00:00')) / 864e5);
