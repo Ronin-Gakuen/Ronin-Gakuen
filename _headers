@@ -18,6 +18,8 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+/app-version.json
+  Cache-Control: no-cache
 /js/*
   Cache-Control: no-cache
 /css/*
