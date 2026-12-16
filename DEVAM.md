@@ -2,13 +2,27 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: çıkış öncesi son geliştirmeler (claude/project-thread-07nudq, PR 56)
+- Açılış: CSP artık `_headers`'ta (meta CSP önden yükleyiciyi kapatıyordu; geri ekleme). sw.js bu sürümün önbelleğindeki
+  .js/.css/sayfayı doğrudan verir (CACHE her yayında artmalı, yoksa güncelleme gelmez); JSON önce ağdan. js/fonts.js,
+  lv-mockpool tembel. Ölçüm araçları /tmp'deydi: Playwright + CDP ağ kısıtlama, yerel HTTP/2 + brotli.
+- Desteler herkese ücretsiz (perk kontrolü kaldırıldı), silme/kart çıkarmada Geri al.
+- İçerik: 25 Tatoeba örneği değişti (src alanı silindi = özgün). gen-dict-ex.mjs kelime sınırı; gen-static.mjs fitTitle + x-default EN.
+- Sıralama: board() sırası olana altındakileri göndermez (tests/league.test.mjs).
+- Kalan: ilk ders bölme (karar 7), kimliksiz sayaçlar (K16; presence zaten ≤10 dk'da bir yazıyor), konsol işleri.
+
+## 16 Aralık: ana denetim 1. aşama (claude/project-thread-07nudq)
+- Raporlar depoda DEĞİL (depo herkese açık): proje klasörü `denetim-2026-12-16/` (15 .md: ana rapor, Firebase, güvenlik, QA, SEO, ASO, Play, finans, rakip, sosyal, envanter, fatura, karar kaydı, yol haritası).
+- `tests/rules-emulator.mjs`: 39 Firestore kural testi (emülatör; nasıl çalıştırılacağı dosyanın başında). Kural değişince çalıştır.
+- `js/doctitle.js`: veri geç yüklenen sayfalarda (N3/N1 ders, deneme) sekme başlığı önceki sayfada kalıyordu; #view değişince yeniden okunur.
+- Açık bulgular: liderlik tablosu kodu ilk 50'yi herkese gösteriyor (emir'in kararı "yalnız kendi sırana kadar"), çok cihazda bütün durum ezilir, ilerleme belgesi 900 KB sınırı, AdMob içerik derecesi sınırı yok.
 ## 16 Aralık: uçtan uca test turu ve hata düzeltmeleri (claude/project-thread-1m5o78)
 - Düzeltildi: `js/interiors.js` Arkadaşlar sayfası kancası giriş yapmış kullanıcıda arama formunu siliyordu (arkadaş eklenemiyordu);
   `js/league.js` genel sıralamada "Sıralamada beni gizle" seçeneği yoktu (eklendi, `A.S.settings.lbHide` + `A.social.publish`);
   `js/placement.js` #placement-result her açılışta boş "Tebrikler" gösteriyordu (yalnız sınav az önce bittiyse; sonuç yoksa #placement);
   `js/ads.js` reklam SDK hataları sessiz yutuluyordu (artık `console.warn('[ads] …')`, debuglog yakalar); `js/feedback.js` Bugün'den
   gönderilen geri bildirimde sayfa adı "Ders 1.1" görünüyordu (artık "Bugün").
-- Testler: `tests/smoke.mjs`'e regresyon adımları; `tests/rules-emulator.mjs` (Firestore kuralları, emülatörde 53 kontrol, CI'da değil,
+- Testler: `tests/smoke.mjs`'e regresyon adımları; `tests/rules-extra-emulator.mjs` (Firestore kuralları, emülatörde 53 kontrol, CI'da değil,
   çalıştırma notu dosyanın başında). Emülatörle hesaplı test düzeni: site kopyasında `firebase-config.js` emülatöre (9099/8080,
   proje demo-rg) yönlendirilir, CSP meta kaldırılır; Chromium `--disable-features=LocalNetworkAccessChecks`.
 - Açık kalanlar (rapor): içerik verisi hataları (N4 okunuş alanları, N5 キロ iki kez), deneme sınavında cevap değiştirilemiyor ve doğru

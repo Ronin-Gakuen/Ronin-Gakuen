@@ -1,79 +1,75 @@
-// Firestore kural testi (Firebase emülatörüyle; CANLI veriye dokunmaz). CI'da çalışmaz; kural değişince elle çalıştır:
-//   mkdir -p /tmp/fb && cd /tmp/fb && npm i @firebase/rules-unit-testing firebase firebase-tools
-//   cp <depo>/firestore.rules <depo>/tests/rules-emulator.mjs . && echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
-//   npx firebase emulators:exec --only firestore --project demo-rg "node rules-emulator.mjs"
-// (Java gerekir. Proje kimliği demo-rg: emülatör dışında hiçbir yere bağlanmaz.)
-import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, limit, serverTimestamp, runTransaction } from 'firebase/firestore';
-import fs from 'node:fs';
-const env = await initializeTestEnvironment({ projectId: 'demo-rg', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
-const res = []; const t = async (name, p, expectOk) => { try { await (expectOk ? assertSucceeds(p) : assertFails(p)); res.push(['PASS', name]); } catch (e) { res.push(['FAIL', name, String(e.message || e).slice(0, 160)]); } };
-await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
-  await setDoc(doc(d, 'usernames/alice'), { uid: 'alice' }); await setDoc(doc(d, 'usernames/bob'), { uid: 'bob' });
-  await setDoc(doc(d, 'progress/bob'), { state: '{}', upd: 1, v: 2 });
-  await setDoc(doc(d, 'pub/bob'), { u: 'bob', xp: 100, lvl: 2, st: 1, d: [], hide: true, upd: Date.now() - 3600000 });
-  await setDoc(doc(d, 'premium/alice'), { until: 1 });
-});
-const A = env.authenticatedContext('alice').firestore(), B = env.authenticatedContext('bob').firestore(), U = env.unauthenticatedContext().firestore();
+// Firestore kural testi (emülatörle): 39 olumlu/olumsuz senaryo (başkasının verisi, hile, Premium, sunucu tabloları…).
+// node --test bunu çalıştırmaz (emülatör gerekir). Çalıştırmak için (Java gerekir), boş bir klasörde:
+//   npm i firebase-tools @firebase/rules-unit-testing firebase
+//   npx firebase emulators:exec --only firestore --project rg-test "node <depo>/tests/rules-emulator.mjs"
+// Kural değişince bunu çalıştır; çıktının sonunda "BAŞARISIZ 0" olmalı.
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+// Paketler komutun çalıştırıldığı klasörden yüklenir (depoya bağımlılık eklenmez)
+const req = createRequire(process.cwd() + '/');
+const load = m => import(pathToFileURL(req.resolve(m)).href);
+const { initializeTestEnvironment, assertSucceeds, assertFails } = await load('@firebase/rules-unit-testing');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, limit, getDocs, serverTimestamp } = await load('firebase/firestore');
+const env = await initializeTestEnvironment({ projectId: 'rg-test', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+const res = []; let i = 0;
+async function t(name, expect, fn) { try { await (expect ? assertSucceeds(fn()) : assertFails(fn())); res.push(['OK', name]); } catch (e) { res.push(['FAIL', name, String(e.message).slice(0, 150)]); } }
+const A = env.authenticatedContext('alice').firestore(), B = env.authenticatedContext('bob').firestore(), G = env.unauthenticatedContext().firestore();
 const now = Date.now();
-// İlerleme izolasyonu
-await t('A kendi ilerlemesini yazar', setDoc(doc(A, 'progress/alice'), { state: '{}', upd: now, v: 2, updatedAt: serverTimestamp() }), true);
-await t('A, B\'nin ilerlemesini okuyamaz', getDoc(doc(A, 'progress/bob')), false);
-await t('A, B\'nin ilerlemesini yazamaz', setDoc(doc(A, 'progress/bob'), { state: '{}', upd: now, v: 2, updatedAt: serverTimestamp() }), false);
-await t('A, B\'nin ilerlemesini silemez', deleteDoc(doc(A, 'progress/bob')), false);
-await t('Misafir ilerleme okuyamaz', getDoc(doc(U, 'progress/bob')), false);
-await t('İlerlemeye fazladan alan yazılamaz', setDoc(doc(A, 'progress/alice'), { state: '{}', upd: now + 9, v: 2, updatedAt: serverTimestamp(), xp: 1 }), false);
-await t('İlerleme 5 sn içinde ikinci kez yazılamaz', setDoc(doc(A, 'progress/alice'), { state: '{}', upd: now + 10, v: 2, updatedAt: serverTimestamp() }), false);
-// Sunucuya ayrılmış koleksiyonlar
-for (const c of ['lg/alice', 'lgc/alice_x', 'lga/x_alice', 'lgw/x_x_alice', 'playTokens/x']) {
-  await t(`${c} tarayıcıdan okunamaz`, getDoc(doc(A, c)), false);
-  await t(`${c} tarayıcıdan yazılamaz`, setDoc(doc(A, c), { pts: 999999, ryo: 99999 }), false);
-}
-await t('A kendine Premium yazamaz', setDoc(doc(A, 'premium/alice'), { until: 9e12 }), false);
-await t('A kendi Premium belgesini okur', getDoc(doc(A, 'premium/alice')), true);
-await t('B, A\'nın Premium belgesini okuyamaz', getDoc(doc(B, 'premium/alice')), false);
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
+  await setDoc(doc(d, 'usernames/alice_k'), { uid: 'alice' }); await setDoc(doc(d, 'usernames/bob_k'), { uid: 'bob' });
+  await setDoc(doc(d, 'progress/bob'), { state: '{}', upd: 1, v: 2 });
+  await setDoc(doc(d, 'pub/bob'), { u: 'bob_k', xp: 100, lvl: 2, st: 1, d: [], hide: false, upd: now - 3600000 });
+  await setDoc(doc(d, 'premium/bob'), { until: 9e12 }); await setDoc(doc(d, 'lg/bob'), { x: 1 }); await setDoc(doc(d, 'reports/bob_1'), { kind: 'hata' });
+});
+// İlerleme
+await t('Kendi ilerlemesini yazabilir', true, () => setDoc(doc(A, 'progress/alice'), { state: '{}', upd: 1, v: 2, updatedAt: serverTimestamp() }));
+await t('Başkasının ilerlemesini OKUYAMAZ', false, () => getDoc(doc(A, 'progress/bob')));
+await t('Başkasının ilerlemesini YAZAMAZ', false, () => setDoc(doc(A, 'progress/bob'), { state: '{}', upd: 2, v: 2, updatedAt: serverTimestamp() }));
+await t('Misafir ilerleme okuyamaz', false, () => getDoc(doc(G, 'progress/bob')));
+await t('İlerlemeye yabancı alan eklenemez', false, () => setDoc(doc(A, 'progress/alice'), { state: '{}', upd: 1, v: 2, updatedAt: serverTimestamp(), admin: true }));
 // Kullanıcı adı
-await t('A başkasının adını alamaz (bob)', setDoc(doc(A, 'usernames/bob'), { uid: 'alice' }), false);
-await t('A ayrılmış ad alamaz (admin)', setDoc(doc(A, 'usernames/admin'), { uid: 'alice' }), false);
-await t('A uygunsuz ad alamaz', setDoc(doc(A, 'usernames/xfuckx'), { uid: 'alice' }), false);
-await t('A, B\'nin adını silemez', deleteDoc(doc(A, 'usernames/bob')), false);
-await t('A profilde B\'nin adını kullanamaz', setDoc(doc(A, 'profiles/alice'), { username: 'bob', updated: serverTimestamp() }), false);
-await t('A profilde kendi adını kullanır', setDoc(doc(A, 'profiles/alice'), { username: 'alice', updated: serverTimestamp() }), true);
-await t('B, A\'nın profilini okuyamaz', getDoc(doc(B, 'profiles/alice')), false);
-// pub (sıralama/arkadaş özeti) hile koruması
-const pub = o => ({ u: 'alice', xp: 0, lvl: 1, st: 0, d: [], hide: false, upd: Date.now(), ...o });
-await t('pub: başkasının adıyla yazılamaz', setDoc(doc(A, 'pub/alice'), pub({ u: 'bob' })), false);
-await t('pub: XP/seviye uyumsuz yazılamaz', setDoc(doc(A, 'pub/alice'), pub({ xp: 100000, lvl: 1 })), false);
-await t('pub: 300.000 üstü XP ile başlanamaz', setDoc(doc(A, 'pub/alice'), pub({ xp: 400000, lvl: 82 })), false);
-await t('pub: bilinmeyen avatar yazılamaz', setDoc(doc(A, 'pub/alice'), pub({ av: '<img src=x onerror=alert(1)>' })), false);
-await t('pub: rastgele alan yazılamaz', setDoc(doc(A, 'pub/alice'), pub({ admin: true })), false);
-await t('pub: geçerli özet yazılır', setDoc(doc(A, 'pub/alice'), pub({ xp: 60, lvl: 2 })), true);
-await t('pub: hemen ardından +50.000 XP yazılamaz', setDoc(doc(A, 'pub/alice'), pub({ xp: 50060, lvl: 29, upd: Date.now() + 1000 })), false);
-await t('pub: B\'nin özeti A tarafından değiştirilemez', setDoc(doc(A, 'pub/bob'), pub({ u: 'bob' })), false);
-await t('pub: tüm liste tek seferde çekilemez (limit yok)', getDocs(collection(A, 'pub')), false);
-await t('pub: en fazla 60 kişilik sorgu', getDocs(query(collection(A, 'pub'), limit(60))), true);
-await t('pub: misafir okuyamaz', getDoc(doc(U, 'pub/bob')), false);
-await t('pub: ilerleme silinmeden özet silinemez (B)', deleteDoc(doc(B, 'pub/bob')), false);
-// GİZLİLİK: hide=true olan özet başka kullanıcılarca okunabiliyor mu?
-await t('GİZLİLİK: hide=true olan B\'nin özeti A tarafından okunabilir (beklenen: okunabilir, bilgi amaçlı)', getDoc(doc(A, 'pub/bob')), true);
-// follows
-await t('follows: A, B\'yi takip eder', setDoc(doc(A, 'follows/alice_bob'), { a: 'alice', b: 'bob', t: Date.now() }), true);
-await t('follows: A, B adına takip oluşturamaz', setDoc(doc(A, 'follows/bob_alice'), { a: 'bob', b: 'alice', t: Date.now() }), false);
-await t('follows: kendini takip edemez', setDoc(doc(A, 'follows/alice_alice'), { a: 'alice', b: 'alice', t: Date.now() }), false);
-await t('follows: B, A\'nın takibini kaldırabilir', deleteDoc(doc(B, 'follows/alice_bob')), true);
-await t('follows: limitsiz liste yok', getDocs(collection(A, 'follows')), false);
-// reports
-const slot = Math.floor(now / 20000);
-await t('reports: kendi adına bildirim', setDoc(doc(A, `reports/alice_${slot}`), { uid: 'alice', u: '', kind: 'hata', text: 'x', page: '#today', ui: 'tr', ua: 'x', t: now, err: '', st: 'new', title: '', where: '', el: '' }), true);
-await t('reports: aynı 20 sn dilimde ikinci bildirim yok', setDoc(doc(A, `reports/alice_${slot}`), { uid: 'alice', u: '', kind: 'hata', text: 'y', page: '#today', ui: 'tr', ua: 'x', t: now, err: '', st: 'new', title: '', where: '', el: '' }), false);
-await t('reports: başkası adına yok', setDoc(doc(A, `reports/bob_${slot}`), { uid: 'bob', u: '', kind: 'hata', text: 'x', page: '#', ui: 'tr', ua: 'x', t: now, err: '', st: 'new', title: '', where: '', el: '' }), false);
-await t('reports: kullanıcı okuyamaz', getDoc(doc(A, `reports/alice_${slot}`)), false);
-await t('reports: misafir yazamaz (Worker üzerinden gider)', setDoc(doc(U, `reports/x_${slot}`), { uid: 'x' }), false);
-// seen / presence
-await t('seen: B, A\'nın son görülmesini okuyamaz', getDoc(doc(B, 'seen/alice')), false);
-await t('presence: misafir kendi cihazını yazar', setDoc(doc(U, 'presence/abcdefghij123456'), { t: now, f: now, p: 'pc', ui: 'tr', a: false, s: false, v: '1' }), true);
-await t('presence: kimse okuyamaz', getDoc(doc(A, 'presence/abcdefghij123456')), false);
-for (const r of res) console.log(r.join(' | '));
-console.log(`${res.filter(r => r[0] === 'PASS').length}/${res.length} PASS`);
+await t('Başkasının adını kendine alamaz (var olan ad)', false, () => setDoc(doc(A, 'usernames/bob_k'), { uid: 'alice' }));
+await t('Ayrılmış ad alınamaz (admin)', false, () => setDoc(doc(A, 'usernames/admin'), { uid: 'alice' }));
+await t('Küfürlü ad alınamaz', false, () => setDoc(doc(A, 'usernames/siktir12'), { uid: 'alice' }));
+await t('Başka biri adına ad alınamaz', false, () => setDoc(doc(A, 'usernames/zzz_1'), { uid: 'bob' }));
+await t('Başkasının adını silemez', false, () => deleteDoc(doc(A, 'usernames/bob_k')));
+await t('Ad listesi çekilemez', false, () => getDocs(query(collection(A, 'usernames'), limit(10))));
+// pub / sıralama
+await t('Başkasının pub özetini değiştiremez', false, () => updateDoc(doc(A, 'pub/bob'), { xp: 999999 }));
+await t('pub: başkasının adıyla özet açamaz', false, () => setDoc(doc(A, 'pub/alice'), { u: 'bob_k', xp: 0, lvl: 1, st: 0, d: [], hide: false, upd: Date.now() }));
+await t('pub: geçerli kendi özeti', true, () => setDoc(doc(A, 'pub/alice'), { u: 'alice_k', xp: 0, lvl: 1, st: 0, d: [], hide: false, upd: Date.now() }));
+await t('pub: XP-seviye uyumsuz reddedilir', false, () => setDoc(doc(A, 'pub/alice'), { u: 'alice_k', xp: 50000, lvl: 1, st: 0, d: [], hide: false, upd: Date.now() }));
+await t('pub: tek yazmada büyük XP artışı reddedilir', false, () => updateDoc(doc(A, 'pub/alice'), { xp: 60000, lvl: 32, upd: Date.now() + 1000 }));
+await t('pub: haftalık puan 200.000 reddedilir', false, () => updateDoc(doc(A, 'pub/alice'), { wx_2026_W51: 200000, upd: Date.now() + 1000 }));
+await t('pub: serbest metin avatar reddedilir', false, () => updateDoc(doc(A, 'pub/alice'), { av: 'http://evil', upd: Date.now() + 1000 }));
+await t('pub: kur çerçevesi (depodaki kural) kabul', true, () => updateDoc(doc(A, 'pub/alice'), { av: 'c-kon.kur.kur', upd: Date.now() + 1000 }));
+await t('pub: 60 üstü liste reddedilir', false, () => getDocs(query(collection(A, 'pub'), limit(61))));
+await t('pub: 60 liste izinli', true, () => getDocs(query(collection(A, 'pub'), limit(60))));
+await t('pub: misafir okuyamaz', false, () => getDoc(doc(G, 'pub/bob')));
+await t('pub: bulut ilerlemesi varken silinemez (bob kendisi)', false, () => deleteDoc(doc(B, 'pub/bob')));
+// Takip
+await t('Başkası adına takip açamaz', false, () => setDoc(doc(A, 'follows/bob_alice'), { a: 'bob', b: 'alice', t: Date.now() }));
+await t('Kendini takip edemez', false, () => setDoc(doc(A, 'follows/alice_alice'), { a: 'alice', b: 'alice', t: Date.now() }));
+await t('Geçerli takip', true, () => setDoc(doc(A, 'follows/alice_bob'), { a: 'alice', b: 'bob', t: Date.now() }));
+await t('Takip listesi 500 sınırlı (501 red)', false, () => getDocs(query(collection(A, 'follows'), limit(501))));
+// Premium ve sunucu tabloları
+await t('Kendine Premium veremez', false, () => setDoc(doc(A, 'premium/alice'), { until: 9e12 }));
+await t('Başkasının Premium kaydını okuyamaz', false, () => getDoc(doc(A, 'premium/bob')));
+await t('Sıralama tablosu (lg) okunamaz', false, () => getDoc(doc(A, 'lg/bob')));
+await t('Sıralama tablosu (lgw) yazılamaz', false, () => setDoc(doc(A, 'lgw/x_alice'), { p: 1 }));
+await t('playTokens yazılamaz', false, () => setDoc(doc(A, 'playTokens/x'), { uid: 'alice' }));
+// Bildirimler
+await t('Başkasının bildirimini okuyamaz', false, () => getDoc(doc(A, 'reports/bob_1')));
+const tt = Date.now();
+await t('Kendi bildirimini yazabilir', true, () => setDoc(doc(A, 'reports/alice_' + Math.floor(tt / 20000)), { uid: 'alice', u: 'alice_k', kind: 'hata', text: 'x', page: '#today', ui: 'tr', ua: 'x', t: tt, err: '', st: 'new', title: '', where: '', el: '' }));
+await t('Başkasının adıyla bildirim yazamaz', false, () => setDoc(doc(A, 'reports/alice_' + (Math.floor(tt / 20000) + 1)), { uid: 'alice', u: 'bob_k', kind: 'hata', text: 'x', page: '#', ui: 'tr', ua: 'x', t: tt + 20000, err: '', st: 'new', title: '', where: '', el: '' }));
+// Presence (misafir)
+await t('Misafir anonim presence yazabilir (tasarım gereği)', true, () => setDoc(doc(G, 'presence/abcdefghij123456'), { t: Date.now(), f: Date.now(), p: 'pc', ui: 'tr', a: false, s: false, v: '1' }));
+await t('Misafir presence okuyamaz', false, () => getDoc(doc(G, 'presence/abcdefghij123456')));
+await t('Seen: başkası adına yazamaz', false, () => setDoc(doc(A, 'seen/bob'), { t: Date.now() }));
+await t('Bilinmeyen koleksiyon kapalı', false, () => setDoc(doc(A, 'foo/bar'), { x: 1 }));
 await env.cleanup();
-if (res.some(r => r[0] !== 'PASS')) process.exitCode = 1;
+for (const r of res) console.log(r.join(' | '));
+process.exitCode = res.some(r => r[0] === 'FAIL') ? 1 : 0;
+console.log('TOPLAM', res.length, 'BAŞARISIZ', res.filter(r => r[0] === 'FAIL').length);

@@ -319,8 +319,7 @@ document.addEventListener('click', e => {
 }, true);
 function picker(id) {
   if (!A.modal) return;
-  if (!perk()) { A.modal(locked()); return; }
-  const f = info(id); if (!f) return;
+  const f = info(id); if (!f) return; // desteler herkese ücretsiz (16 Ara 2026 kararı: kullanıcının kendi verisi kilitlenmez)
   const draw = () => {
     const D = decks().slice().sort((a, b) => (b.id === A.S.deckLast) - (a.id === A.S.deckLast));
     A.modal(`<h3 style="margin-top:0">${T('Desteye ekle', 'Add to a deck')}</h3>
@@ -340,16 +339,17 @@ function picker(id) {
 V.desteler = {
   html() {
     return `<div class="crumbs"><a href="#vocab">${T('Kelime', 'Vocabulary')}</a></div>
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T('Destelerim', 'My decks')}</h2>${tag()}</div>
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T('Destelerim', 'My decks')}</h2></div>
     <div id="dk-box"><p class="muted">${T('Hazırlanıyor…', 'Preparing…')}</p></div>`;
   },
   bind() {
-    if (!perk()) { $('#dk-box').innerHTML = locked(); return; }
     const d = openDeck && deckById(openDeck);
     if (!d && pendingLib) { libView = pendingLib; pendingLib = null; drawLib(); return; }
     if (d) ensureDeck(d).then(() => { if ($('#dk-box')) drawDeck(d); }); else { drawList(); if (!DICT && decks().some(x => x.w.some(id => id.startsWith('jm:')))) loadDict().then(() => { if ($('#dk-box') && !openDeck && !libView) drawList(); }); }
   }
 };
+// Silinen son deste bu oturum boyunca geri alınabilir (kart ilerlemesi zaten silinmez, yalnız liste)
+let lastDel = null;
 function drawList() {
   openDeck = null; libView = null;
   const D = decks(), favs = Object.keys(A.S.fav || {}).filter(id => ITEM[id] || /^(kj:|n\dv)/.test(id)), weakW = weakList().filter(x => x.kind === 'word' || x.kind === 'kanji');
@@ -367,6 +367,12 @@ function drawList() {
       <li>${T('Kart ekle: uygulamanın her yerindeki <b>＋ Deste</b> düğmesiyle, deste içinde arayarak, kendin yazarak ya da listeni toplu yapıştırarak.', 'Add cards with the <b>＋ Deck</b> button anywhere in the app, by searching in the deck, writing your own or pasting a list.')}</li>
       <li>${T('Her gün <b>Bugünün çalışması</b>na bas: zamanı gelen kartlar ve birkaç yeni kart gelir. Kartı çevir, ne kadar iyi hatırladığını seç (Tekrar / Zor / İyi / Kolay).', 'Every day press <b>Today\'s study</b>: due cards plus a few new ones. Flip the card and rate how well you remembered (Again / Hard / Good / Easy).')}</li></ol>
       <p class="sm muted">${T('Arka planda FSRS çalışır: Anki\'nin de kullandığı, milyonlarca tekrar verisiyle eğitilmiş açık kaynak bellek modeli. Her kartın kararlılığını ve zorluğunu ölçer; hatırlama olasılığın hedefin (varsayılan %90) altına düşmeden kartı yeniden sorar. Kolay kartlar giderek aylarca seyrekleşir, zor kartlar sık gelir.', 'FSRS runs in the background: the open-source memory model also used by Anki, trained on millions of reviews. It measures each card\'s stability and difficulty and asks again just before your recall drops below your target (90% by default). Easy cards spread out to months; hard ones come back often.')}</p></details>`;
+  if (lastDel && !deckById(lastDel.d.id)) {
+    const u = document.createElement('p'); u.className = 'row'; u.style.cssText = 'gap:8px;align-items:center;flex-wrap:wrap';
+    u.innerHTML = `<span class="muted">${T(`"${esc(lastDel.d.name)}" silindi.`, `"${esc(lastDel.d.name)}" deleted.`)}</span><button type="button" class="btn sm" id="dk-undo">${T('Geri al', 'Undo')}</button>`;
+    $('#dk-box').prepend(u);
+    $('#dk-undo').onclick = () => { const D = decks(); D.splice(Math.min(lastDel.i, D.length), 0, lastDel.d); lastDel = null; A.save(); drawList(); };
+  }
   $$('[data-deck]').forEach(b => b.onclick = () => { openDeck = b.dataset.deck; V.desteler.bind(); window.scrollTo(0, 0); });
   $('#dk-lib').onclick = () => { libView = { L: (A.S.settings && A.S.settings.level) || 'N5', k: 'word' }; drawLib(); window.scrollTo(0, 0); };
   const open = d => { A.save(); openDeck = d.id; V.desteler.bind(); window.scrollTo(0, 0); };
@@ -414,16 +420,19 @@ function natBar() {
     <p class="sm muted" style="margin:4px 0 0">${v.next ? T(`${nlName(v.next)} seviyesine ${f(v.next[0] - v.n)} kelime kaldı`, `${f(v.next[0] - v.n)} words to ${nlName(v.next)}`) : T('En üst seviyedesin. Tebrikler!', 'Top level reached. Well done!')}</p><details class="rg-nlv-how sm muted"><summary>${T('Nasıl sayılır?', 'How is it counted?')}</summary>${T('Bir kelime, tekrarlarda en az 7 gün aklında kalınca ya da ustalığı %100 olunca kalıcı sayılır. Derslerdeki JLPT kelimeleri de, destelerindeki sözlük kelimeleri de sayılır. Seviyeler: Başlangıç 500, Temel 1.000, Orta 2.000, İleri 5.000, Akıcı 10.000 kelime.', 'A word counts once it stays in memory 7+ days or reaches 100% mastery. Lesson (JLPT) words and dictionary words in your decks both count. Levels: Beginner 500, Basic 1,000, Intermediate 2,000, Advanced 5,000, Fluent 10,000.')}</details></div>`;
 }
 if (A.badges) { const b0 = A.badges; A.badges = function () { const l = b0.apply(this, arguments); try { const n = A.natKnown(); return l.concat(NLV.map(x => ({ key: 'nat' + x[0], icon: x[3], name: T(`Doğal Japonca: ${x[1]}`, `Natural Japanese: ${x[2]}`), desc: T(`${x[0].toLocaleString('tr')} kelimeyi kalıcı öğren`, `Learn ${x[0]} words for good`), ok: n >= x[0] }))); } catch (e) { return l; } }; }
+const firstLessonDone = () => Object.values(A.S.lv || {}).some(l => Object.values((l && l.les) || {}).some(x => x && (x.pass || x.p >= 80)));
 function natCard() {
-  if (!asked() && A.S.tourSeen) return goalCard();
-  if (goal() === 'jlpt' || !perk()) return '';
+  // Karar 8: yeni gelen Bugün'de tek ana düğme görsün. Hedef sorusu ilk ders geçilene kadar ve turun görüldüğü gün çıkmaz
+  // (turu atlayana aynı gün ikinci kez sorulmasın).
+  if (!asked() && A.S.tourSeen) return (firstLessonDone() && A.S.onb !== today()) ? goalCard() : '';
+  if (goal() === 'jlpt') return '';
   const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
   let body;
   if (nd.length && !DICT && nd.some(d => d.w.some(id => id.startsWith('jm:')))) { if (!natWait) { natWait = 1; loadDict().then(d => { if (!d) { natWait = 0; return; } const h = A.rt ? A.rt(location.hash.slice(1)) : ''; if (!h || h === 'bugun' || /bugun$/.test(h)) A.route(); }); } return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></section>`; }
   if (nd.length) {
     const rows = nd.slice(0, 3).map(d => { const st = deckStats(d), n = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="btn sm ${n ? 'pri' : ''}" data-natdeck="${esc(d.id)}">${esc(d.name.replace(/^(Doğal|Natural) · /, ''))}${n ? ` · ${n}` : ' ✓'}</button>`; }).join(' ');
     body = `<p class="sm" style="margin:4px 0 8px">${T('Destelerinden bugünün çalışması:', 'Today\'s study from your decks:')}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rows}<button type="button" class="btn sm ghost" data-natlib>${T('Kütüphane', 'Library')}</button></div>`;
-  } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm pri" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
+  } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
   return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b>${natBar()}${body}</section>`;
 }
 document.addEventListener('click', e => {
@@ -611,9 +620,15 @@ function drawDeck(d, keep) {
   };
   $('#dk-del').onclick = e => {
     const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = T(`Emin misin? ${d.w.length} kart silinir. Tekrar bas`, `Sure? ${d.w.length} cards will go. Press again`); return; }
+    lastDel = { d, i: decks().indexOf(d) };
     A.S.decks = decks().filter(x => x.id !== d.id); A.save(); drawList();
   };
-  $$('[data-rm]').forEach(b => b.onclick = () => { d.w = d.w.filter(x => x !== b.dataset.rm); A.save(); redraw(); });
+  $$('[data-rm]').forEach(b => b.onclick = () => {
+    const id = b.dataset.rm, i = d.w.indexOf(id); d.w = d.w.filter(x => x !== id); A.save(); redraw();
+    const f = info(id), m = $('#dk-msg'); if (!m) return;
+    m.innerHTML = `${T(`"${esc(f ? f.jp : id)}" desteden çıkarıldı.`, `"${esc(f ? f.jp : id)}" removed from the deck.`)} <button type="button" class="btn sm" id="dk-unrm">${T('Geri al', 'Undo')}</button>`;
+    $('#dk-unrm').onclick = () => { if (!d.w.includes(id)) d.w.splice(Math.min(i, d.w.length), 0, id); A.save(); redraw(); };
+  });
   $$('[data-ed]').forEach(b => b.onclick = () => { tab = 'yaz'; redraw({ edit: b.dataset.ed }); const f = $('#dy-jp'); if (f) f.scrollIntoView({ block: 'center' }); });
   const al = $('#dk-all'); if (al) al.onclick = () => { showAll = d.id; redraw(); };
   const so = $('#dk-sort'); if (so) so.onchange = () => { sortBy = so.value; redraw(); };
