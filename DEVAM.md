@@ -2,6 +2,24 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık (3. tur): Premium vaatleri yapıldı, çıkışa kadar herkese açık (claude/project-thread-tbmljm, PR 41'in üstüne)
+- `js/premium.js`: `PREVIEW_ALL = true` → `APP.perk()` herkes için true. Çıkışta false yapılınca bu özellikler yalnız Premium'a kalır.
+  Reklamsızlık ve otomatik seri koruma yalnız gerçek Premium'da (değişmedi). Satın alma hâlâ kapalı. Karşılaştırma tablosu güncel;
+  yalnız "Kitsune'nin Yolu yeni bölümlere erken erişim" hâlâ "Yakında" (yeni bölüm yok).
+- `js/perks.js` (yeni): deneme sınavı ayrıntılı raporu (N5 ve N4–N1; bölüm bölüm %, önce çalışılacaklar, önceki denemeye göre fark,
+  süre, "yanlışları çöz"); yanlış deneme soruları `A.S.missBank`'a (en çok 150, iki doğru cevapla çıkar);
+  `#weak-spots` özel test (tür, seviye, soru sayısı); `#decks` kendi destelerin (`A.S.decks`), çalış, Anki .txt ve panoya kopyala.
+- `js/avatars.js`: "Kurucu öğrenci" çerçevesi ve rozeti (koşul `['pm']`, açan kalıcı saklar). Yayındaki Firestore kuralı bu kimliği
+  tanımadığı için herkese açık profile gönderilmez (`LOCAL_ONLY`). Depodaki `firestore.rules` avOk'a `kur` eklendi: kural yayınlanınca
+  `LOCAL_ONLY` boşaltılır.
+- `js/engine.js` qRaw sorunun ham hâlini `raw` alanında tutar (banka için). Menü: Öğren → Destelerim, Sınavlar → Zayıf noktalar.
+- 16 Ara (emir'in isteği) desteler genişletildi: her yerde "＋ Deste" düğmesi (`A.deckBtn`: N4–N1 kelime kartları, N5 ders kelime ve
+  kanji kartları, kanji ayrıntı sayfası ve örnek kelimeleri, test cevabından sonra) → deste seçici. Deste içinde 3 sekme: Ara (kelime+kanji,
+  seviye, romaji), Kendin yaz (listede olmayan kelime/kanji → `my:` kartı, `A.S.myWords`, düzenlenebilir), Toplu ekle (satır başına bir kart;
+  yalnız Japonca ya da `Japonca ; okunuş ; anlam ; örnek`, sekmeyle de). Kartlarla çalışma (çevir, Biliyorum/Bilmiyorum → `A.grade`,
+  yön ve kart seçimi ayarı), test, Anki (Basic not tipi, etiketler), yeniden adlandırma, sıralama, favorilerden/zorlandıklarından deste.
+- Test: birim 20/20, duman testi 14 sayfa (yeni iki sayfa eklendi), ek Playwright betiğiyle deneme → rapor → banka → özel test → deste → Anki indirme.
+
 ## 16 Aralık (2. tur): ikinci değerlendirmedeki işler (aynı PR)
 Rapor: https://claude.ai/artifact/JxaLxdBU39PfKu2nJC3DBq (fiyat önerisi dahil; fiyat henüz kararlaştırılmadı).
 - `js/authfirst.js`: giriş ekranında en üstte "Hemen başla, hesap gerekmez" (asıl #guest'e tıklar), 3 satırlık tanıtım; web'de e-posta formu
@@ -401,3 +419,9 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
 - Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
 - Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.
+
+### 2026-12-16 · Öğrenme algoritması (FSRS-6) ve hazır kütüphane (PR 44)
+- `js/fsrs.js`: FSRS-6 (ts-fsrs 6.0.1, MIT, bağımlılıksız yeniden yazım). `A.grade`'i sarar; her öğe için `s` (kararlılık, gün) ve `fd` (zorluk) tutar, `due`'yu hedef hatırlamaya (`A.S.settings.ret`, varsayılan 0.9) göre koyar. `A.gradeAs(id, 1–4)` dört notlu cevap. `A.S.settings.srs = 'classic'` eski kutu sistemine döner. Zamanı gelmeden verilen doğru cevap tekrarı öne çekmez. Test: `tests/fsrs.test.mjs` (ts-fsrs referans değerleri).
+- Desteler: "Bugünün çalışması" (tekrarlar en düşük hatırlamadan + günlük yeni kart sınırı `d.np`), Tekrar/Zor/İyi/Kolay + aralık önizlemesi, istatistik (yeni/öğreniliyor/oturmuş/ort. hatırlama), 7 günlük tahmin, tabloda hatırlama % ve sonraki tekrar. "Serbest çalış" eski seçimli çalışma.
+- Hazır kütüphane: N5–N1 kelime (seviye, tür, konu, N5 ders) ve kanji (seviye, sıklık, çizgi, N5 ders) setleri → tek dokunuşla deste.
+- Genel sözlük (Aşama 1, "doğal Japonca"): `data/dict/jm-0..2.json` = en sık 30.000 kelime (JMdict/EDRDG + sıklık sırası Langle/FrequencyWords, CC BY-SA 4.0; kaynaklar Ayarlar → Kaynaklar ve lisanslar). Üretici `tools/gen-dict.mjs` (`npm pack @langle/ja @langle/ja-en`). Yalnız deste aramasında yüklenir (~1,4 MB gzip). Eklenen sözlük kelimesi `my:` kartı olur (`jm`, `fr`, `en:1` alanları; anlam İngilizce, düzenlenebilir).

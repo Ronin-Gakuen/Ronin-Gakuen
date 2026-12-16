@@ -169,11 +169,11 @@ V.ders = {
   }
 };
 function vocabRow(v) {
-  return `<tr><td data-l="${TL('Kelime', 'Word')}"><span class="jp vw">${A.fmt(/[一-鿿]/.test(v.w) ? `{${v.w}|${v.r}}` : v.w)}</span> ${A.sayBtn(v.r)}</td><td data-l="${TL('Türkçe', 'Meaning')}">${esc(v.tr)}</td><td data-l="${TL('Örnek', 'Example')}"><span class="jp">${A.fmt(v.ex)}</span><br><span class="muted sm">${esc(v.et)}</span></td></tr>`;
+  return `<tr><td data-l="${TL('Kelime', 'Word')}"><span class="jp vw">${A.fmt(/[一-鿿]/.test(v.w) ? `{${v.w}|${v.r}}` : v.w)}</span> ${A.sayBtn(v.r)}${A.deckBtn ? A.deckBtn(v.id, true) : ''}</td><td data-l="${TL('Türkçe', 'Meaning')}">${esc(v.tr)}</td><td data-l="${TL('Örnek', 'Example')}"><span class="jp">${A.fmt(v.ex)}</span><br><span class="muted sm">${esc(v.et)}</span></td></tr>`;
 }
 function kanjiCard(k) {
   return `<div class="card kcard"><div class="row nowrap" style="gap:12px;align-items:flex-start"><button class="kbig jp" data-kanji="${esc(k.k)}" aria-label="${esc(k.k)} ayrıntı">${esc(k.k)}</button>
-   <div><b>${esc(k.tr)}</b> <span class="pill">${k.lv === 'N5' ? 'N5' : 'ek'}</span><div class="sm">On: <span class="jp">${esc(k.on.join('・') || '—')}</span></div><div class="sm">Kun: <span class="jp">${esc(k.kun.join('・') || '—')}</span></div><div class="muted sm">${k.st} çizgi · radikal ${esc(k.rad)}</div></div></div>
+   <div><b>${esc(k.tr)}</b> <span class="pill">${k.lv === 'N5' ? 'N5' : 'ek'}</span>${A.deckBtn ? ' ' + A.deckBtn('kj:' + k.k, true) : ''}<div class="sm">On: <span class="jp">${esc(k.on.join('・') || '—')}</span></div><div class="sm">Kun: <span class="jp">${esc(k.kun.join('・') || '—')}</span></div><div class="muted sm">${k.st} çizgi · radikal ${esc(k.rad)}</div></div></div>
    <p class="sm mn">🧠 ${esc(k.mn)}</p></div>`;
 }
 function bindKanjiCards(root) { root.querySelectorAll('[data-kanji]').forEach(b => b.onclick = () => kanjiModal(b.dataset.kanji)); }
@@ -407,9 +407,11 @@ V.deneme = {
   bind() {
     $('#m-go').onclick = () => { const noAudio = !A.canSpeak(); A.startSession(A.mockExam(), { title: 'N5 deneme', mode: 'exam', srs: false, limit: $('#m-time').checked ? 90 * 60 : 0, back: '#mock-exam', doneLabel: 'Sonuçlara dön', onDone: r => {
       const sc = A.mockScore(r); if (noAudio) Object.assign(sc, { ls: null, total: null, jlptPass: false, appPass: false, noAudio: true });
+      const prevM = A.lv().mock.filter(m => m.total != null).slice(-1)[0];
+      const rep = A.examReport ? A.examReport(r, { L: 'N5', prev: prevM ? prevM.total : null, total: sc.total }) : '';
       A.lv().mock.push(Object.assign({ date: today(), pct: r.pct, areas: r.areas }, sc));
       const i = PLAN.findIndex(p => p.type === 'deneme'); if (i >= 0 && sc.appPass) A.markBlock(i, 'main'); A.save();
-      return { pass: sc.appPass, html: `<div class="card"><p class="c" style="font-size:20px">${noAudio ? `Dil Bilgisi・Okuma <b>${sc.lk}/120</b> · Dinleme yapılamadı (ses yok), toplam puan hesaplanmadı` : `<b>${sc.total}/180</b> · Dil Bilgisi・Okuma ${sc.lk}/120 · Dinleme ${sc.ls}/60`}</p><p class="c">JLPT geçme ölçütüne göre: ${noAudio ? '<b>hesaplanamadı</b>' : sc.jlptPass ? '<b>geçer</b>' : '<b>geçmez</b>'} · Uygulama ölçütü: ${sc.appPass ? '<b>geçti</b>' : '<b>geçemedi</b>'}${noAudio ? ' (dinleme yapılamadı)' : ''}</p></div>` };
+      return { pass: sc.appPass, html: `<div class="card"><p class="c" style="font-size:20px">${noAudio ? `Dil Bilgisi・Okuma <b>${sc.lk}/120</b> · Dinleme yapılamadı (ses yok), toplam puan hesaplanmadı` : `<b>${sc.total}/180</b> · Dil Bilgisi・Okuma ${sc.lk}/120 · Dinleme ${sc.ls}/60`}</p><p class="c">JLPT geçme ölçütüne göre: ${noAudio ? '<b>hesaplanamadı</b>' : sc.jlptPass ? '<b>geçer</b>' : '<b>geçmez</b>'} · Uygulama ölçütü: ${sc.appPass ? '<b>geçti</b>' : '<b>geçemedi</b>'}${noAudio ? ' (dinleme yapılamadı)' : ''}</p></div>${rep}` };
     } }); };
   }
 };
