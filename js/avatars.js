@@ -115,6 +115,10 @@ A.avDeco = (html, f, b) => {
   return h;
 };
 A.avFrameOf = f => fr(f); A.avBadgeOf = b => bd(b);
+// 16 Ara 2026 (karar 11): önizleme döneminde uygulamayı açan herkes kurucu çerçeve ve rozetini kalıcı alır (seçiciyi açmasa da).
+// Buluttan yükleme A.S'yi değiştirebildiği için birkaç kez bakılır; zaten açıksa hiçbir şey yazılmaz.
+const grantFounder = () => { if (!A.S || !A.perkPreview || !A.perkPreview()) return; if (!unl().includes('f:kur')) okItem('f:kur', ['pm']); if (!unl().includes('b:kur')) okItem('b:kur', ['pm']); };
+[3000, 15000, 60000].forEach(t => setTimeout(() => safe(grantFounder), t));
 // Karakter seçiliyse portre; değilse null (profile.js eski kanji mühürlerine düşer)
 A.charAvatarHtml = (id, cls) => { const c = ch(id); if (!c) return null; return `<span class="pavatar pchar ${cls || ''}" style="--ac:${c[2]}" aria-hidden="true">${A.charImg(id)}</span>`; };
 })();
