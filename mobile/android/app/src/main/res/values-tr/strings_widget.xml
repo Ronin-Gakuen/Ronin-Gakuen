@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rg_widget_today_name">Bugün</string>
+    <string name="rg_widget_today_desc">Serin, günlük hedefin ve bekleyen tekrarların. Dokun, kaldığın yerden devam et.</string>
+    <string name="rg_widget_word_name">Günün kelimesi</string>
+    <string name="rg_widget_word_desc">Her gün yeni bir Japonca kelime: okunuşu ve anlamıyla.</string>
+</resources>
