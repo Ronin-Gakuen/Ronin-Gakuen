@@ -14,6 +14,8 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   "Sonraki" satırı (`.s-nextrow.live`, css/layout.css) ekranın altına yapışır; yeni soruda sayfa başa döner.
 - `css/nav.css`: masaüstü/yatay tablet sol menü `100dvh` ve gerçek başlık yüksekliği (`--rg-hh`) ile: adres çubuğu açıkken menünün
   alt kısmı ekran dışında kalmıyor.
+- 2. tur (emir): sol menüde yalnız üst bölüm (ana gruplar) kendi içinde kayar; alt bölüm (Rehber, Premium, Geri bildirim, Daralt) hep
+  yerinde. Sayfa değişince üst bölümün kaydırma yeri korunur (`js/nav.js` render).
 
 ## 16 Aralık: çalışma hatırlatıcıları ve misafir simgesi (claude/project-thread-que5uk, PR 47'nin üstüne)
 - `js/remind.js` (yeni): isteğe bağlı hatırlatıcılar, varsayılan KAPALI. Ayarlar → Bildirimler: aç/kapa, saat, günler, "Tekrar zamanı gelince

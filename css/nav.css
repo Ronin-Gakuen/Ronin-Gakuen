@@ -21,7 +21,10 @@ html.rg-newnav nav#nav{display:none!important}
 /* ---------- masaüstü ---------- */
 @media (min-width:1024px){
   /* dvh: tarayıcının adres çubuğu açıkken menünün alt kısmı (Ayarlar, Daralt) ekranın dışında kalmasın */
-  .rgnav{grid-column:1;grid-row:2;position:sticky;top:var(--rg-hh,64px);align-self:start;height:calc(100vh - var(--rg-hh,64px));height:calc(100dvh - var(--rg-hh,64px));overscroll-behavior:contain;overflow-y:auto;border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;scrollbar-width:thin}
+  .rgnav{grid-column:1;grid-row:2;position:sticky;top:var(--rg-hh,64px);align-self:start;height:calc(100vh - var(--rg-hh,64px));height:calc(100dvh - var(--rg-hh,64px));overflow:hidden;border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;scrollbar-width:thin}
+  /* üst bölüm (ana gruplar) kendi içinde kayar; alt bölüm (Rehber, Premium, Geri bildirim, Daralt) hep yerinde kalır */
+  .rgnav>.rg-list:first-child{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:-2px -4px 0!important;padding:2px 4px!important}
+  .rgnav>.rg-foot{flex:none}
   .rg-g+.rg-g{margin-top:2px}
   .rg-row{display:flex;align-items:center;border-radius:12px}
   .rg-a{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:44px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:none;border:0;font-family:inherit;cursor:pointer;text-align:left}

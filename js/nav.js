@@ -160,8 +160,10 @@ function render() {
   if (!side) return;
   // açık tutulan grupları koru
   const keep = [...side.querySelectorAll('.rg-x[aria-expanded="true"]')].map(x => x.getAttribute('aria-controls'));
+  const top0 = side.querySelector('.rg-list'), st = top0 ? top0.scrollTop : 0; // üst bölümün kaydırma yeri sayfa değişince korunsun
   side.innerHTML = sideHtml();
   keep.forEach(id => { const ul = document.getElementById(id), x = side.querySelector(`[aria-controls="${id}"]`); if (ul && x) { ul.hidden = false; x.setAttribute('aria-expanded', 'true'); } });
+  if (st) { const t1 = side.querySelector('.rg-list'); if (t1) t1.scrollTop = st; }
   bar.innerHTML = barHtml();
   const s = subHtml(); sub.innerHTML = s; sub.hidden = !s;
   document.body.dataset.rgg = where().g || 'x';
