@@ -3,7 +3,7 @@
 > Ronin Gakuen, hiraganadan JLPT N1'e Türkçe ve İngilizce açıklamalı ücretsiz Japonca okuludur. Ronin Gakuen is a free Japanese school from hiragana to JLPT N1, with explanations in Turkish and English.
 
 - Web: https://roningakuen.app (works without an account and offline, PWA). Android app on Google Play: package app.roningakuen.twa.
-- Contents: lessons, kana, kanji (stroke order and writing), vocabulary with spaced repetition, reading, listening, weekly and mock exams, a daily plan, and the story "Kitsune's Path".
+- Contents: lessons, kana, kanji (stroke order and writing), vocabulary with spaced repetition, reading, listening, weekly quizzes and JLPT-style practice tests, a daily plan, and the story "Kitsune's Path".
 - All lessons and exams are free. Optional Premium removes ads and adds streak protection; it locks no lesson.
 - Community: Discord server "Ronin Kitsune" (https://discord.gg/twDwBMMAqx).
 
