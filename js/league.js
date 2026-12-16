@@ -233,7 +233,12 @@ function boardHtml(b) {
     <p class="sm muted">${T(`Puan tavanı yok: ne kadar çok yeni şey öğrenirsen o kadar puan kazanırsın. Ama aynı ders ya da sınav ikinci kez puan vermez, bir kartın tekrarı günde bir kez sayılır. Puanı sunucu hesaplar. Ryo ayrıdır ve günde en fazla ${E.dayRyo}, haftada en fazla ${E.weekRyo} kazanılır (seviye ve seri ödülleri hariç).`, `No points ceiling: the more new things you learn, the more you earn. A lesson or test never pays twice and a card's review counts once a day. Points are calculated on the server. Ryo is separate: max ${E.dayRyo} a day and ${E.weekRyo} a week (level and streak rewards excluded).`)}</p></details>`;
   // 15 Ara (kullanıcı isteği): lig sekmeleri, lig tercihleri ve lig puanı açıklaması sayfadan kaldırıldı; yalnız genel sıralama
   // (bu hafta / tüm zamanlar) gösterilir. Lig sunucusu ryo için çalışmaya devam eder.
-  return shell(`${isXp() ? '' : head}${me.on || isXp() ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${isXp() ? '' : prefsCard(me) + how}`);
+  // 16 Ara: genel (XP) sıralamada "sıralamada gizle" seçeneği. Eskiden bu görünümde hiç tercih yoktu: açıklama metni
+  // "gizle seçenler hariç" dese de seçeneğe ulaşılamıyordu (eski #lb-hide kutusu yalnız artık açılmayan eski görünümdeydi).
+  const hideCard = isXp() ? `<details class="card lg-prefs"><summary><b>${T('Gizlilik', 'Privacy')}</b></summary>
+   <label class="row sm"><input type="checkbox" id="lb-hide" ${A.S.settings && A.S.settings.lbHide ? 'checked' : ''}> ${T('Sıralamada beni gizle', 'Hide me on the leaderboard')}</label>
+   <p class="sm muted">${T('Açıksa adın ve puanın genel sıralamada başkalarına gösterilmez. Arkadaş listeleri ve dostluk serisi etkilenmez.', 'When on, your name and points are not shown to others on the overall leaderboard. Friend lists and friendship streaks are not affected.')}</p></details>` : '';
+  return shell(`${isXp() ? '' : head}${me.on || isXp() ? '' : joinCard(me)}${tabs}<div id="lg-list">${list}</div>${isXp() ? hideCard : prefsCard(me) + how}`);
 }
 async function render() {
   const view = $('#view');
@@ -273,6 +278,12 @@ async function render() {
   };
   const on = $('#lg-on'); if (on) on.onclick = () => pref({ on: true }, on);
   const vis = $('#lg-vis'); if (vis) vis.onchange = () => pref({ on: vis.checked });
+  const hide = $('#lb-hide'); if (hide) hide.onchange = async () => {
+    hide.disabled = true; A.S.settings.lbHide = hide.checked; A.save();
+    try { if (A.social && A.social.publish) await A.social.publish(true); A.toast && A.toast(hide.checked ? T('Sıralamada artık gizlisin', 'You are now hidden on the leaderboard') : T('Sıralamada yeniden görünüyorsun', 'You are visible on the leaderboard again')); }
+    catch (e) { A.toast && A.toast(T('Kaydedildi; bağlantı gelince sunucuya iletilecek', 'Saved; it will reach the server when you are online')); }
+    render();
+  };
 }
 const r0 = A.route;
 A.route = function () {

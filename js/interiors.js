@@ -180,6 +180,9 @@ H.dinleme = (pg, R) => {
    Önce: tek paragraf + düğme. Şimdi: hesapla neyin açıldığını gösteren gerçek boş durum. */
 H.sosyal = (pg, R) => {
   const card = R.M.querySelector(':scope > .card'); if (!card || card.querySelector('.empty-st')) return;
+  // 16 Ara: yalnız misafir kartı (paragraf + "Giriş yap"). Giriş yapmış kullanıcıda ilk kart arama formudur; eskiden bu kanca
+  // formu siliyordu: arama kutusu kayboluyor, "Ara" düğmesi hiçbir şey yapmıyordu (arkadaş eklenemiyordu).
+  if ((A.account && A.account.user) || card.querySelector('form, input')) return;
   const btn = card.querySelector('a, button'), p = card.querySelector('p') || null;
   const box = el('div', 'empty-st soc-empty');
   box.innerHTML = `<div class="es-ic" aria-hidden="true">仲間</div><h3>${T('Arkadaşlarınla birlikte çalış', 'Study together with friends')}</h3>

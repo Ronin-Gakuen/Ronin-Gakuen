@@ -16,6 +16,17 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - `tests/rules-emulator.mjs`: 39 Firestore kural testi (emülatör; nasıl çalıştırılacağı dosyanın başında). Kural değişince çalıştır.
 - `js/doctitle.js`: veri geç yüklenen sayfalarda (N3/N1 ders, deneme) sekme başlığı önceki sayfada kalıyordu; #view değişince yeniden okunur.
 - Açık bulgular: liderlik tablosu kodu ilk 50'yi herkese gösteriyor (emir'in kararı "yalnız kendi sırana kadar"), çok cihazda bütün durum ezilir, ilerleme belgesi 900 KB sınırı, AdMob içerik derecesi sınırı yok.
+## 16 Aralık: uçtan uca test turu ve hata düzeltmeleri (claude/project-thread-1m5o78)
+- Düzeltildi: `js/interiors.js` Arkadaşlar sayfası kancası giriş yapmış kullanıcıda arama formunu siliyordu (arkadaş eklenemiyordu);
+  `js/league.js` genel sıralamada "Sıralamada beni gizle" seçeneği yoktu (eklendi, `A.S.settings.lbHide` + `A.social.publish`);
+  `js/placement.js` #placement-result her açılışta boş "Tebrikler" gösteriyordu (yalnız sınav az önce bittiyse; sonuç yoksa #placement);
+  `js/ads.js` reklam SDK hataları sessiz yutuluyordu (artık `console.warn('[ads] …')`, debuglog yakalar); `js/feedback.js` Bugün'den
+  gönderilen geri bildirimde sayfa adı "Ders 1.1" görünüyordu (artık "Bugün").
+- Testler: `tests/smoke.mjs`'e regresyon adımları; `tests/rules-extra-emulator.mjs` (Firestore kuralları, emülatörde 53 kontrol, CI'da değil,
+  çalıştırma notu dosyanın başında). Emülatörle hesaplı test düzeni: site kopyasında `firebase-config.js` emülatöre (9099/8080,
+  proje demo-rg) yönlendirilir, CSP meta kaldırılır; Chromium `--disable-features=LocalNetworkAccessChecks`.
+- Açık kalanlar (rapor): içerik verisi hataları (N4 okunuş alanları, N5 キロ iki kez), deneme sınavında cevap değiştirilemiyor ve doğru
+  cevap anında görünüyor, ilk eşitlemede ryo içe aktarma tavanı 5000, `pub` gizli bayrağı yalnız istemcide süzülüyor.
 
 ## 16 Aralık: eksik sesler üretildi (claude/project-thread-tbmljm, PR 44)
 - 621 yeni N4–N1 sesi + 19.243 genel sözlük sesi (kelime okunuşu ve ex.json örnekleri), VOICEVOX ile. Sözlük sesleri Ayarlar'da

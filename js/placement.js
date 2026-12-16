@@ -141,7 +141,7 @@ function finish() {
   // Yolculuk: bilinen kana dersleri tamamlanmış sayılır
   try { const P = A.S.path = A.S.path || {}; P.n = P.n || {}; P.open = P.open || {}; const mark = id => { if (!P.n[id]) P.n[id] = { p: 100, c: 1, d: today(), pl: 1 }; };
     if (kana.h) mark('N5:ders:1.1'); if (kana.h && kana.k) mark('N5:ders:1.2'); if (study !== 'N5') P.open[study] = 1; if (A.pathInvalidate) A.pathInvalidate(); } catch (e) { }
-  A.S.tests.push(res); A.save(); run = null;
+  A.S.tests.push(res); A.save(); run = null; justDone = true;
   location.hash = '#placement-result'; A.route();
 }
 A.placementSkip = function () { // "Hiç Japonca bilmiyorum": sınavsız başlangıç
@@ -231,9 +231,11 @@ V['seviye-tespit'] = {
   },
   bind() { $('#pl-go').onclick = start; $('#pl-zero').onclick = A.placementSkip; bindReport(); }
 };
+// Tebrik yalnız sınav az önce bittiyse bir kez çıkar (sayfa yenilenince, sonradan açılınca ya da sonuç yokken değil)
+let justDone = false;
 V['seviye-tespit-sonuc'] = {
-  html() { const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0]; return last ? `<div class="crumbs"><a href="#exams">${T('Sınavlar', 'Exams')}</a> › <a href="#placement">${T('Seviye tespiti', 'Placement')}</a></div><h2>${T('Sonuç', 'Result')}</h2>${A.placementReport(last, false)}` : `<p><a href="#placement">${T('Seviye tespiti', 'Placement')}</a></p>`; },
-  bind() { bindReport(); A.celebrate && A.celebrate('placement'); }
+  html() { const last = A.S.tests.filter(t => t.type === 'placement').slice(-1)[0]; if (!last) { setTimeout(() => location.replace('#placement'), 0); return ''; } return `<div class="crumbs"><a href="#exams">${T('Sınavlar', 'Exams')}</a> › <a href="#placement">${T('Seviye tespiti', 'Placement')}</a></div><h2>${T('Sonuç', 'Result')}</h2>${A.placementReport(last, false)}`; },
+  bind() { bindReport(); if (justDone) { justDone = false; A.celebrate && A.celebrate('placement'); } }
 };
 function bindReport() {
   const d = $('#pl-detail'); if (d) d.onclick = () => { const m = $('#pl-more'); m.hidden = !m.hidden; d.setAttribute('aria-expanded', String(!m.hidden)); d.textContent = m.hidden ? T('Ayrıntıları gör', 'Show details') : T('Ayrıntıları gizle', 'Hide details'); };
