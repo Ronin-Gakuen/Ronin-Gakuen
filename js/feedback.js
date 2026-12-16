@@ -55,7 +55,9 @@ function bindForm(root, src, done) {
     const body = { kind: (f.querySelector('input[name=fbk]:checked') || {}).value || 'diger', text: text.slice(0, 2000), page: src.page, title: src.title, ui: (A.S && A.S.settings && A.S.settings.ui) || 'tr', hp: f.hp.value };
     let ok = false, code = '';
     try {
-      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      // App Check jetonu (bot koruması; varsa). Alınamazsa istek jetonsuz gider.
+      const ac = window.RG_APPCHECK_TOKEN ? await window.RG_APPCHECK_TOKEN() : '';
+      const r = await fetch('/api/feedback', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, ac ? { 'X-Firebase-AppCheck': ac } : {}), body: JSON.stringify(body) });
       ok = r.ok; if (!ok) { try { code = (await r.json()).error || r.status; } catch (er) { code = r.status; } }
     } catch (er) { code = 'net'; }
     busy = false; btn.disabled = false; btn.textContent = T('Gönder', 'Send');

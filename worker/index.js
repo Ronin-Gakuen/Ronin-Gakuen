@@ -19,6 +19,7 @@
 import { handlePremium } from './premium.js';
 import { handleFeedback } from './feedback.js';
 import { handleLeague, pruneLeague } from './league-http.js';
+import { appCheckGate } from './appcheck.js';
 
 const PROJECT = 'roningakuen';
 const OK = { ok: true };
@@ -45,6 +46,8 @@ async function handleAuthEmail(req, env) {
   const allowed = [site, 'https://www.roningakuen.app', 'https://ronin-gakuen.roningakuen.workers.dev'];
   if (!allowed.includes(origin)) return json({ error: 'origin' }, 403);
   if (!env.FIREBASE_SA || !env.RESEND_KEY) return json({ error: 'not-configured' }, 503);
+  // Bot koruması (App Check): APPCHECK_ENFORCE="1" ise geçerli jeton zorunlu (worker/appcheck.js)
+  { const deny = await appCheckGate(req, env); if (deny) return deny; }
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'bad-json' }, 400); }

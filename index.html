@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VFIw89D/G6DC5oXAJY7TkbvOr2B+b05BXm9DPQGWv9o=' 'sha256-unKykUhTLf2Kdefny6dkXLpPL1sb/f6fmRchRGt6RUs=' 'sha256-qILaUNkPQ7BzHDRswZXaHphnPfqC+rpd9rpB0uohD5Q=' 'sha256-HdZSGh2QokTTMVfMtRZztuAK1nx3enh/AT32nLBbx1k=' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.google.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.doubleclick.net https://*.google.com; frame-src https://roningakuen.firebaseapp.com https://accounts.google.com https://www.google.com https://recaptcha.google.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.doubleclick.net https://*.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* tıklama tuzağı (clickjacking) koruması: site başka bir sayfanın içine gömülürse görünmez olur ve kendi penceresine geçmeye çalışır */if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location.href}catch(e){}}</script>
 <script src="js/move.js"></script>
+<script src="js/debuglog.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-adsense-account" content="ca-pub-5641713458682248">
 <title>Ronin Gakuen · Japonca öğren (JLPT N5–N1)</title>
@@ -283,6 +284,10 @@ svg.strokes .num text{font:7px "Noto Sans JP",sans-serif;fill:var(--red)}
 .dv-dot{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--ink) 20%,transparent)}
 .dv-dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
 .dv-useen{color:var(--mute);white-space:nowrap}
+.dg-list{max-height:50vh;overflow:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+.dg-row{padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px;word-break:break-word}.dg-row:last-child{border-bottom:0}
+.dg-row pre{white-space:pre-wrap;word-break:break-word;margin:4px 0 0}.dg-t{font-variant-numeric:tabular-nums;color:var(--mute)}
+.dg-error .dg-m{color:var(--red)}.dg-net .dg-m{color:color-mix(in srgb,var(--red) 70%,var(--ink))}.dg-prev{opacity:.65}
 @media (max-width:560px){.dv-urow{grid-template-columns:auto 1fr auto}.dv-urow>.muted{grid-column:2/4;grid-row:2}}.dv-tabs button.on{background:var(--paper)!important;color:var(--ink)}
 .soc-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 10px}.soc-tabs a,.soc-tabs button{appearance:none;background:none;font:inherit;cursor:pointer;padding:7px 14px;border-radius:10px;text-decoration:none;color:inherit;font-weight:600;border:1px solid transparent}.soc-tabs a.on,.soc-tabs button.on{border-color:var(--line,#ddd);background:var(--card,#fff)}.soc-row{gap:10px;padding:8px 0;align-items:center}.soc-row+.soc-row{border-top:1px solid var(--line,#eee)}.soc-u{gap:10px;text-decoration:none;color:inherit;align-items:center;min-width:0}.soc-u small{display:block}.soc-row .row.nowrap{gap:6px}.lb{list-style:none;padding:0;margin:0}.lb li{display:flex;align-items:center;gap:8px}.lb li+li{border-top:1px solid var(--line,#eee)}.lb li .soc-row{flex:1;border:0}.lb li.me{background:rgba(59,76,202,.07);border-radius:10px}.lbn{width:30px;text-align:center;font-weight:700;flex:none}.soc-stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));text-align:center;margin:14px 0;gap:8px}.soc-stats>div{padding:8px;border:1px solid var(--line,#eee);border-radius:10px}.soc-stats small{display:block;color:var(--muted,#777)}#nav a[data-h=sosyal] .ni::before{content:"👥"}
 .ranks{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.ranks .rk{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 4px;border-radius:10px;border:1px solid var(--line,#ddd);opacity:.45;font-size:22px}.ranks .rk.on{opacity:1;border-color:var(--ind,#3b4cca)}.ranks .rk small{font-size:11px}
@@ -890,6 +895,7 @@ window.RG_BAD = []; addEventListener('error', function (e) { var t = e.target, f
 <script src="js/league.js"></script>
 <script src="js/hub.js"></script>
 <script src="js/boot.js"></script>
+<script src="js/devtools.js"></script>
 <script src="js/account.js"></script>
 <script src="js/premium.js"></script>
 <script src="js/layout.js"></script>
