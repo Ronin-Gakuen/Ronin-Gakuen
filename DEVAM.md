@@ -2,6 +2,13 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: eksik sesler üretildi (claude/project-thread-tbmljm, PR 44)
+- 621 yeni N4–N1 sesi + 19.243 genel sözlük sesi (kelime okunuşu ve ex.json örnekleri), VOICEVOX ile. Sözlük sesleri Ayarlar'da
+  isteğe bağlı "Genel sözlük" paketi (228 MB, `audio/index-sozluk.json`).
+- Yeni içerik eklenince: `node tools/audio-todo.mjs` (eksikleri `audio/todo.json`'a yazar) → VOICEVOX motoru 50021'de
+  (`docker run -p 50021:50021 voicevox/voicevox_engine:cpu-latest --cpu_num_threads 4`) → `python3 tools/gen-audio.py --only <paket>`
+  (kaldığı yerden devam eder, paket listelerini günceller). Bulut ortamında `sudo dockerd` ile çalışır; emir'in bilgisayarı gerekmez.
+
 ## 16 Aralık: şık seçince sayfa kayması (claude/project-thread-t42aj9)
 - `js/engine.js`: cevaptan sonra "Sonraki" düğmesine odak `preventScroll` ile verilir (eskiden telefon sayfayı ~250 px aşağı atıyordu).
   "Sonraki" satırı (`.s-nextrow.live`, css/layout.css) ekranın altına yapışır; yeni soruda sayfa başa döner.
