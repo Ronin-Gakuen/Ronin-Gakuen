@@ -470,3 +470,14 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Eski ölçüt (toplam yanlış e≥2) hiç azalmadığı için bir öğe bir kez zayıf sayılınca sonsuza kadar listede kalıyordu. Yeni isWeak: en az bir yanlış + (son cevap yanlış ya da FSRS hatırlama < %85 ya da kararlılık < 14 gün); oturunca kendiliğinden düşer. Sıralama: düşük hatırlama, son yanlış, zorluk.
 - Bölüm paneli: A.S.hist (son 60 cevap) ile kana/kelime/kanji/gramer/okuma/dinleme doğruluğu, en zayıf bölüm ve ilgili sayfaya bağlantı.
 - "Neden" sütunu (son cevap yanlış · hatırlama % · yanlış/cevap) ve gelişim satırı (A.S.wkHist, 30 gün; bir hafta önceye göre).
+
+## 2026-12-16 · Başarımlar yenilendi + dostluk serisi uyarısı (dal claude/project-thread-gcmkbz, PR 48'in üstünde)
+- Kutlama kartı yeniden tasarlandı (js/motivation.js A.celebrate, css/achieve.css): kademe renkli madalya (bronz→taç), kategori çipi,
+  "Sıradaki" ilerleme çubuğu, birden çok başarımda tek tek "Sonraki", "Tümünü gör". Hareket azaltma ayarına uyar.
+- Başarımlar sayfası (#achievements, js/nav.js) kategorilere ayrıldı: Başlangıç ve kana, Kanji ve kelime, Tekrar ve desteler,
+  Doğal Japonca, Dersler ve JLPT, Okuma/dinleme, Seri ve alışkanlık, Arkadaşlar. Kategori anahtardan çıkar (A.badgeCat).
+- ~40 yeni başarım (extra2): hiragana/katakana/dakuten/yoon, uzun hafıza (FSRS kararlılığı 30+ gün), temiz masa, deste, kendi kartların,
+  sözlük kâşifi (jm: kelimeler), JLPT sınav tarihi, beş seviye, kusursuz hafta, geri dönüş, hafta sonu, maraton, yoğun gün, keskin zihin,
+  yeni yıl, ilk dost, dost çevresi, dostluk serisi 3/7/30/100. Eski anahtarlar değişmedi.
+- js/friends.js: giriş yapmışsa 6 saatte bir karşılıklı takipleşilen arkadaşları (en fazla 40) okur, A.S.soc'a özet yazar.
+  Akşam bildirimine A.remindHooks.evening ile bağlanır: kaç arkadaş olursa olsun TEK bildirim. Ayar: Bildirimler → Dostluk serilerim.

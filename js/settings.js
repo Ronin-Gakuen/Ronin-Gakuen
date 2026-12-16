@@ -73,6 +73,7 @@ V.ayarlar = {
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
       ${sw('rm-rev', rm.rev !== false, T('Tekrar zamanı gelince söyle', 'Tell me when reviews are due'), T('Unutmak üzere olduğun kartlar birikince mesajda sayısını gösterir: en etkili tekrar anı.', 'When cards you are about to forget pile up, the message shows how many: the best moment to review.'))}
       ${sw('rm-stk', rm.stk !== false, T('Serimi koru', 'Protect my streak'), T('Serin 3 gün ve üstündeyse ve o gün çalışmadıysan akşam bir kez hatırlatır.', 'If your streak is 3+ days and you have not studied that day, one reminder in the evening.'))}
+      ${sw('rm-fst', rm.fst !== false, T('Dostluk serilerim', 'My friend streaks'), T('Arkadaşınla 2+ günlük serin varsa "Serimi koru" uyarısına eklenir. Kaç arkadaşın olursa olsun tek bildirim gelir.', 'Friend streaks of 2+ days join the "Protect my streak" alert. One notification however many friends you have.'))}
       </div>
       <p class="muted sm">${T('Günde en fazla bir hatırlatma ve akşam bir seri uyarısı (arkadaş serileri de aynı bildirimde). Mesaj sıradaki dersini ya da biriken tekrarlarını söyler. Ara verirsen seyrekleşir: önce iki günde bir, sonra üç günde bir; iki hafta çalışmazsan ya da uygulamayı bir hafta açmazsan durur.', 'At most one reminder a day and one evening streak alert (friend streaks share it). It names your next lesson or due reviews. If you take a break it backs off: every other day, then every third day; it stops after two weeks without study or a week without opening the app.')}</p>
       <details class="set-more"><summary>${T('Takvimine ekle', 'Add to your calendar')}</summary><p class="muted sm">${T('Telefonunun ya da bilgisayarının takvimine tekrar eden bir etkinlik ekler; tarayıcı kapalıyken de hatırlatır.', 'Adds a repeating event to your phone or computer calendar; reminds you even when the browser is closed.')}</p>
@@ -133,6 +134,7 @@ V.ayarlar = {
     $('#rm-time').onchange = () => { saveRm(); rmSync(); saved(); }; $$('.rm-day').forEach(x => x.onchange = () => { saveRm(); rmSync(); });
     $('#rm-rev').onchange = e => { A.remindSet && A.remindSet({ rev: e.target.checked }); };
     $('#rm-stk').onchange = e => { A.remindSet && A.remindSet({ stk: e.target.checked }); };
+    $('#rm-fst').onchange = e => { A.remindSet && A.remindSet({ fst: e.target.checked }); };
     $('#rm-test').onclick = async () => { if (!(A.remindTest && await A.remindTest())) A.toast(T('Bildirim gönderilemedi: izin yok ya da desteklenmiyor', 'Could not send: no permission or not supported')); };
     $('#rm-on').onchange = async e => {
       saveRm(); const on = e.target.checked;

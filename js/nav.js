@@ -226,19 +226,29 @@ V.learn = {
 /* ================= BAŞARIMLAR (#achievements) =================
    Kazanılanlar, en yakın olanlar (ilerleme çubuğuyla) ve kalanlar ayrı bölümlerde. Veri: A.badges() (motivation.js). */
 V.achievements = {
-  html() {
+  html(arg) {
     const b = A.badges ? A.badges() : [];
     if (!b.length) return `<h2>${esc(T('Başarımlar', 'Achievements'))}</h2><div class="card empty-st"><p>${esc(T('Başarım listesi yüklenemedi. Sayfayı yenilemeyi dene.', 'Could not load achievements. Try reloading.'))}</p></div>`;
-    const on = b.filter(z => z.ok), near = b.filter(z => !z.ok && z.prog > 0).sort((x, y) => y.prog - x.prog), rest = b.filter(z => !z.ok && !(z.prog > 0));
-    const card = z => `<div class="ach ${z.ok ? 'on' : ''}"><span class="ach-ic" aria-hidden="true">${z.icon}${z.tier ? `<sup>${esc(z.tier)}</sup>` : ''}</span><span class="ach-t"><b>${esc(z.name)}</b><small>${esc(z.desc)}</small>${!z.ok && z.prog != null ? `<span class="lt-bar"><i style="width:${Math.round((z.prog || 0) * 100)}%"></i></span>` : ''}</span>${z.ok ? `<span class="ach-ok" aria-label="${esc(T('kazanıldı', 'earned'))}">✓</span>` : ''}</div>`;
-    const sec = (t, list, open) => list.length ? `<details class="ach-sec" ${open ? 'open' : ''}><summary><b>${esc(t)}</b><span class="pill">${list.length}</span></summary><div class="ach-grid">${list.map(card).join('')}</div></details>` : '';
+    const cats = A.badgeCats ? A.badgeCats() : [['all', '', '']], catOf = z => (A.badgeCat ? A.badgeCat(z) : 'habit');
+    const got = A.S.bdg || {}, on = b.filter(z => z.ok);
+    const near = b.filter(z => !z.ok && z.prog > 0).sort((x, y) => y.prog - x.prog).slice(0, 3);
+    const recent = on.filter(z => got[z.key]).sort((x, y) => String(got[y.key]).localeCompare(String(got[x.key]))).slice(0, 4);
+    const tcls = z => { const t = A.badgeTier && A.badgeTier(z); return t ? ' t-' + t.cls : ''; };
+    const card = z => `<div class="ach2 ${z.ok ? 'on' : ''}${tcls(z)}"><span class="ach2-md" aria-hidden="true"><span>${z.icon}</span></span><span class="ach2-t"><b>${esc(z.name)}</b><small>${esc(z.desc)}</small>${!z.ok && z.prog != null ? `<span class="lt-bar"><i style="width:${Math.round((z.prog || 0) * 100)}%"></i></span>` : ''}${z.ok && got[z.key] ? `<small class="ach2-d">✓ ${esc(String(got[z.key]))}</small>` : ''}</span>${(A.badgeTier && A.badgeTier(z)) ? `<span class="ach2-tier">${esc(A.badgeTier(z).name)}</span>` : ''}</div>`;
+    const groups = cats.map(c => { const l = b.filter(z => catOf(z) === c[0]); return { c, l, n: l.filter(z => z.ok).length }; }).filter(g => g.l.length);
+    const pct = Math.round(on.length / b.length * 100);
     return `<p class="crumbs"><a href="#profile">${esc(T('Profil', 'Profile'))}</a></p>
-     <section class="hero"><div><div class="lvl-tag">実績 · ${esc(T('Başarımlar', 'Achievements'))}</div><h2>${esc(T('Başarımlar', 'Achievements'))} ${on.length}/${b.length}</h2>
-      <p class="lead">${esc(T('Başarımlar belirli işlerin ödülüdür: ilk ders, seri, kanji sayısı gibi. Unvandan ve JLPT seviyesinden ayrıdır.', 'Achievements reward specific milestones such as a first lesson, a streak or a kanji count. They are separate from titles and JLPT level.'))}</p></div>
-      <div class="ring" style="--p:${b.length ? Math.round(on.length / b.length * 100) : 0}"><b>${on.length}</b><span>/${b.length}</span></div></section>
+     <section class="hero ach2-hero"><div><div class="lvl-tag">実績 · ${esc(T('Başarımlar', 'Achievements'))}</div><h2>${esc(T('Başarımlar', 'Achievements'))} ${on.length}/${b.length}</h2>
+      <p class="lead">${esc(T('Belirli işlerin ödülü: ilk ders, seri, kanji sayısı, arkadaşınla tuttuğun seri. Unvandan ve JLPT seviyesinden ayrıdır.', 'Rewards for specific milestones: a first lesson, a streak, a kanji count, a streak with a friend. Separate from titles and JLPT level.'))}</p></div>
+      <div class="ring" style="--p:${pct}"><b>${on.length}</b><span>/${b.length}</span></div></section>
      ${on.length ? '' : `<div class="card empty-st"><p>${esc(T('Henüz başarım yok. İlk cevabını verdiğinde ilk başarımın gelir.', 'No achievements yet. Your first answer earns the first one.'))}</p><a class="btn pri sm" href="#today">${esc(T('Çalışmaya başla', 'Start studying'))}</a></div>`}
-     ${sec(T('Yakında', 'Almost there'), near, true)}${sec(T('Kazanılanlar', 'Earned'), on, true)}${sec(T('Diğerleri', 'Others'), rest, false)}`;
-  }
+     ${near.length ? `<section class="card ach2-near"><h3>${esc(T('Az kaldı', 'Almost there'))}</h3><div class="ach2-grid">${near.map(card).join('')}</div></section>` : ''}
+     ${recent.length ? `<p class="ach2-recent muted sm">${esc(T('Son kazanılanlar', 'Recently earned'))}: ${recent.map(z => `<span>${z.icon} ${esc(z.name)}</span>`).join(' · ')}</p>` : ''}
+     <nav class="ach2-tabs" aria-label="${esc(T('Kategoriler', 'Categories'))}">${groups.map(g => `<a href="#ach2-${g.c[0]}"><span lang="ja" aria-hidden="true">${g.c[1]}</span>${esc(g.c[2])} <small>${g.n}/${g.l.length}</small></a>`).join('')}</nav>
+     ${groups.map(g => `<section class="ach2-sec" id="ach2-${g.c[0]}"><div class="ach2-sh"><span class="ach2-k" lang="ja" aria-hidden="true">${g.c[1]}</span><h3>${esc(g.c[2])}</h3><span class="pill">${g.n}/${g.l.length}</span></div>
+       <div class="ach2-grid">${g.l.slice().sort((x, y) => (y.ok - x.ok) || ((y.prog || 0) - (x.prog || 0))).map(card).join('')}</div></section>`).join('')}`;
+  },
+  bind() { document.querySelectorAll('.ach2-tabs a').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
 };
 
 // ---- bağla ----
@@ -253,6 +263,6 @@ addEventListener('hashchange', () => {
 addEventListener('rg-lang', () => setTimeout(render, 0));
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 // Uygulama ilk rotayı bu dosya yüklenmeden çizebilir: doğrudan #learn / #achievements ile açıldıysa yeniden çiz
-const again = () => { try { const h = A.rt((location.hash || '').slice(1)); if ((h === 'learn' && !document.querySelector('#view .lt-list')) || (h === 'achievements' && !document.querySelector('#view .ach-sec, #view .empty-st'))) { if (!A.sess) A.route(); } } catch (e) { } };
+const again = () => { try { const h = A.rt((location.hash || '').slice(1)); if ((h === 'learn' && !document.querySelector('#view .lt-list')) || (h === 'achievements' && !document.querySelector('#view .ach2-sec, #view .empty-st'))) { if (!A.sess) A.route(); } } catch (e) { } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(again, 0)); else setTimeout(again, 0);
 })();
