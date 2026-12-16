@@ -45,7 +45,8 @@ V.ayarlar = {
     ${sec('gorunum', `${row(T('Tema', 'Theme'), sel('st-theme', [['auto', T('Sistem', 'System')], ['light', T('Açık', 'Light')], ['dark', T('Koyu', 'Dark')]], s.theme || 'auto'))}
       ${row(T('Yazı boyutu', 'Text size'), sel('st-fs', [[90, T('Küçük', 'Small')], [100, T('Normal', 'Normal')], [115, T('Büyük', 'Large')], [130, T('Çok büyük', 'Extra large')]], s.fs || 100), T('Tüm uygulamadaki yazıları büyütür.', 'Scales text across the app.'))}
       ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım ya da unvan kazanınca', 'When you earn a badge or title'))}`)}
-    ${sec('ogrenme', `${row(T('Çalıştığın seviye', 'Your level'), sel('st-lv', ['N5', 'N4', 'N3', 'N2', 'N1'].map(x => [x, 'JLPT ' + x]), L), T('Bugün, Öğren ve Sınavlar bu seviyeyi gösterir. Üst çubuktaki seviye düğmesiyle de değişir.', 'Today, Learn and Exams follow this level. The level button in the top bar changes it too.'))}
+    ${sec('ogrenme', `${row(T('Hedefim', 'My goal'), sel('st-goal', [['both', T('İkisi de: JLPT + doğal Japonca', 'Both: JLPT + natural Japanese')], ['jlpt', T('JLPT sınavı', 'The JLPT exam')], ['natural', T('Doğal Japonca (sınavsız)', 'Natural Japanese (no exam)')]], s.goal || 'both'), T('Doğal Japonca: günlük hayatta en sık kullanılan kelimeler. Bugün sayfasındaki öneriler buna göre değişir; JLPT dersleri her zaman açık kalır.', 'Natural Japanese: the words used most in daily life. Today\'s suggestions follow this; JLPT lessons always stay available.'))}
+      ${row(T('Çalıştığın seviye', 'Your level'), sel('st-lv', ['N5', 'N4', 'N3', 'N2', 'N1'].map(x => [x, 'JLPT ' + x]), L), T('Bugün, Öğren ve Sınavlar bu seviyeyi gösterir. Üst çubuktaki seviye düğmesiyle de değişir.', 'Today, Learn and Exams follow this level. The level button in the top bar changes it too.'))}
       <div class="set-row col"><span><b>${T('Günlük hedef', 'Daily goal')}</b><small>${T('Günün programı bu süreye göre ayarlanır.', 'Today\'s plan is scaled to this time.')}</small></span>
         <div class="chips">${[15, 30, 45, 60, 90].map(m => `<label class="chip"><input type="radio" name="min" value="${m}" ${s.minutes === m ? 'checked' : ''}><span>${m} ${T('dk', 'min')}</span></label>`).join('')}</div></div>
       ${row(T('Günlük tekrar hedefi', 'Daily review goal'), sel('st-rg', [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [100, '100']], s.reviewGoal || 30), T('Kelime sayfasındaki günlük tekrar sayacı bu hedefe göre dolar.', 'The daily review counter on the Vocabulary page fills toward this goal.'))}
@@ -135,6 +136,7 @@ V.ayarlar = {
     };
     $('#st-lv').onchange = e => { if (A.setLevel) A.setLevel(e.target.value); };
     $('#st-rg').onchange = e => { S.reviewGoal = +e.target.value; A.save(); saved(); };
+    $('#st-goal').onchange = e => { S.goal = e.target.value; A.save(); saved(); };
     $('#st-km').onchange = e => { S.kanaMode = e.target.value; A.save(); saved(); };
     { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
     $$('[data-adc]').forEach(b => b.onclick = () => {

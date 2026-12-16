@@ -282,6 +282,7 @@ V.desteler = {
   bind() {
     if (!perk()) { $('#dk-box').innerHTML = locked(); return; }
     const d = openDeck && deckById(openDeck);
+    if (!d && pendingLib) { libView = pendingLib; pendingLib = null; drawLib(); return; }
     if (d) ensureDeck(d).then(() => { if ($('#dk-box')) drawDeck(d); }); else { drawList(); if (!DICT && decks().some(x => x.w.some(id => id.startsWith('jm:')))) loadDict().then(() => { if ($('#dk-box') && !openDeck && !libView) drawList(); }); }
   }
 };
@@ -313,7 +314,29 @@ function drawList() {
 /* ---- hazır kütüphane ----
    Kelime: seviyeye göre tümü, türe göre (fiil, isim, sıfat…), konuya göre (N5'te elle; N4–N1'de İngilizce anlamdaki anahtar
    kelimelerle otomatik ve yaklaşık), N5'te derse göre. Kanji: seviyeye göre tümü, sıklık dilimleri, çizgi sayısı, N5'te derse göre. */
-let libView = null;
+let libView = null, pendingLib = null, natWait = 0;
+// Bugün sayfası kartı: hedef "doğal" ya da "ikisi" ise doğal Japonca destesine/kütüphanesine kısayol
+const goal = () => (A.S.settings && A.S.settings.goal) || 'both';
+A.openNatLib = () => { pendingLib = { L: 'NAT', k: 'word' }; openDeck = null; if (A.rt && A.rt(location.hash.slice(1)) === 'desteler') V.desteler.bind(); else location.hash = '#decks'; };
+A.openDeckById = id => { openDeck = id; if (A.rt && A.rt(location.hash.slice(1)) === 'desteler') V.desteler.bind(); else location.hash = '#decks'; };
+function natCard() {
+  if (goal() === 'jlpt' || !perk()) return '';
+  const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
+  let body;
+  if (nd.length && !DICT && nd.some(d => d.w.some(id => id.startsWith('jm:')))) { if (!natWait) { natWait = 1; loadDict().then(() => { const h = A.rt ? A.rt(location.hash.slice(1)) : ''; if (!h || h === 'bugun' || /bugun$/.test(h)) A.route(); }); } return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></section>`; }
+  if (nd.length) {
+    const rows = nd.slice(0, 3).map(d => { const st = deckStats(d), n = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="btn sm ${n ? 'pri' : ''}" data-natdeck="${esc(d.id)}">${esc(d.name.replace(/^(Doğal|Natural) · /, ''))}${n ? ` · ${n}` : ' ✓'}</button>`; }).join(' ');
+    body = `<p class="sm" style="margin:4px 0 8px">${T('Destelerinden bugünün çalışması:', 'Today\'s study from your decks:')}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rows}<button type="button" class="btn sm ghost" data-natlib>${T('Kütüphane', 'Library')}</button></div>`;
+  } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm pri" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
+  return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b>${body}</section>`;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-natlib]'); if (a) { e.preventDefault(); A.openNatLib(); return; }
+  const b = e.target.closest('[data-natdeck]'); if (b) { e.preventDefault(); A.openDeckById(b.dataset.natdeck); }
+});
+const addNat = h => { try { const c = natCard(); if (!c) return h; const k = goal() === 'natural' ? h.indexOf('hub-focus') : h.indexOf('hub-prog'), i = h.indexOf('</section>', Math.max(0, k)); return i >= 0 ? h.slice(0, i + 10) + c + h.slice(i + 10) : h + c; } catch (e) { return h; } };
+if (V.bugun) { const h0 = V.bugun.html; V.bugun.html = function (a) { return addNat(h0.call(this, a)); }; }
+if (A.lvViews && A.lvViews.today) { const t0 = A.lvViews.today; A.lvViews.today = L => addNat(t0(L)); }
 const TOPICS = [
   ['food', 'Yiyecek ve içecek', 'Food and drink', /\b(eat|food|rice|meal|drink|cook|fish|meat|vegetable|fruit|tea|coffee|sugar|salt|bread|egg|soup|noodle|sweets?|taste|delicious|restaurant|breakfast|lunch|dinner|beans?|alcohol|sake|beer|milk|juice|dish|snack|soy)\b/i],
   ['body', 'Vücut ve sağlık', 'Body and health', /\b(body|head|hands?|foot|feet|legs?|eyes?|ears?|mouth|nose|face|tooth|teeth|hair|heart|blood|ill|illness|sick|disease|medicine|hospital|doctor|pain|injur\w*|health\w*|fever|skin|bones?|stomach|breath\w*)\b/i],
