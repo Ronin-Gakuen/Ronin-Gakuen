@@ -172,6 +172,8 @@
 .pg-drill>.row:last-child .btn{width:100%;justify-content:center}
 .pg-drill>.row:last-child .btn:first-child{background:var(--rg-red);border-color:var(--rg-red);border-bottom-color:color-mix(in srgb,var(--rg-red) 68%,#000);color:var(--rg-on-red)}
 .pg-kana .pg-tail>.card.fill{align-items:center}
+/* telefon ve tablette kana tespiti kartı en altta (tabloların altında) kalmasın: başlığın hemen altına çıkar */
+@media (max-width:1023px){.pg-kana .pg-tail{order:1}}
 @media (max-width:760px){.pg-drill>.row:last-child{grid-template-columns:1fr}}
 @media (min-width:761px) and (max-width:1023px){.pg-kana .pg-side>.pg-drill{grid-column:1/-1}.pg-drill>.row:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
