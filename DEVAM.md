@@ -442,3 +442,6 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 ## 2026-12-16 · Doğal Japonca seviyeleri (Aşama B)
 - perks.js NLV: Başlangıç 500 / Temel 1.000 / Orta 2.000 / İleri 5.000 / Akıcı 10.000 kalıcı kelime. A.natKnown(): A.S.items içinde kelime türü (JLPT vocab, jm:, my:) ve FSRS kararlılığı ≥7 gün ya da ustalık %100. A.natLevel() → çubuk (natBar) Bugün'deki Doğal Japonca kartında ve kütüphanede. A.badges sarmalanır: nat500…nat10000 rozetleri.
 - Menüye yeni madde eklenmedi (emir: menü kalabalık; sadeleştirme kararı sonra).
+
+## 2026-12-16 · Soru kütüphanesi: boşluk doldurma (Aşama E)
+- engine.js A.clozeOf(v): kelimenin örnek cümlesinde sözlük biçimiyle geçtiği yeri boşluk yapar (furigana korunur, yakut parçası kelimeyle tam örtüşmezse soru üretmez). qWord otomatik modda %25 'cloze' sorar; cümlenin çevirisi ipucu olarak altta. N5'te 751 kelimenin 548'i uygun; N4–N1 ve sözlük (jm:) örnekli kelimeler de.
