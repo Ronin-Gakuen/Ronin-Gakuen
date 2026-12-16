@@ -7,4 +7,6 @@
     <string name="rg_widget_word_desc">A new Japanese word every day, with reading and meaning.</string>
     <!-- MainActivity: WebView bir dakikada üç kez kapanırsa -->
     <string name="rg_low_memory">Your phone is low on memory. Close other apps and open Ronin Gakuen again.</string>
+    <string name="rg_widget_kanji_name">Kanji of the day</string>
+    <string name="rg_widget_kanji_desc">A new kanji every day: meaning, on and kun readings and a word that uses it.</string>
 </resources>

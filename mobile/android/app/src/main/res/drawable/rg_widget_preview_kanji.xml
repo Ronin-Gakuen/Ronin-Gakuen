@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Geçici önizleme: emülatörde çizilen gerçek widget görüntüsü (drawable-nodpi PNG) gelince silinir -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/rg_widget_bg" />
+    <item android:drawable="@drawable/rg_kitsu_happy" android:gravity="center" android:width="96dp" android:height="96dp" />
+</layer-list>

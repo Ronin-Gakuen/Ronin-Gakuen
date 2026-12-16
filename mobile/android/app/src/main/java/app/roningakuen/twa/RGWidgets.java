@@ -25,7 +25,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Ana ekran widget'ları ("Bugün" ve "Günün kelimesi") için ortak kod.
+ * Ana ekran widget'ları ("Bugün", "Günün kelimesi", "Günün kanjisi") için ortak kod.
  *
  * Veri sitenin kendisinden gelir: js/widget.js çalışma kaydedildikçe RGWidget eklentisiyle (RGWidgetPlugin) bir JSON
  * gönderir, burada SharedPreferences'a yazılır. Widget her çizimde bu JSON'u bugünün tarihine göre yorumlar: uygulama
@@ -224,6 +224,54 @@ public final class RGWidgets {
         return v;
     }
 
+    /* ───────── "Günün kanjisi" widget'ı ───────── */
+
+    static JSONObject kanjiToday(JSONObject d) {
+        if (d == null) return null;
+        JSONArray ks = d.optJSONArray("kanji");
+        if (ks == null || ks.length() == 0) return null;
+        String today = LocalDate.now().toString();
+        for (int i = 0; i < ks.length(); i++) {
+            JSONObject k = ks.optJSONObject(i);
+            if (k != null && today.equals(k.optString("d"))) return k;
+        }
+        return ks.optJSONObject((int) (LocalDate.now().toEpochDay() % ks.length()));
+    }
+
+    static RemoteViews kanji(Context c, boolean wide) {
+        JSONObject d = load(c);
+        boolean en = en(d);
+        RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.rg_widget_kanji_wide : R.layout.rg_widget_kanji_small);
+        JSONObject k = kanjiToday(d);
+        String lv = d != null ? d.optString("lv", "") : "";
+        v.setTextViewText(R.id.w_lbl, t(en, "GÜNÜN KANJİSİ", "KANJI OF THE DAY") + (lv.isEmpty() ? "" : " · " + lv));
+        String ch, mean, on, kun, w, wr, wm;
+        int st;
+        String href = "#today";
+        if (k == null) {
+            // ilk açılıştan önce: sabit bir örnek
+            ch = "学"; mean = t(en, "öğrenmek, okul", "study, learning"); on = "ガク"; kun = "まな(ぶ)"; st = 8;
+            w = "学生"; wr = "がくせい"; wm = t(en, "öğrenci", "student");
+        } else {
+            ch = k.optString("k"); mean = k.optString("m"); on = k.optString("on"); kun = k.optString("kun"); st = k.optInt("st");
+            w = k.optString("w"); wr = k.optString("wr"); wm = k.optString("wm");
+            href = k.optString("h", "#today");
+        }
+        v.setTextViewText(R.id.w_kanji, ja(ch));
+        v.setTextViewText(R.id.w_mean, mean);
+        v.setTextViewText(R.id.w_on, ja(on.isEmpty() ? "" : (wide ? "音 " : "") + on));
+        v.setViewVisibility(R.id.w_on, on.isEmpty() ? View.GONE : View.VISIBLE);
+        if (wide) {
+            v.setTextViewText(R.id.w_kun, ja(kun.isEmpty() ? "" : "訓 " + kun));
+            v.setViewVisibility(R.id.w_kun, kun.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setTextViewText(R.id.w_st, st > 0 ? st + " " + t(en, "çizgi", st == 1 ? "stroke" : "strokes") : "");
+            v.setViewVisibility(R.id.w_ex, w.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setTextViewText(R.id.w_ex, ja(w + (wr.isEmpty() ? "" : "（" + wr + "）") + (wm.isEmpty() ? "" : " " + wm)));
+        }
+        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, wide ? 31 : 30));
+        return v;
+    }
+
     /* ───────── boyuta göre düzen ───────── */
 
     /** Bu genişlikten (dp) itibaren geniş düzen; altında küçük. */
@@ -260,11 +308,13 @@ public final class RGWidgets {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         update(c, m, m.getAppWidgetIds(new ComponentName(c, RGTodayWidget.class)), RGWidgets::today);
         update(c, m, m.getAppWidgetIds(new ComponentName(c, RGWordWidget.class)), RGWidgets::word);
+        update(c, m, m.getAppWidgetIds(new ComponentName(c, RGKanjiWidget.class)), RGWidgets::kanji);
     }
 
     static int count(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         return m.getAppWidgetIds(new ComponentName(c, RGTodayWidget.class)).length
-            + m.getAppWidgetIds(new ComponentName(c, RGWordWidget.class)).length;
+            + m.getAppWidgetIds(new ComponentName(c, RGWordWidget.class)).length
+            + m.getAppWidgetIds(new ComponentName(c, RGKanjiWidget.class)).length;
     }
 }

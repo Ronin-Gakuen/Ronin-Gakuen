@@ -6,6 +6,7 @@ on:
     branches-ignore: [main]
     paths:
       - 'mobile/android/app/src/main/java/app/roningakuen/twa/RGWidget*'
+      - 'mobile/android/app/src/main/res/xml/rg_widget_*'
       - 'mobile/android/app/src/main/java/app/roningakuen/twa/RG*Widget.java'
       - 'mobile/android/app/src/main/res/layout/rg_widget_*'
       - 'mobile/android/app/src/main/res/drawable/rg_*'
@@ -45,6 +46,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           script: |
             mkdir -p shots
             adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
