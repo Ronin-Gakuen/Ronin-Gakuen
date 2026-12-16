@@ -481,7 +481,7 @@ function addPanel(d, keep, redraw) {
   if (tab === 'ara') {
     box.innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input type="search" id="dk-q" placeholder="${esc(T('Japonca, okunuş ya da anlam', 'Japanese, reading or meaning'))}" style="flex:1;min-width:180px" autocomplete="off" lang="ja" aria-label="${esc(T('Ara', 'Search'))}">
       <select id="dk-type" aria-label="${esc(T('Tür', 'Type'))}"><option value="">${T('Kelime + kanji', 'Words + kanji')}</option><option value="word">${T('Kelime', 'Words')}</option><option value="kanji">Kanji</option></select>
-      <select id="dk-src" aria-label="${esc(T('Seviye', 'Level'))}">${LEVELS.map(L => `<option ${L === (keep.L || (A.S.settings && A.S.settings.level) || 'N5') ? 'selected' : ''}>${L}</option>`).join('')}</select></div>
+      <select id="dk-src" aria-label="${esc(T('Seviye', 'Level'))}"><option value="all">${T('Tüm seviyeler', 'All levels')}</option>${LEVELS.map(L => `<option ${L === keep.L ? 'selected' : ''}>${L}</option>`).join('')}</select></div>
       <p class="muted sm" id="dk-amsg" role="status">${T('İpucu: romaji de yazabilirsin (ör. "taberu").', 'Tip: you can type romaji too (e.g. "taberu").')}</p><ul class="rg-dkres" id="dk-res"></ul>`;
     let tq = null;
     const search = () => {
@@ -489,22 +489,28 @@ function addPanel(d, keep, redraw) {
       if (!q) { out.innerHTML = ''; return; }
       const qk = /^[a-z\s-]+$/.test(q) && A.romajiToKana ? A.romajiToKana(q, true, 'h') : null;
       const inDeck = new Set(d.w);
-      const hit = id => { const x = ITEM[id]; if (x.kind === 'word') { if (id.startsWith('my:') || (x.lv || 'N5') !== L) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || norm(x.tr).includes(q); }
-        if (x.kind === 'kanji') { if (lvOf(id) !== L) return false; return (x.ch || '').includes(q) || norm(x.tr || x.en).includes(q) || (x.on || []).concat(x.kun || []).some(r => norm(r).includes(q) || (qk && A.toH && A.toH(r).replace(/[.-]/g, '').includes(qk))); }
+      const hit = id => { const x = ITEM[id]; if (x.kind === 'word') { if (id.startsWith('my:') || (L !== 'all' && (x.lv || 'N5') !== L)) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || norm(x.tr).includes(q); }
+        if (x.kind === 'kanji') { if (L !== 'all' && lvOf(id) !== L) return false; return (x.ch || '').includes(q) || norm(x.tr || x.en).includes(q) || (x.on || []).concat(x.kun || []).some(r => norm(r).includes(q) || (qk && A.toH && A.toH(r).replace(/[.-]/g, '').includes(qk))); }
         return false; };
-      const hits = Object.keys(ITEM).filter(id => (ty ? ITEM[id].kind === ty : (ITEM[id].kind === 'word' || ITEM[id].kind === 'kanji')) && hit(id)).slice(0, 40);
-      out.innerHTML = hits.length ? hits.map(id => { const f = info(id), on = inDeck.has(id); return `<li><span class="jp" style="font-size:18px">${esc(f.jp)}</span> <span class="muted jp">${esc(f.rd.slice(0, 30))}</span> ${kindPill(f)} · ${esc(String(f.mean).slice(0, 50))} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-add="${esc(id)}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('')
-        : `<li class="muted">${T('Sonuç yok. Başka bir seviyede olabilir, ya da "Kendin yaz" ile kendi kartını ekle.', 'No results. It may be in another level, or add it with "Write your own".')}</li>`;
+      const hits = Object.keys(ITEM).filter(id => (ty ? ITEM[id].kind === ty : (ITEM[id].kind === 'word' || ITEM[id].kind === 'kanji')) && hit(id));
+      // tam eşleşenler ve kolay seviyeler önce
+      const ex = id => { const f = ITEM[id]; return (norm(f.w || f.ch) === q || norm(f.r) === q || (qk && f.r === qk) || String(f.tr || '').split(/[,;]\s*/).some(t => norm(t) === q)) ? 0 : 1; };
+      hits.sort((a, b) => ex(a) - ex(b) || LEVELS.indexOf(lvOf(a) || 'N5') - LEVELS.indexOf(lvOf(b) || 'N5')); hits.length = Math.min(hits.length, 40);
+      const mkLi = (msg2) => `<li class="muted">${msg2} <button type="button" class="btn sm pri" id="dk-mk">${T('Kendi kartın olarak ekle', 'Add as your own card')}</button></li>`;
+      const noExact = !hits.some(id => ex(id) === 0);
+      out.innerHTML = hits.length ? hits.map(id => { const f = info(id), on = inDeck.has(id); return `<li><span class="jp" style="font-size:18px">${esc(f.jp)}</span> <span class="muted jp">${esc(f.rd.slice(0, 30))}</span> ${kindPill(f)}${f.lv || lvOf(id) ? ` <span class="pill">${esc(f.lv || lvOf(id))}</span>` : ''} · ${esc(String(f.mean).slice(0, 50))} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-add="${esc(id)}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('') + (noExact ? mkLi(T(`Tam olarak "${esc($('#dk-q').value.trim())}" bulunamadı.`, `No exact match for "${esc($('#dk-q').value.trim())}".`)) : '')
+        : `<li class="muted">${T(`"${esc($('#dk-q').value.trim())}" uygulamanın JLPT listelerinde yok${L !== 'all' ? ' (yalnız ' + L + ' arandı)' : ''}.`, `"${esc($('#dk-q').value.trim())}" is not in the app's JLPT lists${L !== 'all' ? ' (only ' + L + ' searched)' : ''}.`)} <button type="button" class="btn sm pri" id="dk-mk">${T('Kendi kartın olarak ekle', 'Add as your own card')}</button></li>`;
+      const mk = $('#dk-mk'); if (mk) mk.onclick = () => { const v = $('#dk-q').value.trim(), jp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(v); tab = 'yaz'; redraw({ pre: jp ? { w: v } : { tr: v } }); const f = jp ? $('#dy-rd') : $('#dy-jp'); if (f) f.focus(); };
       out.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { if (addTo(d, b.dataset.add)) A.save(); redraw({ q: $('#dk-q').value, L: $('#dk-src').value, ty: $('#dk-type').value }); const q2 = $('#dk-q'); if (q2) q2.focus({ preventScroll: true }); });
     };
-    const load = () => { const L = $('#dk-src').value; return (L === 'N5' || !A.loadLevel ? Promise.resolve() : A.loadLevel(L)).catch(() => msg(T('Seviye yüklenemedi.', 'Could not load the level.'))); };
+    const load = () => { const L = $('#dk-src').value; return (L === 'N5' || !A.loadLevel ? Promise.resolve() : L === 'all' ? Promise.all(['N4', 'N3', 'N2', 'N1'].map(x => A.loadLevel(x))) : A.loadLevel(L)).catch(() => msg(T('Seviye yüklenemedi.', 'Could not load the level.'))); };
     $('#dk-q').oninput = () => { clearTimeout(tq); tq = setTimeout(search, 150); };
     $('#dk-src').onchange = () => load().then(search);
     $('#dk-type').onchange = search;
     if (keep.ty) $('#dk-type').value = keep.ty;
     load().then(() => { if (keep.q) { $('#dk-q').value = keep.q; search(); } });
   } else if (tab === 'yaz') {
-    const e = keep.edit && myWords()[keep.edit] ? myWords()[keep.edit] : null;
+    const e = keep.edit && myWords()[keep.edit] ? myWords()[keep.edit] : (keep.pre ? Object.assign({ w: '', r: '', tr: '', ex: '', note: '' }, keep.pre) : null);
     box.innerHTML = `<form id="dk-yaz" class="rg-yaz" style="margin-top:10px">
       <p class="muted sm">${T('Listelerde olmayan bir kelime, deyim ya da kanji için kendi kartını yaz. Uygulamada zaten varsa onun hazır bilgisi (örnek cümle, ses) kullanılır.', 'Write your own card for a word, phrase or kanji that is not in the lists. If the app already has it, its ready-made info (example, audio) is used.')}</p>
       <label>${T('Japonca', 'Japanese')} *<input id="dy-jp" required maxlength="40" lang="ja" value="${esc(e ? e.w : '')}"></label>
@@ -512,7 +518,7 @@ function addPanel(d, keep, redraw) {
       <label>${T('Anlam', 'Meaning')} *<input id="dy-mn" maxlength="160" value="${esc(e ? e.tr : '')}"></label>
       <label>${T('Örnek cümle (isteğe bağlı)', 'Example sentence (optional)')}<input id="dy-ex" maxlength="200" lang="ja" value="${esc(e ? e.ex : '')}"></label>
       <label>${T('Not (isteğe bağlı)', 'Note (optional)')}<input id="dy-nt" maxlength="200" value="${esc(e ? e.note : '')}"></label>
-      <div class="row" style="gap:8px"><button class="btn pri" type="submit">${e ? T('Kaydet', 'Save') : T('Desteye ekle', 'Add to deck')}</button></div>
+      <div class="row" style="gap:8px"><button class="btn pri" type="submit">${keep.edit ? T('Kaydet', 'Save') : T('Desteye ekle', 'Add to deck')}</button></div>
       <p class="muted sm" id="dk-amsg" role="status"></p></form>`;
     if (A.attachKanaIME) { A.attachKanaIME($('#dy-rd'), {}); }
     $('#dk-yaz').onsubmit = ev => {
