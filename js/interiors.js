@@ -167,7 +167,7 @@ H.dinleme = (pg, R) => {
   st.innerHTML = `<h3 class="pg-box-h">${T('Bir parça nasıl çalışılır?', 'How to work through a track')}</h3>
     <ol class="how-steps">
       <li><b>${T('Dinle', 'Listen')}</b><span>${T('Önce metne bakmadan dinle; anlamadığın yerde tekrar çal.', 'Listen without the text first; replay what you miss.')}</span></li>
-      <li><b>${T('Dikte', 'Dictation')}</b><span>${T('Duyduğunu kana ile yaz. Japonca klavye gerekmez: romaji yazarsan kanaya çevrilir.', 'Write what you hear in kana. No Japanese keyboard needed: romaji turns into kana.')}</span></li>
+      <li><b>${T('Dikte', 'Dictation')}</b><span>${T("Duyduğunu kana ile yaz. Japonca klavye gerekmez: romaji yazarsan kanaya çevrilir. ん'den sonra ünlü ya da y geliyorsa n' yaz: kin'youbi → きんようび.", "Write what you hear in kana. No Japanese keyboard needed: romaji turns into kana. Before a vowel or y, type n' for ん: kin'youbi → きんようび.")}</span></li>
       <li><b>${T('Anla ve cevapla', 'Understand and reply')}</b><span>${T('Soruyu ve uygun cevabı seç.', 'Pick the answer and the fitting reply.')}</span></li>
       <li><b>${T('Gölge okuma', 'Shadowing')}</b><span>${T('Cümleyi duyar duymaz aynı ritimle yüksek sesle tekrarla.', 'Repeat the line aloud right after it, in the same rhythm.')}</span></li>
     </ol>

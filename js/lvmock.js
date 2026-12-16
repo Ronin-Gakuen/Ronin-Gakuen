@@ -112,7 +112,18 @@ function listenPool(L) {
 }
 function handPool(L, key) { const P = (JD.lvMockPool && JD.lvMockPool[L]) || {}; return (P[key] || []).map((q, i) => ({ k: `${key}:${L}:${i}`, q })); }
 
-A.lvMockReady = () => Promise.all(['N4', 'N3', 'N2', 'N1'].map(x => A.loadLevel ? A.loadLevel(x).catch(() => { }) : null));
+// 16 Ara 2026: el yazması soru havuzu (data/lv-mockpool.js, ~170 KB) açılışta değil, deneme sayfası açılınca yüklenir.
+let poolP = null;
+function loadPool() {
+  if (JD.lvMockPool) return Promise.resolve();
+  return poolP || (poolP = new Promise(res => {
+    const s = document.createElement('script'); s.src = 'data/lv-mockpool.js';
+    s.onload = () => { if (window.RG_L10N && JD.lvMockPool) RG_L10N.apply('common', { lvMockPool: JD.lvMockPool }); res(); };
+    s.onerror = () => { poolP = null; res(); };
+    document.head.appendChild(s);
+  }));
+}
+A.lvMockReady = () => Promise.all([loadPool()].concat(['N4', 'N3', 'N2', 'N1'].map(x => A.loadLevel ? A.loadLevel(x).catch(() => { }) : null)));
 A.lvMockPoolInfo = L => {
   const S = SPEC[L], info = {};
   const size = { kr: () => genKanjiRead(L).length, hy: () => genHyoki(L).length, gf: () => gramPool(L).length, dok: () => readPool(L).length, cho: () => listenPool(L).length };

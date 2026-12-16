@@ -28,7 +28,7 @@ const wordRuby = v => hasKanji(v.w) ? `{${v.w.replace(/〜/g, '')}|${v.r.replace
 A.qKana = function (id, mode) {
   const it = ITEM[id], big = it.ch.length > 1 ? 'mid' : '';
   if (mode === 'type') return { id, area: 'kn', glyph: esc(it.ch), cls: big, prompt: 'Okunuşunu romaji ile yaz', type: 'romaji', ans: it.ro, say: it.ch, sayAfter: true };
-  if (mode === 'write') return { id, area: 'kn', glyph: esc(it.ro[0]), cls: 'mid', prompt: A.T ? A.T((it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', 'Write it in ' + (it.script === 'h' ? 'hiragana' : 'katakana')) : (it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', type: 'kana', kanaScript: it.script, ans: [it.ch], say: it.ch, sayAfter: true, after: `<span class="jp big">${esc(it.ch)}</span> <button class="btn sm" data-stroke="${esc(it.ch)}">Çizgi sırası</button>` };
+  if (mode === 'write') return { id, area: 'kn', glyph: esc(it.ro[0]), cls: 'mid', prompt: A.T ? A.T((it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', 'Write it in ' + (it.script === 'h' ? 'hiragana' : 'katakana')) : (it.script === 'h' ? 'Hiragana' : 'Katakana') + ' ile yaz', type: 'kana', kanaScript: it.script, ans: [it.ch], say: it.ch, sayAfter: true, after: `<span class="jp big">${esc(it.ch)}</span> <button class="btn sm" data-stroke="${esc(it.ch)}">${TT('Çizgi sırası', 'Stroke order')}</button>` };
   if (mode === 'listen') return { id, area: 'kn', glyph: '🔊', prompt: 'Duyduğun karakteri seç', opts: shuffle([it.ch, ...distract(id, x => x.ch, 3)]), ans: it.ch, optJp: true, say: it.ch, listen: true };
   return { id, area: 'kn', glyph: esc(it.ch), cls: big, prompt: 'Okunuşu hangisi?', opts: shuffle([it.ro[0], ...distract(id, x => x.ro[0], 3)]), ans: it.ro[0], say: it.ch, sayAfter: true };
 };
@@ -94,6 +94,7 @@ A.qFor = function (id, opt = {}) {
 
 /* ---------- oturum motoru ---------- */
 let sess = null, timerT = null;
+function TT(tr, en) { return A.T ? A.T(tr, en) : tr; }
 Object.defineProperty(A, 'sess', { get: () => sess, set: v => { sess = v; } });
 A.startSession = function (qs, o) {
   qs = qs.filter(Boolean);
@@ -121,7 +122,7 @@ function renderQ() {
      : `<div class="opts">${p.opts.map((o, k) => optHtml(p, o, k)).join('')}</div>${exam || s.o.tespit ? '' : ''}<div class="row c" style="margin-top:10px"><button class="btn sm" id="s-idk">Bilmiyorum</button></div>`}
    <div class="fb" id="s-fb"></div>
    <div class="row c s-nextrow"><button class="btn ind" id="s-next" hidden>Sonraki →</button></div>
-   <p class="kbd">${p.type ? 'Enter: kontrol / sonraki' : '1–4: şık seç · 0: bilmiyorum · Enter: sonraki'}${p.say ? ' · R: dinle' : ''} · Esc: çık · ?: kısayollar</p></div>`;
+   <p class="kbd">${p.type ? TT('Enter: kontrol / sonraki', 'Enter: check / next') : TT('1–4: şık seç · 0: bilmiyorum · Enter: sonraki', "1–4: pick · 0: don't know · Enter: next")}${p.say ? TT(' · R: dinle', ' · R: listen') : ''}${TT(' · Esc: çık · ?: kısayollar', ' · Esc: quit · ?: shortcuts')}</p></div>`;
   $('#s-x').onclick = () => { if (exam && !confirmAbort()) return; endSession(true); };
   if (p.listen) { A.speak(p.say); $("#s-say").onclick = () => A.speak(p.say); } // hemen: iOS zamanlayıcıyla başlayan sesi engeller
   if (p.type) {

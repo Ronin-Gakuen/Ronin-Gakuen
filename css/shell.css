@@ -2,11 +2,14 @@
    ds.css'ten sonra yüklenir. Telefon (<900 px) ve masaüstü kuralları ayrı. */
 
 /* açılış perdesi: betikler yüklenirken eski düz menü ve "Yükleniyor…" bir an görünüyordu. <html class="rg-boot"> iken
-   sayfa gizli, ortada yalnız mühür durur; js/shell.js ilk sayfa çizilince sınıfı kaldırır. Betik hiç çalışmazsa 6 sn sonra
-   sayfa yine de görünür. */
-html.rg-boot body>*{visibility:hidden;animation:rg-boot-show 0s 6s forwards}
+   sayfa gizli, ortada yalnız mühür durur; js/shell.js ilk sayfa çizilince sınıfı kaldırır. Betik hiç çalışmazsa 30 sn sonra
+   sayfa yine de görünür (16 Ara 2026: 6 sn idi; yavaş 3G'de yarım yüklenmiş sayfa görünüyordu). Altta ad ve ilerleme çizgisi. */
+html.rg-boot body>*{visibility:hidden;animation:rg-boot-show 0s 30s forwards}
 @keyframes rg-boot-show{to{visibility:visible}}
-html.rg-boot body::before{content:"学";position:fixed;inset:0;margin:auto;width:64px;height:64px;box-sizing:border-box;display:grid;place-items:center;font:600 34px "Klee One","Noto Sans JP",serif;color:var(--red,#c8352b);border:3px solid currentColor;border-radius:14px;transform:rotate(-6deg);z-index:99;animation:rg-boot-hide 0s 6s forwards}
+html.rg-boot body::before{content:"学";position:fixed;inset:0;margin:auto;width:64px;height:64px;box-sizing:border-box;display:grid;place-items:center;font:600 34px "Klee One","Noto Sans JP",serif;color:var(--red,#c8352b);border:3px solid currentColor;border-radius:14px;transform:rotate(-6deg);z-index:99;animation:rg-boot-hide 0s 30s forwards}
+html.rg-boot body::after{content:"Ronin Gakuen";position:fixed;left:0;right:0;top:calc(50% + 56px);text-align:center;font:600 15px/1.4 system-ui,sans-serif;letter-spacing:.06em;color:var(--rg-ink-2,#4a4d57);z-index:99;animation:rg-boot-hide 0s 30s forwards}
+html.rg-boot::after{content:"";position:fixed;left:50%;top:calc(50% + 86px);width:120px;height:3px;margin-left:-60px;border-radius:3px;background:linear-gradient(90deg,transparent 0,var(--red,#c8352b) 50%,transparent 100%) 0 0/60px 100% no-repeat,color-mix(in srgb,var(--red,#c8352b) 15%,transparent);animation:rg-boot-bar 1.1s linear infinite,rg-boot-hide 0s 30s forwards;z-index:99}
+@keyframes rg-boot-bar{from{background-position:-60px 0,0 0}to{background-position:120px 0,0 0}}
 @keyframes rg-boot-hide{to{visibility:hidden}}
 
 /* menüye eklenen yeni girişlerin simgeleri (js/shell.js ekler) */

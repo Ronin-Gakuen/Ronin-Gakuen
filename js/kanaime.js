@@ -42,6 +42,8 @@ A.romajiToKana = function (str, final, script) {
   while (i < s.length) {
     const ch = s[i], low = ch.toLowerCase();
     if (!/[a-z'\-.,?!\[\]]/i.test(ch)) { out += ch; i++; continue; }
+    // ん'den sonra kalan kesme işareti ayraçtır, yazıya geçmez ("kenn'i" → けんい)
+    if (ch === "'" && /[んン]$/.test(out)) { i++; continue; }
     const kata = script === 'k' || (ch !== low);
     const put = h => { out += kata ? toKata(h) : h; };
     // çift ünsüz → っ (nn hariç)

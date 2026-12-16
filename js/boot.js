@@ -23,4 +23,14 @@
     }
   } catch (e) { }
   window.APP.route();
+  // Uygulama dosyaları artık önbellekten anında açılıyor (sw.js). Yeni sürüm yayınlanınca yeni service worker arka planda iner;
+  // kullanıcı henüz hiçbir şeye dokunmadan devreye girerse sayfayı bir kez sessizce yenile (hızlı internette yeni sürüm hemen gelir).
+  // Dokunduysa yarıda kesmeyiz: yeni sürüm bir sonraki açılışta gelir.
+  try {
+    const sw = navigator.serviceWorker; if (sw && sw.controller) {
+      let touched = false; const t0 = Date.now();
+      ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
+      sw.addEventListener('controllerchange', () => { if (!touched && Date.now() - t0 < 15000) location.reload(); });
+    }
+  } catch (e) { }
 })();

@@ -220,7 +220,7 @@
       [T('Seri koruma', 'Streak protection'), T('Reklam ya da ryo ile', 'With an ad or ryo'), T('Otomatik', 'Automatic')],
       [a('#mock-exam', T('Deneme sınavı ayrıntılı raporu (bölüm bölüm sonuç, öneriler, gelişim)', 'Detailed mock exam report (per-part results, advice, progress)')), pre, ok],
       [a('#weak-spots', T('Zayıf noktalarından özel test (deneme yanlışları dahil)', 'Custom drills from your weak spots (incl. mock exam mistakes)')), pre, ok],
-      [a('#decks', T('Kendi kelime desteni oluşturma ve Anki\'ye aktarma', 'Your own word decks and Anki export')), pre, ok],
+      [a('#decks', T('Kendi kelime destelerin ve Anki\'ye aktarma', 'Your own word decks and Anki export')), ok, ok],
       [T('Kurucu öğrenci çerçevesi ve rozeti (avatar)', 'Founding learner frame and badge (avatar)'), pre, ok],
       [T('Kitsune\'nin Yolu\'nda yeni bölümler', 'New Kitsune\'s Path chapters'), T('Yayınlanınca', 'When released'), `<span class="pill">${T('Yakında', 'Soon')}</span>`],
     ];
@@ -235,7 +235,7 @@
       ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
       ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'New lessons, audio and features are funded by your support.')],
       ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web dahil) Premium açık olur.', 'Premium is on wherever you sign in, including the web.')],
-      ['star', T('Öğrenme araçları', 'Study tools'), T('<a href="#weak-spots">Zayıf nokta testi</a>, <a href="#decks">kendi destelerin ve Anki</a>, ayrıntılı deneme raporu.', '<a href="#weak-spots">Weak-spot drills</a>, <a href="#decks">your own decks and Anki</a>, detailed mock exam reports.')],
+      ['star', T('Öğrenme araçları', 'Study tools'), T('<a href="#weak-spots">Zayıf nokta testi</a> ve ayrıntılı deneme raporu. Kendi destelerin herkese ücretsiz kalır.', '<a href="#weak-spots">Weak-spot drills</a> and detailed mock exam reports. Your own decks stay free for everyone.')],
     ];
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
