@@ -4,8 +4,12 @@
      Tekrar zamanı gelen kart varsa (FSRS/aralıklı tekrar, js/fsrs.js) mesaj onu söyler: "12 tekrar hazır". Unutmak üzereyken hatırlamaya
      çalışmak (geri getirme alıştırması) en kalıcı öğrenmedir; mesaj bu yüzden tekrarı öne çıkarır, suçlamaz.
    - Seri uyarısı: seri 3 gün ve üstündeyse ve o gün çalışmadıysan, akşam bir kez.
-   - Yorgunluk sınırı: bildirimler en fazla 7 gün ilerisi için kurulur ve uygulama her açıldığında yenilenir. Bir hafta açmazsan
-     hatırlatıcılar kendiliğinden durur (bırakan kişiyi bildirim yağmuruna tutmayız).
+   - Ders daveti: tekrar birikmemişse mesaj sıradaki dersi adıyla çağırır ("Ders 2.3 seni bekliyor, ~8 dk").
+   - Geri çekilme (görmezden gelinince azalır): son çalışılan günden bu yana 0–2 gün → her gün; 3–6 gün → iki günde bir;
+     7–13 gün → üç günde bir; 14+ gün → hiç. Ara verince mesaj "geri dön" diline geçer (suçlamaz, kaldığın yeri söyler).
+     Ayrıca bildirimler en fazla 7 gün ilerisi için kurulur ve uygulama her açıldığında yenilenir: bir hafta açmazsan kendiliğinden durur.
+   - Toplam sınır: günde en fazla 2 bildirim (1 günlük + 1 akşam). Akşam bildirimi tektir: kendi serin ve (js/ başka modüllerin
+     A.remindHooks.evening ile eklediği) arkadaş seri uyarıları aynı mesajda toplanır.
    Nerede çalışır:
    - Android uygulaması: @capacitor/local-notifications ile telefonun kendisi zamanlar; uygulama kapalıyken ve internetsiz de gelir.
      Sunucu yok, veri dışarı gitmez. Eski uygulama sürümünde eklenti yoksa güncelleme önerilir.
@@ -68,6 +72,27 @@ function dueOn(day) {
   return n;
 }
 
+// son çalışılan günden bu yana kaç gün geçti (bugün çalıştıysa 0; hiç çalışmadıysa hesabın açıldığı günden)
+function idleDays(now) {
+  const L = A.S.log || {}; let d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // hatırlatıcı açıldıktan önceki boşluk sayılmaz (yeni açan ya da uzun aradan dönen kişi "ara vermiş" sayılmasın)
+  const since = R().since, lim = since ? Math.max(0, Math.round((d - new Date(since + 'T00:00:00')) / 864e5)) : 60;
+  for (let i = 0; i < Math.min(60, lim); i++) { if (studied(ymd(d))) return i; d.setDate(d.getDate() - 1); }
+  return Math.min(60, lim);
+}
+// geri çekilme: o gün hatırlatma gönderilsin mi? (idle = o güne kadar çalışılmayan gün sayısı)
+const sendOnIdle = i => i < 3 || (i < 7 ? i % 2 === 1 : i < 14 ? i % 3 === 1 : false);
+A.remindSendOnIdle = sendOnIdle;
+// sıradaki ders (aktif seviyede ilk geçilmemiş ders)
+function nextLesson() {
+  try {
+    const L = A.activeLevel ? A.activeLevel() : 'N5';
+    if (L === 'N5') { const N5 = A.N5, id = N5.lessonOrder.find(x => !A.lessonPassed(x)); return id ? { name: `${T('Ders', 'Lesson')} ${id}`, title: N5.lessons[id] && N5.lessons[id].title } : null; }
+    const D = window.JD && JD.lv && JD.lv[L], s = (A.S.lv && A.S.lv[L]) || {}; if (!D || !D.lesOrder) return null;
+    const id = D.lesOrder.find(x => !(s.les && s.les[x] && s.les[x].p >= 80)); return id ? { name: `${L} ${T('dersi', 'lesson')}`, title: D.les[id] && D.les[id].title } : null;
+  } catch (e) { return null; }
+}
+
 /* ---------- mesajlar ---------- */
 // Kısa, suçlamayan, somut: ne kadar süreceğini ve neden işe yaradığını söyler.
 const DAILY = () => [
@@ -77,15 +102,39 @@ const DAILY = () => [
   [T('Bir kelime daha, bir adım daha', 'One more word, one more step'), T('Hatırlamaya çalışmak, tekrar okumaktan daha kalıcıdır. Kısa bir test dene.', 'Trying to recall sticks better than re-reading. Try a short quiz.')],
   [T('5 dakikan var mı?', 'Got 5 minutes?'), T('Küçük bir oturum bile bugünü sayar. Kaldığın yerden devam et.', 'Even a short session counts for today. Pick up where you left off.')]
 ];
-function dailyMsg(day, k) {
-  const r = R(), due = r.rev ? dueOn(day) : 0;
+// öncelik: ara verdiyse "geri dön" → tekrar birikmişse tekrar → sıradaki ders (iki günde bir) → dönen genel mesajlar
+function dailyMsg(day, k, idle, nth) {
+  const r = R(), due = r.rev ? dueOn(day) : 0, nx = nextLesson(), seed = +day.replace(/-/g, '') + k;
+  const lesTxt = nx ? (nx.title ? `${nx.name}: ${nx.title}` : nx.name) : '';
+  const ever = Object.keys(A.S.log || {}).some(studied);
+  if (idle >= 3 && ever) {
+    if ((nth || 0) % 2 === 1) return [T('Japoncan seni bekliyor 🌙', 'Your Japanese is waiting 🌙'), T('Birkaç gün ara verdin, sorun değil. Bugün tek bir kısa tekrar, unuttuklarını geri getirir.', 'You took a few days off, that is fine. One short review today brings back what slipped.')];
+    return [T('Kaldığın yerden devam edelim mi? 🦊', 'Shall we pick up where you left off? 🦊'),
+      nx ? T(`${lesTxt} seni bekliyor. Baştan başlamana gerek yok; 5 dakika yeter.`, `${lesTxt} is waiting. No need to start over; 5 minutes is enough.`)
+        : T('Ara vermek normal. Kısa bir tekrarla geri dönmek, öğrendiklerini tazeler.', 'Breaks are normal. A short review brings back what you learned.')];
+  }
   if (due >= REV_MIN) {
     const min = Math.max(2, Math.ceil(due * 8 / 60));
     return [T(`🔁 ${due} tekrar hazır`, `🔁 ${due} reviews ready`), T(`Bu kartları unutmak üzeresin; şimdi hatırlamak onları uzun süre kalıcı yapar. Yaklaşık ${min} dakika.`, `You are about to forget these cards; recalling them now makes them stick for much longer. About ${min} minutes.`)];
   }
-  const L = DAILY(), seed = (+day.replace(/-/g, '') + k) % L.length; return L[seed];
+  if (nx && (k % 2 === 0 || !ever)) return [T('📖 Bugünün dersi hazır', '📖 Today\'s lesson is ready'), T(`${lesTxt}. Yaklaşık 8 dakika; sonunda kısa bir test var.`, `${lesTxt}. About 8 minutes, with a short quiz at the end.`)];
+  const L = DAILY(); return L[(seed >> 1) % L.length];
 }
-const streakMsg = n => [T(`🔥 ${n} günlük serin bugün bitmesin`, `🔥 Keep your ${n}-day streak alive`), T('Bugün henüz çalışmadın. Tek bir kısa tekrar seriyi korur.', 'You have not studied today. One short review keeps your streak.')];
+/* Akşam bildirimi tektir. Başka modüller arkadaş seri uyarılarını buraya ekler, ayrı bildirim kurmaz:
+   A.remindHooks.evening.push((day, k) => ({ n: 3, names: ['Ayşe 12', 'Can 5', 'Ece 4'] }) | null)
+   day: 'YYYY-MM-DD', k: 0 bugün / 1 yarın. Veri değişince A.remindResync() çağrılır. */
+A.remindHooks = A.remindHooks || { evening: [] };
+function friendsAt(day, k) {
+  let n = 0; const names = [];
+  for (const f of A.remindHooks.evening || []) { try { const x = f(day, k); if (x && x.n > 0) { n += x.n; names.push(...(x.names || [])); } } catch (e) { } }
+  return { n, names };
+}
+function streakMsg(n, fr) {
+  const more = fr.n - Math.min(fr.n, 2), who = fr.names.slice(0, 2).join(', ') + (more > 0 ? T(` ve ${more} kişi daha`, ` and ${more} more`) : '');
+  if (n >= STREAK_MIN && fr.n) return [T(`🔥 ${n} günlük serin ve ${fr.n} dostluk serin bugün bitebilir`, `🔥 Your ${n}-day streak and ${fr.n} friend streaks may end today`), T(`${who}. Tek bir kısa tekrar hepsini korur.`, `${who}. One short review keeps them all.`)];
+  if (fr.n) return [T(`🔥 ${fr.n} dostluk serin bugün bitebilir`, `🔥 ${fr.n} friend streaks may end today`), T(`${who}. Kısa bir tekrar yeter.`, `${who}. A short review is enough.`)];
+  return [T(`🔥 ${n} günlük serin bugün bitebilir`, `🔥 Your ${n}-day streak may end today`), T('Bugün henüz çalışmadın. Tek bir kısa tekrar seriyi korur.', 'You have not studied today. One short review keeps your streak.')];
+}
 // seri uyarısının saati: günlük saatten en az 2 saat sonra, 20:30–22:00 arası; günlük saat 20:00'den geçse seri uyarısı yok
 function streakTime(t) {
   const [h, m] = t.split(':').map(Number), x = Math.max(20 * 60 + 30, h * 60 + m + 120);
@@ -95,18 +144,21 @@ function streakTime(t) {
 /* ---------- plan: önümüzdeki günlerde hangi bildirim, ne zaman ---------- */
 function plan(now) {
   const r = R(), out = []; if (!r.on) return out;
-  const st = streak(), today = ymd(now), didToday = studied(today);
+  const st = streak(), today = ymd(now), didToday = studied(today), idle0 = idleDays(now);
   for (let k = 0; k < HORIZON; k++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), day = ymd(d);
     if (!r.days.includes(KEYS[d.getDay()])) continue;
     if (k === 0 && didToday) continue;                     // bugün çalıştı: bugüne bildirim yok
+    // o güne kadar hiç çalışmazsa kaç gün ara vermiş olur (bugün çalıştıysa yarın 1. gün sayılır)
+    const idle = didToday ? k - 1 : idle0 + k;
     const at = t => { const [h, m] = t.split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m); };
     const a = at(r.time);
-    if (a > now) { const [title, body] = dailyMsg(day, k); out.push({ id: ID0 + k * 2, at: a, title, body, kind: 'daily', day }); }
-    // seri uyarısı yalnız bugün (çalışmadıysa) ve yarın (bugün çalıştıysa seri sürecek) için; sonrası belirsiz
+    if (a > now && sendOnIdle(Math.max(0, idle))) { const [title, body] = dailyMsg(day, k, idle, out.filter(x => x.kind === 'daily').length); out.push({ id: ID0 + k * 2, at: a, title, body, kind: 'daily', day }); }
+    // akşam uyarısı yalnız bugün (çalışmadıysa) ve yarın (bugün çalıştıysa seri sürecek) için; sonrası belirsiz
     const s = streakTime(r.time);
-    if (r.stk && s && (k === 0 ? st >= STREAK_MIN : k === 1 && didToday && st >= STREAK_MIN - 1)) {
-      const b = at(s); if (b > now) { const [title, body] = streakMsg(k === 0 ? st : st + 1); out.push({ id: ID0 + k * 2 + 1, at: b, title, body, kind: 'streak', day }); }
+    if (r.stk && s && (k === 0 || (k === 1 && didToday))) {
+      const own = st, fr = friendsAt(day, k);
+      if (own >= STREAK_MIN || fr.n) { const b = at(s); if (b > now) { const [title, body] = streakMsg(own >= STREAK_MIN ? own : 0, fr); out.push({ id: ID0 + k * 2 + 1, at: b, title, body, kind: 'streak', day }); } }
     }
   }
   return out;
@@ -153,9 +205,10 @@ function tickWeb() {
   const r = R(); if (!r.on) return;
   const now = new Date(), day = ymd(now), t = hm(now);
   if (!r.days.includes(KEYS[now.getDay()]) || studied(day)) return;
-  if (t >= r.time && r.lastD !== day) { r.lastD = day; A.save(); const [a, b] = dailyMsg(day, 0); show(a, b, 'rg-remind'); return; }
-  const s = streakTime(r.time), st = streak();
-  if (r.stk && s && t >= s && r.lastS !== day && st >= STREAK_MIN) { r.lastS = day; A.save(); const [a, b] = streakMsg(st); show(a, b, 'rg-streak'); }
+  const idle = idleDays(now);
+  if (t >= r.time && r.lastD !== day) { r.lastD = day; A.save(); if (sendOnIdle(idle)) { const [a, b] = dailyMsg(day, 0, idle); show(a, b, 'rg-remind'); } return; }
+  const s = streakTime(r.time), st = streak(), fr = friendsAt(day, 0);
+  if (r.stk && s && t >= s && r.lastS !== day && (st >= STREAK_MIN || fr.n)) { r.lastS = day; A.save(); const [a, b] = streakMsg(st >= STREAK_MIN ? st : 0, fr); show(a, b, 'rg-streak'); }
 }
 
 /* ---------- dışarıya açılanlar ---------- */
@@ -169,6 +222,7 @@ A.remindSet = async (patch) => {
     if (!(await permission(true))) { A.toast && A.toast(T('Bildirim izni verilmedi. Telefonun ayarlarından Ronin Gakuen için bildirimlere izin verebilirsin.', 'Notification permission was not granted. You can allow it in your phone settings for Ronin Gakuen.')); return false; }
   }
   Object.assign(r, patch || {}); if (patch && patch.on != null) { r.ask = r.ask || (patch.on ? 'yes' : 'no'); delete r.notif; }
+  if (turningOn) r.since = ymd(new Date());
   if (r.on && turningOn) { r.lastD = studied(ymd(new Date())) ? ymd(new Date()) : r.lastD; }
   A.save(); await syncNative(true);
   return true;
@@ -182,6 +236,7 @@ A.remindTest = async () => {
   return false;
 };
 A.remindTick = tickWeb;
+A.remindResync = () => syncNative(true);
 
 // çalışma kaydedildikçe (A.save) Android'deki plan yenilenir: bugün çalıştıysan bugünün hatırlatması ve seri uyarısı iptal olur
 const save0 = A.save; let sT = null;
@@ -195,19 +250,19 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- öneri kartı (Bugün sayfası) ----------
    İlk açılışta sorulmaz. Kişi bir gün gerçekten çalıştıktan sonra (değeri gördükten sonra), Bugün sayfasında bir kez sorar.
    "Gerek yok" derse bir daha sormaz; ayarlardan her zaman açılabilir. */
-function card() {
+function card(force) {
   const r = R();
   if (r.on || r.ask || mode() === 'none' || mode() === 'app-old') return;
   const h = A.rt ? A.rt((location.hash || '#bugun').slice(1) || 'bugun') : '';
   if (!/^(bugun|lv-n[1-4]-bugun)?$/.test(h)) return;
-  if (!studied(ymd(new Date()))) return;
+  if (!force && !studied(ymd(new Date())) && !r.offer) return;
   const v = document.getElementById('view'); if (!v || v.querySelector('#rm-card')) return;
   // Bugün'de hedef kartının (seri burada) hemen altı; başka düzende sayfanın en üstü
   const after = v.querySelector('.hub-prog'), host = after ? after.parentNode : (v.querySelector('.pg') || v); if (!host.firstElementChild) return;
   const el = document.createElement('section');
   el.id = 'rm-card'; el.className = 'card rm-card';
   el.setAttribute('aria-labelledby', 'rm-card-h');
-  el.innerHTML = `<div class="rm-ic" aria-hidden="true">⏰</div><div class="rm-tx"><h3 id="rm-card-h">${T('Yarın da hatırlatayım mı?', 'Want a reminder tomorrow?')}</h3>
+  el.innerHTML = `<div class="rm-ic" aria-hidden="true">⏰</div><div class="rm-tx"><h3 id="rm-card-h">${studied(ymd(new Date())) ? T('Yarın da hatırlatayım mı?', 'Want a reminder tomorrow?') : T('Her gün hatırlatayım mı?', 'Want a daily reminder?')}</h3>
     <p class="muted sm">${T('Her gün aynı saatte kısa bir çalışma, alışkanlığı kolaylaştırır. O gün zaten çalıştıysan bildirim gelmez.', 'A short session at the same time each day makes the habit easier. No notification if you already studied that day.')}</p>
     <div class="row"><label class="rm-t"><span>${T('Saat', 'Time')}</span><input type="time" id="rm-card-t" value="${r.time}"></label>
     <button class="btn pri sm" id="rm-card-y">${T('Hatırlat', 'Remind me')}</button><button class="btn ghost sm" id="rm-card-n">${T('Gerek yok', 'No thanks')}</button></div></div>`;
@@ -218,6 +273,8 @@ function card() {
   };
   el.querySelector('#rm-card-n').onclick = () => { r.ask = 'no'; A.save(); el.remove(); };
 }
+// Başka akış (ör. ilk açılıştaki hedef seçimi) "şimdi sor" diyebilir: kart Bugün'e gelince bir kez çıkar. time: önerilecek saat.
+A.remindOffer = (time) => { const r = R(); if (r.on || r.ask) return; if (time && /^\d\d:\d\d$/.test(time)) r.time = time; r.offer = 1; A.save(); setTimeout(() => { try { card(true); } catch (e) { } }, 300); };
 const r0 = A.route;
 if (r0) A.route = function () { const o = r0.apply(this, arguments); setTimeout(() => { try { card(); } catch (e) { } }, 250); return o; };
 })();
