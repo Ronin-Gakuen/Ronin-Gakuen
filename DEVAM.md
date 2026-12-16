@@ -434,3 +434,7 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - data/dict/tr.json: 30.000 kelimenin hepsi Türkçe (önceden 1.462). Uygulamada kartı olan 6.901 kelime o kartın Türkçesini kullanır. Eski 1.462 anlam denetlendi, 28'i düzeltildi.
 - Kaba/argo/aşağılayıcı anlamlar etiketli; perks.js RUDE ile hazır kütüphane setlerinden çıkarılır, aramada görünür.
 - Doğal Japonca setleri artık 5.000 sırasından sonraki kelimeleri de Türkçe gösterir.
+
+## 2026-12-16 · Okumada kelime ve ek açıklaması (Aşama D)
+- js/gramtips.js: ~150 parçacık, koşaç, fiil ve sıfat eki için TR/EN kısa açıklama (A.gramTip, A.gramPrefix).
+- js/readx.js kanaTips: okuma metinlerindeki kana bölümleri sözcük ve eklere ayrılır (.kw); dokununca açıklama. Fiil kökü + ek (いき+たい → いく, のっ+て → のる) çözülür; tanınmayan harften sonra sözcük tahmin edilmez. Kanjili sözcüğe dokununca ardındaki ek de gösterilir (+ ました: …).
