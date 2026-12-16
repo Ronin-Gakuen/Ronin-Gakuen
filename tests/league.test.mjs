@@ -222,3 +222,12 @@ test('ryo haftalık üst sınırı; yeni haftada sıfırlanır', async () => {
   assert.ok(next.added.ryo > 0, 'yeni haftada yine kazanılır');
 });
 
+
+test('sıralama: kullanıcı yalnız kendi sırasına kadar olanları görür', async () => {
+  const st = setup({ a: 'ayse', b: 'bora', c: 'cem' });
+  const ev = n => ({ events: [...Array(n)].map((_, i) => ({ id: 'les:N5:1.' + (i + 1) })) });
+  for (const [u, n] of [['a', 3], ['b', 2], ['c', 1]]) { await join(st, u); await LG.prefs(st, u, { on: true }, T0 + 30e3); await LG.sync(st, u, ev(n), T0 + 60e3); }
+  assert.deepEqual((await LG.board(st, 'a', { p: 'week' }, T0 + 2 * 60e3)).top.map(t => t.u), ['ayse']);
+  assert.deepEqual((await LG.board(st, 'b', { p: 'week' }, T0 + 2 * 60e3)).top.map(t => t.u), ['ayse', 'bora']);
+  assert.deepEqual((await LG.board(st, 'c', { p: 'week' }, T0 + 2 * 60e3)).top.map(t => t.u), ['ayse', 'bora', 'cem']);
+});

@@ -211,7 +211,10 @@ export async function board(store, uid, q, now) {
     const inTop = top.find(t => t.me);
     mine = inTop ? { r: inTop.r, s: inTop.s } : { r: 1 + await store.count({ col, where: [...where, ['s', '>', myS]] }), s: myS };
   }
-  return { L: lg.L, period, scope, top, mine, me: meOf(lg, now), resetAt: weekResetAt(now) };
+  // Kural (emir): herkes yalnız kendi sırasına kadar olanları görür; altındakiler gönderilmez. Puanı olmayan (sırası
+  // olmayan) kullanıcı zaten herkesin altında, ilk 50'yi görür.
+  const shown = mine ? top.filter(t => t.r <= mine.r || t.s >= mine.s) : top; // eşit puanlılar birbirini görür
+  return { L: lg.L, period, scope, top: shown, mine, me: meOf(lg, now), resetAt: weekResetAt(now) };
 }
 
 /* ---------------- ryo harcama (seri koruması) ---------------- */
