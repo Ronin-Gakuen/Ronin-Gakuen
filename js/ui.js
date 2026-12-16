@@ -21,8 +21,6 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#nav.open')) setOpen(false); });
 window.addEventListener('hashchange', () => setOpen(false));
 
-// üst çubuk: seri, XP ve rütbe artık yalnız profil sayfasında (üst çubuk sade kalsın)
-function stats() { const w = $('#hstats'); if (w) w.remove(); }
 // görünüm ayarları
 A.applyLook = () => applyLook(); A.downloadIcs = r => downloadIcs(r);
 function applyLook() {
@@ -33,9 +31,9 @@ function applyLook() {
 }
 A.applyLook = applyLook;
 
-// rota sonrası: istatistikleri tazele
+// rota sonrası: menü simgeleri eksikse yeniden süsle
 const r0 = A.route;
-A.route = function () { const out = r0.apply(this, arguments); try { stats(); if ($$('#nav a[data-h]').some(a => !a.querySelector('.ni')) || ($('#navmore') && $('#navmore').nextElementSibling)) decorateNav(); } catch (e) { } return out; };
+A.route = function () { const out = r0.apply(this, arguments); try { if ($$('#nav a[data-h]').some(a => !a.querySelector('.ni')) || ($('#navmore') && $('#navmore').nextElementSibling)) decorateNav(); } catch (e) { } return out; };
 
 // yedek hatırlatması: 14 günden uzun süredir yedek alınmadıysa ve ilerleme varsa Bugün'de küçük not
 A.backupNote = function () {
@@ -117,5 +115,5 @@ document.addEventListener('touchend', e => {
   if (A.sess && dx < 0) { const n = $('#s-next'); if (n && !n.hidden) n.click(); }
 }, { passive: true });
 
-applyLook(); decorateNav(); stats();
+applyLook(); decorateNav();
 })();

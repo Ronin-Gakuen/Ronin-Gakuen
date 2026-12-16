@@ -88,8 +88,6 @@
   /* yan paneli olmayan sayfalar: tek geniş sütun, ek bilgi en altta */
   .pg.pg-noside{grid-template-columns:minmax(0,1fr)}
   .pg.pg-noside .pg-col{grid-column:1;grid-row:3}
-  /* kısa yan paneller kaydırırken görünür kalır */
-  .pg.pg-stick .pg-col{position:sticky;top:84px}
 }
 
 /* =====================================================================
@@ -290,7 +288,6 @@
 .pg-set .pg-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .pg-set .pg-main>.card.set{margin:0;box-shadow:none;padding:16px 18px}
 .pg-set .pg-main>.card.set>h3{margin:0 0 4px}
-.pg-set .pg-main>.set-adv{grid-column:1/-1}
 @media (max-width:760px){.pg-set .pg-main{grid-template-columns:minmax(0,1fr);gap:10px}.pg-set .pg-main>.card.set{padding:14px}}
 
 /* ---------- TOPLULUK ---------- */
@@ -342,7 +339,6 @@
 /* ayarlar: farklı yükseklikteki kartlar boşluk bırakmadan iki sütunda akar */
 .pg-set .pg-main{display:block;columns:2 340px;column-gap:14px}
 .pg-set .pg-main>.card.set{break-inside:avoid;margin:0 0 14px;display:block}
-.pg-set .pg-main>.set-adv{column-span:all}
 @media (max-width:760px){.pg-set .pg-main{columns:1}.pg-set .pg-main>.card.set{margin-bottom:10px}}
 .pg-prog .pg-side .sumgrid .card{font-size:14px;line-height:1.5}
 @media (max-width:760px){.pg-prog .pg-side .sumgrid{grid-template-columns:1fr 1fr;gap:8px}.pg-prog .pg-side .sumgrid .card{font-size:13px;padding:12px}.pg-prog .pg-side .sumgrid .card h3{font-size:14px}}

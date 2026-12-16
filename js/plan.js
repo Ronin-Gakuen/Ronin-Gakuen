@@ -68,7 +68,6 @@ A.dayWords = function (i) {
   const ws = A.weekLessons(p.w).flatMap(L => L.words);
   return ws.filter(id => A.box(id) < 3).slice(0, 15).concat(ws).slice(0, 15);
 };
-A.dayKanji = i => { const p = PLAN[i]; return p.type === 'ders' ? N5.lessons[p.ref].kanji : A.weekLessons(p.w).flatMap(L => L.kanji); };
 A.dayListen = function (i) {
   const p = PLAN[i], qs = [];
   const Ls = p.type === 'ders' ? [N5.lessons[p.ref]] : A.weekLessons(p.w);

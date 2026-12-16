@@ -29,7 +29,6 @@ const HOURS = { N4: [250, 400, 575, 1000], N3: [375, 700, 950, 1700], N2: [650, 
 const DAYS = [['Pazartesi', 'Monday'], ['Salı', 'Tuesday'], ['Çarşamba', 'Wednesday'], ['Perşembe', 'Thursday'], ['Cuma', 'Friday'], ['Cumartesi', 'Saturday'], ['Pazar', 'Sunday']];
 const dayName = d => T(...DAYS[d]);
 const WEEK_PASS = 70;
-A.LV_PLAN_WEEKS = WEEKS; A.LV_PLAN_HOURS = HOURS;
 
 /* ---------- programı kur ---------- */
 const CACHE = {};
