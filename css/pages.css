@@ -355,3 +355,20 @@ a.pst{text-decoration:none;color:inherit}
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center/contain no-repeat}
 #userchip[href="#login"]:hover .av{background:var(--rg-red);color:#fff}
+/* İlk ders küçük adımlar (js/app.js FIRST_STEPS) */
+.fsteps{border-left:4px solid var(--rg-red)}
+.fsteps h3{margin:0 0 4px}
+.fs-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.fs-list>li{border:1px solid var(--rg-line);border-radius:var(--rg-r-md);padding:10px 12px;background:var(--rg-surface)}
+.fs-list>li.now{border-color:var(--rg-red);box-shadow:0 0 0 1px var(--rg-red) inset}
+.fs-list>li.ok{background:var(--rg-ok-soft)}
+.fs-h{display:flex;gap:10px;align-items:flex-start}
+.fs-h small{display:block;margin-top:2px}
+.fs-n{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--rg-paper);border:1px solid var(--rg-line)}
+.fs-list>li.now .fs-n{background:var(--rg-red);color:var(--rg-on-red);border-color:var(--rg-red)}
+.fs-list>li.ok .fs-n{background:var(--rg-ok);color:#fff;border-color:var(--rg-ok)}
+.fs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.kchip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;min-height:52px;padding:4px 6px;border-radius:10px;border:1px solid var(--rg-line-strong,var(--rg-line));background:var(--rg-paper);color:var(--rg-ink);cursor:pointer;font:inherit}
+.kchip .jp{font-size:22px;line-height:1.2}
+.kchip small{font-size:12px;color:var(--rg-ink-2)}
+.kchip:hover,.kchip:focus-visible{border-color:var(--rg-red)}

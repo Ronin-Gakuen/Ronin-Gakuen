@@ -42,7 +42,12 @@ const R = {
   // DERSLER: hafta/ünite çizelgesi (zaman çizgisi). Yan panel: seviye özeti.
   dersler: K => ({ cls: 'pg-syl', side: [stat(K, '.lvtiles', T('Seviye durumu', 'Level status'), K.filter(n => is(n, 'p.muted.sm')))] }),
   // DERS DETAYI: masaüstünde yapışkan içindekiler + hedefler; telefonda üstte kayan bölüm çipleri.
-  ders: K => ({ cls: 'pg-lesson', side: [pick(K, 'nav.toc'), pick(K, '.card.fill')], tail: [pick(K, '.row.between')] }),
+  // İlk dersin küçük adımları (#fsteps, js/app.js) varsa başlığın hemen altına, tam genişlikte: yeni gelen ilk ekranda görsün.
+  ders: K => {
+    const f = K.find(n => is(n, '#fsteps'));
+    const head = f ? [pick(K, '.crumbs'), pick(K, 'section.hero'), take(K, f)] : undefined;
+    return { cls: 'pg-lesson', head, side: [pick(K, 'nav.toc'), pick(K, '.card.fill')], tail: [pick(K, '.row.between')] };
+  },
   // KELİME: sağda "çalış" paneli (günlük hedef, tekrar, kendini dene), solda arama + liste.
   kelime: K => ({ cls: 'pg-vocab', side: [pick(K, '.kstudy'), pick(K, 'details.kq')] }),
   // KANJİ: sağda ustalık + sınav düğmeleri; okunuş rehberi alt bilgiye iner; ızgara ana alanda.

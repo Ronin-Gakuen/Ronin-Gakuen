@@ -101,6 +101,9 @@ A.startSession = function (qs, o) {
   if (!qs.length) return A.toast('Çalışılacak soru yok');
   if (qs.some(q => q.listen) && !A.canSpeak()) { qs = qs.filter(q => !q.listen); if (!qs.length) return A.toast('Bu cihazda Japonca ses yok; dinleme soruları atlanamıyor'); A.toast('Ses olmadığı için dinleme soruları çıkarıldı'); }
   sess = { qs, i: 0, ok: 0, done: 0, wrong: [], res: [], requeued: new Set(), o: Object.assign({ mode: 'practice', title: 'Çalışma' }, o), t0: Date.now() };
+  // Deneme sınavı (o.defer): gerçek JLPT gibi cevap hemen değerlendirilmez; soru soru gezilip cevap değiştirilebilir,
+  // doğru cevaplar ve puan sınav bitince görünür. Seçimler sess.pick'te, puanlama endSession'da (gradeDeferred).
+  if (sess.o.defer && sess.o.mode !== 'practice') { sess.defer = true; sess.pick = []; }
   $$('#nav a').forEach(a => a.classList.remove('on'));
   clearInterval(timerT);
   if (sess.o.limit) { sess.deadline = Date.now() + sess.o.limit * 1000; timerT = setInterval(() => { if (!sess) return clearInterval(timerT); const left = Math.max(0, Math.round((sess.deadline - Date.now()) / 1000)); const el = $('#s-timer'); if (el) el.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (!left) { clearInterval(timerT); A.toast('Süre doldu'); sess.timeUp = true; endSession(false); } }, 500); }
@@ -109,6 +112,7 @@ A.startSession = function (qs, o) {
 function optHtml(p, o, k) { return `<button class="btn opt ${p.optJp ? 'jp' : ''}" data-o="${k}">${p.optJp || /\{/.test(o) ? A.fmt(o) : esc(o)}</button>`; }
 function renderQ() {
   const s = sess; if (s.i >= s.qs.length) return endSession();
+  if (s.defer && !s.qs[s.i].type) return renderDeferQ();
   const p = s.qs[s.i]; s.ans = null;
   const exam = s.o.mode !== 'practice';
   $('#view').innerHTML = `<div class="sess">
@@ -134,6 +138,65 @@ function renderQ() {
   $('#s-idk').onclick = () => { if (s.ans === null) answer(false, '?'); };
   $('#s-next').onclick = next;
 }
+/* Deneme sınavı sorusu: seçim işaretlenir ama doğru/yanlış gösterilmez; Önceki/Sonraki ile gezilir, son soruda "Sınavı bitir". */
+function renderDeferQ() {
+  const s = sess, p = s.qs[s.i], last = s.i === s.qs.length - 1;
+  const answered = s.pick.filter(x => x !== undefined).length;
+  $('#view').innerHTML = `<div class="sess s-defer">
+   <div class="shead"><button class="btn sm" id="s-x" aria-label="${TT('Bitir', 'Quit')}">✕</button><div class="bar"><i style="width:${answered / s.qs.length * 100}%;background:var(--indigo)"></i></div><span class="muted">${s.i + 1}/${s.qs.length}</span>${s.o.limit ? '<span class="pill" id="s-timer">⏱</span>' : ''}</div>
+   <p class="prompt"><b>${esc(s.o.title)}</b>${p.sec ? ' · ' + esc(p.sec) : ''} · ${esc(p.prompt)}</p>
+   ${p.passage ? `<div class="passage jp">${A.fmt(p.passage)}</div>` : ''}
+   <div class="genko ${p.cls === 'long' ? 'wide' : ''}"><div class="g ${p.cls || ''}">${p.glyph}</div></div>
+   ${p.listen ? `<div class="row c"><button class="btn" id="s-say">🔊 ${TT('Tekrar dinle', 'Replay')}</button></div>` : ''}
+   <div class="opts">${p.opts.map((o, k) => optHtml(p, o, k)).join('')}</div>
+   <p class="muted sm c s-dnote">${TT('Cevabını sınav bitene kadar değiştirebilirsin. Doğru cevaplar sonda görünür.', 'You can change your answer until you finish. Correct answers are shown at the end.')} · ${TT(`${answered}/${s.qs.length} cevaplandı`, `${answered}/${s.qs.length} answered`)}</p>
+   <div class="row c s-nextrow live s-dnav">${s.i ? `<button class="btn" id="s-prev">← ${TT('Önceki', 'Back')}</button>` : ''}<button class="btn ${last ? 'pri' : 'ind'}" id="s-next">${last ? TT('Sınavı bitir', 'Finish exam') : TT('Sonraki →', 'Next →')}</button></div>
+   <p class="kbd">${TT('1–4: şık seç · ←/→: önceki/sonraki · Esc: çık', '1–4: pick · ←/→: back/next · Esc: quit')}</p></div>`;
+  const mark = () => $$('[data-o]').forEach(b => { const on = p.opts[+b.dataset.o] === s.pick[s.i]; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  mark();
+  $('#s-x').onclick = () => { if (!confirmAbort()) return; endSession(true); };
+  if (p.listen) { A.speak(p.say); $('#s-say').onclick = () => A.speak(p.say); }
+  $$('[data-o]').forEach(b => b.onclick = () => {
+    s.pick[s.i] = p.opts[+b.dataset.o]; mark();
+    const n = s.pick.filter(x => x !== undefined).length, note = $('.s-dnote'), bar = $('.shead .bar i');
+    if (bar) bar.style.width = (n / s.qs.length * 100) + '%';
+    if (note) note.textContent = note.textContent.replace(/\d+\/\d+/, n + '/' + s.qs.length);
+  });
+  const pv = $('#s-prev'); if (pv) pv.onclick = () => deferGo(-1);
+  $('#s-next').onclick = () => last ? deferFinish() : deferGo(1);
+}
+function deferGo(d) { const s = sess; if (!s) return; s.i = Math.max(0, Math.min(s.qs.length - 1, s.i + d)); if (window.scrollY) window.scrollTo(0, 0); renderQ(); }
+let finishArmed = 0;
+function deferFinish() {
+  const s = sess; if (!s) return;
+  const blank = s.qs.length - s.pick.filter(x => x !== undefined).length;
+  if (blank && Date.now() - finishArmed > 4000) {
+    finishArmed = Date.now();
+    const first = s.qs.findIndex((q, k) => s.pick[k] === undefined && !q.type);
+    A.toast(TT(`${blank} soru boş. Boşlar yanlış sayılır; bitirmek için tekrar bas.`, `${blank} unanswered (counted as wrong). Press again to finish.`));
+    if (first >= 0 && first !== s.i) { s.i = first; renderQ(); }
+    return;
+  }
+  endSession(false);
+}
+// Sınav bitince seçimleri sırayla puanla (cevap ekranındaki answer() ile aynı kayıt). Süre dolduysa boşlar cevapsız sayılır
+// (sonuç ekranı r.unanswered'ı gösterir); kişi bitirdiyse boşlar "bilmiyorum" olarak yanlış sayılır.
+function gradeDeferred(s) {
+  if (s.graded) return; s.graded = true;
+  s.qs.forEach((p, k) => {
+    if (p.type && s.res.some(r => r.p === p)) return; // yazmalı soru zaten anında puanlandı
+    const v = s.pick[k];
+    if (v === undefined && s.timeUp) return;
+    record(s, p, v !== undefined && v === p.ans, v === undefined ? '?' : v);
+  });
+}
+function record(s, p, ok, given) {
+  s.done++; if (ok) s.ok++;
+  s.res.push({ p, ok, given });
+  if (p.id && s.o.srs !== false) A.grade(p.id, ok); else if (p.area) { A.stat(p.area, ok); const L = A.dayLog(); L.r++; if (ok) L.c++; A.save(); }
+  if (!ok) s.wrong.push(p);
+  if (s.o.onAnswer) s.o.onAnswer(p, ok, s);
+}
 function matchAns(p, v) {
   p._scriptMiss = false;
   if (p.type === 'romaji') { const n = x => x.trim().toLowerCase().replace(/\s+/g, ''); return p.ans.map(n).includes(n(v)); }
@@ -149,11 +212,9 @@ function matchAns(p, v) {
 let abortArmed = 0;
 function confirmAbort() { if (Date.now() - abortArmed < 4000) return true; abortArmed = Date.now(); A.toast('Çıkmak için ✕ işaretine tekrar bas (sonuç kaydedilmez)'); return false; }
 function answer(ok, given, btn) {
-  const s = sess, p = s.qs[s.i]; s.ans = { ok, given }; s.done++; if (ok) s.ok++;
-  s.res.push({ p, ok, given });
-  if (p.id && s.o.srs !== false) A.grade(p.id, ok); else if (p.area) { A.stat(p.area, ok); const L = A.dayLog(); L.r++; if (ok) L.c++; A.save(); }
-  if (!ok) { s.wrong.push(p); if (s.o.mode === 'practice' && p.id && !s.requeued.has(p.id)) { s.requeued.add(p.id); s.qs.push(A.qFor(p.id, { listen: p.listen }) || p); } }
-  if (s.o.onAnswer) s.o.onAnswer(p, ok, s);
+  const s = sess, p = s.qs[s.i]; s.ans = { ok, given };
+  if (!ok && s.o.mode === 'practice' && p.id && !s.requeued.has(p.id)) { s.requeued.add(p.id); s.qs.push(A.qFor(p.id, { listen: p.listen }) || p); }
+  record(s, p, ok, given);
   $('#stamp').innerHTML = ok ? '<div class="stamp">正</div>' : '<div class="stamp x">✕</div>';
   if (A.sfx) A.sfx(ok ? 'ok' : 'bad');
   if (!p.type) $$('[data-o]').forEach(b => { const v = p.opts[+b.dataset.o]; if (v === p.ans) b.classList.add('good'); else if (b === btn) b.classList.add('bad'); b.disabled = true; });
@@ -172,6 +233,12 @@ function next() { sess.i++; if (window.scrollY) window.scrollTo(0, 0); renderQ()
 document.addEventListener('keydown', ev => {
   if (!sess || !sess.qs[sess.i] || sess.qs[sess.i].type) return;
   const t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || (t.tagName === 'BUTTON' && ev.key === 'Enter'))) return;
+  if (sess.defer) {
+    if (/^[1-4]$/.test(ev.key)) { const b = document.querySelector(`[data-o="${+ev.key - 1}"]`); if (b) b.click(); }
+    else if (ev.key === 'ArrowRight' && sess.i < sess.qs.length - 1) deferGo(1);
+    else if (ev.key === 'ArrowLeft' && sess.i > 0) deferGo(-1);
+    return;
+  }
   if (sess.ans === null && /^[1-4]$/.test(ev.key)) { const b = document.querySelector(`[data-o="${+ev.key - 1}"]`); if (b) b.click(); }
   else if (sess.ans !== null && ev.key === 'Enter') { ev.preventDefault(); next(); }
 });
@@ -183,12 +250,15 @@ function summarize(s) {
 }
 function endSession(aborted) {
   const s = sess; if (!s) return; sess = null; clearInterval(timerT); A.stopSpeak();
+  if (s.defer && !aborted) gradeDeferred(s);
   const r = summarize(s); r.aborted = !!aborted;
   if (s.timeUp) { r.timeUp = true; r.total = s.qs.length; r.unanswered = s.qs.length - s.done; }
   if (s.o.mode !== 'practice' && aborted) { A.route(); return; }
   const custom = s.o.onDone ? s.o.onDone(r) : null; // onDone sonuç HTML'i ve geçme bilgisini döndürebilir
   const pass = custom && custom.pass !== undefined ? custom.pass : r.pct >= 85;
   if (A.sfx) A.sfx(pass ? 'win' : 'done');
+  // Başarı paylaşımı: yalnız geçilen ve en az 5 soruluk bir oturumdan sonra, kişi isterse (js/rate.js A.shareResult)
+  const canShare = pass && !aborted && r.n >= 5 && !!A.shareResult;
   setTimeout(() => A.checkBadges && A.checkBadges(), 400);
   $('#view').innerHTML = `<div class="sess">
    <div class="genko"><div class="g ${pass ? '' : 'mid'}">${pass ? '合格' : r.pct + '%'}</div>${pass ? '<div class="stamp">正</div>' : ''}</div>
@@ -196,10 +266,13 @@ function endSession(aborted) {
    ${custom && custom.html ? custom.html : `<p class="lead c">${pass ? 'Harika. Yanlışların tekrar listesine eklendi.' : 'Yanlış yaptıkların tekrar listesine eklendi; yarın tekrar karşına çıkacak.'} · ~${r.min} dk</p>`}
    ${A.areaTable(r.areas)}
    ${A.wrongList(r.wrong)}
-   <div class="row c" style="margin-top:18px">${r.wrong.some(w => w.p.id) && s.o.mode === 'practice' ? '<button class="btn pri" id="e-again">Yanlışları tekrar çalış</button>' : ''}<button class="btn ind" id="e-done">${esc(s.o.doneLabel || 'Devam')}</button></div></div>`;
+   <div class="row c" style="margin-top:18px">${r.wrong.some(w => w.p.id) && s.o.mode === 'practice' ? '<button class="btn pri" id="e-again">Yanlışları tekrar çalış</button>' : ''}<button class="btn ind" id="e-done">${esc(s.o.doneLabel || 'Devam')}</button>${canShare ? `<button class="btn ghost" id="e-share">↗ ${TT('Paylaş', 'Share')}</button>` : ''}</div></div>`;
   A.bindSay($('#view')); bindStroke($('#view'));
   const ag = $('#e-again'); if (ag) ag.onclick = () => A.startSession(r.wrong.filter(w => w.p.id).map(w => A.qFor(w.p.id, { listen: w.p.listen })), { title: 'Yanlışlar' });
   $('#e-done').onclick = () => { if (s.o.back && location.hash !== s.o.back) location.hash = s.o.back; else A.route(); };
+  const sh = $('#e-share'); if (sh) sh.onclick = () => A.shareResult({ title: s.o.title, pct: r.pct, mode: s.o.mode });
+  // Oturum bitti: puan isteği (js/rate.js), alışkanlık saati (js/remind.js) ve kimliksiz sayaçlar (js/metrics.js) dinler
+  try { window.dispatchEvent(new CustomEvent('rg-sess-end', { detail: { aborted: !!aborted, mode: s.o.mode, defer: !!s.defer, pct: r.pct, n: r.n, pass: !!pass } })); } catch (e) { }
 }
 A.areaTable = areas => { const e = Object.entries(areas || {}); if (e.length < 2) return ''; return `<table class="atable"><thead><tr><th>Alan</th><th class="num">Doğru</th><th class="num">%</th></tr></thead><tbody>${e.map(([a, x]) => { const p = Math.round(x.ok / x.n * 100); return `<tr class="${p < 60 ? 'weak' : ''}"><td>${esc(AREA[a] || a)}${p < 60 ? ' <span class="pill red">eksik</span>' : ''}</td><td class="num">${x.ok}/${x.n}</td><td class="num">${p}</td></tr>`; }).join('')}</tbody></table>`; };
 A.wrongList = wrong => wrong && wrong.length ? `<details class="card" open><summary>Yanlış cevaplar ve açıklamaları (${wrong.length})</summary><ol class="wl">${wrong.map(w => `<li><div class="jp">${w.p.passage ? '' : w.p.glyph}</div><div><span class="muted">Senin cevabın:</span> ${w.given === '?' ? 'bilmiyorum' : (/\{/.test(w.given) ? A.fmt(w.given) : esc(w.given))} · <span class="muted">Doğru:</span> <b>${/\{/.test(String(w.p.ans)) ? A.fmt(String(w.p.ans)) : esc(Array.isArray(w.p.ans) ? w.p.ans.join(' / ') : w.p.ans)}</b></div>${w.p.ex ? `<div class="ex">💡 ${A.fmt(w.p.ex)}</div>` : ''}</li>`).join('')}</ol></details>` : '';
@@ -272,7 +345,14 @@ A.mockExam = function (opt = {}) {
   const pool = JD.mockPool || {};
   const seen = new Set(A.S.examSeen || []);
   const used = [];
-  const pick = (arr, n, key) => { const fresh = shuffle(arr.filter(x => !seen.has(key(x)))), old = shuffle(arr.filter(x => seen.has(key(x)))); return fresh.concat(old).slice(0, n); };
+  // Aynı soru (aynı cümle/metin) bir denemede iki kez gelmesin: havuzlar ve üretilen sorular çakışabilir, anahtara göre tekilleştir
+  const taken = new Set();
+  const pick = (arr, n, key) => {
+    const fresh = shuffle(arr.filter(x => !seen.has(key(x)))), old = shuffle(arr.filter(x => seen.has(key(x))));
+    const out = [];
+    for (const x of fresh.concat(old)) { if (out.length >= n) break; const k = key(x); if (taken.has(k)) continue; taken.add(k); out.push(x); }
+    return out;
+  };
   const qs = [];
   for (const P of N5.mock.parts) {
     const n = MOCK_COUNT[P.id] || P.items.length;

@@ -14,7 +14,7 @@ import com.getcapacitor.WebViewListener;
 /**
  * Ronin Gakuen Android uygulaması (Capacitor). WebView roningakuen.app sitesini açar (capacitor.config.json → server.url),
  * böylece sitedeki her güncelleme uygulamaya da hemen gelir. Yerel taraf yalnız sitenin yapamadıklarını üstlenir:
- * Google ile giriş, AdMob reklamları, Google Play abonelikleri, durum/gezinme çubuğu renkleri, Play uygulama içi güncelleme ve ana ekran widget'ları (RGWidgets).
+ * Google ile giriş, AdMob reklamları, Google Play abonelikleri, durum/gezinme çubuğu renkleri, Play uygulama içi güncelleme, Play içi değerlendirme ve paylaş menüsü (RGStore) ve ana ekran widget'ları (RGWidgets).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RGSystemPlugin.class);
         registerPlugin(RGUpdatePlugin.class);
         registerPlugin(RGWidgetPlugin.class);
+        registerPlugin(RGStorePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Belleği az (eski) telefonlarda Android, sayfayı çizen WebView sürecini kapatabilir. Bu olay kimse

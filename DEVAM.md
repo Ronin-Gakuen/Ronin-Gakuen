@@ -2,6 +2,30 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: puan isteği, paylaşma, kimliksiz sayaçlar, ilk ders adımları, deneme sınavı (claude/project-thread-1vxtb5)
+- `js/rate.js`: Play uygulama içi değerlendirme (yalnız Android, yerel `RGStorePlugin.java`, `com.google.android.play:review:2.0.2`).
+  Şartların hepsi: başarılı oturum sonu (≥5 soru) ve sonuç ekranında, ≥3 çalışma günü, ≥5 oturum, kurulumdan ≥3 gün, o gün geçiş reklamı yok,
+  son istekten ≥120 gün, toplam ≤3. Ön soru yok (Play kuralı). Neden sorulmadı: `APP.rateWhy()`. Reklam, istekten sonra 90 sn gelmez.
+  Paylaş: `A.share` (Android `RGStore.share` → paylaş menüsü; web Share API; yoksa pano). Sonuç ekranında "Paylaş", Ayarlar → Hakkında'da
+  "Arkadaşına öner" ve "Uygulamayı değerlendir". Yeni yerel eklenti → Android 2.2.0 (versionCode 8) gerekir; eski sürümde puan isteği yok, paylaş panoya düşer.
+- `js/metrics.js` + `worker/metrics.js` (karar K16): `POST /api/m {e:[olay], p:'a'|'w'}` → Firestore `m/{UTC gün}` alanı `olay_p` +1.
+  Kimlik/IP/çerez yok; her olay cihaz başına günde bir (bazıları ömür boyu bir). Olay listesi iki dosyada aynı tutulmalı.
+  Okuma: geliştirici paneli → 📈 Kullanım (`GET /api/m?n=30`, yalnız ADMIN_UID). Ayarlar → Gizlilik'te kapatılabilir; privacy.html güncel.
+  `firestore.rules`'a `m/{id}` kapalı kuralı eklendi (varsayılan zaten kapalı; yayın gerekmez).
+- İlk ders (karar 7): `js/app.js` FIRST_STEPS, ders 1.1'de 3 küçük adım (あ satırı 5 soru → か〜な → は〜ん) + kelimeler/mini sınav.
+  Durum `A.lv().les['1.1'].st`. Ders kimliği ve geçme ölçütü değişmedi. `js/layout.js` adım kartını başlığın altına koyar.
+- Deneme sınavı (`defer: true`, N5 + N4–N1 iki deneme türü): cevap hemen puanlanmaz, Önceki/Sonraki ile değiştirilebilir, doğru cevaplar
+  sonda; boş bırakılan yanlış sayılır (bitirirken uyarır). Süre dolunca boşlar "cevapsız". Aynı soru bir denemede iki kez gelmez.
+- Kullanım sekmesi (emir 16 Ara): misafir/hesaplı sayısı (`guest`/`acct` olayları) ve "nereden geliyorlar" (kaynak ADI: google,
+  discord, direct, jlpt sayfaları, android…; yeni cihaz + günlük ziyaret) + `utm_campaign` etiketleri (`mc/{gün}` ayrı belge).
+  Tam adres/sayfa/arama sözcüğü tutulmaz; gizlilik metni güncellendi. Kişi listesi yok (kimlik tutulmuyor). Android'in Play'den
+  kurulum kaynağı: Play Install Referrer (RGStore.installRef, 2.2.0/vc8; organik = "play"). "Nasıl açıyorlar": via_ (app/pwa/chrome/safari/samsung/firefox/edge/opera/yandex) + os_ ailesi; tam user-agent gönderilmez. Düzeltme: yeni cihazlar "new" sayılmıyordu (bugünün boş günlük kaydı).
+- Hatırlatıcılar (`js/remind.js`, emir 16 Ara: "ortalama 2, en fazla 3"): kişinin yerel saatine göre günde en fazla 3 bildirim.
+  1) seçilen saatte günlük; 2) hâlâ çalışmadıysa ~4 saat sonra "Hâlâ vaktin var" (yalnız dün/bugün çalışmış kişiye, en geç 19:30);
+  3) yalnız akşam seri/dostluk serisi uyarısı ("serin bitiyor… yenile", 20:30–22:00). Çalışınca günün kalanı iptal. Kimlikler ID0+k*3+yuva. Bildirim söylediği yere açılır (ders → o ders). Alışkanlık saati (son 14 gün) yalnız ÖNERİLİR.
+- İçerik: N4 okunuş alanları (n4v13/79/234/308/433/482/551/584/591), N2 n2v123, N5 v212 キロ → キロメートル (v211 キロ kaldı).
+- `rg-sess-end` olayı (js/engine.js) oturum bitince {aborted, mode, defer, pct, n, pass} verir.
+
 ## 16 Aralık: giriş yapmışken açılışta giriş ekranı (claude/project-thread-nmwqfy)
 - Neden: hızlı açılıştan (PR 56) sonra betikler Firebase oturumu geri gelmeden bitiyor; `js/story.js` DOMContentLoaded'da Bugün'ü
   yeniden çiziyor, `js/account.js`'in yönlendirmesi oturumu yok sanıp `#login`'e atıyordu (hesap yüklenince düzeliyordu).

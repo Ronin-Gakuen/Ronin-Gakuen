@@ -47,6 +47,7 @@ section[hidden]{display:none}a{color:var(--red)}
 
 <h3>3. Anonim kullanım istatistiği</h3>
 <p>Uygulama açıkken yaklaşık 10 dakikada bir, rastgele üretilmiş bir cihaz kimliğiyle şu bilgiler kaydedilir: son görülme zamanı, ilk açılış zamanı, platform türü (PC / Android / iOS), arayüz dili, giriş yapılıp yapılmadığı, uygulamanın yüklü (PWA) olarak açılıp açılmadığı ve sürüm. Ad, e-posta, IP adresi ya da konum bu kayda yazılmaz. Amaç, kaç kişinin hangi platformda kullandığını görmektir.</p>
+<p>Ayrıca uygulamanın hangi adımında zorlanıldığını görmek için <b>kimliksiz günlük sayaçlar</b> tutulur: "bugün açıldı", "ilk ders bitti", "ertesi gün geri gelindi" gibi bir olay olduğunda sunucuda o günün sayısı bir artar. Bu sayaçlara hiçbir kimlik (kullanıcı, cihaz), IP adresi, ilerleme ya da çerez eklenmez; her olay bir cihazdan günde en fazla bir kez gider. Günün ilk açılışında yalnız <b>nereden gelindiğinin adı</b> (ör. "Google", "Discord", "doğrudan" ya da bağlantıdaki kampanya etiketi) hangi yolla açıldığı (Android uygulaması, ana ekrana eklenmiş site ya da tarayıcı ailesi, ör. "Chrome"; işletim sistemi ailesi, ör. "Android"; Android uygulamasında Google Play'in kurulum bilgisinden yalnız kaynak adı) ve hesapla mı misafir olarak mı kullanıldığı da aynı şekilde sayılır; tam adres, ziyaret edilen sayfa ya da arama sözcüğü tutulmaz. Ayarlar → Gizlilik → "Kimliksiz kullanım istatistiği" ile kapatabilirsin.</p>
 
 <h3>3a. Hukuki sebepler</h3>
 <ul>
@@ -122,6 +123,7 @@ section[hidden]{display:none}a{color:var(--red)}
 
 <h3>3. Anonymous usage statistics</h3>
 <p>While the app is open, about every 10 minutes the following is recorded under a randomly generated device ID: last seen time, first opened time, platform type (PC / Android / iOS), interface language, whether you are signed in, whether the app runs installed (PWA), and the version. No name, email, IP address or location is written to this record. The purpose is to see how many people use the app and on which platforms.</p>
+<p>We also keep <b>anonymous daily counters</b> to see where people get stuck: when an event such as "opened today", "first lesson finished" or "came back the next day" happens, that day's count goes up by one on the server. No identity (user or device), IP address, progress or cookie is attached; each event is sent at most once a day from a device. On the first open of the day, only the <b>name of where you came from</b> (e.g. "Google", "Discord", "direct" or a campaign tag in the link) how it was opened (Android app, site added to the home screen or browser family such as "Chrome"; operating system family such as "Android"; in the Android app only the source name from Google Play's install information) and whether you use an account or a guest profile are counted the same way; no full address, visited page or search term is kept. You can turn this off in Settings → Privacy → "Anonymous usage counts".</p>
 
 <h3>3a. Legal bases</h3>
 <ul>

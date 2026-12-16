@@ -432,3 +432,8 @@ body.pg-sess .sess .s-nextrow.live{position:sticky;bottom:calc(var(--rg-banner-h
 }
 @keyframes pgsheet{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#modal .mbox{animation:none}}
+/* deneme sınavı: seçilen şık (doğru/yanlış sınav sonunda görünür), Önceki/Sonraki */
+body.pg-sess .sess .opts .btn.opt.sel{border-color:var(--rg-indigo,var(--indigo));background:color-mix(in srgb,var(--rg-indigo,var(--indigo)) 14%,var(--rg-surface));box-shadow:inset 0 0 0 2px var(--rg-indigo,var(--indigo));font-weight:700}
+body.pg-sess .sess .s-dnav{gap:10px}
+body.pg-sess .sess .s-dnav .btn{flex:1 1 0;max-width:260px;min-height:52px;justify-content:center}
+@media (max-width:760px){body.pg-sess .sess>.row.c.s-dnav{flex-direction:row}}
