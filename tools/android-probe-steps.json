@@ -102,5 +102,72 @@
  {
   "name": "kana-overflow",
   "js": "(()=>{const W=document.documentElement.clientWidth;const o=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&r.right>W+1&&getComputedStyle(e).position!=='fixed')o.push((e.id?'#'+e.id:'')+'.'+String(e.className).slice(0,40)+' '+e.tagName+' r='+Math.round(r.right));if(o.length>15)break}return {W,iw:innerWidth,sw:document.documentElement.scrollWidth,bw:document.body.scrollWidth,sx:scrollX,sh:document.documentElement.scrollHeight,ih:innerHeight,o}})()"
+ },
+ {
+  "name": "plugin-system",
+  "js": "(async()=>{try{const P=(window.Capacitor&&Capacitor.Plugins||{});return await Promise.race([(P.RGSystem.info()),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 8s')),8000))])}catch(e){return 'ERR '+(e&&e.message||e)}})()"
+ },
+ {
+  "name": "plugin-update",
+  "js": "(async()=>{try{const P=(window.Capacitor&&Capacitor.Plugins||{});return await Promise.race([(P.RGUpdate.check()),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 8s')),8000))])}catch(e){return 'ERR '+(e&&e.message||e)}})()"
+ },
+ {
+  "name": "plugin-widget",
+  "js": "(async()=>{try{const P=(window.Capacitor&&Capacitor.Plugins||{});return await Promise.race([(P.RGWidget&&P.RGWidget.info?P.RGWidget.info():'yok'),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 8s')),8000))])}catch(e){return 'ERR '+(e&&e.message||e)}})()"
+ },
+ {
+  "name": "plugin-notif",
+  "js": "(async()=>{try{const P=(window.Capacitor&&Capacitor.Plugins||{});return await Promise.race([(P.LocalNotifications.checkPermissions()),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 8s')),8000))])}catch(e){return 'ERR '+(e&&e.message||e)}})()"
+ },
+ {
+  "name": "plugin-app",
+  "js": "(async()=>{try{const P=(window.Capacitor&&Capacitor.Plugins||{});return await Promise.race([(P.App.getInfo()),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout 8s')),8000))])}catch(e){return 'ERR '+(e&&e.message||e)}})()"
+ },
+ {
+  "name": "lesson",
+  "js": "location.hash='#lesson-1-1','ok'"
+ },
+ {
+  "sleep": 4
+ },
+ {
+  "adbshot": "07-lesson"
+ },
+ {
+  "name": "decks",
+  "js": "location.hash='#decks','ok'"
+ },
+ {
+  "sleep": 3
+ },
+ {
+  "adbshot": "08-decks"
+ },
+ {
+  "name": "premium",
+  "js": "location.hash='#premium','ok'"
+ },
+ {
+  "sleep": 3
+ },
+ {
+  "adbshot": "09-premium"
+ },
+ {
+  "name": "settings",
+  "js": "location.hash='#settings','ok'"
+ },
+ {
+  "sleep": 3
+ },
+ {
+  "adbshot": "10-settings"
+ },
+ {
+  "name": "alive",
+  "js": "({href:location.href,errs:(window.__rgErrs||[]).length,view:(document.getElementById('view')||{}).innerText?.length||0})"
+ },
+ {
+  "adb": "shell dumpsys meminfo app.roningakuen.twa | head -25"
  }
 ]

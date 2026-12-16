@@ -8,7 +8,8 @@
   },
   "android": {
     "appendUserAgent": "RoninGakuenApp/Android",
-    "backgroundColor": "#FFFFFF"
+    "backgroundColor": "#FFFFFF",
+    "minWebViewVersion": 80
   },
   "plugins": {
     "SystemBars": {
