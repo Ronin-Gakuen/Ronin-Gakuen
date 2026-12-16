@@ -315,3 +315,9 @@ a.pst{text-decoration:none;color:inherit}
 .rg-jx-n{font-weight:800;font-size:20px;color:var(--red,#d33)}
 .rg-jx select{margin-left:4px}
 .rg-jx{grid-column:1/-1}
+/* zayıf noktalar: bölüm çubukları */
+.rg-wka{display:grid;gap:6px;margin-top:8px}
+.rg-wka-r{display:grid;grid-template-columns:80px 1fr 44px;gap:8px;align-items:center;color:inherit;text-decoration:none;padding:2px 4px;border-radius:8px}
+.rg-wka-r .rg-nlv-bar{margin:0}
+.rg-wka-r.worst{background:color-mix(in srgb,var(--red,#d33) 10%,transparent)}
+.rg-wka-r b{text-align:right}

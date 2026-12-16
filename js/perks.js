@@ -117,10 +117,45 @@ function sessOpts(o) { return Object.assign({ onAnswer: (p, ok) => bankAnswer(p,
 
 /* ================= zayıf noktalar ================= */
 const KINDS = [['kana', 'Kana', 'Kana'], ['kanji', 'Kanji', 'Kanji'], ['word', 'Kelime', 'Vocabulary'], ['gram', 'Gramer', 'Grammar']];
-const weakScore = it => (it.e || 0) * 2 + (3 - Math.min(it.b || 0, 3)) + (it.n ? (it.e || 0) / it.n * 3 : 0);
+// Zayıflık bugünkü duruma göre: hiç yanlış yapılmamış öğe zayıf değildir; yanlış yapılmış öğe, hafızada oturana kadar
+// (FSRS kararlılığı 14 günü geçene ve hatırlama %85'in üstüne çıkana kadar) listede kalır, sonra kendiliğinden düşer.
+const recallOf = id => { try { return A.fsrs ? A.fsrs.recall(id) : null; } catch (e) { return null; } };
+const stabOf = id => { try { return A.fsrs ? A.fsrs.stability(id) : 0; } catch (e) { return 0; } };
+const isWeak = (id, it) => {
+  if (!(it.e > 0) || !(it.n > 0)) return false;
+  const r = recallOf(id), st = stabOf(id);
+  if (A.fsrs) return (it.b || 0) <= 1 || (r != null && r < 0.85) || st < 14;
+  return (it.e || 0) >= 2 || (it.b || 0) <= 3;
+};
+const weakScore = (id, it) => { const r = recallOf(id); return (r == null ? 0.5 : 1 - r) * 4 + ((it.b || 0) <= 1 ? 2 : 0) + Math.min(it.e || 0, 6) * 0.5 + ((A.fsrs && A.fsrs.difficulty(id)) || 5) / 5; };
 function weakList() {
-  return Object.entries(A.S.items || {}).filter(([id, it]) => ITEM[id] && KINDS.some(k => k[0] === ITEM[id].kind) && ((it.e || 0) >= 2 || ((it.e || 0) >= 1 && (it.b || 0) <= 3)))
-    .sort((a, b) => weakScore(b[1]) - weakScore(a[1])).map(([id, it]) => ({ id, it, kind: ITEM[id].kind, lv: ITEM[id].kind === 'kana' ? 'kana' : lvOf(id) }));
+  return Object.entries(A.S.items || {}).filter(([id, it]) => ITEM[id] && KINDS.some(k => k[0] === ITEM[id].kind) && isWeak(id, it))
+    .map(([id, it]) => ({ id, it, sc: weakScore(id, it), kind: ITEM[id].kind, lv: ITEM[id].kind === 'kana' ? 'kana' : lvOf(id) })).sort((a, b) => b.sc - a.sc);
+}
+// neden zayıf: kısa açıklama
+const whyWeak = (id, it) => {
+  const r = recallOf(id), p = [];
+  if ((it.b || 0) <= 1) p.push(T('son cevabın yanlıştı', 'last answer was wrong'));
+  if (r != null) p.push(T(`şu an hatırlama %${Math.round(r * 100)}`, `recall now ${Math.round(r * 100)}%`));
+  p.push(T(`${it.e} yanlış / ${it.n} cevap`, `${it.e} wrong / ${it.n} answers`));
+  return p.join(' · ');
+};
+// alan bazında son 60 cevabın doğruluğu (okuma ve dinleme dahil)
+const AREAS_W = [['kn', 'Kana', 'Kana', '#kana'], ['v', 'Kelime', 'Vocabulary', '#vocab'], ['k', 'Kanji', 'Kanji', '#kanji'], ['g', 'Gramer', 'Grammar', '#lessons'], ['rd', 'Okuma', 'Reading', '#reading'], ['ls', 'Dinleme', 'Listening', '#listening']];
+function areaRows() {
+  const H = A.S.hist || {};
+  return AREAS_W.map(([a, tr, en, href]) => { const h = H[a] || []; return { a, name: T(tr, en), href, n: h.length, p: h.length ? Math.round(h.reduce((x, y) => x + y, 0) / h.length * 100) : null }; });
+}
+// gelişim: zayıf öğe sayısının günlük kaydı (son 30 gün)
+function noteWeak(n) { const h = A.S.wkHist || (A.S.wkHist = []); const d = today(); const last = h[h.length - 1]; if (last && last.d === d) last.n = n; else h.push({ d, n }); if (h.length > 30) h.splice(0, h.length - 30); }
+function trend(n) {
+  const h = A.S.wkHist || [], wk = new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv-SE');
+  const old = h.filter(x => x.d <= wk).pop() || (h[0] && h[0].d < today() ? h[0] : null);
+  if (!old) return '';
+  const diff = n - old.n;
+  return diff < 0 ? `<p class="sm">📉 ${T(`Zayıf öğe sayın ${old.n} → ${n}: ${-diff} tanesi artık oturdu. Böyle devam!`, `Weak items ${old.n} → ${n}: ${-diff} are now solid. Keep going!`)}</p>`
+    : diff > 0 ? `<p class="sm">📈 ${T(`Zayıf öğe sayın ${old.n} → ${n}. Yeni öğrendiklerinde yanlışlar normaldir; buradaki testi haftada birkaç kez yap.`, `Weak items ${old.n} → ${n}. New material brings mistakes; drill here a few times a week.`)}</p>`
+      : `<p class="sm">${T(`Zayıf öğe sayın bir haftadır ${n}.`, `Weak items unchanged at ${n} for a week.`)}</p>`;
 }
 const glyphOf = id => { const x = ITEM[id]; if (!x) return ''; return x.kind === 'kana' ? x.ch : x.kind === 'kanji' ? x.ch : x.kind === 'word' ? x.w : A.plain(String(x.q || '')).slice(0, 18) + '…'; };
 const meanOf = id => { const x = ITEM[id]; if (!x) return ''; return x.kind === 'kana' ? (x.ro || [])[0] : x.kind === 'gram' ? x.a : x.tr; };
@@ -129,7 +164,7 @@ V.zayif = {
   html() {
     return `<div class="crumbs"><a href="#exams">${T('Sınavlar', 'Exams')}</a></div>
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${T('Zayıf noktaların', 'Your weak spots')}</h2>${tag()}</div>
-    <p class="lead">${T('En çok yanlış yaptığın kana, kanji, kelime ve gramer soruları ile deneme sınavlarında kaçırdığın sorulardan sana özel bir test kurar. Önce en çok zorlandıkların gelir; doğru cevapladıkça listeden düşerler.', 'Builds a test just for you from the kana, kanji, words and grammar you miss most and from mock exam questions you got wrong. The hardest come first; they drop off as you get them right.')}</p>
+    <p class="lead">${T('En çok yanlış yaptığın kana, kanji, kelime ve gramer soruları ile deneme sınavlarında kaçırdığın sorulardan sana özel bir test kurar. Önce en çok zorlandıkların gelir; bir öğe hafızanda oturunca (birkaç gün arayla doğru cevaplayınca) listeden kendiliğinden düşer.', 'Builds a test just for you from the kana, kanji, words and grammar you miss most and from mock exam questions you got wrong. The hardest come first; they drop off as you get them right.')}</p>
     <div id="wk-box"><p class="muted">${T('Hazırlanıyor…', 'Preparing…')}</p></div>`;
   },
   bind() {
@@ -147,8 +182,12 @@ function draw() {
     return;
   }
   const chk = (v, label, n) => `<label class="chk rg-kchk"><input type="checkbox" name="wk-k" value="${v}" ${n ? 'checked' : 'disabled'}> ${esc(label)} <span class="muted">(${n})</span></label>`;
-  const top = W.slice(0, 12);
-  $('#wk-box').innerHTML = `<div class="card">
+  const top = W.slice(0, 12), AR = areaRows().filter(x => x.n >= 5), worst = AR.filter(x => x.p < 80).sort((a, b) => a.p - b.p)[0];
+  noteWeak(W.length); A.save();
+  const areaHtml = AR.length ? `<div class="card"><b>${T('Bölümlere göre (son 60 cevap)', 'By section (last 60 answers)')}</b>
+    <div class="rg-wka">${AR.map(x => `<a class="rg-wka-r ${worst && x.a === worst.a ? 'worst' : ''}" href="${x.href}"><span>${esc(x.name)}</span><span class="rg-nlv-bar"><i style="width:${x.p}%;background:${x.p >= 80 ? 'var(--green,#2a9d5b)' : x.p >= 60 ? '#e0a106' : 'var(--red,#d33)'}"></i></span><b>%${x.p}</b></a>`).join('')}</div>
+    ${worst ? `<p class="sm" style="margin:6px 0 0">${T(`En zayıf bölümün: <b>${esc(worst.name)}</b>. ${worst.a === 'rd' || worst.a === 'ls' ? 'Bu bölüm tek tek kartla değil, metinle çalışılır: satıra dokunarak oku ya da dinle, sonra soruları çöz.' : 'Aşağıdaki testte bu türü seçili tut.'}`, `Weakest section: <b>${esc(worst.name)}</b>.`)}</p>` : ''}${trend(W.length)}</div>` : trend(W.length);
+  $('#wk-box').innerHTML = areaHtml + `<div class="card">
     <fieldset class="rg-fs"><legend>${T('Neleri çalışalım?', 'What to practise?')}</legend>
     ${KINDS.map(k => chk(k[0], T(k[1], k[2]), cnt(k[0]))).join('')}
     ${chk('bank', T('Deneme sınavı yanlışları', 'Mock exam mistakes'), B.length)}</fieldset>
@@ -159,8 +198,8 @@ function draw() {
     <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="wk-go">${T('Özel testi başlat', 'Start my drill')}</button></div>
     <p class="muted sm" id="wk-msg" role="status"></p></div>
     ${top.length ? `<h3>${T('En çok zorlandıkların', 'What you struggle with most')}</h3>
-    <div class="scroll"><table class="atable"><thead><tr><th>${T('Öğe', 'Item')}</th><th>${T('Anlam / cevap', 'Meaning / answer')}</th><th class="num">${T('Yanlış', 'Misses')}</th><th>${T('Seviye', 'Level')}</th></tr></thead><tbody>
-    ${top.map(x => `<tr><td class="jp">${esc(glyphOf(x.id))}</td><td>${esc(A.plain(String(meanOf(x.id) || '')).slice(0, 60))}</td><td class="num">${x.it.e || 0}</td><td>${esc(x.lv === 'kana' ? 'Kana' : x.lv)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="scroll"><table class="atable"><thead><tr><th>${T('Öğe', 'Item')}</th><th>${T('Anlam / cevap', 'Meaning / answer')}</th><th>${T('Neden', 'Why')}</th><th>${T('Seviye', 'Level')}</th></tr></thead><tbody>
+    ${top.map(x => `<tr><td class="jp">${esc(glyphOf(x.id))}</td><td>${esc(A.plain(String(meanOf(x.id) || '')).slice(0, 60))}</td><td class="sm muted">${esc(whyWeak(x.id, x.it))}</td><td>${esc(x.lv === 'kana' ? 'Kana' : x.lv)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${B.length ? `<p class="muted sm">${T(`Deneme yanlışları: ${B.length} soru. Bir soru iki kez doğru cevaplanınca listeden çıkar.`, `Mock exam mistakes: ${B.length} questions. A question leaves the list after two correct answers.`)} <button type="button" class="btn sm ghost" id="wk-clear">${T('Listeyi temizle', 'Clear list')}</button></p>` : ''}
     <p class="muted sm">${T('İpucu: kelimelerden kendi desteni kurmak için', 'Tip: to build your own deck from these words, see')} <a href="#decks">${T('Destelerim', 'My decks')}</a>.</p>`;
   $('#wk-go').onclick = () => {
@@ -468,7 +507,7 @@ function drawDeck(d, keep) {
   const st = deckStats(d), todayN = todayQueue(d).length, srsOn = !A.fsrs || A.fsrs.on();
   let rows = d.w.map(info).filter(Boolean);
   if (sortBy === 'jp') rows.sort((a, b) => a.rd.localeCompare(b.rd, 'ja'));
-  else if (sortBy === 'weak') rows.sort((a, b) => weakScore(A.S.items[b.id] || {}) - weakScore(A.S.items[a.id] || {}));
+  else if (sortBy === 'weak') rows.sort((a, b) => weakScore(b.id, A.S.items[b.id] || {}) - weakScore(a.id, A.S.items[a.id] || {}));
   else if (sortBy === 'due') rows.sort((a, b) => ((A.S.items[a.id] || {}).due || '9') < ((A.S.items[b.id] || {}).due || '9') ? -1 : 1);
   const tabs = [['ara', T('Ara', 'Search')], ['yaz', T('Kendin yaz', 'Write your own')], ['toplu', T('Toplu ekle', 'Bulk add')]];
   $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="dk-back">← ${T('Tüm desteler', 'All decks')}</button></p>
@@ -515,7 +554,7 @@ function drawDeck(d, keep) {
     const which = $('#dk-which').value, max = +$('#dk-max').value, t = today();
     let ids = d.w.filter(id => ITEM[id]);
     if (which === 'due') ids = ids.filter(id => !A.S.items[id] || (A.S.items[id].b > 0 && A.S.items[id].due <= t));
-    ids = which === 'rand' ? shuffle(ids) : ids.slice().sort((a, b) => weakScore(A.S.items[b] || {}) - weakScore(A.S.items[a] || {}));
+    ids = which === 'rand' ? shuffle(ids) : ids.slice().sort((a, b) => weakScore(b, A.S.items[b] || {}) - weakScore(a, A.S.items[a] || {}));
     return ids.slice(0, max);
   };
   $('#dk-today').onclick = () => { const ids = todayQueue(d); if (ids.length) study(d, ids, $('#dk-dir').value, true); };
@@ -696,7 +735,7 @@ const isNew = id => !(A.S.items[id] && A.S.items[id].n > 0);
 function todayQueue(d) {
   const t = today(), F = A.fsrs, ids = d.w.filter(id => ITEM[id]);
   const due = ids.filter(id => !isNew(id) && A.S.items[id].due <= t)
-    .sort((a, b) => (F ? (F.recall(a) || 0) - (F.recall(b) || 0) : weakScore(A.S.items[b]) - weakScore(A.S.items[a])));
+    .sort((a, b) => (F ? (F.recall(a) || 0) - (F.recall(b) || 0) : weakScore(b, A.S.items[b] || {}) - weakScore(a, A.S.items[a] || {})));
   const fresh = ids.filter(isNew).slice(0, newLeft(d));
   const q = []; let k = 0;
   due.forEach((id, i) => { q.push(id); if (i % 3 === 2 && k < fresh.length) q.push(fresh[k++]); });

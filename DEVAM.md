@@ -449,3 +449,8 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 ## 2026-12-16 · JLPT sınav programı (Aşama C)
 - js/examplan.js: settings.jlptExam = {d, L}. Sonraki iki sınav günü Temmuz/Aralık ilk Pazar'dan hesaplanır, "Başka tarih" de seçilebilir. Program sayfasında (N5 ve N4–N1, hero'dan sonra; .pg-main grid'inde grid-column:1/-1) tam kart: geri sayım, programda kalan gün / sınava kalan gün oranıyla yetişir mi (🟢/🟡/🔴, gerekirse önerilen günlük dakika), döneme göre ipucu, Deneme sınavı ve Zayıf noktalar bağlantıları. Bugün sayfasında (hedef JLPT/ikisi ve tarih seçiliyse) kısa kart. Yeni menü maddesi yok.
 - Türkiye'de JLPT'nin hangi dönemlerde yapıldığı doğrulanamadı (jlpt.jp bakımdaydı); kart kullanıcıya Japonya Vakfı'ndan kontrol etmesini söylüyor.
+
+## 2026-12-16 · Zayıf noktalar yenilendi
+- Eski ölçüt (toplam yanlış e≥2) hiç azalmadığı için bir öğe bir kez zayıf sayılınca sonsuza kadar listede kalıyordu. Yeni isWeak: en az bir yanlış + (son cevap yanlış ya da FSRS hatırlama < %85 ya da kararlılık < 14 gün); oturunca kendiliğinden düşer. Sıralama: düşük hatırlama, son yanlış, zorluk.
+- Bölüm paneli: A.S.hist (son 60 cevap) ile kana/kelime/kanji/gramer/okuma/dinleme doğruluğu, en zayıf bölüm ve ilgili sayfaya bağlantı.
+- "Neden" sütunu (son cevap yanlış · hatırlama % · yanlış/cevap) ve gelişim satırı (A.S.wkHist, 30 gün; bir hafta önceye göre).
