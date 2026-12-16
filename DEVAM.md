@@ -16,8 +16,9 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Durum `A.lv().les['1.1'].st`. Ders kimliği ve geçme ölçütü değişmedi. `js/layout.js` adım kartını başlığın altına koyar.
 - Deneme sınavı (`defer: true`, N5 + N4–N1 iki deneme türü): cevap hemen puanlanmaz, Önceki/Sonraki ile değiştirilebilir, doğru cevaplar
   sonda; boş bırakılan yanlış sayılır (bitirirken uyarır). Süre dolunca boşlar "cevapsız". Aynı soru bir denemede iki kez gelmez.
-- Hatırlatıcılar (`js/remind.js`): normalde günde en fazla 1 bildirim; akşam seri uyarısı ancak o gün hatırlatma gitmediyse ya da seri ≥7
-  ya da dostluk serisi varsa ikinci olur. Bildirim söylediği yere açılır (ders → o ders). Alışkanlık saati (son 14 gün) yalnız ÖNERİLİR.
+- Hatırlatıcılar (`js/remind.js`, emir 16 Ara: "ortalama 2, en fazla 3"): kişinin yerel saatine göre günde en fazla 3 bildirim.
+  1) seçilen saatte günlük; 2) hâlâ çalışmadıysa ~4 saat sonra "Hâlâ vaktin var" (yalnız dün/bugün çalışmış kişiye, en geç 19:30);
+  3) yalnız akşam seri/dostluk serisi uyarısı ("serin bitiyor… yenile", 20:30–22:00). Çalışınca günün kalanı iptal. Kimlikler ID0+k*3+yuva. Bildirim söylediği yere açılır (ders → o ders). Alışkanlık saati (son 14 gün) yalnız ÖNERİLİR.
 - İçerik: N4 okunuş alanları (n4v13/79/234/308/433/482/551/584/591), N2 n2v123, N5 v212 キロ → キロメートル (v211 キロ kaldı).
 - `rg-sess-end` olayı (js/engine.js) oturum bitince {aborted, mode, defer, pct, n, pass} verir.
 

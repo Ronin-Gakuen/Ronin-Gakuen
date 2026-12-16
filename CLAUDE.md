@@ -32,7 +32,7 @@ Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Comm
   (`bugun`, `ders-`, `kelime`). Çeviri `js/core.js` → `A.rt()` / `A.enHash()`.
 - `js/`: `core.js` (durum, kayıt, tekrar), `app.js` (N5), `levels.js` (N4–N1), `hub.js` + `today.js` (Bugün),
   `path.js` (Yolculuk), `learn.js` + `titles.js` (yeterlilik, rütbe), `league.js` (sıralama), `nav.js` + `layout.js`
-  (menü, sayfa yerleşimi), `ads.js`, `premium.js`, `native.js` (Android köprüsü), `remind.js` (isteğe bağlı çalışma hatırlatıcıları; Android'de yerel bildirim; normalde günde en fazla 1), `rate.js` (Play puan isteği: seyrek ve şartlı; paylaş düğmesi),
+  (menü, sayfa yerleşimi), `ads.js`, `premium.js`, `native.js` (Android köprüsü), `remind.js` (isteğe bağlı çalışma hatırlatıcıları; Android'de yerel bildirim; yerel saate göre günde genelde 1–2, en fazla 3; 3. yalnız seri/dostluk serisi uyarısı), `rate.js` (Play puan isteği: seyrek ve şartlı; paylaş düğmesi),
   `metrics.js` (kimliksiz günlük sayaçlar → `/api/m`, kişisel veri yok; geliştirici paneli → Kullanım), `feedback.js`, `community.js`.
 - **`js/account.js` kaynaksız, küçültülmüş Firebase paketi:** yalnız küçük nokta düzeltmesi, yeniden yazılmaz.
 - `data/`: içerik (n5-*, lv-n1..n4-*, `story.js`, i18n). İçerik ve ilerleme verisi onaysız değişmez.
