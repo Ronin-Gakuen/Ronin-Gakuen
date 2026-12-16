@@ -310,3 +310,8 @@ a.pst{text-decoration:none;color:inherit}
 .rg-nlv-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:6px}
 .rg-nlv-bar i{display:block;height:100%;background:var(--indigo,#4b5bd6);border-radius:99px}
 .rg-nlv-how{margin-top:2px}.rg-nlv-how summary{cursor:pointer;text-decoration:underline dotted}
+/* JLPT sınav programı kartı */
+.rg-jx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rg-jx-n{font-weight:800;font-size:20px;color:var(--red,#d33)}
+.rg-jx select{margin-left:4px}
+.rg-jx{grid-column:1/-1}

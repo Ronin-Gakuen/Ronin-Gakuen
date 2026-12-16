@@ -445,3 +445,7 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 
 ## 2026-12-16 · Soru kütüphanesi: boşluk doldurma (Aşama E)
 - engine.js A.clozeOf(v): kelimenin örnek cümlesinde sözlük biçimiyle geçtiği yeri boşluk yapar (furigana korunur, yakut parçası kelimeyle tam örtüşmezse soru üretmez). qWord otomatik modda %25 'cloze' sorar; cümlenin çevirisi ipucu olarak altta. N5'te 751 kelimenin 548'i uygun; N4–N1 ve sözlük (jm:) örnekli kelimeler de.
+
+## 2026-12-16 · JLPT sınav programı (Aşama C)
+- js/examplan.js: settings.jlptExam = {d, L}. Sonraki iki sınav günü Temmuz/Aralık ilk Pazar'dan hesaplanır, "Başka tarih" de seçilebilir. Program sayfasında (N5 ve N4–N1, hero'dan sonra; .pg-main grid'inde grid-column:1/-1) tam kart: geri sayım, programda kalan gün / sınava kalan gün oranıyla yetişir mi (🟢/🟡/🔴, gerekirse önerilen günlük dakika), döneme göre ipucu, Deneme sınavı ve Zayıf noktalar bağlantıları. Bugün sayfasında (hedef JLPT/ikisi ve tarih seçiliyse) kısa kart. Yeni menü maddesi yok.
+- Türkiye'de JLPT'nin hangi dönemlerde yapıldığı doğrulanamadı (jlpt.jp bakımdaydı); kart kullanıcıya Japonya Vakfı'ndan kontrol etmesini söylüyor.
