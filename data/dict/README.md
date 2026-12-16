@@ -13,4 +13,4 @@ Bu klasördeki veri **CC BY-SA 4.0** lisanslıdır (uygulamanın geri kalanı bu
 
 ## tr.json
 
-JMdict kimliği → Türkçe anlam. Sözlükteki 30.000 kelimeden uygulamanın 30.000 kelimenin tamamı Türkçe: 6.901'i uygulamanın kendi JLPT kartlarındaki Türkçeden alındı, kalan 23.099'u Ronin Gakuen tarafından yazıldı (2026-12-16; ilk 1.462 ayrıca denetlendi). Kaba, argo ve aşağılayıcı kelimeler parantez içinde etiketlidir ve hazır setlere girmez (JMdict anlamlarından türetildiği için aynı lisans: CC BY-SA 4.0).
+JMdict kimliği → Türkçe anlam. Sözlükteki 30.000 kelimenin tamamı Türkçe: 6.901'i uygulamanın kendi JLPT kartlarındaki Türkçeden alındı, kalan 23.099'u Ronin Gakuen tarafından yazıldı (2026-12-16; ilk 1.462 ayrıca denetlendi). Kaba, argo ve aşağılayıcı kelimeler parantez içinde etiketlidir ve hazır setlere girmez (JMdict anlamlarından türetildiği için aynı lisans: CC BY-SA 4.0).
