@@ -55,8 +55,9 @@
 .rg-ad small{display:block;opacity:.55;font-size:11px;margin-bottom:4px}
 .rg-ad a.rg-ad-premium{font-size:12px;opacity:.75}
 html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
-#rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--card,#fff);color:inherit;
-border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--rg-surface,var(--paper,#fff));color:var(--rg-ink,var(--ink,#1a1a1a));
+border:1px solid var(--rg-line-strong,var(--line,#ccc));border-radius:var(--rg-r-lg,12px);padding:14px 16px;box-shadow:0 10px 32px rgba(0,0,0,.28);font-size:14px;line-height:1.5}
+#rg-ad-consent a{color:var(--rg-red-ink,var(--red));text-decoration:underline}
 #rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 body.rg-banner #view{padding-bottom:calc(var(--rg-banner-h,0px) + 8px)}
 body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banner #rg-ad-consent{margin-bottom:var(--rg-banner-h,0px)}`;
