@@ -1,0 +1,54 @@
+# IndexNow: main'e giren her değişiklikten sonra değişen sayfaları Bing'e (ve diğer IndexNow motorlarına) bildirir.
+# Cloudflare yayını birkaç dakika sürdüğü için önce anahtar dosyasının canlıda göründüğünü bekler.
+# Elle çalıştırma (Actions → IndexNow → Run workflow) site haritasındaki bütün adresleri gönderir.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'jlpt/**'
+      - 'en/**'
+      - 'hiragana/**'
+      - 'katakana/**'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'sitemap.xml'
+      - '*.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Yayının bitmesini bekle
+        run: |
+          KEY=$(ls | grep -E '^[0-9a-f]{32}\.txt$' | head -1)
+          sleep 90
+          for i in $(seq 1 30); do
+            if [ "$(curl -fsS "https://roningakuen.app/$KEY" 2>/dev/null)" = "${KEY%.txt}" ]; then echo "Anahtar canlıda"; exit 0; fi
+            sleep 20
+          done
+          echo "Anahtar dosyası canlıda görünmedi"; exit 1
+      - name: Değişen sayfaları bildir
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node tools/indexnow.mjs --all; exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          # Anahtar dosyası yeni eklendiyse (ilk kurulum) bütün siteyi gönder.
+          if echo "$CHANGED" | grep -qE '^[0-9a-f]{32}\.txt$'; then node tools/indexnow.mjs --all; exit 0; fi
+          node tools/indexnow.mjs $(echo "$CHANGED" | grep -E '\.html$' || true)

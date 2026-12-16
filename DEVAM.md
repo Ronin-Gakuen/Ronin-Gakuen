@@ -2,6 +2,13 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: Bing ve IndexNow (claude/bing-indexnow)
+- Site Bing Web Yöneticisi Araçları'na Search Console'dan aktarıldı (site haritasıyla). msvalidate etiketi gerekmiyor.
+- IndexNow: kökte `abbf0d77f8e6c4b507dab874fa2077f0.txt` anahtar dosyası (silme, adını değiştirme). `tools/indexnow.mjs` değişen sayfaları
+  api.indexnow.org'a bildirir; `.github/workflows/indexnow.yml` main'e her girişte yayını bekleyip çalışır, ilk seferde bütün siteyi gönderir.
+  Elle: Actions → IndexNow → Run workflow (bütün site haritası). Yerelde deneme: `node tools/indexnow.mjs --dry --all`.
+- llms.txt'deki "mock exams" ifadesi mağaza metniyle uyumlu olarak "JLPT-style practice tests" yapıldı.
+
 ## 16 Aralık: puan isteği, paylaşma, kimliksiz sayaçlar, ilk ders adımları, deneme sınavı (claude/project-thread-1vxtb5)
 - `js/rate.js`: Play uygulama içi değerlendirme (yalnız Android, yerel `RGStorePlugin.java`, `com.google.android.play:review:2.0.2`).
   Şartların hepsi: başarılı oturum sonu (≥5 soru) ve sonuç ekranında, ≥3 çalışma günü, ≥5 oturum, kurulumdan ≥3 gün, o gün geçiş reklamı yok,
