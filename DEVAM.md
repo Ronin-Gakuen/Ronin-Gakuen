@@ -2,6 +2,12 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: ana denetim 1. aşama (claude/project-thread-07nudq)
+- Raporlar depoda DEĞİL (depo herkese açık): proje klasörü `denetim-2026-12-16/` (15 .md: ana rapor, Firebase, güvenlik, QA, SEO, ASO, Play, finans, rakip, sosyal, envanter, fatura, karar kaydı, yol haritası).
+- `tests/rules-emulator.mjs`: 39 Firestore kural testi (emülatör; nasıl çalıştırılacağı dosyanın başında). Kural değişince çalıştır.
+- `js/doctitle.js`: veri geç yüklenen sayfalarda (N3/N1 ders, deneme) sekme başlığı önceki sayfada kalıyordu; #view değişince yeniden okunur.
+- Açık bulgular: liderlik tablosu kodu ilk 50'yi herkese gösteriyor (emir'in kararı "yalnız kendi sırana kadar"), çok cihazda bütün durum ezilir, ilerleme belgesi 900 KB sınırı, AdMob içerik derecesi sınırı yok.
+
 ## 16 Aralık: eksik sesler üretildi (claude/project-thread-tbmljm, PR 44)
 - 621 yeni N4–N1 sesi + 19.243 genel sözlük sesi (kelime okunuşu ve ex.json örnekleri), VOICEVOX ile. Sözlük sesleri Ayarlar'da
   isteğe bağlı "Genel sözlük" paketi (228 MB, `audio/index-sozluk.json`).

@@ -25,4 +25,8 @@
   A.route = function () { const o = r0.apply(this, arguments); setTimeout(set, 80); return o; };
   document.title = base;
   setTimeout(set, 300);
+  // 16 Ara: bazı sayfalar (N4–N1 dersleri, seviye sınavları, Seviyeler) verisini sonradan yükleyip başlığı geç yazar;
+  // 80 ms sonra okunan başlık önceki sayfanınki kalıyordu ("N1 dersleri" sekmesinde sınav sayfası). Görünüm değişince yeniden bak.
+  const view = document.querySelector('#view');
+  if (view && window.MutationObserver) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(set, 120); }).observe(view, { childList: true, subtree: true }); }
 })();
