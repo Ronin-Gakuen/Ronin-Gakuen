@@ -1,6 +1,8 @@
 /* Ronin Gakuen — kimliksiz kullanım sayaçları (denetim kararı K16; sunucu tarafı worker/metrics.js)
    Ne için: yeni gelenlerin nerede bıraktığını görmek (açtı → tanıtım → ilk adım → ilk ders → ertesi gün geri geldi).
    Ne gönderilir: yalnız olay adı ve platform (web / Android), ör. { e: ['open', 'step1'], p: 'w' }.
+   Günün ilk açılışında bir de nereden gelindiği: yalnız kaynak ADI (ör. 'google', 'discord', 'direct') ve varsa bağlantıdaki
+   utm_campaign etiketi. Tam adres, sayfa, arama sözcüğü gönderilmez. Misafir mi hesaplı mı: günde bir 'guest' ya da 'acct'.
    Ne GÖNDERİLMEZ: kullanıcı ya da cihaz kimliği, e-posta, ilerleme, çerez. Sunucu IP'yi yazmaz; yalnız günlük toplamları artırır.
    Her olay bu cihazdan günde en fazla bir kez gider (bazıları ömür boyu bir kez); bu yüzden sayılar "kaç cihaz" demektir.
    Kapatma: Ayarlar → Gizlilik → "Kimliksiz kullanım istatistiği" (A.S.settings.noStats). Kapalıyken hiçbir şey gönderilmez.
@@ -16,10 +18,39 @@
   const keep = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
   let q = [], timer = null;
 
+  // Nereden geldi: sayfa yüklenir yüklenmez (adres değişmeden) bakılır. Yalnız bilinen adlar; gerisi 'other' (worker/metrics.js SOURCES).
+  const SRC = [[/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'], [/(^|\.)yandex\./, 'yandex'], [/duckduckgo\.com$/, 'duckduckgo'],
+    [/(^|\.)yahoo\./, 'yahoo'], [/ecosia\.org$/, 'ecosia'], [/search\.brave\.com$/, 'brave'], [/(chatgpt\.com|openai\.com)$/, 'chatgpt'],
+    [/perplexity\.ai$/, 'perplexity'], [/gemini\.google\.com$/, 'gemini'], [/(youtube\.com|youtu\.be)$/, 'youtube'],
+    [/(discord\.com|discord\.gg|discordapp\.com)$/, 'discord'], [/reddit\.com$/, 'reddit'], [/(^|\.)(x\.com|twitter\.com|t\.co)$/, 'x'],
+    [/instagram\.com$/, 'instagram'], [/(facebook\.com|fb\.com|fb\.me)$/, 'facebook'], [/tiktok\.com$/, 'tiktok'], [/(linkedin\.com|lnkd\.in)$/, 'linkedin'],
+    [/github\.com$/, 'github'], [/(t\.me|telegram\.org)$/, 'telegram'], [/whatsapp\.com$/, 'whatsapp'], [/pinterest\./, 'pinterest'],
+    [/eksisozluk\.com$/, 'eksisozluk'], [/play\.google\.com$/, 'play']];
+  const NAMES = ['direct', 'android', 'jlpt', 'other'].concat(SRC.map(x => x[1]));
+  const arrival = (function () {
+    try {
+      const qs = new URLSearchParams(location.search), clean = v => (v || '').replace(/ı/g, 'i').replace(/İ/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '').slice(0, 24);
+      const c = clean(qs.get('utm_campaign'));
+      if (window.RG_NATIVE) return { s: 'android', c };
+      const us = clean(qs.get('utm_source'));
+      if (us) return { s: NAMES.includes(us) ? us : (SRC.find(x => x[0].test(us + '.com')) || [0, 'other'])[1], c };
+      if (!document.referrer) return { s: 'direct', c };
+      const r = new URL(document.referrer), h = r.hostname.replace(/^www\./, '');
+      if (r.host === location.host) return { s: /^\/(en\/)?jlpt\//.test(r.pathname) ? 'jlpt' : 'direct', c };
+      if (/(^|\.)roningakuen\.(app|com|workers\.dev)$/.test(h)) return { s: 'direct', c };
+      if (/^android-app:/.test(document.referrer)) return { s: 'other', c };
+      return { s: (SRC.find(x => x[0].test(h)) || [0, 'other'])[1], c };
+    } catch (e) { return { s: 'other', c: '' }; }
+  })();
+  A.metricArrival = () => arrival;
+
   function flush() {
     timer = null;
     if (!q.length || off()) { q = []; return; }
-    const body = JSON.stringify({ e: q.splice(0), p: window.RG_NATIVE ? 'a' : 'w' });
+    const e = q.splice(0), o = { e, p: window.RG_NATIVE ? 'a' : 'w' };
+    // kaynak yalnız günün ilk açılışı (ve ilk kez açılış) ile birlikte gider
+    if (e.includes('open') || e.includes('new')) { o.s = arrival.s; if (arrival.c) o.c = arrival.c; }
+    const body = JSON.stringify(o);
     try { fetch('/api/m', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
   }
   // A.metric('olay'): bu cihazda bugün (ya da hiç) gönderilmediyse kuyruğa al, birkaç saniye içinde toplu gönder
@@ -40,7 +71,7 @@
     let first = +localStorage.getItem(FIRST) || 0;
     if (!first) {
       // Bu sürümden önce de kullanan biri "yeni" sayılmasın: reklam modülünün ilk açılış zamanı ya da kayıtlı ilerleme varsa onu al
-      const old = +localStorage.getItem('rg-ad-first') || 0, hasLog = A.S && A.S.log && Object.keys(A.S.log).length > 0;
+      const old = +localStorage.getItem('rg-ad-first') || 0, td = new Date().toLocaleDateString('sv-SE'), hasLog = !!(A.S && A.S.log && Object.keys(A.S.log).some(k => k < td && (A.S.log[k].r || A.S.log[k].s))); // bugünden önce gerçek çalışma kaydı varsa eski kullanıcı (bugünün boş günlük kaydı sayılmaz)
       first = old && (Date.now() - old > 36e5 || hasLog) ? old : Date.now();
       try { localStorage.setItem(FIRST, String(first)); } catch (e) { }
       if (first >= Date.now() - 36e5 && !hasLog) A.metric('new');
@@ -52,7 +83,8 @@
     if (days >= 7 && days <= 13) A.metric('ret7');
     if (days >= 30 && days <= 59) A.metric('ret30');
     // hesapla giriş yapmış cihaz (bir kez)
-    const acc = () => { const u = A.account && A.account.user; if (u && !u.isAnonymous) A.metric('signup'); };
+    // misafir mi hesaplı mı (günde bir; giriş bilgisi yüklenene kadar bekler)
+    const acc = () => { const u = A.account && A.account.user; if (u && !u.isAnonymous) { A.metric('signup'); A.metric('acct'); } else A.metric('guest'); };
     setTimeout(acc, 8000); window.addEventListener('rg-auth-ok', () => setTimeout(acc, 2000));
   }
   window.addEventListener('rg-sess-end', ev => {

@@ -4,8 +4,15 @@
      m/{YYYY-MM-DD}  { open_w: 12, open_a: 30, new_a: 4, ret1_w: 2, … }   (_w = web, _a = Android uygulaması)
    Tarayıcı her olayı günde en fazla bir kez gönderir (js/metrics.js), yani sayılar "o gün bunu yapan cihaz sayısı"dır.
 
-   POST /api/m      { e: ['open', 'les1'], p: 'a' | 'w' }   → { ok: true }   (herkes; kaynak + hız sınırı)
-   GET  /api/m?n=30 → { days: [{ d, c: { open_w: 3, … } }] }  (yalnız geliştirici hesabı; Firebase kimliğiyle)
+   Nereden geldi (16 Ara, emir): 'open' ve 'new' olaylarıyla birlikte kaynak ADI gelir (ör. 'google', 'discord', 'direct',
+   'android'); yalnız aşağıdaki SOURCES listesindekiler sayılır, gerisi 'other'. Tam adres, sayfa yolu, arama sözcüğü tutulmaz.
+     m/{gün}  { src_google: 5 (o gün Google'dan gelen cihaz), nsrc_google: 2 (Google'dan gelen YENİ cihaz), … }
+     mc/{gün} { reklam/paylaşım bağlantısındaki utm_campaign etiketi: n_<etiket> yeni, o_<etiket> ziyaret }
+   (etiket küçük harf/rakam/_; Firestore alan adı olabilsin diye istemci - ve boşluğu _ yapar. Kampanyalar ayrı belgede: serbest metin olduğu için ana sayaç belgesini şişiremesin)
+   Misafir / hesaplı: 'guest' ve 'acct' olayları (o gün misafir ya da hesapla açan cihaz sayısı).
+
+   POST /api/m      { e: ['open', 'les1'], p: 'a' | 'w', s?: 'google', c?: 'kis_kampanyasi' }   → { ok: true }
+   GET  /api/m?n=30 → { days: [{ d, c: { open_w: 3, src_google: 2, … }, k: { n_kis: 1 } }] }  (yalnız geliştirici hesabı)
 
    Olay listesi aşağıda (EVENTS); bilinmeyen olay sessizce atlanır. Yeni olay eklerken js/metrics.js ile birlikte güncelle. */
 import { HttpError, verifyFirebaseUser } from './premium.js';
@@ -26,8 +33,15 @@ export const EVENTS = [
   'remind',   // hatırlatmaları açtı
   'notif',    // uygulamayı hatırlatma bildiriminden açtı
   'rate_ask', // Play puan penceresi istendi
-  'share'     // paylaş düğmesine bastı
+  'share',    // paylaş düğmesine bastı
+  'guest',    // o gün hesapsız (misafir) kullandı
+  'acct'      // o gün hesapla giriş yapmış olarak kullandı
 ];
+// Geliş kaynakları (js/metrics.js aynı adları üretir). 'jlpt' = sitedeki /jlpt/ tanıtım sayfalarından (çoğu aramadan) geçip gelen.
+export const SOURCES = ['direct', 'android', 'jlpt', 'google', 'bing', 'yandex', 'duckduckgo', 'yahoo', 'ecosia', 'brave', 'chatgpt',
+  'perplexity', 'gemini', 'youtube', 'discord', 'reddit', 'x', 'instagram', 'facebook', 'tiktok', 'linkedin', 'github', 'telegram',
+  'whatsapp', 'pinterest', 'eksisozluk', 'play', 'other'];
+export const campaign = c => (typeof c === 'string' && /^[a-z0-9_]{1,24}$/.test(c)) ? c : '';
 const PLAT = { a: 'a', w: 'w' };
 export const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1'; // firestore.rules isAdmin() ile aynı
 
@@ -42,21 +56,34 @@ export function counters(body) {
   const list = Array.isArray(body && body.e) ? body.e.slice(0, EVENTS.length) : [];
   const inc = {};
   for (const e of list) if (EVENTS.includes(e)) inc[e + '_' + p] = 1;
+  const src = typeof (body && body.s) === 'string' ? (SOURCES.includes(body.s) ? body.s : 'other') : '';
+  if (src && inc['open_' + p]) inc['src_' + src] = 1;
+  if (src && inc['new_' + p]) inc['nsrc_' + src] = 1;
+  return inc;
+}
+/** Kampanya etiketi sayaçları (ayrı belge mc/{gün}). */
+export function campCounters(body) {
+  const c = campaign(body && body.c), inc = {};
+  if (!c || !Array.isArray(body.e)) return inc;
+  if (body.e.includes('open')) inc['o_' + c] = 1;
+  if (body.e.includes('new')) inc['n_' + c] = 1;
   return inc;
 }
 
 export async function record(store, body, now) {
   const inc = counters(body);
   if (!Object.keys(inc).length) return false;
-  await store.commit([{ path: 'm/' + dayKey(now), data: {}, mask: [], inc }]);
+  const w = [{ path: 'm/' + dayKey(now), data: {}, mask: [], inc }], ci = campCounters(body);
+  if (Object.keys(ci).length) w.push({ path: 'mc/' + dayKey(now), data: {}, mask: [], inc: ci });
+  await store.commit(w);
   return true;
 }
 
 export async function summary(store, n, now) {
   n = Math.max(1, Math.min(90, +n || 30));
   const keys = []; for (let i = 0; i < n; i++) keys.push(dayKey(now - i * 864e5));
-  const got = await store.getMany(keys.map(k => 'm/' + k));
-  return { days: keys.map(d => ({ d, c: (got.get('m/' + d) || {}).data || {} })) };
+  const got = await store.getMany(keys.flatMap(k => ['m/' + k, 'mc/' + k]));
+  return { days: keys.map(d => ({ d, c: (got.get('m/' + d) || {}).data || {}, k: (got.get('mc/' + d) || {}).data || {} })) };
 }
 
 export async function handleMetrics(req, env, url) {

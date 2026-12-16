@@ -32,3 +32,20 @@ test('özet son n günü yeniden eskiye verir', async () => {
   assert.deepEqual(r.days[1].c, { open_w: 1 });
   assert.equal((await summary(s, 999, t)).days.length, 90);
 });
+
+test('kaynak yalnız açılış/yeni ile ve yalnız listedeki adlarla sayılır', () => {
+  assert.deepEqual(counters({ e: ['open', 'new'], p: 'w', s: 'google' }), { open_w: 1, new_w: 1, src_google: 1, nsrc_google: 1 });
+  assert.deepEqual(counters({ e: ['open'], p: 'w', s: 'evil.example/path?q=x' }), { open_w: 1, src_other: 1 });
+  assert.deepEqual(counters({ e: ['les1'], p: 'w', s: 'google' }), { les1_w: 1 });
+  assert.deepEqual(counters({ e: ['guest', 'acct'], p: 'a' }), { guest_a: 1, acct_a: 1 });
+});
+
+test('kampanya etiketi ayrı belgeye, yalnız güvenli adla', async () => {
+  const s = memStore(), t = Date.UTC(2026, 11, 20, 10);
+  await record(s, { e: ['open', 'new'], p: 'w', s: 'instagram', c: 'kis_2026' }, t);
+  await record(s, { e: ['open'], p: 'w', s: 'direct', c: 'a.b/../x' }, t);
+  assert.deepEqual((await s.get('mc/' + dayKey(t))).data, { o_kis_2026: 1, n_kis_2026: 1 });
+  const r = await summary(s, 1, t);
+  assert.deepEqual(r.days[0].k, { o_kis_2026: 1, n_kis_2026: 1 });
+  assert.equal(r.days[0].c.src_instagram, 1);
+});
