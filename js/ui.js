@@ -61,19 +61,7 @@ function downloadIcs(r) {
   const b = new Blob([ics], { type: 'text/calendar' }), u = URL.createObjectURL(b), l = document.createElement('a');
   l.href = u; l.download = 'ronin-gakuen-hatirlatma.ics'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
-// uygulama açıkken bildirim: seçili gün, saat geçti, bugün çalışma yok, bugün henüz bildirilmedi
-function remindTick() {
-  const r = A.S.settings.remind; if (!r || !r.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const now = new Date(), day = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][now.getDay()];
-  const ymd = now.toLocaleDateString('sv-SE'), hm = now.toTimeString().slice(0, 5);
-  if (!(r.days || []).includes(day) || hm < (r.time || '19:00') || r.last === ymd) return;
-  const lg = (A.S.log || {})[ymd]; if (lg && ((lg.s || 0) > 60 || (lg.r || 0) > 0)) return;
-  r.last = ymd; A.save();
-  const title = T('Japonca çalışma zamanı', 'Time for Japanese'), body = T('Bugün henüz çalışmadın. 10 dakikalık kısa bir oturum bile serini korur.', 'You have not studied today. Even 10 minutes keeps your streak.');
-  (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(g => g.showNotification(title, { body, icon: 'icon-192.png', tag: 'rg-remind' })) : Promise.reject()).catch(() => { try { new Notification(title, { body, icon: 'icon-192.png' }); } catch (e) { } });
-}
-A.remindTick = remindTick;
-setInterval(remindTick, 60000); setTimeout(remindTick, 5000);
+// uygulama açıkken / Android'de zamanlanmış bildirimler: js/remind.js
 
 // ---- klavye kısayolları ----
 const NAVKEYS = { b: 'bugun', p: 'program', d: 'dersler', h: 'kana', k: 'kanji', e: 'kelime', o: 'okuma', l: 'dinleme', s: 'sinavlar', i: 'ilerleme', ı: 'ilerleme', a: 'ayarlar', r: 'rehber' };

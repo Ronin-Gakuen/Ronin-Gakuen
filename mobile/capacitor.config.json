@@ -22,8 +22,17 @@
       "showSpinner": false
     },
     "SocialLogin": {
-      "providers": { "google": true, "facebook": false, "apple": false, "twitter": false },
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
       "logLevel": 1
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_rg",
+      "iconColor": "#D23A2B"
     }
   }
 }

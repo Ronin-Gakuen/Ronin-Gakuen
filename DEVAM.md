@@ -2,6 +2,22 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: çalışma hatırlatıcıları ve misafir simgesi (claude/project-thread-que5uk, PR 47'nin üstüne)
+- `js/remind.js` (yeni): isteğe bağlı hatırlatıcılar, varsayılan KAPALI. Ayarlar → Bildirimler: aç/kapa, saat, günler, "Tekrar zamanı gelince
+  söyle" (FSRS'e göre unutulmak üzere olan kart sayısı mesaja girer), "Serimi koru" (seri ≥3 ve o gün çalışılmadıysa akşam bir kez),
+  deneme bildirimi, takvime ekle (.ics, eskisi). Günde en fazla 1 hatırlatma + 1 seri uyarısı; o gün çalışıldıysa gelmez;
+  en fazla 7 gün ilerisi kurulur, uygulama açılmazsa kendiliğinden durur. Bugün sayfasında, kişi o gün çalıştıktan sonra bir kez
+  "Yarın da hatırlatayım mı?" kartı (Gerek yok → bir daha sorulmaz). Durum: `A.S.settings.remind` {on,time,days,rev,stk,ask,lastD,lastS}.
+- Android: `@capacitor/local-notifications` 9.0.0 (telefon kendisi zamanlar, sunucu yok). Tam zamanlı alarm izni manifestte kaldırıldı
+  (Play beyanı gerekmesin), POST_NOTIFICATIONS eklendi, bildirim simgesi `res/drawable/ic_stat_rg.xml` (torii). Yeni yerel eklenti olduğu
+  için yeni AAB gerekir (versionCode 6, PR 45 ile aynı yayınlanmamış sürüm). Eski uygulama sürümünde "uygulamayı güncelle" denir.
+- 2. tur (emir: "boğmadan derse çağır"): günlük mesaj öncelik sırası: ara verdiyse "kaldığın yerden" → ≥5 tekrar → sıradaki ders adıyla
+  ("📖 Bugünün dersi hazır: Ders 2.3 …") → genel. Geri çekilme: son çalışmadan bu yana 0–2 gün her gün, 3–6 iki günde bir, 7–13 üç günde bir,
+  14+ hiç (hatırlatıcı açılmadan önceki boşluk sayılmaz, `remind.since`). Akşam bildirimi tek: arkadaş serileri `A.remindHooks.evening`
+  ile aynı mesaja eklenir, veri değişince `A.remindResync()`. Hedef seçimi gibi akışlar `A.remindOffer('19:00')` ile kartı hemen sordurabilir.
+- Web: sekme açıkken bildirim (eski `js/ui.js` remindTick buraya taşındı), sw.js'te notificationclick → #today.
+- Üst çubuk: misafirde turuncu "?" yerine sade kişi simgesi (css/pages.css, `#userchip[href="#login"] .av`).
+
 ## 16 Aralık (3. tur): Premium vaatleri yapıldı, çıkışa kadar herkese açık (claude/project-thread-tbmljm, PR 41'in üstüne)
 - `js/premium.js`: `PREVIEW_ALL = true` → `APP.perk()` herkes için true. Çıkışta false yapılınca bu özellikler yalnız Premium'a kalır.
   Reklamsızlık ve otomatik seri koruma yalnız gerçek Premium'da (değişmedi). Satın alma hâlâ kapalı. Karşılaştırma tablosu güncel;

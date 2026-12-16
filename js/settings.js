@@ -19,6 +19,12 @@ const CATS = () => [
 ];
 const inTR = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Istanbul'; } catch (e) { return false; } })();
 const sec = (id, body, lead) => { const c = CATS().find(x => x[0] === id); return `<section class="card set st-sec" id="set-${id}" aria-labelledby="seth-${id}"><h3 id="seth-${id}"><span class="st-ic" aria-hidden="true">${c[1]}</span>${c[2]}</h3>${lead ? `<p class="muted sm st-lead">${lead}</p>` : ''}${body}</section>`; };
+// hatırlatıcı açıklaması: nerede çalıştığını dürüstçe söyler (js/remind.js)
+const RM_HINT = () => { const m = A.remindMode ? A.remindMode() : 'web';
+  return m === 'app' ? T('Telefonuna bildirim gelir; uygulama kapalıyken ve internetsiz de. Varsayılan kapalı.', 'Notifications on your phone, even when the app is closed or offline. Off by default.')
+    : m === 'app-old' ? T('Bildirimler için uygulamayı Google Play\'den güncelle.', 'Update the app from Google Play to get notifications.')
+    : m === 'web' ? T('Bu sekme açıkken bildirim gelir. Kapalıyken de hatırlatma için Android uygulamasını kullan ya da takvimine ekle.', 'You get a notification while this tab is open. For reminders when it is closed, use the Android app or add it to your calendar.')
+    : T('Bu tarayıcı bildirim desteklemiyor; takvimine ekleyebilirsin.', 'This browser does not support notifications; add it to your calendar instead.'); };
 const link = (href, label, hint, ext) => `<a class="set-row st-link" href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><span class="st-go" aria-hidden="true">›</span></a>`;
 
 V.ayarlar = {
@@ -60,10 +66,17 @@ V.ayarlar = {
       <div class="row"><button class="btn sm" data-say="こんにちは。にほんごの べんきょうを がんばりましょう。">🔊 ${T('Sesi dene', 'Test voice')}</button></div>
       <details class="set-more st-packs"><summary>${T('İnternetsiz ses paketleri', 'Offline audio packs')}</summary><p class="muted sm">${T('İndirilen paketler internet yokken de çalar.', 'Downloaded packs play without internet.')}</p><div id="packs" class="stack"><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></div>
         <p class="muted sm">${esc(A.audioLabel ? A.audioLabel() : '')} · ${T('Ses kredisi', 'Voice credit')}: ${esc(A.AUDIO_CREDIT || '')}</p></details>`)}
-    ${sec('bildirim', `<div class="set-row col"><span><b>${T('Her gün çalışma hatırlatması', 'Daily study reminder')}</b><small>${T('Takvimine eklenir; uygulama kapalıyken de hatırlatır.', 'Added to your calendar; works even when the app is closed.')}</small></span>
-        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div>
+    ${sec('bildirim', `${sw('rm-on', !!(rm.on || (rm.on == null && rm.notif)), T('Çalışma hatırlatıcıları', 'Study reminders'), RM_HINT())}
+      <div class="rm-opts" ${rm.on || (rm.on == null && rm.notif) ? '' : 'data-off'}>
+      <div class="set-row col"><span><b>${T('Ne zaman?', 'When?')}</b><small>${T('Seçtiğin günlerde bu saatte. O gün zaten çalıştıysan gelmez.', 'On the days you pick, at this time. Skipped if you already studied that day.')}</small></span>
+        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ghost" id="rm-test">🔔 ${T('Deneme bildirimi', 'Test notification')}</button></div>
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
-      ${sw('rm-notif', rm.notif, T('Uygulama açıkken bildir', 'Notify while the app is open'), T('O gün henüz çalışmadıysan; tarayıcı izin ister', 'If you haven\'t studied yet that day; the browser asks for permission'))}`)}
+      ${sw('rm-rev', rm.rev !== false, T('Tekrar zamanı gelince söyle', 'Tell me when reviews are due'), T('Unutmak üzere olduğun kartlar birikince mesajda sayısını gösterir: en etkili tekrar anı.', 'When cards you are about to forget pile up, the message shows how many: the best moment to review.'))}
+      ${sw('rm-stk', rm.stk !== false, T('Serimi koru', 'Protect my streak'), T('Serin 3 gün ve üstündeyse ve o gün çalışmadıysan akşam bir kez hatırlatır.', 'If your streak is 3+ days and you have not studied that day, one reminder in the evening.'))}
+      </div>
+      <p class="muted sm">${T('Günde en fazla bir hatırlatma ve akşam bir seri uyarısı (arkadaş serileri de aynı bildirimde). Mesaj sıradaki dersini ya da biriken tekrarlarını söyler. Ara verirsen seyrekleşir: önce iki günde bir, sonra üç günde bir; iki hafta çalışmazsan ya da uygulamayı bir hafta açmazsan durur.', 'At most one reminder a day and one evening streak alert (friend streaks share it). It names your next lesson or due reviews. If you take a break it backs off: every other day, then every third day; it stops after two weeks without study or a week without opening the app.')}</p>
+      <details class="set-more"><summary>${T('Takvimine ekle', 'Add to your calendar')}</summary><p class="muted sm">${T('Telefonunun ya da bilgisayarının takvimine tekrar eden bir etkinlik ekler; tarayıcı kapalıyken de hatırlatır.', 'Adds a repeating event to your phone or computer calendar; reminds you even when the browser is closed.')}</p>
+        <div class="row"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div></details>`)}
     ${sec('gizlilik', `${link('#profile', T('Profilimi kimler görebilir', 'Who can see my profile'), T('Profil sayfasındaki "Gizlilik" bölümünde', 'In the "Privacy" part of your Profile'))}
       ${A.lgSync ? link('#leaderboard', T('Sıralamaya katılım', 'Leaderboard participation'), T('İsteğe bağlı; katılma, ülke seçimi ve sıralamadan çıkma Sıralama sayfasında', 'Optional; join, pick a country or leave on the Leaderboard page')) : ''}
       ${acc ? link('#account', T('Hesabımı sil', 'Delete my account'), T('Hesabım sayfasında, onaylı', 'On the My account page, with confirmation')) : ''}
@@ -115,16 +128,18 @@ V.ayarlar = {
     $('#st-sfx').onchange = e => { S.sfx = e.target.checked; A.save(); if (e.target.checked && A.sfx) A.sfx('ok'); };
     const pk = $('.st-packs'); if (pk) pk.addEventListener('toggle', () => { if (pk.open && !pk.dataset.l) { pk.dataset.l = 1; A.renderPacks && A.renderPacks($('#packs')); } });
     const saveRm = () => { S.remind = Object.assign(S.remind || {}, { time: $('#rm-time').value || '19:00', days: $$('.rm-day').filter(x => x.checked).map(x => x.value) }); A.save(); };
-    $('#rm-time').onchange = saveRm; $$('.rm-day').forEach(x => x.onchange = saveRm);
     $('#rm-ics').onclick = () => { saveRm(); if (!S.remind.days.length) { A.toast(T('En az bir gün seç', 'Pick at least one day')); return; } A.downloadIcs && A.downloadIcs(S.remind); };
-    $('#rm-notif').onchange = async e => {
-      saveRm();
-      if (e.target.checked) {
-        if (!('Notification' in window)) { A.toast(T('Bu tarayıcı bildirimleri desteklemiyor', 'Notifications not supported')); e.target.checked = false; return; }
-        const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-        if (p !== 'granted') { A.toast(T('Bildirim izni verilmedi', 'Permission not granted')); e.target.checked = false; S.remind.notif = false; A.save(); return; }
-      }
-      S.remind.notif = e.target.checked; A.save(); saved();
+    const rmSync = () => A.remindSet && A.remindSet({});
+    $('#rm-time').onchange = () => { saveRm(); rmSync(); saved(); }; $$('.rm-day').forEach(x => x.onchange = () => { saveRm(); rmSync(); });
+    $('#rm-rev').onchange = e => { A.remindSet && A.remindSet({ rev: e.target.checked }); };
+    $('#rm-stk').onchange = e => { A.remindSet && A.remindSet({ stk: e.target.checked }); };
+    $('#rm-test').onclick = async () => { if (!(A.remindTest && await A.remindTest())) A.toast(T('Bildirim gönderilemedi: izin yok ya da desteklenmiyor', 'Could not send: no permission or not supported')); };
+    $('#rm-on').onchange = async e => {
+      saveRm(); const on = e.target.checked;
+      const ok = A.remindSet ? await A.remindSet({ on }) : false;
+      if (!ok) e.target.checked = !!(S.remind && S.remind.on);
+      const o = $('.rm-opts'); if (o) o.toggleAttribute('data-off', !e.target.checked);
+      if (ok) A.toast(on ? T(`Hatırlatıcı açık: ${S.remind.time}`, `Reminders on: ${S.remind.time}`) : T('Hatırlatıcılar kapalı. Bildirim gelmeyecek.', 'Reminders off. No notifications.'));
     };
     $('#st-exp').onclick = () => {
       const blob = new Blob([JSON.stringify(A.S)], { type: 'application/json' }), u = URL.createObjectURL(blob), l = document.createElement('a');
