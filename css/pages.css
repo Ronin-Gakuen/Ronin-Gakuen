@@ -294,3 +294,46 @@ a.pst{text-decoration:none;color:inherit}
 .rg-cn{color:#2471a3}.rg-cr{color:#1e8449}
 @media (max-width:420px){.rg-dstat b{font-size:17px}.rg-rate .btn{padding:8px 2px}}
 .rg-dkh{list-style:none;font-weight:600;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd);opacity:.85}
+.rg-goals{display:grid;gap:8px;margin:10px 0}
+.rg-goal{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.rg-goal>span{grid-row:1/3;font-size:24px;align-self:center}
+.rg-goal small{opacity:.75}
+.rg-goal:hover,.rg-goal.on{border-color:var(--rg-red,#c0392b)}
+/* okuma: kana sözcük ve ek ipuçları */
+.paper .kw{cursor:pointer;border-radius:3px}
+.paper .kw:hover{background:color-mix(in srgb,var(--gc,var(--indigo)) 14%,transparent)}
+.paper .kw.wsel{background:color-mix(in srgb,var(--gc,var(--red)) 26%,transparent)}
+#wtip .wt-s{margin-top:4px;font-size:13px;opacity:.9}
+/* doğal Japonca seviye çubuğu */
+.rg-nlv{margin:8px 0}
+.rg-nlv-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rg-nlv-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:6px}
+.rg-nlv-bar i{display:block;height:100%;background:var(--indigo,#4b5bd6);border-radius:99px}
+.rg-nlv-how{margin-top:2px}.rg-nlv-how summary{cursor:pointer;text-decoration:underline dotted}
+/* JLPT sınav programı kartı */
+.rg-jx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rg-jx-n{font-weight:800;font-size:20px;color:var(--red,#d33)}
+.rg-jx select{margin-left:4px}
+.rg-jx{grid-column:1/-1}
+/* zayıf noktalar: bölüm çubukları */
+.rg-wka{display:grid;gap:6px;margin-top:8px}
+.rg-wka-r{display:grid;grid-template-columns:80px 1fr 44px;gap:8px;align-items:center;color:inherit;text-decoration:none;padding:2px 4px;border-radius:8px}
+.rg-wka-r .rg-nlv-bar{margin:0}
+.rg-wka-r.worst{background:color-mix(in srgb,var(--red,#d33) 10%,transparent)}
+.rg-wka-r b{text-align:right}
+/* İlk hafta listesi (js/firstweek.js) */
+.rg-fw{grid-column:1/-1}
+.hub .rg-fw{order:1}
+.rg-fw-h{display:flex;align-items:center;gap:8px}
+.rg-fw-h b{flex:1}
+.rg-fw-bar{height:6px;border-radius:3px;background:var(--rg-sunk);margin:8px 0 10px;overflow:hidden}
+.rg-fw-bar i{display:block;height:100%;background:var(--rg-red);border-radius:3px}
+.rg-fw-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rg-fw-l a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:6px 4px;border-radius:8px}
+.rg-fw-l a:hover,.rg-fw-l a:focus-visible{background:var(--rg-sunk)}
+.rg-fw-l small{display:block}
+.rg-fw-c{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--rg-line-strong);display:grid;place-items:center;font-size:13px;font-weight:700}
+.rg-fw-l li.ok .rg-fw-c{background:var(--rg-ok);border-color:var(--rg-ok);color:#fff}
+.rg-fw-l li.ok b{text-decoration:line-through;opacity:.6}
+.rg-fw .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rg-fw-l li{position:relative}

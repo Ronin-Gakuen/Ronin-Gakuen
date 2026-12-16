@@ -425,3 +425,32 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Desteler: "Bugünün çalışması" (tekrarlar en düşük hatırlamadan + günlük yeni kart sınırı `d.np`), Tekrar/Zor/İyi/Kolay + aralık önizlemesi, istatistik (yeni/öğreniliyor/oturmuş/ort. hatırlama), 7 günlük tahmin, tabloda hatırlama % ve sonraki tekrar. "Serbest çalış" eski seçimli çalışma.
 - Hazır kütüphane: N5–N1 kelime (seviye, tür, konu, N5 ders) ve kanji (seviye, sıklık, çizgi, N5 ders) setleri → tek dokunuşla deste.
 - Genel sözlük (Aşama 1, "doğal Japonca"): `data/dict/jm-0..2.json` = en sık 30.000 kelime (JMdict/EDRDG + sıklık sırası Langle/FrequencyWords, CC BY-SA 4.0; kaynaklar Ayarlar → Kaynaklar ve lisanslar). Üretici `tools/gen-dict.mjs` (`npm pack @langle/ja @langle/ja-en`). Yalnız deste aramasında yüklenir (~1,4 MB gzip). Eklenen sözlük kelimesi `my:` kartı olur (`jm`, `fr`, `en:1` alanları; anlam İngilizce, düzenlenebilir).
+- Doğal Japonca kütüphanesi (Aşama 3): kütüphanede 🌸 Doğal Japonca = sıklık desteleri (1–500 … 3001–5000), JLPT dışı sık kelimeler, 14 konu (İngilizce anlamdan otomatik). Sözlük kartları `jm:<JMdict no>` kimliğiyle saklanır (kayda yalnız kimlik), veri desteler açılınca sözlükten yüklenir.
+- Örnek cümleler (Aşama 4): `data/dict/ex.json` (tools/gen-dict-ex.mjs) sözlük kelimelerine uygulamanın kendi Türkçe çevirili cümlelerinden kelimeyi içerenleri eşler (~1.140 kelime). Ses: sözlük kartları A.speak ile okunuştan.
+- Hedef seçimi (Aşama 5): Ayarlar → Öğrenme → Hedefim (`A.S.settings.goal` = both | jlpt | natural, varsayılan both). both/natural iken Bugün sayfasına 🌸 Doğal Japonca kartı eklenir (perks.js natCard; natural'da üstte). JLPT dersleri her hedefte açık.
+- İlk açılış (A): tanıtım turunun 2. adımı 'Hedefin ne?' (kanjiguide.js GOAL; seçim settings.goal + settings.goalAsked), son adımın düğmeleri hedefe göre. Turu görmüş eski kullanıcılara Bugün'de bir kez kapatılabilir hedef kartı (perks.js goalCard).
+
+## 2026-12-16 · Sözlüğün tamamı Türkçe
+- data/dict/tr.json: 30.000 kelimenin hepsi Türkçe (önceden 1.462). Uygulamada kartı olan 6.901 kelime o kartın Türkçesini kullanır. Eski 1.462 anlam denetlendi, 28'i düzeltildi.
+- Kaba/argo/aşağılayıcı anlamlar etiketli; perks.js RUDE ile hazır kütüphane setlerinden çıkarılır, aramada görünür.
+- Doğal Japonca setleri artık 5.000 sırasından sonraki kelimeleri de Türkçe gösterir.
+
+## 2026-12-16 · Okumada kelime ve ek açıklaması (Aşama D)
+- js/gramtips.js: ~150 parçacık, koşaç, fiil ve sıfat eki için TR/EN kısa açıklama (A.gramTip, A.gramPrefix).
+- js/readx.js kanaTips: okuma metinlerindeki kana bölümleri sözcük ve eklere ayrılır (.kw); dokununca açıklama. Fiil kökü + ek (いき+たい → いく, のっ+て → のる) çözülür; tanınmayan harften sonra sözcük tahmin edilmez. Kanjili sözcüğe dokununca ardındaki ek de gösterilir (+ ました: …).
+
+## 2026-12-16 · Doğal Japonca seviyeleri (Aşama B)
+- perks.js NLV: Başlangıç 500 / Temel 1.000 / Orta 2.000 / İleri 5.000 / Akıcı 10.000 kalıcı kelime. A.natKnown(): A.S.items içinde kelime türü (JLPT vocab, jm:, my:) ve FSRS kararlılığı ≥7 gün ya da ustalık %100. A.natLevel() → çubuk (natBar) Bugün'deki Doğal Japonca kartında ve kütüphanede. A.badges sarmalanır: nat500…nat10000 rozetleri.
+- Menüye yeni madde eklenmedi (emir: menü kalabalık; sadeleştirme kararı sonra).
+
+## 2026-12-16 · Soru kütüphanesi: boşluk doldurma (Aşama E)
+- engine.js A.clozeOf(v): kelimenin örnek cümlesinde sözlük biçimiyle geçtiği yeri boşluk yapar (furigana korunur, yakut parçası kelimeyle tam örtüşmezse soru üretmez). qWord otomatik modda %25 'cloze' sorar; cümlenin çevirisi ipucu olarak altta. N5'te 751 kelimenin 548'i uygun; N4–N1 ve sözlük (jm:) örnekli kelimeler de.
+
+## 2026-12-16 · JLPT sınav programı (Aşama C)
+- js/examplan.js: settings.jlptExam = {d, L}. Sonraki iki sınav günü Temmuz/Aralık ilk Pazar'dan hesaplanır, "Başka tarih" de seçilebilir. Program sayfasında (N5 ve N4–N1, hero'dan sonra; .pg-main grid'inde grid-column:1/-1) tam kart: geri sayım, programda kalan gün / sınava kalan gün oranıyla yetişir mi (🟢/🟡/🔴, gerekirse önerilen günlük dakika), döneme göre ipucu, Deneme sınavı ve Zayıf noktalar bağlantıları. Bugün sayfasında (hedef JLPT/ikisi ve tarih seçiliyse) kısa kart. Yeni menü maddesi yok.
+- Türkiye'de JLPT'nin hangi dönemlerde yapıldığı doğrulanamadı (jlpt.jp bakımdaydı); kart kullanıcıya Japonya Vakfı'ndan kontrol etmesini söylüyor.
+
+## 2026-12-16 · Zayıf noktalar yenilendi
+- Eski ölçüt (toplam yanlış e≥2) hiç azalmadığı için bir öğe bir kez zayıf sayılınca sonsuza kadar listede kalıyordu. Yeni isWeak: en az bir yanlış + (son cevap yanlış ya da FSRS hatırlama < %85 ya da kararlılık < 14 gün); oturunca kendiliğinden düşer. Sıralama: düşük hatırlama, son yanlış, zorluk.
+- Bölüm paneli: A.S.hist (son 60 cevap) ile kana/kelime/kanji/gramer/okuma/dinleme doğruluğu, en zayıf bölüm ve ilgili sayfaya bağlantı.
+- "Neden" sütunu (son cevap yanlış · hatırlama % · yanlış/cevap) ve gelişim satırı (A.S.wkHist, 30 gün; bir hafta önceye göre).
