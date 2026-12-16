@@ -146,6 +146,26 @@ function areaRows() {
   const H = A.S.hist || {};
   return AREAS_W.map(([a, tr, en, href]) => { const h = H[a] || []; return { a, name: T(tr, en), href, n: h.length, p: h.length ? Math.round(h.reduce((x, y) => x + y, 0) / h.length * 100) : null }; });
 }
+// okuma ve dinleme: puanı düşük kalan metin ve diyaloglar (tekrar için bağlantı)
+function lowTexts() {
+  const out = [], LV = A.S.lv || {}, JDx = window.JD || {};
+  ['N4', 'N3', 'N2', 'N1'].forEach(L => {
+    const st = LV[L] || {}, D = (JDx.lv && JDx.lv[L]) || {}, lo = L.toLowerCase();
+    const name = (arr, id) => { const x = (arr || []).find(y => y.id === id); return x ? x.title : id; };
+    Object.entries(st.rd || {}).forEach(([id, v]) => { if (v && v.p < 80) out.push({ k: 'rd', L, t: name(D.read, id), p: v.p, href: `#lv-${lo}-reading-${id}` }); });
+    Object.entries(st.ls || {}).forEach(([id, v]) => { if (v && v.p < 80) out.push({ k: 'ls', L, t: name(D.listen, id), p: v.p, href: `#lv-${lo}-listening-${id}` }); });
+  });
+  const n5 = LV.N5 || {}, pass = A.LISTEN_PASS || 70;
+  Object.entries(n5.ls || {}).forEach(([id, v]) => { if (v && v.att && v.best < pass) { const x = (JDx.listening || []).find(y => y.id === id); out.push({ k: 'ls', L: 'N5', t: x ? x.title : id, p: v.best, href: `#listening-${String(id).toLowerCase()}` }); } });
+  Object.entries(A.S.rx || {}).forEach(([id, v]) => { if (v && v.p < 80) { let t = id, L = ''; try { for (const l of ['N5', 'N4', 'N3', 'N2', 'N1']) { const x = (A.readXList ? A.readXList(l) : []).find(y => y.id === id); if (x) { t = x.title; L = l; break; } } } catch (e) { } out.push({ k: 'rd', L, t, p: v.p, href: `#reading-${id}` }); } });
+  return out.sort((a, b) => a.p - b.p);
+}
+function ltCard() {
+  const LT = lowTexts().slice(0, 8);
+  return LT.length ? `<div class="card"><b>${T('Tekrar edilecek okuma ve dinlemeler', 'Reading and listening to redo')}</b>
+    <p class="muted sm" style="margin:4px 0 8px">${T('%80\'in altında kalan metin ve diyaloglar. Bu bölümler tek kartla değil, metnin tamamıyla çalışılır: önce dinle ya da oku, sonra soruları yeniden çöz.', 'Texts and dialogues below 80%. Redo the whole text: read or listen first, then answer again.')}</p>
+    <div class="rg-wka">${LT.map(x => `<a class="rg-wka-r" href="${x.href}"><span>${x.k === 'ls' ? '🎧' : '📖'} ${x.L ? x.L + ' · ' : ''}${esc(x.t)}</span><span class="rg-nlv-bar"><i style="width:${x.p}%;background:${x.p >= 60 ? '#e0a106' : 'var(--red,#d33)'}"></i></span><b>%${x.p}</b></a>`).join('')}</div></div>` : '';
+}
 // gelişim: zayıf öğe sayısının günlük kaydı (son 30 gün)
 function noteWeak(n) { const h = A.S.wkHist || (A.S.wkHist = []); const d = today(); const last = h[h.length - 1]; if (last && last.d === d) last.n = n; else h.push({ d, n }); if (h.length > 30) h.splice(0, h.length - 30); }
 function trend(n) {
@@ -177,7 +197,7 @@ function draw() {
   const cnt = k => W.filter(x => x.kind === k).length;
   const lvs = LEVELS.filter(L => W.some(x => x.lv === L) || B.some(x => x.lv === L));
   if (!W.length && !B.length) {
-    $('#wk-box').innerHTML = `<div class="card"><p>${T('Henüz zayıf noktan yok: yeterince yanlış yapılmış bir soru birikmedi. Birkaç ders, tekrar ya da bir deneme sınavı yaptıktan sonra buraya dön.', 'No weak spots yet: not enough missed questions. Come back after a few lessons, reviews or a mock exam.')}</p>
+    $('#wk-box').innerHTML = ltCard() + `<div class="card"><p>${T('Henüz zayıf noktan yok: yeterince yanlış yapılmış bir soru birikmedi. Birkaç ders, tekrar ya da bir deneme sınavı yaptıktan sonra buraya dön.', 'No weak spots yet: not enough missed questions. Come back after a few lessons, reviews or a mock exam.')}</p>
       <div class="row"><a class="btn pri" href="#today">${T('Bugünün programı', "Today's plan")}</a><a class="btn" href="#mock-exam">${T('Deneme sınavı', 'Mock exam')}</a></div></div>`;
     return;
   }
@@ -187,7 +207,8 @@ function draw() {
   const areaHtml = AR.length ? `<div class="card"><b>${T('Bölümlere göre (son 60 cevap)', 'By section (last 60 answers)')}</b>
     <div class="rg-wka">${AR.map(x => `<a class="rg-wka-r ${worst && x.a === worst.a ? 'worst' : ''}" href="${x.href}"><span>${esc(x.name)}</span><span class="rg-nlv-bar"><i style="width:${x.p}%;background:${x.p >= 80 ? 'var(--green,#2a9d5b)' : x.p >= 60 ? '#e0a106' : 'var(--red,#d33)'}"></i></span><b>%${x.p}</b></a>`).join('')}</div>
     ${worst ? `<p class="sm" style="margin:6px 0 0">${T(`En zayıf bölümün: <b>${esc(worst.name)}</b>. ${worst.a === 'rd' || worst.a === 'ls' ? 'Bu bölüm tek tek kartla değil, metinle çalışılır: satıra dokunarak oku ya da dinle, sonra soruları çöz.' : 'Aşağıdaki testte bu türü seçili tut.'}`, `Weakest section: <b>${esc(worst.name)}</b>.`)}</p>` : ''}${trend(W.length)}</div>` : trend(W.length);
-  $('#wk-box').innerHTML = areaHtml + `<div class="card">
+  const ltHtml = ltCard();
+  $('#wk-box').innerHTML = areaHtml + ltHtml + `<div class="card">
     <fieldset class="rg-fs"><legend>${T('Neleri çalışalım?', 'What to practise?')}</legend>
     ${KINDS.map(k => chk(k[0], T(k[1], k[2]), cnt(k[0]))).join('')}
     ${chk('bank', T('Deneme sınavı yanlışları', 'Mock exam mistakes'), B.length)}</fieldset>
@@ -600,7 +621,7 @@ function loadDict() {
   const tr = fetch('data/dict/tr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const exs = fetch('data/dict/ex.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
   dictP = Promise.all([0, 1, 2].map(k => fetch(`data/dict/jm-${k}.json`).then(r => r.ok ? r.json() : [])).concat([exs, tr]))
-    .then(parts => { const TR = parts.pop() || {}, EXS = parts.pop() || {}, rows = [].concat(...parts), byId = {}; rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } const x = EXS[r[6]]; if (x) r.x = x; }); DICT = { rows, byId }; decks().forEach(d => d.w.forEach(id => { if (id.startsWith('jm:') && byId[id.slice(3)]) regJm(byId[id.slice(3)]); })); return DICT; })
+    .then(parts => { const TR = parts.pop() || {}, EXS = parts.pop() || {}, rows = [].concat(...parts), byId = {}; if (!rows.length) throw new Error('dict-empty'); rows.forEach(r => { byId[r[6]] = r; r.h = A.toH ? A.toH(r[2]) : r[2]; r.e = r[3].toLowerCase(); const t = TR[r[6]]; if (t) { r.tr = t; r.t = norm(t); } const x = EXS[r[6]]; if (x) r.x = x; }); DICT = { rows, byId }; decks().forEach(d => d.w.forEach(id => { if (id.startsWith('jm:') && byId[id.slice(3)]) regJm(byId[id.slice(3)]); })); return DICT; })
     .catch(() => { dictP = null; return null; });
   return dictP;
 }
@@ -685,7 +706,15 @@ function addPanel(d, keep, redraw) {
     $('#dk-type').onchange = search;
     if (keep.ty) $('#dk-type').value = keep.ty;
     load().then(() => { if (keep.q) { $('#dk-q').value = keep.q; search(); } });
-    if (!DICT) loadDict().then(() => { if ($('#dk-q') && $('#dk-q').value.trim()) search(); });
+    if (!DICT) loadDict().then(d => {
+      if (d) { if ($('#dk-q') && $('#dk-q').value.trim()) search(); return; }
+      // ilk indirme başarısız (çoğunlukla internet yok): genel sözlük yalnız ilk kez internetle iner, sonra cihazda kalır
+      const n = $('#dk-q'); if (!n) return;
+      const w = document.createElement('p'); w.className = 'sm rg-dictoff'; w.setAttribute('role', 'status');
+      w.textContent = T('Genel sözlük (30.000 kelime) ilk kez internetle indirilir, yaklaşık 4 MB. Şu an indirilemedi, bu yüzden yalnız seviye listelerinde arıyorum. İnternete bağlanınca bu sayfayı yeniden aç; sonra internetsiz de çalışır.', 'The general dictionary (30,000 words) downloads once with internet, about 4 MB. It could not be downloaded now, so only the level lists are searched. Reopen this page when online; after that it works offline.');
+      n.closest('label, .row, div').after(w);
+      window.addEventListener('online', () => { if ($('.rg-dictoff')) { $('.rg-dictoff').remove(); loadDict().then(x => { if (x && $('#dk-q') && $('#dk-q').value.trim()) search(); }); } }, { once: true });
+    });
   } else if (tab === 'yaz') {
     const e = keep.edit && myWords()[keep.edit] ? myWords()[keep.edit] : (keep.pre ? Object.assign({ w: '', r: '', tr: '', ex: '', note: '' }, keep.pre) : null);
     box.innerHTML = `<form id="dk-yaz" class="rg-yaz" style="margin-top:10px">
