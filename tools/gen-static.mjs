@@ -116,7 +116,19 @@ function levelFaq(lang, x) {
   return `<section class="faq">${qa.map(([q, a]) => `<h2>${esc(q)}</h2><p>${a}</p>`).join('')}</section>`;
 }
 
+// Arama sonucunda başlık ~60 karakterde kırpılır (16 Ara 2026 karar 10): sığmazsa önce marka eki düşer, yine sığmazsa
+// kelime sınırında kısaltılır. Marka og:site_name'de kalır.
+function fitTitle(t) {
+  const n = x => [...x].length, sfx = ' · Ronin Gakuen';
+  if (n(t) <= 60) return t;
+  const base = t.endsWith(sfx) ? t.slice(0, -sfx.length) : t;
+  if (n(base) <= 60) return base;
+  const w = base.split(' '); let o = '';
+  for (const x of w) { if (n(o ? o + ' ' + x : x) > 59) break; o = o ? o + ' ' + x : x; }
+  return o.replace(/[\s:,·–-]+$/, '') + '…';
+}
 function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld }) {
+  title = fitTitle(title);
   const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
   const crumbLd = { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + c[1] })) };
   const graph = [crumbLd, ...(ld ? [ld] : [])];
@@ -130,7 +142,7 @@ function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld }) {
 <link rel="canonical" href="${SITE}${p}">
 ${alt ? `<link rel="alternate" hreflang="${lang}" href="${SITE}${p}">
 <link rel="alternate" hreflang="${other}" href="${SITE}${alt}">
-<link rel="alternate" hreflang="x-default" href="${SITE}${lang === 'tr' ? p : alt}">` : ''}
+<link rel="alternate" hreflang="x-default" href="${SITE}${lang === 'en' ? p : alt}">` : ''}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ronin Gakuen">
 <meta property="og:title" content="${esc(title)}">
@@ -211,7 +223,7 @@ for (const lang of ['tr', 'en']) {
       const pTitle = pages > 1 ? ` (${from}–${to})` : '';
       put(url(lang, L, 'vocab', n), page({
         lang, path: url(lang, L, 'vocab', n), alt: url(other, L, 'vocab', n),
-        title: lang === 'tr' ? `JLPT ${L} kelime listesi${pTitle}: Türkçe anlamlı ${x.vocab.length} kelime · Ronin Gakuen` : `JLPT ${L} vocabulary list${pTitle}: ${x.vocab.length} words with meanings · Ronin Gakuen`,
+        title: pTitle ? (lang === 'tr' ? `JLPT ${L} kelime listesi${pTitle}, Türkçe anlamlı · Ronin Gakuen` : `JLPT ${L} vocabulary list${pTitle} with meanings · Ronin Gakuen`) : (lang === 'tr' ? `JLPT ${L} kelime listesi: Türkçe anlamlı ${x.vocab.length} kelime · Ronin Gakuen` : `JLPT ${L} vocabulary list: ${x.vocab.length} words with meanings · Ronin Gakuen`),
         desc: lang === 'tr' ? `JLPT ${L} kelimeleri${pTitle}: okunuş, Türkçe anlam ve örnek cümle. ${part.slice(0, 6).map(v => v.w).join('、')} …` : `JLPT ${L} vocabulary${pTitle}: reading, meaning and an example sentence. ${part.slice(0, 6).map(v => v.w).join('、')} …`,
         crumbs: [...crumbsL, [lang === 'tr' ? 'Kelime' : 'Vocabulary', url(lang, L, 'vocab')], ...(n > 1 ? [[`${t.page} ${n}`, url(lang, L, 'vocab', n)]] : [])],
         h1: lang === 'tr' ? `JLPT ${L} kelime listesi${pTitle}` : `JLPT ${L} vocabulary list${pTitle}`,
@@ -276,7 +288,7 @@ for (const lang of ['tr', 'en']) {
         const firstEx = exs[0];
         put(gp, page({
           lang, path: gp, alt: hasOther ? op : '',
-          title: isEn ? `${plain(ttl)}: JLPT ${L} grammar with examples · Ronin Gakuen` : `${plain(ttl)}: JLPT ${L} dilbilgisi, anlamı ve örnekleri · Ronin Gakuen`,
+          title: (x => [...x].length <= 60 ? x : (y => [...y].length <= 60 ? y : y.replace(/ · JLPT N\d (dilbilgisi|grammar)$/, ''))(x.replace(/ · Ronin Gakuen$/, '')))(isEn ? `${plain(ttl)} · JLPT ${L} grammar · Ronin Gakuen` : `${plain(ttl)} · JLPT ${L} dilbilgisi · Ronin Gakuen`),
           desc: (d ? d + '. ' : '') + (firstEx ? `${plain(firstEx.jp)} = ${isEn ? firstEx.en : firstEx.tr}` : ''),
           crumbs: [...crumbsL, [isEn ? 'Grammar' : 'Dilbilgisi', url(lang, L, 'gram')], [plain(ttl), gp]],
           h1: plain(ttl),
