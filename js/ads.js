@@ -75,7 +75,7 @@ html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
 border:1px solid var(--rg-line-strong,var(--line,#ccc));border-radius:var(--rg-r-lg,12px);padding:14px 16px;box-shadow:0 10px 32px rgba(0,0,0,.28);font-size:14px;line-height:1.5}
 #rg-ad-consent a{color:var(--rg-red-ink,var(--red));text-decoration:underline}
 #rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-body.rg-banner #view{padding-bottom:calc(var(--rg-banner-h,0px) + 8px)}
+body.rg-banner{padding-bottom:calc(var(--rg-banner-off,0px) + var(--rg-banner-h,0px) + 8px)!important}
 body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banner #rg-ad-consent{margin-bottom:var(--rg-banner-h,0px)}`;
   document.head.appendChild(style);
   if (NATIVE) { nativeAds(); return; }
@@ -256,9 +256,10 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       if (!(await init())) return;
       const m = navH() + (navH() ? 8 : 0); // alt menüyle banner arasında boşluk: yanlışlıkla reklama dokunulmasın
       if (state === 'shown' && m === margin) return;
-      if (state === 'hidden' && m === margin) { state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
+      if (state === 'hidden' && m === margin) { root.style.setProperty('--rg-banner-off', m + 'px'); state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
       if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); }
       state = 'shown'; margin = m;
+      root.style.setProperty('--rg-banner-off', m + 'px'); // sayfanın en altı (geri bildirim satırı dahil) banner'ın altında kalmasın
       await AD.showBanner({ adId: RG_ADMOB.banner, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: m, npa: npa(), isTesting: !!RG_ADMOB.test });
     }
     function removeAll() { chain = chain.then(async () => { if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); } }).catch(() => { }); }
