@@ -100,8 +100,8 @@ Rapor: https://claude.ai/artifact/4Azjnm25PgBZyMkFUL9YdU
 6. Ticari özellikler (kullanıcının ek talimatı):
    - **Premium satın alma geçici olarak kapalı** (`js/premium.js` → `PURCHASES_OPEN = false`). Mevcut Premium hakları korunur
      (Firestore'dan okunur, "Satın alımları geri yükle" çalışır).
-   - **Gerçek reklam yayını yok**: AdMob `test: true` (yalnız Google test reklamları), AdSense ödüllü reklam `rewarded: false`,
-     AdSense görüntülü reklam birimi boş (`slot: ''`). Geçiş reklamı kodu hazır ama kapalı (`interstitialOn: false`).
+   - **16 Ara 2026: gerçek reklamlar açıldı** (bkz. sondaki "Gerçek reklamlar" bölümü). AdSense ödüllü reklam hâlâ `rewarded: false`,
+     AdSense görüntülü reklam birimi boş (`slot: ''`; web'de yalnız otomatik sayfa içi banner).
    - Banner ile alt menü arasında 8 px boşluk (yanlışlıkla dokunmaya karşı). Ders, alıştırma ve sınavda reklam yok.
 7. Test altyapısı: `.github/workflows/android-test.yml` + `tools/android-probe.py`: emülatörde uygulamayı açar, WebView'a bağlanır,
    giriş, kayma ve reklam durumunu ölçer, ekran görüntüsü alır (taslak GitHub Release'e `probe.zip`).
@@ -481,3 +481,14 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   yeni yıl, ilk dost, dost çevresi, dostluk serisi 3/7/30/100. Eski anahtarlar değişmedi.
 - js/friends.js: giriş yapmışsa 6 saatte bir karşılıklı takipleşilen arkadaşları (en fazla 40) okur, A.S.soc'a özet yazar.
   Akşam bildirimine A.remindHooks.evening ile bağlanır: kaç arkadaş olursa olsun TEK bildirim. Ayar: Bildirimler → Dostluk serilerim.
+
+## Gerçek reklamlar (16 Ara 2026, dal claude/project-thread-ansi1e)
+- `js/ads.js`: AdMob `test: false`, geçiş reklamı açık (`interstitialOn: true`). Yerel kod değişmedi, yeni AAB gerekmez.
+- İlk deneyim reklamsız: yeni kullanıcı ilk dersini/alıştırmasını bitirene ya da ilk açılıştan 24 saat geçene kadar reklam ve
+  Türkiye reklam izni kutusu görmez (`rg-ad-first`, `rg-ad-done` localStorage; sunucuya gitmez).
+- Geçiş reklamı: her 3 bitmiş dersten sonra en fazla bir, aralarında ≥6 dk, günde ≤3, en erken 3. dersten sonra, yalnız sonuç
+  ekranından sakin sayfaya geçerken (`rg-ad-ist-day`). Banner ve web otomatik reklamları yalnız sakin sayfalarda (ALLOW listesi).
+- AdSense paneli: otomatik reklamlarda yalnız sayfa içi banner açık, yer paylaşımlı (alt şerit/tam ekran) kapalı; "Otomatik
+  optimizasyon" 16 Ara'da KAPATILDI (Google'ın deneme için tam ekran biçimleri açmasın). Site onayı: "Hazırlanıyor" (16 Ara).
+- AdMob: AB izin mesajı yayında. Uygulama mağazaya bağlanmadığı için (kapalı test) AdMob sınırlı/az reklam gösterebilir;
+  üretime çıkınca AdMob → Uygulamalar → "Mağazaya bağla".
