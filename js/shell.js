@@ -41,12 +41,16 @@ document.addEventListener('rg-avatar', chip);
 window.addEventListener('rg-auth-ready', add);
 window.addEventListener('rg-lang', add);
 setTimeout(add, 0); setTimeout(add, 700); setTimeout(add, 2000);
-// açılış perdesi (css/shell.css): tüm betikler çalışıp ilk sayfa #view'e çizilince kaldır; en geç 3 sn
+// açılış perdesi (css/shell.css): tüm betikler çalışıp ilk sayfa #view'e çizilince kaldır; en geç 3 sn (oturum beklenirken 6 sn)
 function reveal() {
   const de = document.documentElement, t0 = Date.now();
   (function check() {
     if (!de.classList.contains('rg-boot')) return;
-    if (document.querySelector('#view [data-boot]') && Date.now() - t0 < 3000) return setTimeout(check, 40);
+    const dt = Date.now() - t0;
+    if (document.querySelector('#view [data-boot]') && dt < 3000) return setTimeout(check, 40);
+    // giriş yapmış kullanıcının oturumu ve hesabı henüz gelmediyse bekle (js/boot.js RG_AUTH_OK, o da en geç 6 sn); yoksa bir an
+    // giriş ekranı ya da boş misafir ilerlemesi görünüyordu. Oturumu olmayan ziyaretçide bu işaret hemen gelir.
+    if (!window.RG_AUTH_OK && dt < 6000) return setTimeout(check, 40);
     add(); requestAnimationFrame(() => de.classList.remove('rg-boot'));
   })();
 }

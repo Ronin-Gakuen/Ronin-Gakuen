@@ -2,6 +2,13 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: giriş yapmışken açılışta giriş ekranı (claude/project-thread-nmwqfy)
+- Neden: hızlı açılıştan (PR 56) sonra betikler Firebase oturumu geri gelmeden bitiyor; `js/story.js` DOMContentLoaded'da Bugün'ü
+  yeniden çiziyor, `js/account.js`'in yönlendirmesi oturumu yok sanıp `#login`'e atıyordu (hesap yüklenince düzeliyordu).
+- Düzeltme: `js/boot.js` `rg-auth-ready` gelince `window.RG_AUTH_OK` + `rg-auth-ok` (en geç 6 sn); `js/authfirst.js` (account.js'ten
+  sonra) o zamana kadar misafir olmayan kullanıcıda yönlendirmeyi bekletir, sonra bir kez yapar; `js/shell.js` açılış perdesi oturumu
+  en çok 6 sn bekler. Emülatörde giriş yapmış kullanıcıyla yeniden yükleme: önce giriş ekranı görünüyordu, artık görünmüyor.
+
 ## 16 Aralık: çıkış öncesi son geliştirmeler (claude/project-thread-07nudq, PR 56)
 - Açılış: CSP artık `_headers`'ta (meta CSP önden yükleyiciyi kapatıyordu; geri ekleme). sw.js bu sürümün önbelleğindeki
   .js/.css/sayfayı doğrudan verir (CACHE her yayında artmalı, yoksa güncelleme gelmez); JSON önce ağdan. js/fonts.js,
