@@ -218,7 +218,7 @@ A.kanjiGuideCards = guideCards;
 
 /* ================= BAŞLANGIÇ REHBERİ (ilk açılış + #guide) ================= */
 const STEPS = [
-  { i: '入', h: T('Ronin Gakuen\'e hoş geldin', 'Welcome to Ronin Gakuen'), p: T('Ronin Gakuen, Japoncayı sıfırdan JLPT N1\'e kadar Türkçe açıklamalarla öğretir. Birkaç adımlık bu turda nereden başlayacağını ve uygulamanın nasıl çalıştığını gösterelim.', 'Ronin Gakuen teaches Japanese from zero up to JLPT N1, with explanations in English. This short tour shows where to begin and how the app works.') },
+  { i: '入', h: T('Ronin Gakuen\'e hoş geldin', 'Welcome to Ronin Gakuen'), p: T('Japoncayı sıfırdan JLPT N1\'e kadar Türkçe açıklamalarla, adım adım öğreneceksin. İlk dersin yaklaşık 8 dakika sürer ve sonunda ilk hiragana harflerini okuyabilirsin. Bu 4 adımlık tur nereden başlayacağını gösterir.', 'You will learn Japanese step by step, from zero up to JLPT N1, with explanations in English. Your first lesson takes about 8 minutes, and by the end you can read your first hiragana. This 4-step tour shows where to begin.') },
   { i: '始', h: T('Nereden başlamalıyım?', 'Where should I start?'), p: T('Hiç Japonca bilmiyorsan <b>N5</b> ile, hiragana ve katakanadan başla. Biraz biliyorsan önce <b>Seviye tespit sınavı</b>nı yap (5–20 dk); hangi seviyeden devam edeceğini söyler. Seviyeni istediğin zaman sağ üstteki <b>N5 ▾</b> düğmesinden değiştirebilirsin; bütün sekmeler o seviyeye geçer.', 'If you know no Japanese yet, start with <b>N5</b>: hiragana and katakana first. If you know some, take the <b>placement test</b> (5–20 min); it tells you which level to continue from. You can switch levels anytime with the <b>N5 ▾</b> button at the top right; every tab follows the level you pick.'), a: [['#placement', T('Seviye tespit sınavı', 'Placement test')], ['#kana', T('Kana ile başla', 'Start with kana')]] },
   { i: '道', h: T('Yolculuk: adım adım ilerle', 'The Journey: one step at a time'), p: T('Eski Japonya\'da ronin, kendini geliştirmek için yola çıkan ustasız samuraydı. <b>Yolculuk</b> sekmesi de seni beş bölümde N5\'ten N1\'e götürür: <b>入門</b> Kapıdan giriş, <b>稽古</b> Talim, <b>修行</b> Sınanma yolculuğu, <b>免許</b> Ustalık izni, <b>皆伝</b> Tam aktarım. Her adım sana sorularla öğretir: yeni kelime, kanji ve kurallar şıklı sorularla gelir, cevaptan sonra anlamı, okunuşu ve sesi gösterilir; sesli sorularla da dinlersin. Yanlış yaptığın sorular adımın sonunda yeniden gelir. Adımı bitirince kırmızı mühürle işaretlenir ve sıradaki açılır. Ne çalışacağını düşünmek istemiyorsan buradan ilerlemen yeterli.', 'In old Japan a ronin was a masterless samurai who took to the road to train. The <b>Journey</b> tab takes you from N5 to N1 in five sections: <b>入門</b> Entering the gate, <b>稽古</b> Practice, <b>修行</b> The trial journey, <b>免許</b> The licence of mastery, <b>皆伝</b> Full transmission. Each step teaches you through questions: new words, kanji and rules arrive as multiple-choice questions, and after each answer you see the meaning, reading and audio; some questions are spoken. Anything you get wrong comes back at the end of the step. When you finish a step it gets a red seal and the next one opens. If you would rather not decide what to study, simply follow this path.'), a: [['#journey', T('Yolculuğa git', 'Open the Journey')]] },
   { i: '今', h: T('Her gün: Bugün ekranı', 'Every day: the Today screen'), p: T('<b>Bugün</b> ekranı günün planını verir: tekrarı gelen kelime ve kanjiler, yolculuktaki sıradaki adım, kısa bir dinleme ya da okuma. Her işin tahmini süresi yazar; hedefine ulaşınca "bugünlük yeterli" der. Günde 20–40 dakika düzenli çalışmak, ara sıra uzun oturumlardan daha etkilidir.', 'The <b>Today</b> screen gives you the day\'s plan: words and kanji due for review, your next step on the Journey, and a short listening or reading task. Each item shows an estimated time, and the screen tells you when you have done enough for the day. Studying 20–40 minutes every day works better than occasional long sessions.') },
@@ -227,18 +227,41 @@ const STEPS = [
   { i: '設', h: T('Ayarlar ve hesap', 'Settings and account'), p: T('Kanjilerin üstündeki okunuş (furigana) üstteki <ruby>字<rt>じ</rt></ruby> düğmesiyle açılıp kapanır. <b>Ayarlar</b>\'da günlük süre hedefi, ses hızı, ses efektleri, tema ve dil bulunur; sesleri internetsiz kullanım için indirebilirsin. Hesap açarsan ilerlemen buluta kaydedilir ve başka cihazda da devam edersin; şifreni unutursan e-postana gelen bağlantıyla yenileyebilirsin.', 'Furigana (the readings above kanji) can be switched on and off with the <ruby>字<rt>じ</rt></ruby> button at the top. <b>Settings</b> holds your daily time goal, audio speed, sound effects, theme and language, and lets you download the audio for offline use. With an account your progress is saved to the cloud so you can continue on another device; if you forget your password, you can reset it from the link sent to your email.'), a: [['#settings', T('Ayarlara git', 'Open settings')]] },
   { i: '旅', h: T('Hazırsın!', 'You\'re ready!'), p: T('Bu rehbere istediğin zaman menüdeki <b>Rehber</b> bağlantısından dönebilirsin. がんばって！ (Başarılar!)', 'You can come back to this guide anytime from <b>Guide</b> in the menu. がんばって！ (Good luck!)'), a: [['#journey', T('Yolculuğa başla', 'Start the Journey')]] }
 ];
+// Tanıtım turu kısa tutulur (8 adım çoğu kişinin atlamasına yol açıyordu): hoş geldin, nereden başlamalı, her gün, hazırsın.
+// Diğer adımların içeriği Rehber sayfasında (#guide) duruyor.
+// 2. adım: hedef seçimi (JLPT / doğal Japonca / ikisi). Seçim A.S.settings.goal'a yazılır; son adımın düğmeleri buna göre değişir.
+const GOAL = { i: '志', goal: true, h: T('Hedefin ne?', 'What is your goal?'), p: T('Seçimine göre yolunu hazırlayalım. Sonra Ayarlar\'dan istediğin zaman değiştirebilirsin; hiçbir bölüm kapanmaz.', 'We will set up your path. You can change it anytime in Settings; nothing gets locked.') };
+const goalOf = () => (A.S.settings && A.S.settings.goal) || 'both';
+const LAST = () => { const g = goalOf(), s = STEPS[STEPS.length - 1];
+  const a = g === 'jlpt' ? [['#placement', T('Seviye tespit sınavı', 'Placement test')], ['#journey', T('JLPT yolculuğuna başla', 'Start the JLPT journey')]]
+    : g === 'natural' ? [['#lesson-1-1', T('Hiraganayla başla', 'Start with hiragana')], ['#decks', T('En sık kelimeler', 'Most common words')]]
+    : [['#journey', T('Yolculuğa başla', 'Start the journey')], ['#decks', T('Doğal Japonca kelimeler', 'Natural Japanese words')]];
+  return Object.assign({}, s, { a }); };
+const TOUR_ = () => [STEPS[0], GOAL, STEPS[3], LAST()];
 A.showTour = function (k = 0) {
   const old = $('#tour'); if (old) old.remove();
-  const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3>${s.h}</h3><p>${s.p}</p>${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose>${t}</a>`).join('')}</div>` : ''}
+  const STEPS = TOUR_();
+  const s = STEPS[k], el = document.createElement('div'); el.id = 'tour'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tour-h');
+  el.innerHTML = `<div class="cb-card tour">${(k === 0 || k === STEPS.length - 1) && A.mascot ? `<div class="cb-mascot">${A.mascot(k === 0 ? 'happy' : 'cheer', 84)}</div>` : `<div class="tour-seal">${s.i}</div>`}<h3 id="tour-h">${s.h}</h3><p>${s.p}</p>${s.goal ? `<div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam'), T('N5→N1 sınav programı, deneme sınavları', 'N5→N1 exam program, mock exams')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese'), T('Günlük hayatta en çok kullanılan Japonca, sınavsız', 'The Japanese people really use, no exam')], ['both', '⛩', T('İkisi de', 'Both'), T('JLPT yolu + sık kelimeler', 'JLPT path + common words')]].map(([v, ic, t, d]) => `<button type="button" class="rg-goal ${goalOf() === v && A.S.settings && A.S.settings.goalAsked ? 'on' : ''}" data-goal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>` : ''}${s.a ? `<div class="row c">${s.a.map(([h, t]) => `<a class="btn sm" href="${h}" data-tclose${h === "#decks" ? " data-natlib" : ""}>${t}</a>`).join('')}</div>` : ''}
    <div class="dots">${STEPS.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
    <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
   document.body.appendChild(el);
   const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.S.tourSeen = 1; A.save(); };
-  el.querySelector('#t-next').onclick = () => k < STEPS.length - 1 ? A.showTour(k + 1) : close();
+  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); A.showTour(k + 1); });
+  el.querySelector('#t-next').onclick = () => { if (s.goal && !(A.S.settings && A.S.settings.goalAsked)) { A.S.settings = A.S.settings || {}; A.S.settings.goal = A.S.settings.goal || 'both'; A.S.settings.goalAsked = 1; A.save(); } k < STEPS.length - 1 ? A.showTour(k + 1) : close(); };
   const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
   const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
   el.querySelectorAll('[data-tclose]').forEach(a => a.addEventListener('click', close));
+  // Klavye: Esc kapatır, Tab pencerenin içinde döner
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...el.querySelectorAll('button, a[href], input, select, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
   el.querySelector('#t-next').focus();
 };
 const OLD_GUIDE = {
@@ -266,6 +289,8 @@ A.maybeTour = function () {
     try { if (localStorage.getItem('rg-tour')) return false; } catch (e) { }
     if (document.querySelector('#tour, .celebrate') || A.sess || (A._dj && A._dj())) return false;
     if (document.body.classList.contains('authscreen')) return false;
+    // Paylaşılan bir bağlantıyla (ör. bir ders) gelen kişi önce o içeriği görsün; tur bir sonraki açılışta çıkar
+    try { if (sessionStorage.getItem('rg-deeplink')) return false; } catch (e) { }
     const h = A.rt((location.hash || '#today').slice(1));
     if (/^(giris|sifre-yenile|seviye-tespit|rehber|ders|okumaders|dinlemeders|hafta|deneme|kana-tespit|gelistirici)/.test(h)) return false;
     const m = $('#modal'); if (m && !m.hidden) return false;           // ör. kullanıcı adı seçme penceresi açık

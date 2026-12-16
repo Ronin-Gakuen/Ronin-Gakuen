@@ -18,7 +18,6 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 // Hatamoto ve üstünde tepe süsü, Daimyo ve üstünde yan kanatlar, Şogun'da ikinci kanat çifti var. Kilitli rütbe soluk.
 let gid = 0;
 const TC = i => { const t = (A.TITLE_TIERS || [])[Math.floor(i / 3)]; return t ? t.c : ['#999', '#666']; };
-A.TITLE_COL = (A.TITLE_TIERS || []).map(t => t.c[1]);
 A.titleCrest = function (i, o = {}) {
   const u = (A.UNVAN || [])[i] || {}, s = o.size || 64, lock = !!o.locked, t = u.tier || 0, d = u.div || 0;
   const [a, b] = TC(i), id = 'tg' + (++gid);

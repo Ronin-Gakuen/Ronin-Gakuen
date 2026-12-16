@@ -12,13 +12,19 @@ const sel = (id, opts, cur, attr) => `<select id="${id}" ${attr || ''}>${opts.ma
 // Ayarlar 10 kategoride (2026-12-15 talimatı, bölüm 6). Her denetim gerçekten bir şeyi değiştirir; başka sayfada yaşayan
 // ayarlar (profil görünürlüğü, sıralamada görünme, hesap silme) kopyalanmaz, oraya bağlantı verilir.
 const CATS = () => [
-  ['hesap', '👤', T('Hesap', 'Account')], ['gorunum', '🎨', T('Görünüm', 'Appearance')], ['ogrenme', '📚', T('Öğrenme tercihleri', 'Learning')],
+  ['hesap', '👤', T('Hesap', 'Account')], ['veriler', '💾', T('Verilerim', 'My data')], ['gorunum', '🎨', T('Görünüm', 'Appearance')], ['ogrenme', '📚', T('Öğrenme tercihleri', 'Learning')],
   ['ses', '🔊', T('Ses', 'Sound')], ['bildirim', '🔔', T('Bildirimler', 'Notifications')], ['gizlilik', '🔒', T('Gizlilik', 'Privacy')],
   ['erisim', '♿', T('Erişilebilirlik', 'Accessibility')], ['dil', '🌐', T('Dil', 'Language')], ['reklam', '📢', T('Reklam ve gizlilik tercihleri', 'Ads and privacy choices')],
   ['hakkinda', 'ℹ️', T('Hakkında', 'About')]
 ];
 const inTR = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Istanbul'; } catch (e) { return false; } })();
 const sec = (id, body, lead) => { const c = CATS().find(x => x[0] === id); return `<section class="card set st-sec" id="set-${id}" aria-labelledby="seth-${id}"><h3 id="seth-${id}"><span class="st-ic" aria-hidden="true">${c[1]}</span>${c[2]}</h3>${lead ? `<p class="muted sm st-lead">${lead}</p>` : ''}${body}</section>`; };
+// hatırlatıcı açıklaması: nerede çalıştığını dürüstçe söyler (js/remind.js)
+const RM_HINT = () => { const m = A.remindMode ? A.remindMode() : 'web';
+  return m === 'app' ? T('Telefonuna bildirim gelir; uygulama kapalıyken ve internetsiz de. Varsayılan kapalı.', 'Notifications on your phone, even when the app is closed or offline. Off by default.')
+    : m === 'app-old' ? T('Bildirimler için uygulamayı Google Play\'den güncelle.', 'Update the app from Google Play to get notifications.')
+    : m === 'web' ? T('Bu sekme açıkken bildirim gelir. Kapalıyken de hatırlatma için Android uygulamasını kullan ya da takvimine ekle.', 'You get a notification while this tab is open. For reminders when it is closed, use the Android app or add it to your calendar.')
+    : T('Bu tarayıcı bildirim desteklemiyor; takvimine ekleyebilirsin.', 'This browser does not support notifications; add it to your calendar instead.'); };
 const link = (href, label, hint, ext) => `<a class="set-row st-link" href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><span class="st-go" aria-hidden="true">›</span></a>`;
 
 V.ayarlar = {
@@ -37,15 +43,18 @@ V.ayarlar = {
       <p class="lead">${T('Değişiklikler hemen uygulanır ve bu cihazda saklanır; giriş yaptıysan hesabına da eşitlenir.', 'Changes apply immediately and are saved on this device; if you are signed in they also sync to your account.')}</p></div></section>
     <div class="st-wrap">${nav}<div class="st-body">
     ${sec('hesap', `${acc ? row(`☁️ ${esc((prof && prof.username) || T('Hesabın', 'Your account'))}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor. Şifre, e-posta ve hesap silme Hesabım sayfasında.', 'Your progress is saved to your account. Password, email and account deletion are on the My account page.'))
-            : row(T('Misafir olarak kullanıyorsun', 'You are using it as a guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
-      <div class="set-row col"><span><b>${T('Yedek', 'Backup')}</b><small>${lastB ? T(`Son yedek: ${esc(lastB)}`, `Last backup: ${esc(lastB)}`) : T('Henüz yedek almadın.', 'No backup yet.')} ${T('Yedek, tüm ilerlemeni tek bir dosyada saklar.', 'A backup keeps all your progress in one file.')}</small></span>
+            : row(T('Misafir olarak kullanıyorsun', 'You are using it as a guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}`)}
+    ${sec('veriler', `<div class="set-row col"><span><b>${T('Yedek', 'Backup')}</b><small>${lastB ? T(`Son yedek: ${esc(lastB)}`, `Last backup: ${esc(lastB)}`) : T('Henüz yedek almadın.', 'No backup yet.')} ${T('Yedek, tüm ilerlemeni tek bir dosyada saklar.', 'A backup keeps all your progress in one file.')}</small></span>
         <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf" tabindex="0" role="button">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div></div>
-      <details class="set-more danger"><summary>${T('Bu cihazdaki tüm ilerlemeyi sıfırla', 'Reset all progress on this device')}</summary><p class="muted sm">${T('Önce yedek indir. Sıfırlamadan önceki durum bu tarayıcıda bir kopya olarak saklanır. Onay için SIFIRLA yaz.', 'Download a backup first. The previous state is kept as a copy in this browser. Type RESET to confirm.')}</p>
-        <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>`)}
+      <div class="set-row col st-wipe"><span><b>${T('Tüm ilerlememi sil', 'Delete all my progress')}</b><small>${acc
+          ? T('Öğrendiğin kelime ve kanjiler, dersler, sınav sonuçları, seri ve çalışma geçmişi silinir. Hesabındaki kayıt da silinir; diğer cihazlarında da sıfırlanır. <b>Geri getirilemez.</b>', 'Your learned words and kanji, lessons, exam results, streak and study history are deleted. The copy in your account is deleted too, so your other devices reset as well. <b>This cannot be undone.</b>')
+          : T('Öğrendiğin kelime ve kanjiler, dersler, sınav sonuçları, seri ve çalışma geçmişi bu cihazdan silinir. <b>Geri getirilemez.</b>', 'Your learned words and kanji, lessons, exam results, streak and study history are deleted from this device. <b>This cannot be undone.</b>')}</small></span>
+        <div class="row"><button class="btn sm danger" id="st-wipe">🗑 ${T('İlerlemeyi sil…', 'Delete progress…')}</button></div></div>`, T('Yedek dosyası tüm ilerlemeni saklar; silmeden ya da cihaz değiştirmeden önce indir.', 'A backup file keeps all your progress; download one before deleting or switching devices.'))}
     ${sec('gorunum', `${row(T('Tema', 'Theme'), sel('st-theme', [['auto', T('Sistem', 'System')], ['light', T('Açık', 'Light')], ['dark', T('Koyu', 'Dark')]], s.theme || 'auto'))}
       ${row(T('Yazı boyutu', 'Text size'), sel('st-fs', [[90, T('Küçük', 'Small')], [100, T('Normal', 'Normal')], [115, T('Büyük', 'Large')], [130, T('Çok büyük', 'Extra large')]], s.fs || 100), T('Tüm uygulamadaki yazıları büyütür.', 'Scales text across the app.'))}
       ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım ya da unvan kazanınca', 'When you earn a badge or title'))}`)}
-    ${sec('ogrenme', `${row(T('Çalıştığın seviye', 'Your level'), sel('st-lv', ['N5', 'N4', 'N3', 'N2', 'N1'].map(x => [x, 'JLPT ' + x]), L), T('Bugün, Öğren ve Sınavlar bu seviyeyi gösterir. Üst çubuktaki seviye düğmesiyle de değişir.', 'Today, Learn and Exams follow this level. The level button in the top bar changes it too.'))}
+    ${sec('ogrenme', `${row(T('Hedefim', 'My goal'), sel('st-goal', [['both', T('İkisi de: JLPT + doğal Japonca', 'Both: JLPT + natural Japanese')], ['jlpt', T('JLPT sınavı', 'The JLPT exam')], ['natural', T('Doğal Japonca (sınavsız)', 'Natural Japanese (no exam)')]], s.goal || 'both'), T('Doğal Japonca: günlük hayatta en sık kullanılan kelimeler. Bugün sayfasındaki öneriler buna göre değişir; JLPT dersleri her zaman açık kalır.', 'Natural Japanese: the words used most in daily life. Today\'s suggestions follow this; JLPT lessons always stay available.'))}
+      ${row(T('Çalıştığın seviye', 'Your level'), sel('st-lv', ['N5', 'N4', 'N3', 'N2', 'N1'].map(x => [x, 'JLPT ' + x]), L), T('Bugün, Öğren ve Sınavlar bu seviyeyi gösterir. Üst çubuktaki seviye düğmesiyle de değişir.', 'Today, Learn and Exams follow this level. The level button in the top bar changes it too.'))}
       <div class="set-row col"><span><b>${T('Günlük hedef', 'Daily goal')}</b><small>${T('Günün programı bu süreye göre ayarlanır.', 'Today\'s plan is scaled to this time.')}</small></span>
         <div class="chips">${[15, 30, 45, 60, 90].map(m => `<label class="chip"><input type="radio" name="min" value="${m}" ${s.minutes === m ? 'checked' : ''}><span>${m} ${T('dk', 'min')}</span></label>`).join('')}</div></div>
       ${row(T('Günlük tekrar hedefi', 'Daily review goal'), sel('st-rg', [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [100, '100']], s.reviewGoal || 30), T('Kelime sayfasındaki günlük tekrar sayacı bu hedefe göre dolar.', 'The daily review counter on the Vocabulary page fills toward this goal.'))}
@@ -57,10 +66,18 @@ V.ayarlar = {
       <div class="row"><button class="btn sm" data-say="こんにちは。にほんごの べんきょうを がんばりましょう。">🔊 ${T('Sesi dene', 'Test voice')}</button></div>
       <details class="set-more st-packs"><summary>${T('İnternetsiz ses paketleri', 'Offline audio packs')}</summary><p class="muted sm">${T('İndirilen paketler internet yokken de çalar.', 'Downloaded packs play without internet.')}</p><div id="packs" class="stack"><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></div>
         <p class="muted sm">${esc(A.audioLabel ? A.audioLabel() : '')} · ${T('Ses kredisi', 'Voice credit')}: ${esc(A.AUDIO_CREDIT || '')}</p></details>`)}
-    ${sec('bildirim', `<div class="set-row col"><span><b>${T('Her gün çalışma hatırlatması', 'Daily study reminder')}</b><small>${T('Takvimine eklenir; uygulama kapalıyken de hatırlatır.', 'Added to your calendar; works even when the app is closed.')}</small></span>
-        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div>
+    ${sec('bildirim', `${sw('rm-on', !!(rm.on || (rm.on == null && rm.notif)), T('Çalışma hatırlatıcıları', 'Study reminders'), RM_HINT())}
+      <div class="rm-opts" ${rm.on || (rm.on == null && rm.notif) ? '' : 'data-off'}>
+      <div class="set-row col"><span><b>${T('Ne zaman?', 'When?')}</b><small>${T('Seçtiğin günlerde bu saatte. O gün zaten çalıştıysan gelmez.', 'On the days you pick, at this time. Skipped if you already studied that day.')}</small></span>
+        <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ghost" id="rm-test">🔔 ${T('Deneme bildirimi', 'Test notification')}</button></div>
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
-      ${sw('rm-notif', rm.notif, T('Uygulama açıkken bildir', 'Notify while the app is open'), T('O gün henüz çalışmadıysan; tarayıcı izin ister', 'If you haven\'t studied yet that day; the browser asks for permission'))}`)}
+      ${sw('rm-rev', rm.rev !== false, T('Tekrar zamanı gelince söyle', 'Tell me when reviews are due'), T('Unutmak üzere olduğun kartlar birikince mesajda sayısını gösterir: en etkili tekrar anı.', 'When cards you are about to forget pile up, the message shows how many: the best moment to review.'))}
+      ${sw('rm-stk', rm.stk !== false, T('Serimi koru', 'Protect my streak'), T('Serin 3 gün ve üstündeyse ve o gün çalışmadıysan akşam bir kez hatırlatır.', 'If your streak is 3+ days and you have not studied that day, one reminder in the evening.'))}
+      ${sw('rm-fst', rm.fst !== false, T('Dostluk serilerim', 'My friend streaks'), T('Arkadaşınla 2+ günlük serin varsa "Serimi koru" uyarısına eklenir. Kaç arkadaşın olursa olsun tek bildirim gelir.', 'Friend streaks of 2+ days join the "Protect my streak" alert. One notification however many friends you have.'))}
+      </div>
+      <p class="muted sm">${T('Günde en fazla bir hatırlatma ve akşam bir seri uyarısı (arkadaş serileri de aynı bildirimde). Mesaj sıradaki dersini ya da biriken tekrarlarını söyler. Ara verirsen seyrekleşir: önce iki günde bir, sonra üç günde bir; iki hafta çalışmazsan ya da uygulamayı bir hafta açmazsan durur.', 'At most one reminder a day and one evening streak alert (friend streaks share it). It names your next lesson or due reviews. If you take a break it backs off: every other day, then every third day; it stops after two weeks without study or a week without opening the app.')}</p>
+      <details class="set-more"><summary>${T('Takvimine ekle', 'Add to your calendar')}</summary><p class="muted sm">${T('Telefonunun ya da bilgisayarının takvimine tekrar eden bir etkinlik ekler; tarayıcı kapalıyken de hatırlatır.', 'Adds a repeating event to your phone or computer calendar; reminds you even when the browser is closed.')}</p>
+        <div class="row"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div></details>`)}
     ${sec('gizlilik', `${link('#profile', T('Profilimi kimler görebilir', 'Who can see my profile'), T('Profil sayfasındaki "Gizlilik" bölümünde', 'In the "Privacy" part of your Profile'))}
       ${A.lgSync ? link('#leaderboard', T('Sıralamaya katılım', 'Leaderboard participation'), T('İsteğe bağlı; katılma, ülke seçimi ve sıralamadan çıkma Sıralama sayfasında', 'Optional; join, pick a country or leave on the Leaderboard page')) : ''}
       ${acc ? link('#account', T('Hesabımı sil', 'Delete my account'), T('Hesabım sayfasında, onaylı', 'On the My account page, with confirmation')) : ''}
@@ -91,6 +108,7 @@ V.ayarlar = {
         <li>${T('Kelime listeleri', 'Vocabulary lists')}: <a href="https://github.com/jamsinclair/open-anki-jlpt-decks" target="_blank" rel="noopener">Open Anki JLPT Decks</a> (MIT) · ${T('Jonathan Waller listelerine dayanır', 'based on Jonathan Waller lists')}</li>
         <li>${T('Kanji bilgisi ve okunuşlar', 'Kanji data and readings')}: <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0)</li>
         <li>${T('Çizgi sırası ve kanji bileşenleri', 'Stroke order and kanji components')}: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0)</li>
+        <li>${T('Genel sözlük (destelerde arama)', 'General dictionary (deck search)')}: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0) · ${T('sıklık sırası', 'frequency ranks')}: <a href="https://github.com/stkhat/langle" target="_blank" rel="noopener">Langle</a>, <a href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener">FrequencyWords</a> (CC BY-SA 4.0), Leipzig Corpora (CC BY 4.0), Tatoeba · ${T('veri dosyaları da CC BY-SA 4.0', 'data files are CC BY-SA 4.0 too')}</li>
         <li>${T('N4–N1 örnek cümleler', 'N4–N1 example sentences')}: <a href="https://tatoeba.org/" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)</li>
         <li>${T('Sesler', 'Voices')}: ${esc(A.AUDIO_CREDIT || 'VOICEVOX')}</li>
         <li>${T('Sınav yapısı ve geçme puanları', 'Exam structure and pass marks')}: <a href="https://www.jlpt.jp/" target="_blank" rel="noopener">jlpt.jp</a></li>
@@ -111,16 +129,19 @@ V.ayarlar = {
     $('#st-sfx').onchange = e => { S.sfx = e.target.checked; A.save(); if (e.target.checked && A.sfx) A.sfx('ok'); };
     const pk = $('.st-packs'); if (pk) pk.addEventListener('toggle', () => { if (pk.open && !pk.dataset.l) { pk.dataset.l = 1; A.renderPacks && A.renderPacks($('#packs')); } });
     const saveRm = () => { S.remind = Object.assign(S.remind || {}, { time: $('#rm-time').value || '19:00', days: $$('.rm-day').filter(x => x.checked).map(x => x.value) }); A.save(); };
-    $('#rm-time').onchange = saveRm; $$('.rm-day').forEach(x => x.onchange = saveRm);
     $('#rm-ics').onclick = () => { saveRm(); if (!S.remind.days.length) { A.toast(T('En az bir gün seç', 'Pick at least one day')); return; } A.downloadIcs && A.downloadIcs(S.remind); };
-    $('#rm-notif').onchange = async e => {
-      saveRm();
-      if (e.target.checked) {
-        if (!('Notification' in window)) { A.toast(T('Bu tarayıcı bildirimleri desteklemiyor', 'Notifications not supported')); e.target.checked = false; return; }
-        const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-        if (p !== 'granted') { A.toast(T('Bildirim izni verilmedi', 'Permission not granted')); e.target.checked = false; S.remind.notif = false; A.save(); return; }
-      }
-      S.remind.notif = e.target.checked; A.save(); saved();
+    const rmSync = () => A.remindSet && A.remindSet({});
+    $('#rm-time').onchange = () => { saveRm(); rmSync(); saved(); }; $$('.rm-day').forEach(x => x.onchange = () => { saveRm(); rmSync(); });
+    $('#rm-rev').onchange = e => { A.remindSet && A.remindSet({ rev: e.target.checked }); };
+    $('#rm-stk').onchange = e => { A.remindSet && A.remindSet({ stk: e.target.checked }); };
+    $('#rm-fst').onchange = e => { A.remindSet && A.remindSet({ fst: e.target.checked }); };
+    $('#rm-test').onclick = async () => { if (!(A.remindTest && await A.remindTest())) A.toast(T('Bildirim gönderilemedi: izin yok ya da desteklenmiyor', 'Could not send: no permission or not supported')); };
+    $('#rm-on').onchange = async e => {
+      saveRm(); const on = e.target.checked;
+      const ok = A.remindSet ? await A.remindSet({ on }) : false;
+      if (!ok) e.target.checked = !!(S.remind && S.remind.on);
+      const o = $('.rm-opts'); if (o) o.toggleAttribute('data-off', !e.target.checked);
+      if (ok) A.toast(on ? T(`Hatırlatıcı açık: ${S.remind.time}`, `Reminders on: ${S.remind.time}`) : T('Hatırlatıcılar kapalı. Bildirim gelmeyecek.', 'Reminders off. No notifications.'));
     };
     $('#st-exp').onclick = () => {
       const blob = new Blob([JSON.stringify(A.S)], { type: 'application/json' }), u = URL.createObjectURL(blob), l = document.createElement('a');
@@ -134,6 +155,7 @@ V.ayarlar = {
     };
     $('#st-lv').onchange = e => { if (A.setLevel) A.setLevel(e.target.value); };
     $('#st-rg').onchange = e => { S.reviewGoal = +e.target.value; A.save(); saved(); };
+    $('#st-goal').onchange = e => { S.goal = e.target.value; A.save(); saved(); };
     $('#st-km').onchange = e => { S.kanaMode = e.target.value; A.save(); saved(); };
     { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
     $$('[data-adc]').forEach(b => b.onclick = () => {
@@ -155,15 +177,35 @@ V.ayarlar = {
     $('#st-hc').onchange = e => { S.hc = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
     const dg = $('#dgo'); if (dg) dg.onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#today'; };
     $('#st-keys').onclick = () => A.showKeys && A.showKeys();
-    const word = T('SIFIRLA', 'RESET');
-    $('#st-rst-t').oninput = e => { $('#st-rst').disabled = e.target.value.trim().toUpperCase() !== word; };
-    $('#st-rst').onclick = () => {
-      if ($('#st-rst-t').value.trim().toUpperCase() !== word) return;
-      const keep = { ui: S.ui, theme: S.theme, fs: S.fs };
-      const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
-      try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
-      localStorage.setItem(K, JSON.stringify({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5' }, keep), items: {}, log: {}, tests: [], lv: {} }));
-      location.hash = '#today'; location.reload();
+    // tüm ilerlemeyi silme: ayrı onay penceresi, "anlıyorum" kutusu + SİL yazma; giriş yapmışsa hesaptaki kayıt da silinir
+    $('#st-wipe').onclick = () => {
+      const signed = !!(A.account && A.account.user), word = T('SİL', 'DELETE');
+      const ok = v => String(v || '').trim().toLocaleUpperCase('tr').replace(/I/g, 'İ') === word.replace(/I/g, 'İ'); // "sil", "SIL", "SİL" hepsi geçer
+      A.modal(`<div class="st-wipe-m"><h3>⚠️ ${T('Tüm ilerlemen kalıcı olarak silinecek', 'All your progress will be permanently deleted')}</h3>
+        <p>${T('Şunlar silinir:', 'This deletes:')}</p>
+        <ul class="sm"><li>${T('öğrendiğin kelime ve kanjiler, tekrar takvimi', 'learned words and kanji, review schedule')}</li><li>${T('geçtiğin dersler ve sınav sonuçları', 'passed lessons and exam results')}</li><li>${T('serin ve çalışma geçmişin', 'your streak and study history')}</li></ul>
+        <p class="st-wipe-warn"><b>${T('Bu işlem geri alınamaz.', 'This cannot be undone.')}</b> ${signed ? T('Hesabındaki kayıt da silinir; diğer cihazların da sıfırlanır. Hesabın silinmez.', 'The copy in your account is deleted too and your other devices reset. Your account itself is not deleted.') : T('Silinen ilerleme geri getirilemez; ancak önceden indirdiğin bir yedek dosyasıyla geri yüklenebilir.', 'Deleted progress cannot be recovered, except from a backup file you downloaded beforehand.')}</p>
+        <div class="row"><button class="btn sm" id="wp-exp">⬇ ${T('Önce yedek indir', 'Download a backup first')}</button></div>
+        <label class="chk"><input type="checkbox" id="wp-ack"> ${T('Bunun geri alınamayacağını anlıyorum.', 'I understand this cannot be undone.')}</label>
+        <label class="st-wipe-type"><span>${T(`Onaylamak için <b>${word}</b> yaz`, `Type <b>${word}</b> to confirm`)}</span><input type="text" id="wp-t" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <div class="row st-wipe-act"><button class="btn" id="wp-no">${T('Vazgeç', 'Cancel')}</button><button class="btn danger-solid" id="wp-go" disabled>🗑 ${T('Kalıcı olarak sil', 'Delete permanently')}</button></div></div>`);
+      const m = document.getElementById('modal'), q = s => m.querySelector(s);
+      const upd = () => { q('#wp-go').disabled = !(q('#wp-ack').checked && ok(q('#wp-t').value)); };
+      q('#wp-ack').onchange = upd; q('#wp-t').oninput = upd;
+      q('#wp-exp').onclick = () => $('#st-exp').click();
+      q('#wp-no').onclick = () => q('.mclose').click();
+      q('#wp-no').focus();
+      q('#wp-go').onclick = async () => {
+        if (q('#wp-go').disabled) return;
+        q('#wp-go').disabled = true;
+        const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
+        try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
+        // bellekteki durum da boşaltılır ve A.save() yeni zaman damgası verir: sayfa kapanırken eski ilerleme geri yazılamaz,
+        // açılışta buluttaki eski kopya geri gelmez, giriş yapmışsa boş durum hesaba da yazılır
+        A.S = A.migrate({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5', levelAt: Date.now() }, { ui: S.ui, theme: S.theme, fs: S.fs }), items: {}, log: {}, tests: [], lv: {} });
+        A.save(); try { await A.flushNow(); } catch (e) { }
+        location.hash = '#today'; location.reload();
+      };
     };
   }
 };

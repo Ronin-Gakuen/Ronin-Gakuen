@@ -63,6 +63,12 @@
       console.warn('[google]', a.m, a.ms + 'ms');
       if (userClosed(a)) throw Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' });
       // Kısa neden hata mesajında görünür ("Bir hata oluştu (google: ...)"), destek için işe yarar
+      // Eski telefonlarda (Android 13 ve öncesi) Google girişi "Google Play Hizmetleri" üzerinden çalışır; o eskiyse
+      // Credential Manager "no provider dependencies" der. Kullanıcıya ne yapacağını söyle (güncelle ya da e-postayla gir).
+      const T = (tr, en) => (window.APP && window.APP.T ? window.APP.T(tr, en) : tr);
+      if (/no provider dependencies|ProviderConfiguration|play services|GooglePlayServices|SERVICE_VERSION_UPDATE/i.test(a.m)) {
+        throw Object.assign(new Error(a.m), { code: 'google: ' + T('telefondaki Google Play Hizmetleri eski. Play Store\'dan "Google Play Hizmetleri"ni güncelle ya da e-posta ile giriş yap', 'Google Play services on this phone is out of date. Update "Google Play services" in the Play Store, or sign in with email') });
+      }
       const why = a.m.replace(/^.*?Google Sign-In (failed|cancelled)[: ]*/i, '').slice(0, 90) || 'unknown';
       throw Object.assign(new Error(a.m), { code: 'google: ' + why });
     }

@@ -70,7 +70,77 @@ A.rank = function (x) {
 /* ---------- rozetler ---------- */
 const TIER = ['🥉', '🥈', '🥇', '💎', '👑'];
 function tiered(key, icon, name, value, steps, unit) {
-  return steps.map((n, i) => ({ key: `${key}${n}`, icon, tier: TIER[Math.min(i, TIER.length - 1)], name: `${name} ${n}`, desc: `${n} ${unit}`, ok: value >= n, prog: Math.min(1, value / n) }));
+  return steps.map((n, i) => ({ key: `${key}${n}`, fam: key, icon, tier: TIER[Math.min(i, TIER.length - 1)], ti: Math.min(i, TIER.length - 1), name: `${name} ${n}`, desc: `${n} ${unit}`, ok: value >= n, prog: Math.min(1, value / n), val: value, n }));
+}
+const one = (key, icon, name, desc, ok, prog) => ({ key, icon, name, desc, ok: !!ok, prog: prog == null ? null : Math.max(0, Math.min(1, prog)) });
+
+/* ---------- 16 Ara: yeni başarımlar (kana, uzun hafıza/FSRS, desteler, Doğal Japonca, JLPT programı, alışkanlık, arkadaşlar) ----------
+   Hepsi yalnız kaydedilmiş gerçek çalışmadan hesaplanır; PR 44'ün (desteler, FSRS, sınav programı) verisi yoksa ilgili başarım
+   sessizce "henüz değil" kalır. Anahtarlar 16 harf/rakamı geçmez (ryo olayı bdg:<anahtar>, worker/league.js). */
+function kanaSet(script, sets, excl) {
+  const ids = Object.keys(ITEM).filter(id => { const x = ITEM[id]; return x.kind === 'kana' && (!script || x.script === script) && (sets ? sets.includes(x.set) : !excl.includes(x.set)); });
+  const done = ids.filter(id => A.box(id) >= 2).length;
+  return { ok: ids.length > 0 && done === ids.length, prog: ids.length ? done / ids.length : 0 };
+}
+function habit() {
+  const S = A.S, log = S.log || {}, goal = (S.settings.minutes || 30) * 60;
+  const act = d => log[d] && ((log[d].r || 0) > 0 || (log[d].s || 0) >= 60);
+  const days = Object.keys(log).filter(act).sort();
+  let comeback = false, wknd = 0, gRun = 0, gBest = 0, prev = null, maxR = 0, maxS = 0, sharp = false;
+  const set = new Set(days);
+  for (const d of days) {
+    if (prev && (Date.parse(d) - Date.parse(prev)) / 864e5 >= 8) comeback = true;
+    const L = log[d];
+    maxR = Math.max(maxR, L.r || 0); maxS = Math.max(maxS, L.s || 0);
+    if ((L.r || 0) >= 50 && (L.c || 0) / L.r >= 0.95) sharp = true;
+    if (new Date(d + 'T12:00:00').getDay() === 0 && set.has(A.addDays(d, -1))) wknd++;
+    prev = d;
+  }
+  // hedef serisi: üst üste günlük hedefi tutturulan gün
+  const gd = Object.keys(log).filter(d => (log[d].s || 0) >= goal && (log[d].r || 0) >= 10).sort();
+  gd.forEach((d, i) => { gRun = i && A.addDays(gd[i - 1], 1) === d ? gRun + 1 : 1; gBest = Math.max(gBest, gRun); });
+  return { comeback, wknd, gBest, maxR, maxS, sharp, newyear: days.some(d => d.slice(5) === '01-01') };
+}
+function extra2() {
+  const S = A.S, it = S.items || {}, h = habit(), soc = S.soc || {};
+  const decks = Array.isArray(S.decks) ? S.decks : [], myW = Object.keys(S.myWords || {}).length;
+  const ltm = Object.values(it).filter(x => x && (x.s || 0) >= 30).length;           // FSRS kararlılığı 30+ gün
+  const jm = Object.keys(it).filter(id => id.startsWith('jm:') && (it[id].b || 0) >= 1).length; // Doğal Japonca: JLPT dışı sözlük kelimeleri
+  const lvTouched = LV.filter(L => Object.keys(((S.lv || {})[L] || {}).les || {}).length > 0).length;
+  const ex = S.settings && S.settings.jlptExam;
+  const studiedToday = (S.log[today()] || {}).r > 0;
+  const dueNow = Object.entries(it).filter(([id, x]) => ITEM[id] && x.b > 0 && x.due && x.due <= today()).length;
+  if (studiedToday && dueNow === 0 && Object.keys(it).length >= 30) S.clean = 1;   // tekrar kuyruğu bir kez sıfırlandı
+  const hk = kanaSet('h', null, ['dak', 'yoon']), kk = kanaSet('k', null, ['dak', 'yoon']), dk = kanaSet(null, ['dak']), yk = kanaSet(null, ['yoon']);
+  return [
+    // kana
+    one('hira', 'ひ', T('Hiragana tamam', 'Hiragana done'), T('Temel hiraganaların hepsini öğren', 'Learn every basic hiragana'), hk.ok, hk.prog),
+    one('kata', 'カ', T('Katakana tamam', 'Katakana done'), T('Temel katakanaların hepsini öğren', 'Learn every basic katakana'), kk.ok, kk.prog),
+    one('dakuten', 'が', T('Nokta ve daire', 'Dots and circles'), T('Tüm dakuten ve handakuten kanaları öğren (が, ぱ…)', 'Learn every dakuten kana (が, ぱ…)'), dk.ok, dk.prog),
+    one('yoon', 'きゃ', T('Küçük ya yu yo', 'Small ya yu yo'), T('Tüm birleşik kanaları öğren (きゃ, しゅ…)', 'Learn every combined kana (きゃ, しゅ…)'), yk.ok, yk.prog),
+    // tekrar ve desteler
+    ...tiered('ltm', '🧠', T('Uzun hafıza', 'Long memory'), ltm, [50, 250, 1000, 3000], T('kartı 1 aydan uzun hatırla (FSRS)', 'cards remembered 1+ month (FSRS)')),
+    one('clean', '🧹', T('Temiz masa', 'Clean desk'), T('Bir gün tekrarı gelen bütün kartları bitir', 'Clear every due review in a day'), S.clean),
+    one('deck1', '🗂', T('Deste kurucu', 'Deck builder'), T('Kendi desteni oluştur ve içine kart ekle', 'Create your own deck and add cards to it'), decks.some(d => d && Array.isArray(d.w) && d.w.length > 0)),
+    ...tiered('myw', '🖋', T('Kendi kartların', 'Your own cards'), myW, [10, 50, 200], T('kartı kendin yaz ya da okumadan ekle', 'cards you wrote or saved from reading')),
+    // Doğal Japonca
+    ...tiered('dict', '🔎', T('Sözlük kâşifi', 'Dictionary explorer'), jm, [10, 100, 500], T('JLPT dışı sözlük kelimesi çalış', 'non-JLPT dictionary words studied')),
+    // JLPT programı
+    one('examset', '📅', T('Hedef tarih', 'Exam date set'), T('JLPT sınav tarihini programa ekle', 'Add your JLPT exam date to the plan'), !!(ex && ex.d)),
+    one('alllv', '🗾', T('Beş seviye gezgini', 'All five levels'), T('N5\'ten N1\'e her seviyeden en az bir ders çalış', 'Study at least one lesson at every level'), lvTouched === 5, lvTouched / 5),
+    // alışkanlık
+    one('perfwk', '🏮', T('Kusursuz hafta', 'Perfect week'), T('7 gün üst üste günlük hedefi tuttur', 'Meet your daily goal 7 days in a row'), h.gBest >= 7, h.gBest / 7),
+    one('comeback', '🌄', T('Geri dönüş', 'Comeback'), T('Bir haftalık aradan sonra yeniden başla', 'Come back after a week-long break'), h.comeback),
+    ...tiered('wknd', '⛩', T('Hafta sonu savaşçısı', 'Weekend warrior'), h.wknd, [4, 12, 52], T('hafta sonu iki gün de çalış', 'weekends studying both days')),
+    one('marathon', '🏃', T('Maraton', 'Marathon'), T('Bir günde 60 dakika çalış', 'Study 60 minutes in one day'), h.maxS >= 3600, h.maxS / 3600),
+    one('day200', '⚡', T('Yoğun gün', 'Power day'), T('Bir günde 200 soru cevapla', 'Answer 200 questions in a day'), h.maxR >= 200, h.maxR / 200),
+    one('sharp', '🎯', T('Keskin zihin', 'Sharp mind'), T('Bir günde en az 50 cevapta %95 doğru', '95% correct over 50+ answers in a day'), h.sharp),
+    one('newyear', '🎍', T('Yeni yıl azmi', 'New Year resolve'), T('1 Ocak\'ta çalış (お正月)', 'Study on 1 January (お正月)'), h.newyear),
+    // arkadaşlar (veri js/friends.js'ten: S.soc = { f: arkadaş sayısı, fs: en uzun dostluk serisi })
+    one('fr1', '🤝', T('İlk dost', 'First friend'), T('Biriyle karşılıklı takipleş', 'Follow each other with someone'), (soc.f || 0) >= 1),
+    ...tiered('frn', '👥', T('Dost çevresi', 'Circle of friends'), soc.f || 0, [3, 10], T('arkadaş edin', 'friends')),
+    ...tiered('fs', '🔥', T('Dostluk serisi', 'Friend streak'), soc.fsb || 0, [3, 7, 30, 100], T('gün bir arkadaşınla birlikte çalış', 'days studying together with a friend'))
+  ];
 }
 
 // Ek başarımlar: seviye yeterliliği, çalışma günleri, toplam cevap, kusursuz ders, haftalık sınavlar, okuma kütüphanesi,
@@ -126,7 +196,8 @@ A.badges = function () {
     { key: 'morning', icon: '🌅', name: T('Erkenci', 'Early bird'), desc: T('Sabah 05:00–08:00 arası 20 soru çöz', '20 answers early morning'), ok: c.morning >= 20 },
     ...['N4', 'N3', 'N2', 'N1'].map(L => ({ key: 'lv' + L, icon: '🏯', name: `${L} ${T('dersleri', 'lessons')}`, desc: T(`${L} derslerinin hepsini tamamla`, `Finish all ${L} lessons`), ok: lvDone(L) })),
     // 15 Ara: yeni başarımlar (yalnız kaydedilmiş gerçek çalışmadan)
-    ...extra()
+    ...extra(),
+    ...extra2()
   ];
   return list;
 };
@@ -144,17 +215,73 @@ A.checkBadges = function () {
     A.celebrate('badge', fresh);
   }
 };
+/* ---------- kategori ve kademe (başarımlar sayfası ve kutlama kartı) ----------
+   Kategori anahtardan çıkarılır; böylece başka dosyaların eklediği başarımlar da (ör. PR 44'ün nat500… Doğal Japonca rozetleri)
+   doğru bölüme düşer. */
+const CATS = () => [
+  ['start', '始', T('Başlangıç ve kana', 'First steps & kana')],
+  ['vocab', '字', T('Kanji ve kelime', 'Kanji & words')],
+  ['srs', '憶', T('Tekrar ve desteler', 'Reviews & decks')],
+  ['nat', '話', T('Doğal Japonca', 'Natural Japanese')],
+  ['jlpt', '試', T('Dersler ve JLPT', 'Lessons & JLPT')],
+  ['skill', '読', T('Okuma, dinleme, hikâye', 'Reading, listening, story')],
+  ['habit', '続', T('Seri ve alışkanlık', 'Streaks & habits')],
+  ['social', '友', T('Arkadaşlar', 'Friends')]];
+A.badgeCats = CATS;
+A.badgeCat = function (b) {
+  const k = b.key || '';
+  if (/^(first|placement|kana|hira|kata|dakuten|yoon)$/.test(k)) return 'start';
+  if (/^(kanji|word|write|n5kanji|n5vocab)/.test(k)) return 'vocab';
+  if (/^(ltm|clean|deck|myw)/.test(k)) return 'srs';
+  if (/^(nat|dict)/.test(k)) return 'nat';
+  if (/^(les|lv|exam|mock|wkx|perfect|alllv)/.test(k)) return 'jlpt';
+  if (/^(read|listen|shadow|rx|fox)/.test(k)) return 'skill';
+  if (/^(fr1|frn|fs\d|board)/.test(k)) return 'social';
+  return 'habit';
+};
+const TIER_N = () => [T('Bronz', 'Bronze'), T('Gümüş', 'Silver'), T('Altın', 'Gold'), T('Elmas', 'Diamond'), T('Taç', 'Crown')];
+const tierOf = b => b.ti != null ? b.ti : b.tier ? TIER.indexOf(b.tier) : -1;
+A.badgeTier = b => { const i = tierOf(b); return i >= 0 ? { i, name: TIER_N()[i], cls: ['bronze', 'silver', 'gold', 'diamond', 'crown'][i] } : null; };
+// aynı ailenin bir sonraki kademesi: "Sıradaki: Seri 30 · 7/30"
+function nextOf(b, all) { if (!b.fam) return null; return all.find(x => x.fam === b.fam && !x.ok) || null; }
+
 A.celebrate = function (kind, badges) {
   if (A.S.settings.celebrate === false) return;
-  const el = document.createElement('div'); el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
-  const conf = [...Array(28)].map((_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.4}s;background:hsl(${(i * 47) % 360} 80% 60%)"></i>`).join('');
-  const body = kind === 'badge' ? `<div class="cb-icons">${badges.map(b => `<span>${b.icon}${b.tier || ''}</span>`).join('')}</div><h3>${T('Yeni başarım!', 'New achievement!')}</h3><p>${badges.map(b => `<b>${esc(b.name)}</b> — ${esc(b.desc)}`).join('<br>')}</p>`
-    : `<h3>${T('Tebrikler!', 'Congratulations!')}</h3>`;
-  el.innerHTML = `<div class="confetti" aria-hidden="true">${conf}</div><div class="cb-card">${A.mascot ? `<div class="cb-mascot">${A.mascot('cheer', 92)}</div>` : ''}${body}<button class="btn pri" id="cb-ok">${T('Devam', 'Continue')}</button></div>`;
-  document.body.appendChild(el); A.sfx('badge');
-  const close = () => el.remove();
-  el.querySelector('#cb-ok').onclick = close; el.onclick = e => { if (e.target === el) close(); };
-  setTimeout(() => el.querySelector('#cb-ok') && el.querySelector('#cb-ok').focus(), 50);
+  const old = document.querySelector('.ach-pop'); if (old) old.remove();
+  const all = (() => { try { return A.badges(); } catch (e) { return []; } })(), earned = all.filter(x => x.ok).length;
+  const list = kind === 'badge' ? (badges || []).slice(0, 6) : [null], extra = kind === 'badge' ? Math.max(0, (badges || []).length - 6) : 0;
+  const signed = !!(A.account && A.account.user);
+  const el = document.createElement('div'); el.className = 'ach-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ap-h');
+  let i = 0;
+  const conf = cls => [...Array(18)].map((_, k) => `<i class="${cls}" style="--x:${(k * 37) % 100}%;--d:${((k * 13) % 10) / 20}s;--r:${(k * 53) % 360}deg"></i>`).join('');
+  function draw() {
+    const b = list[i], last = i === list.length - 1;
+    if (!b) { // seviye tespiti vb.: genel tebrik
+      el.innerHTML = `<div class="ap-card ap-plain"><div class="ap-conf" aria-hidden="true">${conf('')}</div>${A.mascot ? `<div class="ap-fox" aria-hidden="true">${A.mascot('cheer', 84)}</div>` : ''}<h3 id="ap-h">${T('Tebrikler!', 'Congratulations!')}</h3><div class="ap-btns"><button class="btn pri" data-ap="ok">${T('Devam', 'Continue')}</button></div></div>`;
+    } else {
+      const tr = A.badgeTier(b), cat = CATS().find(c => c[0] === A.badgeCat(b)) || CATS()[6], nx = nextOf(b, all);
+      const nxv = nx && nx.val != null ? `<span class="ap-nv">${Math.min(nx.val, nx.n).toLocaleString(A.isEn() ? 'en' : 'tr')}/${nx.n.toLocaleString(A.isEn() ? 'en' : 'tr')}</span>` : '';
+      el.innerHTML = `<div class="ap-card ${tr ? 'ap-' + tr.cls : 'ap-' + cat[0]}">
+        <div class="ap-conf" aria-hidden="true">${conf('')}</div>
+        <div class="ap-top"><span class="ap-kicker"><span lang="ja">実績</span> ${T('Yeni başarım', 'New achievement')}</span>${list.length > 1 ? `<span class="ap-count">${i + 1}/${list.length}</span>` : ''}</div>
+        <div class="ap-stage" aria-hidden="true"><div class="ap-rays"></div><div class="ap-medal"><span class="ap-ic">${b.icon || '★'}</span></div>${tr ? `<span class="ap-rib">${tr.name}</span>` : ''}${A.mascot ? `<div class="ap-fox">${A.mascot('cheer', 54)}</div>` : ''}</div>
+        <h3 id="ap-h">${esc(b.name)}</h3><p class="ap-desc">${esc(b.desc || '')}</p>
+        <div class="ap-chips"><span class="ap-chip"><span lang="ja" aria-hidden="true">${cat[1]}</span> ${esc(cat[2])}</span>${b.key && signed && A.ryo ? `<span class="ap-chip ap-ryo">🪙 +3 ryo</span>` : ''}</div>
+        ${nx ? `<div class="ap-next"><div class="ap-nt"><span>${T('Sıradaki', 'Next')}: <b>${esc(nx.name)}</b></span>${nxv}</div><div class="ap-bar"><i style="width:${Math.round((nx.prog || 0) * 100)}%"></i></div></div>` : ''}
+        ${last && extra ? `<p class="ap-more">${T(`ve ${extra} başarım daha`, `and ${extra} more`)}</p>` : ''}
+        <p class="ap-total">${T('Başarımlar', 'Achievements')} <b>${earned}</b>/${all.length || '?'}</p>
+        <div class="ap-btns"><a class="btn ghost" href="#achievements" data-ap="all">${T('Tümünü gör', 'See all')}</a><button class="btn pri" data-ap="ok">${last ? T('Devam', 'Continue') : T('Sonraki', 'Next')} ${last ? '' : '›'}</button></div></div>`;
+    }
+    const ok = el.querySelector('[data-ap=ok]');
+    ok.onclick = () => { if (i < list.length - 1) { i++; draw(); A.sfx('done'); } else close(); };
+    const al = el.querySelector('[data-ap=all]'); if (al) al.onclick = () => close();
+    setTimeout(() => ok.focus(), 50);
+  }
+  const close = () => { el.classList.add('out'); document.removeEventListener('keydown', key); setTimeout(() => el.remove(), 180); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  el.onclick = e => { if (e.target === el) close(); };
+  document.addEventListener('keydown', key);
+  draw(); document.body.appendChild(el); A.sfx('badge');
 };
 
 /* ---------- ilerleme sayfası: unvan, rozetler, özet, tüm seviyeler tablosu (XP gösterilmez) ---------- */
@@ -212,23 +339,6 @@ if (V.ilerleme) {
       })()}
       ${timeline ? `<h4>${T('Son kazanılanlar', 'Recently earned')}</h4><ul class="tl">${timeline}</ul>` : ''}</div>
      ${ih.call(this, a)}`;
-  };
-}
-// ayarlar: ses efektleri ve kutlamalar
-if (V.ayarlar) {
-  const ah = V.ayarlar.html, ab = V.ayarlar.bind;
-  V.ayarlar.html = function (a) {
-    return `<div class="card"><h3>${T('Geri bildirim', 'Feedback')}</h3>
-     <label class="chk"><input type="checkbox" id="st-sfx" ${A.S.settings.sfx === false ? '' : 'checked'}> ${T('Doğru/yanlış ve başarım ses efektleri', 'Sound effects')}</label>
-     <label class="chk"><input type="checkbox" id="st-cel" ${A.S.settings.celebrate === false ? '' : 'checked'}> ${T('Başarım kutlama ekranları', 'Celebration screens')}</label>
-     <p class="muted sm">${T('Efekt sesleri doğru/yanlış cevapta ve sınav sonunda kısa bir ton çalar; telaffuz seslerini etkilemez. Kutlama ekranı yeni bir başarım kazanınca açılır; bir oturum sürerken açılmaz.', 'Short tones for answers and results; pronunciation audio is not affected. Celebrations appear when you earn a badge, never mid-session.')}</p>
-     <button class="btn sm" id="st-sfxtest">${T('Sesi dene', 'Test sound')}</button></div>` + ah.call(this, a);
-  };
-  V.ayarlar.bind = function (a) {
-    ab && ab.call(this, a);
-    $('#st-sfx').onchange = e => { A.S.settings.sfx = e.target.checked; A.save(); if (e.target.checked) A.sfx('ok'); };
-    $('#st-cel').onchange = e => { A.S.settings.celebrate = e.target.checked; A.save(); };
-    $('#st-sfxtest').onclick = () => A.sfx('win');
   };
 }
 setTimeout(() => A.checkBadges(), 1500);

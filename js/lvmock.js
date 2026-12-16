@@ -203,12 +203,14 @@ if (LV && LV.sinav) {
         title: `${L} JLPT ${T('denemesi', 'practice')}`, mode: 'exam', srs: false, limit: timed ? mins * 60 : 0, back: `#lv-${L.toLowerCase()}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
         onDone: r => {
           const sc = A.lvMockScore(L, r), lv = A.S.lv[L] || (A.S.lv[L] = {});
+          const prevM = (lv.jmock || []).slice(-1)[0];
+          const rep = A.examReport ? A.examReport(r, { L, prev: prevM ? prevM.total : null, total: sc.total }) : '';
           lv.jmock = (lv.jmock || []).concat([{ d: today(), total: sc.total, max: sc.max, passed: sc.passed, secs: sc.secs.map(s => [s.id, s.pts]) }]).slice(-30); A.save();
           const rows = sc.secs.map(s => `<tr class="${s.pts < s.min ? 'weak' : ''}"><td>${SECNAME[s.id]}</td><td class="num">${s.pts} / ${s.max}</td><td class="num">${s.min}</td></tr>`).join('');
           return { pass: sc.passed, html: `<div class="card"><h3>${T('Tahmini JLPT puanı', 'Estimated JLPT score')}: ${sc.total} / ${sc.max}</h3>
             <table class="atable"><thead><tr><th>${T('Bölüm', 'Section')}</th><th class="num">${T('Puan', 'Score')}</th><th class="num">${T('Baraj', 'Minimum')}</th></tr></thead><tbody>${rows}</tbody></table>
             <p>${sc.passed ? T(`Geçme düzeyindesin (geçme puanı ${sc.pass}, her bölümde baraj ${sc.secs[0].min}).`, 'At pass level.') : T(`Geçme düzeyinin altında (geçme puanı ${sc.pass}; her bölümün barajı da geçilmeli).`, 'Below pass level.')}</p>
-            <p class="muted sm">${T('Bu tahmin, bölümlerdeki doğru oranının resmî puan aralığına basitçe ölçeklenmesidir. Gerçek JLPT, soruların zorluğuna göre ölçeklenmiş puan kullanır; bu puan resmî değildir.', 'Simple scaling of your accuracy; not an official score.')}</p></div>` };
+            <p class="muted sm">${T('Bu tahmin, bölümlerdeki doğru oranının resmî puan aralığına basitçe ölçeklenmesidir. Gerçek JLPT, soruların zorluğuna göre ölçeklenmiş puan kullanır; bu puan resmî değildir.', 'Simple scaling of your accuracy; not an official score.')}</p></div>${rep}` };
         }
       });
     };

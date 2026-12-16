@@ -2,6 +2,74 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: çalışma hatırlatıcıları ve misafir simgesi (claude/project-thread-que5uk, PR 47'nin üstüne)
+- `js/remind.js` (yeni): isteğe bağlı hatırlatıcılar, varsayılan KAPALI. Ayarlar → Bildirimler: aç/kapa, saat, günler, "Tekrar zamanı gelince
+  söyle" (FSRS'e göre unutulmak üzere olan kart sayısı mesaja girer), "Serimi koru" (seri ≥3 ve o gün çalışılmadıysa akşam bir kez),
+  deneme bildirimi, takvime ekle (.ics, eskisi). Günde en fazla 1 hatırlatma + 1 seri uyarısı; o gün çalışıldıysa gelmez;
+  en fazla 7 gün ilerisi kurulur, uygulama açılmazsa kendiliğinden durur. Bugün sayfasında, kişi o gün çalıştıktan sonra bir kez
+  "Yarın da hatırlatayım mı?" kartı (Gerek yok → bir daha sorulmaz). Durum: `A.S.settings.remind` {on,time,days,rev,stk,ask,lastD,lastS}.
+- Android: `@capacitor/local-notifications` 9.0.0 (telefon kendisi zamanlar, sunucu yok). Tam zamanlı alarm izni manifestte kaldırıldı
+  (Play beyanı gerekmesin), POST_NOTIFICATIONS eklendi, bildirim simgesi `res/drawable/ic_stat_rg.xml` (torii). Yeni yerel eklenti olduğu
+  için yeni AAB gerekir (versionCode 6, PR 45 ile aynı yayınlanmamış sürüm). Eski uygulama sürümünde "uygulamayı güncelle" denir.
+- 2. tur (emir: "boğmadan derse çağır"): günlük mesaj öncelik sırası: ara verdiyse "kaldığın yerden" → ≥5 tekrar → sıradaki ders adıyla
+  ("📖 Bugünün dersi hazır: Ders 2.3 …") → genel. Geri çekilme: son çalışmadan bu yana 0–2 gün her gün, 3–6 iki günde bir, 7–13 üç günde bir,
+  14+ hiç (hatırlatıcı açılmadan önceki boşluk sayılmaz, `remind.since`). Akşam bildirimi tek: arkadaş serileri `A.remindHooks.evening`
+  ile aynı mesaja eklenir, veri değişince `A.remindResync()`. Hedef seçimi gibi akışlar `A.remindOffer('19:00')` ile kartı hemen sordurabilir.
+- Web: sekme açıkken bildirim (eski `js/ui.js` remindTick buraya taşındı), sw.js'te notificationclick → #today.
+- Üst çubuk: misafirde turuncu "?" yerine sade kişi simgesi (css/pages.css, `#userchip[href="#login"] .av`).
+
+## 16 Aralık (3. tur): Premium vaatleri yapıldı, çıkışa kadar herkese açık (claude/project-thread-tbmljm, PR 41'in üstüne)
+- `js/premium.js`: `PREVIEW_ALL = true` → `APP.perk()` herkes için true. Çıkışta false yapılınca bu özellikler yalnız Premium'a kalır.
+  Reklamsızlık ve otomatik seri koruma yalnız gerçek Premium'da (değişmedi). Satın alma hâlâ kapalı. Karşılaştırma tablosu güncel;
+  yalnız "Kitsune'nin Yolu yeni bölümlere erken erişim" hâlâ "Yakında" (yeni bölüm yok).
+- `js/perks.js` (yeni): deneme sınavı ayrıntılı raporu (N5 ve N4–N1; bölüm bölüm %, önce çalışılacaklar, önceki denemeye göre fark,
+  süre, "yanlışları çöz"); yanlış deneme soruları `A.S.missBank`'a (en çok 150, iki doğru cevapla çıkar);
+  `#weak-spots` özel test (tür, seviye, soru sayısı); `#decks` kendi destelerin (`A.S.decks`), çalış, Anki .txt ve panoya kopyala.
+- `js/avatars.js`: "Kurucu öğrenci" çerçevesi ve rozeti (koşul `['pm']`, açan kalıcı saklar). Yayındaki Firestore kuralı bu kimliği
+  tanımadığı için herkese açık profile gönderilmez (`LOCAL_ONLY`). Depodaki `firestore.rules` avOk'a `kur` eklendi: kural yayınlanınca
+  `LOCAL_ONLY` boşaltılır.
+- `js/engine.js` qRaw sorunun ham hâlini `raw` alanında tutar (banka için). Menü: Öğren → Destelerim, Sınavlar → Zayıf noktalar.
+- 16 Ara (emir'in isteği) desteler genişletildi: her yerde "＋ Deste" düğmesi (`A.deckBtn`: N4–N1 kelime kartları, N5 ders kelime ve
+  kanji kartları, kanji ayrıntı sayfası ve örnek kelimeleri, test cevabından sonra) → deste seçici. Deste içinde 3 sekme: Ara (kelime+kanji,
+  seviye, romaji), Kendin yaz (listede olmayan kelime/kanji → `my:` kartı, `A.S.myWords`, düzenlenebilir), Toplu ekle (satır başına bir kart;
+  yalnız Japonca ya da `Japonca ; okunuş ; anlam ; örnek`, sekmeyle de). Kartlarla çalışma (çevir, Biliyorum/Bilmiyorum → `A.grade`,
+  yön ve kart seçimi ayarı), test, Anki (Basic not tipi, etiketler), yeniden adlandırma, sıralama, favorilerden/zorlandıklarından deste.
+- Test: birim 20/20, duman testi 14 sayfa (yeni iki sayfa eklendi), ek Playwright betiğiyle deneme → rapor → banka → özel test → deste → Anki indirme.
+
+## 16 Aralık (2. tur): ikinci değerlendirmedeki işler (aynı PR)
+Rapor: https://claude.ai/artifact/JxaLxdBU39PfKu2nJC3DBq (fiyat önerisi dahil; fiyat henüz kararlaştırılmadı).
+- `js/authfirst.js`: giriş ekranında en üstte "Hemen başla, hesap gerekmez" (asıl #guest'e tıklar), 3 satırlık tanıtım; web'de e-posta formu
+  "E-posta ile giriş yap" arkasına katlanır (Android'de native.js zaten yapıyordu); altta /jlpt/ bağlantısı. account.js'e dokunulmadı.
+- Tanıtım turunun ilk adımı somut: "İlk dersin yaklaşık 8 dakika sürer" (js/kanjiguide.js STEPS[0]).
+- `tools/gen-static.mjs`: /hiragana/, /katakana/ (+ /en/), kana tabloları js/core.js'teki HROWS/DROWS/YBASE'den okunur;
+  dilbilgisi konusu başına sayfa (/jlpt/n4/dilbilgisi/n4g01/, /en/jlpt/n5/grammar/1-3/ …: açıklama, örnekler, sık hatalar);
+  seviye sayfalarında 4 kısa soru-cevap. Toplam 329 sayfa, sitemap 332 adres. llms.txt güncellendi.
+- `js/premium.js`: Ücretsiz / Premium karşılaştırma tablosu; yapılmamış özellikler "Yakında" işaretli (deneme sınavı raporu,
+  zayıf nokta testi, kendi deste + Anki, hikâyeye erken erişim, destekçi rozeti). Satın alma hâlâ kapalı.
+- Duman testi: giriş ekranında "Hemen başla" ilk ekranda görünmeli; kana ve konu sayfaları da gezilir.
+- Sırada (rapordaki öncelik listesi): Premium'un "Yakında" özellikleri (önce deneme sınavı raporu), N5 kanji sayfaları,
+  "Türkçe ile Japonca neden benzer" yazısı. Birleşince: Search Console "Doğrula" + sitemap.xml gönder, Bing'e aktar.
+
+## 16 Aralık: uygulama değerlendirmesindeki işler (PR, claude/project-thread-16s0lm)
+
+Rapor: https://claude.ai/artifact/4Azjnm25PgBZyMkFUL9YdU
+- Sekme başlığı: `js/doctitle.js` her sayfaya kendi başlığını yazar; İngilizce arayüzdeki "Japanese öğren" hatası giderildi
+  (`js/i18n-dom.js` artık başlığa dokunmuyor).
+- Paylaşılan bağlantı (ör. `#lesson-1-2`) ile ilk kez gelen kişi giriş ekranı yerine içeriği görür: `js/boot.js` misafir
+  modunu kendiliğinden açar. Ana sayfa, Bugün ve giriş/hesap sayfalarında giriş ekranı eskisi gibi.
+- Tanıtım turu 8 adımdan 4'e indi (`js/kanjiguide.js`, TOUR); paylaşılan bağlantıyla gelinen ilk oturumda tur çıkmaz.
+- Arama motorları için düz HTML sayfalar: `node tools/gen-static.mjs` → `/jlpt/…` (Türkçe) ve `/en/jlpt/…` (İngilizce),
+  102 sayfa + `sitemap.xml`. İçerik (data/) değişince betiği yeniden çalıştır. Elle düzenleme yok. Stil: `jlpt/jlpt.css`.
+- `llms.txt`, ana sayfaya JSON-LD (Organization, WebSite, WebApplication), Rehber'de JLPT listelerine bağlantı.
+- Premium sayfasında emoji yerine çizgi ikonlar; furigana düğmesi "Furigana açık/kapalı" yazar.
+- Test: `node tests/smoke.mjs` (Playwright; 390 ve 1440 px, 12 sayfa, paylaşılan bağlantı, İngilizce başlık, JLPT sayfaları).
+  `.github/workflows/web-test.yml` bunu her PR'da çalıştırır.
+- Bilerek yapılmayanlar: workers.dev kopyası asıl adrese yönlendirilmedi (js/move.js oradaki misafir ilerlemesini taşıyor;
+  kanonik etiket yeterli). E-posta uçlarına bot koruması için önce Firebase App Check (reCAPTCHA) site anahtarı gerekir
+  (`firebase-config.js` → appCheckSiteKey); anahtar gelince Worker'a eklenecek.
+- Kullanıcının yapacakları: Search Console + Bing Webmaster'a siteyi ve sitemap.xml'i eklemek; Play'de ürün sayfalarına
+  "Uygulama dili: Türkçe ve İngilizce" satırı; imza anahtarı yedeği; yayındaki Firestore kuralını depodakiyle karşılaştırmak.
+
 ## Durum özeti
 
 | Sürüm | Play kapalı test | Not |
@@ -367,3 +435,49 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   üst kademelerde tepe süsü ve kanatlar. Kilitli rütbe soluk renkli.
 - Sunucu: TITLE_COUNT 18, rütbe tavanı min(17, 4 + 3 × geçilen seviye). Testler güncellendi (20/20).
 - Geçiş: tiV 2. Eski ünvan tarihleri sıfırlanır, rütbe yeniden hesaplanır, kutlama ekranı açılmaz. Öğrenme verisine dokunulmadı.
+
+### 2026-12-16 · Öğrenme algoritması (FSRS-6) ve hazır kütüphane (PR 44)
+- `js/fsrs.js`: FSRS-6 (ts-fsrs 6.0.1, MIT, bağımlılıksız yeniden yazım). `A.grade`'i sarar; her öğe için `s` (kararlılık, gün) ve `fd` (zorluk) tutar, `due`'yu hedef hatırlamaya (`A.S.settings.ret`, varsayılan 0.9) göre koyar. `A.gradeAs(id, 1–4)` dört notlu cevap. `A.S.settings.srs = 'classic'` eski kutu sistemine döner. Zamanı gelmeden verilen doğru cevap tekrarı öne çekmez. Test: `tests/fsrs.test.mjs` (ts-fsrs referans değerleri).
+- Desteler: "Bugünün çalışması" (tekrarlar en düşük hatırlamadan + günlük yeni kart sınırı `d.np`), Tekrar/Zor/İyi/Kolay + aralık önizlemesi, istatistik (yeni/öğreniliyor/oturmuş/ort. hatırlama), 7 günlük tahmin, tabloda hatırlama % ve sonraki tekrar. "Serbest çalış" eski seçimli çalışma.
+- Hazır kütüphane: N5–N1 kelime (seviye, tür, konu, N5 ders) ve kanji (seviye, sıklık, çizgi, N5 ders) setleri → tek dokunuşla deste.
+- Genel sözlük (Aşama 1, "doğal Japonca"): `data/dict/jm-0..2.json` = en sık 30.000 kelime (JMdict/EDRDG + sıklık sırası Langle/FrequencyWords, CC BY-SA 4.0; kaynaklar Ayarlar → Kaynaklar ve lisanslar). Üretici `tools/gen-dict.mjs` (`npm pack @langle/ja @langle/ja-en`). Yalnız deste aramasında yüklenir (~1,4 MB gzip). Eklenen sözlük kelimesi `my:` kartı olur (`jm`, `fr`, `en:1` alanları; anlam İngilizce, düzenlenebilir).
+- Doğal Japonca kütüphanesi (Aşama 3): kütüphanede 🌸 Doğal Japonca = sıklık desteleri (1–500 … 3001–5000), JLPT dışı sık kelimeler, 14 konu (İngilizce anlamdan otomatik). Sözlük kartları `jm:<JMdict no>` kimliğiyle saklanır (kayda yalnız kimlik), veri desteler açılınca sözlükten yüklenir.
+- Örnek cümleler (Aşama 4): `data/dict/ex.json` (tools/gen-dict-ex.mjs) sözlük kelimelerine uygulamanın kendi Türkçe çevirili cümlelerinden kelimeyi içerenleri eşler (~1.140 kelime). Ses: sözlük kartları A.speak ile okunuştan.
+- Hedef seçimi (Aşama 5): Ayarlar → Öğrenme → Hedefim (`A.S.settings.goal` = both | jlpt | natural, varsayılan both). both/natural iken Bugün sayfasına 🌸 Doğal Japonca kartı eklenir (perks.js natCard; natural'da üstte). JLPT dersleri her hedefte açık.
+- İlk açılış (A): tanıtım turunun 2. adımı 'Hedefin ne?' (kanjiguide.js GOAL; seçim settings.goal + settings.goalAsked), son adımın düğmeleri hedefe göre. Turu görmüş eski kullanıcılara Bugün'de bir kez kapatılabilir hedef kartı (perks.js goalCard).
+
+## 2026-12-16 · Sözlüğün tamamı Türkçe
+- data/dict/tr.json: 30.000 kelimenin hepsi Türkçe (önceden 1.462). Uygulamada kartı olan 6.901 kelime o kartın Türkçesini kullanır. Eski 1.462 anlam denetlendi, 28'i düzeltildi.
+- Kaba/argo/aşağılayıcı anlamlar etiketli; perks.js RUDE ile hazır kütüphane setlerinden çıkarılır, aramada görünür.
+- Doğal Japonca setleri artık 5.000 sırasından sonraki kelimeleri de Türkçe gösterir.
+
+## 2026-12-16 · Okumada kelime ve ek açıklaması (Aşama D)
+- js/gramtips.js: ~150 parçacık, koşaç, fiil ve sıfat eki için TR/EN kısa açıklama (A.gramTip, A.gramPrefix).
+- js/readx.js kanaTips: okuma metinlerindeki kana bölümleri sözcük ve eklere ayrılır (.kw); dokununca açıklama. Fiil kökü + ek (いき+たい → いく, のっ+て → のる) çözülür; tanınmayan harften sonra sözcük tahmin edilmez. Kanjili sözcüğe dokununca ardındaki ek de gösterilir (+ ました: …).
+
+## 2026-12-16 · Doğal Japonca seviyeleri (Aşama B)
+- perks.js NLV: Başlangıç 500 / Temel 1.000 / Orta 2.000 / İleri 5.000 / Akıcı 10.000 kalıcı kelime. A.natKnown(): A.S.items içinde kelime türü (JLPT vocab, jm:, my:) ve FSRS kararlılığı ≥7 gün ya da ustalık %100. A.natLevel() → çubuk (natBar) Bugün'deki Doğal Japonca kartında ve kütüphanede. A.badges sarmalanır: nat500…nat10000 rozetleri.
+- Menüye yeni madde eklenmedi (emir: menü kalabalık; sadeleştirme kararı sonra).
+
+## 2026-12-16 · Soru kütüphanesi: boşluk doldurma (Aşama E)
+- engine.js A.clozeOf(v): kelimenin örnek cümlesinde sözlük biçimiyle geçtiği yeri boşluk yapar (furigana korunur, yakut parçası kelimeyle tam örtüşmezse soru üretmez). qWord otomatik modda %25 'cloze' sorar; cümlenin çevirisi ipucu olarak altta. N5'te 751 kelimenin 548'i uygun; N4–N1 ve sözlük (jm:) örnekli kelimeler de.
+
+## 2026-12-16 · JLPT sınav programı (Aşama C)
+- js/examplan.js: settings.jlptExam = {d, L}. Sonraki iki sınav günü Temmuz/Aralık ilk Pazar'dan hesaplanır, "Başka tarih" de seçilebilir. Program sayfasında (N5 ve N4–N1, hero'dan sonra; .pg-main grid'inde grid-column:1/-1) tam kart: geri sayım, programda kalan gün / sınava kalan gün oranıyla yetişir mi (🟢/🟡/🔴, gerekirse önerilen günlük dakika), döneme göre ipucu, Deneme sınavı ve Zayıf noktalar bağlantıları. Bugün sayfasında (hedef JLPT/ikisi ve tarih seçiliyse) kısa kart. Yeni menü maddesi yok.
+- Türkiye'de JLPT'nin hangi dönemlerde yapıldığı doğrulanamadı (jlpt.jp bakımdaydı); kart kullanıcıya Japonya Vakfı'ndan kontrol etmesini söylüyor.
+
+## 2026-12-16 · Zayıf noktalar yenilendi
+- Eski ölçüt (toplam yanlış e≥2) hiç azalmadığı için bir öğe bir kez zayıf sayılınca sonsuza kadar listede kalıyordu. Yeni isWeak: en az bir yanlış + (son cevap yanlış ya da FSRS hatırlama < %85 ya da kararlılık < 14 gün); oturunca kendiliğinden düşer. Sıralama: düşük hatırlama, son yanlış, zorluk.
+- Bölüm paneli: A.S.hist (son 60 cevap) ile kana/kelime/kanji/gramer/okuma/dinleme doğruluğu, en zayıf bölüm ve ilgili sayfaya bağlantı.
+- "Neden" sütunu (son cevap yanlış · hatırlama % · yanlış/cevap) ve gelişim satırı (A.S.wkHist, 30 gün; bir hafta önceye göre).
+
+## 2026-12-16 · Başarımlar yenilendi + dostluk serisi uyarısı (dal claude/project-thread-gcmkbz, PR 48'in üstünde)
+- Kutlama kartı yeniden tasarlandı (js/motivation.js A.celebrate, css/achieve.css): kademe renkli madalya (bronz→taç), kategori çipi,
+  "Sıradaki" ilerleme çubuğu, birden çok başarımda tek tek "Sonraki", "Tümünü gör". Hareket azaltma ayarına uyar.
+- Başarımlar sayfası (#achievements, js/nav.js) kategorilere ayrıldı: Başlangıç ve kana, Kanji ve kelime, Tekrar ve desteler,
+  Doğal Japonca, Dersler ve JLPT, Okuma/dinleme, Seri ve alışkanlık, Arkadaşlar. Kategori anahtardan çıkar (A.badgeCat).
+- ~40 yeni başarım (extra2): hiragana/katakana/dakuten/yoon, uzun hafıza (FSRS kararlılığı 30+ gün), temiz masa, deste, kendi kartların,
+  sözlük kâşifi (jm: kelimeler), JLPT sınav tarihi, beş seviye, kusursuz hafta, geri dönüş, hafta sonu, maraton, yoğun gün, keskin zihin,
+  yeni yıl, ilk dost, dost çevresi, dostluk serisi 3/7/30/100. Eski anahtarlar değişmedi.
+- js/friends.js: giriş yapmışsa 6 saatte bir karşılıklı takipleşilen arkadaşları (en fazla 40) okur, A.S.soc'a özet yazar.
+  Akşam bildirimine A.remindHooks.evening ile bağlanır: kaç arkadaş olursa olsun TEK bildirim. Ayar: Bildirimler → Dostluk serilerim.

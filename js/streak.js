@@ -62,7 +62,7 @@ body.rg-adbreak #rg-streak{visibility:hidden}`;
 <div class="acts">
 ${ryoBtn()}
 ${ad ? `<button class="btn ${canRyo() ? '' : 'pri'}" data-a="ad">▶️ ${T('Kısa bir reklam izle, serini koru', 'Watch a short ad to keep it')}</button>` : ''}
-<a class="btn ${ad || canRyo() ? '' : 'pri'}" href="#premium" data-a="pm">⭐ ${T('Premium: serin hep korunsun, reklam olmasın', 'Premium: always protected, no ads')}</a>
+${APP.buyOpen && !APP.buyOpen() ? '' : `<a class="btn ${ad || canRyo() ? '' : 'pri'}" href="#premium" data-a="pm">⭐ ${T('Premium: serin hep korunsun, reklam olmasın', 'Premium: always protected, no ads')}</a>`}
 <button class="btn ghost" data-a="no">${T('Seriyi bırak', 'Let it go')}</button>
 <button class="btn sm ghost" data-a="later">${T('Sonra karar ver', 'Decide later')}</button>
 </div><p class="muted" id="rg-streak-msg" role="status"></p></div>`;

@@ -1,0 +1,30 @@
+# Web sitesi testi: her PR'da ve ana dal dışındaki her gönderimde birim testleri ve tarayıcı duman testini çalıştırır.
+# Ana dala birleşen her şey hem siteye hem Android uygulamasına anında gittiği için, bozuk bir sayfa burada yakalanmalı.
+name: Web testi
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Birim testleri
+        run: node --test tests/*.test.mjs
+      - name: Playwright kurulumu
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Duman testi (390 ve 1440 px, açık ve koyu tema)
+        run: node tests/smoke.mjs

@@ -250,3 +250,108 @@ details.lg-prefs>summary{cursor:pointer;min-height:44px;display:flex;align-items
 details.lg-prefs select{display:block;width:100%;max-width:360px;margin-top:4px;min-height:40px}
 .lbx{white-space:nowrap;font-variant-numeric:tabular-nums}
 a.pst{text-decoration:none;color:inherit}
+
+/* 16 Ara: Premium öğrenme özellikleri (js/perks.js) */
+.rg-report h4{margin:14px 0 6px}
+.rg-adv{margin:0;padding-left:1.2em}
+.rg-adv li{margin:4px 0}
+.rg-fs{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.rg-fs legend{font-weight:700;margin-bottom:6px;padding:0}
+.rg-kchk{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.rg-deck{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.rg-deck:hover{border-color:var(--rg-red)}
+.rg-dkres{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow:auto}
+.rg-dkres li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--rg-line)}
+.rg-dkres li .btn{margin-left:auto}
+.rg-dbtn{white-space:nowrap}
+.rg-dbtn.sm2{padding:2px 8px;font-size:var(--rg-fs-xs);min-height:32px}
+.wc-say .rg-dbtn{margin-left:4px}
+.rg-dpick{display:flex;flex-wrap:wrap;gap:8px}
+.rg-steps{margin:0 0 14px;padding-left:1.3em}
+.rg-steps li{margin:4px 0}
+.rg-tabs{display:flex;gap:4px;border-bottom:1px solid var(--rg-line);overflow-x:auto}
+.rg-tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;cursor:pointer;color:var(--rg-ink-2);white-space:nowrap}
+.rg-tab.on{border-bottom-color:var(--rg-red);color:inherit;font-weight:700}
+.rg-yaz label{display:block;margin:8px 0}
+.rg-yaz input{width:100%}
+.rg-opts{margin-top:10px}
+.rg-opts label{display:inline-block;margin:8px 12px 0 0}
+.rg-dtable td.nowrap{white-space:nowrap}
+.rg-fc{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+/* desteler: öğrenme istatistikleri ve 4'lü değerlendirme */
+.rg-dstat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.rg-dstat>div{background:var(--rg-sunk);border-radius:10px;padding:8px;text-align:center;display:flex;flex-direction:column}
+.rg-dstat b{font-size:20px}.rg-dstat span{font-size:12px;opacity:.75}
+.rg-fcast{display:flex;gap:6px;align-items:flex-end;margin:0 0 12px;height:78px}
+.rg-fcast>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px}
+.rg-fcast i{display:block;width:70%;max-width:28px;background:var(--rg-red,#c0392b);border-radius:4px 4px 0 0;opacity:.8}
+.rg-fcast small{opacity:.7}
+.rg-rate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.rg-rate .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;position:relative}
+.rg-rate .btn small{font-size:11px;opacity:.8}
+.rg-rate kbd{position:absolute;top:3px;right:6px;font-size:10px;opacity:.55;font-family:inherit;background:none;border:0;box-shadow:none;padding:0;color:inherit;min-width:0}
+@media (hover:none),(max-width:480px){.rg-rate kbd{display:none}}
+.rg-cn{color:var(--rg-indigo)}.rg-cr{color:var(--rg-ok)}
+@media (max-width:420px){.rg-dstat b{font-size:17px}.rg-rate .btn{padding:8px 2px}}
+.rg-dkh{list-style:none;font-weight:600;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd);opacity:.85}
+.rg-goals{display:grid;gap:8px;margin:10px 0}
+.rg-goal{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--rg-line);border-radius:var(--rg-r-md);background:var(--rg-surface);color:var(--rg-ink);font:inherit;cursor:pointer}
+.rg-goal>span{grid-row:1/3;font-size:24px;align-self:center}
+.rg-goal small{opacity:.75}
+.rg-goal:hover,.rg-goal.on{border-color:var(--rg-red,#c0392b)}
+/* okuma: kana sözcük ve ek ipuçları */
+.paper .kw{cursor:pointer;border-radius:3px}
+.paper .kw:hover{background:color-mix(in srgb,var(--gc,var(--indigo)) 14%,transparent)}
+.paper .kw.wsel{background:color-mix(in srgb,var(--gc,var(--red)) 26%,transparent)}
+#wtip .wt-s{margin-top:4px;font-size:13px;opacity:.9}
+/* doğal Japonca seviye çubuğu */
+.rg-nlv{margin:8px 0}
+.rg-nlv-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rg-nlv-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:6px}
+.rg-nlv-bar i{display:block;height:100%;background:var(--indigo,#4b5bd6);border-radius:99px}
+.rg-nlv-how{margin-top:2px}.rg-nlv-how summary{cursor:pointer;text-decoration:underline dotted}
+/* JLPT sınav programı kartı */
+.rg-jx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rg-jx-n{font-weight:800;font-size:20px;color:var(--red,#d33)}
+.rg-jx select{margin-left:4px}
+.rg-jx{grid-column:1/-1}
+/* zayıf noktalar: bölüm çubukları */
+.rg-wka{display:grid;gap:6px;margin-top:8px}
+.rg-wka-r{display:grid;grid-template-columns:80px 1fr 44px;gap:8px;align-items:center;color:inherit;text-decoration:none;padding:2px 4px;border-radius:8px}
+.rg-wka-r .rg-nlv-bar{margin:0}
+.rg-wka-r.worst{background:color-mix(in srgb,var(--red,#d33) 10%,transparent)}
+.rg-wka-r b{text-align:right}
+/* İlk hafta listesi (js/firstweek.js) */
+.rg-fw{grid-column:1/-1}
+.hub .rg-fw{order:1}
+.rg-fw-h{display:flex;align-items:center;gap:8px}
+.rg-fw-h b{flex:1}
+.rg-fw-bar{height:6px;border-radius:3px;background:var(--rg-sunk);margin:8px 0 10px;overflow:hidden}
+.rg-fw-bar i{display:block;height:100%;background:var(--rg-red);border-radius:3px}
+.rg-fw-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rg-fw-l a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:6px 4px;border-radius:8px}
+.rg-fw-l a:hover,.rg-fw-l a:focus-visible{background:var(--rg-sunk)}
+.rg-fw-l small{display:block}
+.rg-fw-c{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--rg-line-strong);display:grid;place-items:center;font-size:13px;font-weight:700}
+.rg-fw-l li.ok .rg-fw-c{background:var(--rg-ok);border-color:var(--rg-ok);color:#fff}
+.rg-fw-l li.ok b{text-decoration:line-through;opacity:.6}
+.rg-fw .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rg-fw-l li{position:relative}
+
+/* ---- çalışma hatırlatıcıları (js/remind.js) ---- */
+.rm-opts[data-off]{opacity:.55}
+.rm-card{order:2;display:flex;gap:14px;align-items:flex-start;border-color:color-mix(in srgb,var(--rg-red) 30%,var(--rg-line))}
+.rm-card .rm-ic{font-size:26px;line-height:1;flex:none;margin-top:2px}
+.rm-card h3{margin:0 0 4px;font-size:17px}
+.rm-card .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.rm-card .rm-t{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.rm-card .rm-t input{max-width:120px}
+.rm-card .rm-done{margin:0;font-weight:600;color:var(--rg-ok,inherit)}
+
+/* ---- üst çubuk: misafirdeki "?" yerine sade kişi simgesi ---- */
+#userchip[href="#login"]{border-color:var(--rg-line-strong,var(--line))}
+#userchip[href="#login"] .av{font-size:0;background:var(--rg-red-soft);color:var(--rg-red-ink)}
+#userchip[href="#login"] .av::before{content:"";width:18px;height:18px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-7 8-7s8 3 8 7'/%3E%3C/svg%3E") center/contain no-repeat}
+#userchip[href="#login"]:hover .av{background:var(--rg-red);color:#fff}

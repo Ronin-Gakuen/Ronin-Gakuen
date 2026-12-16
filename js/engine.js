@@ -48,12 +48,32 @@ A.lessonKanjiCtx = null;
 A.kanjiKnown = w => [...w].filter(c => /[一-鿿]/.test(c)).every(c => (A.lessonKanjiCtx && A.lessonKanjiCtx.has(c)) || !!A.S.items['kj:' + c]);
 // okunuş türü: 〜 ekli (sayaç), yalnız hiragana, diğer (katakana karışık)
 const rKind = r => /[〜～]/.test(r) ? 'affix' : /^[ぁ-ゟー]+$/.test(r) ? 'h' : 'x';
+// örnek cümlede kelimenin yerini boşluk yap (furigana korunur). Kelime cümlede sözlük biçimiyle geçmiyorsa null
+A.clozeOf = function (v) {
+  const w = String(v.w || '').replace(/〜/g, ''); if (!v.ex || !w || w.length > 8) return null;
+  const toks = []; String(v.ex).replace(/\{([^|{}]+)\|([^|{}]+)\}|([^{]+?)(?=\{|$)|(\{)/g, (m, b, r, t, br) => { if (b) toks.push({ s: b, raw: m }); else [...(t || br || '')].forEach(c => toks.push({ s: c, raw: c })); return ''; });
+  const plain = toks.map(t => t.s).join(''), at = plain.indexOf(w); if (at < 0) return null;
+  let pos = 0, out = '', done = false;
+  for (const t of toks) {
+    const a = pos, b = pos + t.s.length; pos = b;
+    if (b <= at || a >= at + w.length) { out += t.raw; continue; }
+    if (a < at || b > at + w.length) return null; // yakut parçası kelimeyle tam örtüşmüyor
+    if (!done) { out += '＿＿＿'; done = true; }
+  }
+  return done && out.replace(/＿＿＿/, '').replace(/\{[^}]*\}|[\s。、！？「」]/g, '').length >= 2 ? out : null;
+};
 A.qWord = function (id, mode) {
   const v = ITEM[id];
   const auto = !mode, untaught = hasKanji(v.w) && !A.kanjiKnown(v.w);
   const after = `<div class="jp" style="font-size:22px">${A.fmt(wordRuby(v))}</div><div class="muted">${esc(v.tr)}</div><div class="exs">${A.fmt(v.ex)}<br><span class="muted">${esc(v.et)}</span></div>`;
   if (!mode) mode = hasKanji(v.w) && !untaught && Math.random() < 0.34 ? 'read' : (Math.random() < 0.5 ? 'jp2tr' : 'tr2jp');
   if (auto && mode === 'read' && untaught) mode = 'jp2tr';
+  if (auto && Math.random() < 0.25 && A.clozeOf(v)) mode = 'cloze';
+  if (mode === 'cloze') {
+    const cz = A.clozeOf(v);
+    if (cz) { const rb = o => hasKanji(o.w) ? wordRuby(o) : o.w.replace(/〜/g, ''); const a = rb(v); return { id, area: 'v', glyph: A.fmt(cz) + (v.et ? `<div class="muted sm" style="font-size:15px;margin-top:6px">${esc(v.et)}</div>` : ''), cls: 'long', prompt: A.T ? A.T('Boşluğa hangisi gelir?', 'Which word fills the blank?') : 'Boşluğa hangisi gelir?', opts: shuffle([a, ...distract(id, rb, 3, x => !/〜/.test(ITEM[x].w))]), ans: a, optJp: true, say: v.r, sayAfter: true, after }; }
+    mode = 'jp2tr';
+  }
   if (mode === 'listen') return { id, area: 'v', glyph: '🔊', prompt: 'Duyduğun kelimenin anlamı?', opts: shuffle([v.tr, ...distract(id, x => x.tr, 3)]), ans: v.tr, say: v.r, listen: true, after };
   if (mode === 'read' && hasKanji(v.w)) return { id, area: 'v', glyph: esc(v.w), cls: v.w.length > 3 ? 'long' : 'mid', prompt: 'Okunuşu hangisi?', opts: shuffle([v.r, ...distract(id, x => x.r, 3, x => rKind(ITEM[x].r) === rKind(v.r))]), ans: v.r, optJp: true, say: v.r, sayAfter: true, after };
   if (mode === 'tr2jp') { const rb = o => hasKanji(o.w) && !A.kanjiKnown(o.w) ? wordRuby(o) : o.w; const a = rb(v); return { id, area: 'v', glyph: esc(v.tr), cls: 'long', prompt: 'Japoncası hangisi?', opts: shuffle([a, ...distract(id, rb, 3)]), ans: a, optJp: true, say: v.r, sayAfter: true, after }; }
@@ -61,7 +81,7 @@ A.qWord = function (id, mode) {
 };
 A.qGram = function (id) { const it = ITEM[id]; return { id, area: 'g', glyph: A.fmt(it.q), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(it.o), ans: it.a, ex: it.ex }; };
 A.qRaw = function (q, area, extra) { // [soru, cevap, seçenekler, açıklama]
-  return Object.assign({ id: null, area, glyph: A.fmt(q[0]), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(q[2]), ans: q[1], ex: q[3] }, extra || {});
+  return Object.assign({ id: null, raw: q, area, glyph: A.fmt(q[0]), cls: 'long', prompt: 'Doğru olanı seç', opts: shuffle(q[2]), ans: q[1], ex: q[3] }, extra || {});
 };
 A.qFor = function (id, opt = {}) {
   const it = ITEM[id]; if (!it) return null;
@@ -141,6 +161,7 @@ function answer(ok, given, btn) {
   fb.innerHTML = `${ok ? '<div class="okc">Doğru!</div>' : `<div><span class="muted">Doğru cevap:</span> <span class="ans ${p.optJp ? 'jp' : ''}">${/\{/.test(ansTxt) ? A.fmt(ansTxt) : esc(ansTxt)}</span></div>`}
    ${!ok && p._scriptMiss ? `<div class="ex">✍ ${A.T ? A.T('Kelime doğru ama yazı türü yanlış: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' bekleniyordu.', 'Right word, wrong script: ' + (/[ァ-ヿ]/.test(Array.isArray(p.ans) ? p.ans[0] : p.ans) ? 'katakana' : 'hiragana') + ' was expected.') : ''}</div>` : ''}   ${p.ex ? `<div class="ex">💡 ${A.fmt(p.ex)}</div>` : ''}${p.after ? `<div class="after">${p.after}</div>` : ''}
    ${p.say && !p.listen && A.canSpeak() ? `<button class="btn sm" data-say="${esc(p.say)}">🔊 Dinle</button>` : ''}`;
+  if (p.id && A.deckBtn && ITEM[p.id] && (ITEM[p.id].kind === 'word' || ITEM[p.id].kind === 'kanji')) fb.insertAdjacentHTML('beforeend', ' ' + A.deckBtn(p.id));
   A.bindSay(fb); bindStroke(fb);
   if (p.sayAfter && p.say && s.o.autoSpeak !== false && A.canSpeak()) A.speak(p.say);
   $('#s-next').hidden = false; $('#s-next').focus();

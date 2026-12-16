@@ -1,0 +1,361 @@
+// Ronin Gakuen — arama motorları ve yapay zeka aramaları için düz HTML içerik sayfaları üretir.
+// Uygulama tek sayfa ve # adresli olduğu için Google ve diğerleri içeriği göremiyordu (yalnız 3 adres dizindeydi).
+// Bu betik data/ klasöründeki kelime, kanji ve dilbilgisi verisinden JavaScript gerektirmeyen sayfalar yazar:
+//   /jlpt/                      Türkçe merkez sayfa          /en/jlpt/                     İngilizce
+//   /jlpt/n5/                   seviye özeti                  /en/jlpt/n5/
+//   /jlpt/n5/kelime/ (/2/ …)    kelime listesi (sayfalı)      /en/jlpt/n5/vocabulary/ (/2/ …)
+//   /jlpt/n5/kanji/             kanji listesi                 /en/jlpt/n5/kanji/
+//   /jlpt/n5/dilbilgisi/        dilbilgisi konuları           /en/jlpt/n5/grammar/
+// ve sitemap.xml'i yeniden yazar. İçerik değişince yeniden çalıştır:  node tools/gen-static.mjs
+// Üretilen dosyalar elle düzenlenmez.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SITE = 'https://roningakuen.app';
+const TODAY = new Date().toISOString().slice(0, 10);
+const PER_PAGE = 250, MIN_LAST = 50; // son sayfada MIN_LAST'tan az kelime kalırsa bir önceki sayfaya eklenir
+// Herkese açık sayfalara kaba/müstehcen örnek cümle ve anlam girmesin (Tatoeba ve KANJIDIC'te var). Uygulamadaki veri değişmez.
+const BAD = /\b(fuck\w*|shit\w*|bitch\w*|faggot|cunt|whore|slut|sex\w*|porn\w*|dick|cock|pussy|ass(hole)?|rape\w*|nigg\w*)\b|\b(seks\w*|siktir|sik\w*|bok\w*|orospu|kaltak|fahişe|porno\w*|tecavüz\w*|ibne)\b|セックス|エッチ|ちんぽ|まんこ|クソ|くそ|畜生|ちくしょう|二股/i;
+const okEx = v => !BAD.test([v.ex, v.extr, v.exen].join(' '));
+const cleanEx = v => okEx(v) ? v : Object.assign({}, v, { ex: '', extr: '', exen: '' });
+const cleanMean = m => String(m || '').split(/\s*[,;]\s*/).filter(x => !BAD.test(x)).join(', ');
+
+/* ---------- veri ---------- */
+const ctx = { window: {} }; ctx.window.JD = {}; ctx.JD = ctx.window.JD; vm.createContext(ctx);
+const load = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+['data/n5-vocab.js', 'data/n5-kanji.js', 'data/n5-lessons.js', 'data/l10n/en/n5.js'].forEach(load);
+for (const n of [4, 3, 2, 1]) ['words', 'gram'].forEach(k => load(`data/lv-n${n}-${k}.js`)), load(`data/l10n/en/lv-n${n}.js`);
+const JD = ctx.JD, EN = JD.L10N.en;
+// Kana tabloları uygulamayla aynı kaynaktan (js/core.js: HROWS, DROWS, YBASE, toK)
+const coreSrc = fs.readFileSync(path.join(ROOT, 'js/core.js'), 'utf8');
+const KX = {}; vm.createContext(KX);
+vm.runInContext(['toK', 'HROWS', 'DROWS', 'YBASE'].map(n => coreSrc.match(new RegExp('^const ' + n + ' = .*$', 'm'))[0].replace('const ' + n, 'this.' + n)).join('\n'), KX);
+const en = (file, key, fb) => { const v = EN[file] && EN[file][key]; return v ? v[1] : fb; };
+// Başlık yalnız Japonca ise (ör. "〜をもって・〜をもちまして") çeviriye gerek yoktur: İngilizce sayfada da aynen kullanılır
+const jpOnly = s => !!s && !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(s);
+const N5CATS = { if: 'Temel ifadeler', ai: 'Aile', in: 'İnsanlar', me: 'Meslekler', ok: 'Okul', ye: 'Yiyecek ve içecek', hy: 'Hayvanlar', rn: 'Renkler', sy: 'Sayılar ve sayaçlar', tr: 'Tarihler', st: 'Saatler ve zaman', ul: 'Ulaşım', mk: 'Mekânlar', al: 'Alışveriş', gn: 'Günlük yaşam', fi: 'Fiiller', si: 'Sıfatlar', zm: 'Zamirler ve soru kelimeleri', zr: 'Zarflar ve bağlaçlar' };
+
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'].map(L => {
+  if (L === 'N5') {
+    return {
+      L, app: { vocab: '#vocab', kanji: '#kanji', gram: '#lessons' },
+      vocab: JD.vocab.map((v, i) => cleanEx({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: N5CATS[v.c] || '', ex: v.ex, extr: v.et, exen: en('n5', `vocab.${i}.et`, '') })),
+      kanji: JD.kanji.map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: cleanMean(k.tr), en: cleanMean(k.en), st: k.st })),
+      gram: JD.lessons.map((l, i) => ({ id: l.id, slug: l.id.replace('.', '-'), tr: l.title, en: en('n5', `lessons.${i}.title`, ''), form: '', dtr: (l.goals || []).join('; '), den: (l.goals || []).map((g, j) => en('n5', `lessons.${i}.goals.${j}`, '')).filter(Boolean).join('; '), app: `#lesson-${l.id.replace('.', '-')}`,
+        secs: (l.sec || []).map((x, j) => ({ h: [x.h, en('n5', `lessons.${i}.sec.${j}.h`, '')], t: [x.t, en('n5', `lessons.${i}.sec.${j}.t`, '')] })),
+        exs: (l.ex || []).map((x, j) => ({ jp: x[0], tr: x[1], en: en('n5', `lessons.${i}.ex.${j}.1`, '') })) }))
+    };
+  }
+  const o = JD.lv[L], f = 'lv-' + L.toLowerCase(), lo = L.toLowerCase();
+  const gram = [];
+  o.units.forEach((u, ui) => u.lessons.forEach((l, li) => gram.push({
+    id: l.id, tr: l.title, en: en(f, `units.${ui}.lessons.${li}.title`, jpOnly(l.title) ? l.title : ''), form: l.form || '',
+    dtr: l.goal || l.exp || '', den: en(f, `units.${ui}.lessons.${li}.goal`, '') || '',
+    ex: l.ex && l.ex[0] ? l.ex[0].jp : '', extr: l.ex && l.ex[0] ? l.ex[0].tr : '', exen: en(f, `units.${ui}.lessons.${li}.ex.0.tr`, ''),
+    app: `#lv-${lo}-lesson`, slug: l.id,
+    exp: [l.exp || '', en(f, `units.${ui}.lessons.${li}.exp`, '')],
+    cmp: [l.cmp || '', en(f, `units.${ui}.lessons.${li}.cmp`, '')],
+    mis: (l.mis || []).map((m, j) => [m, en(f, `units.${ui}.lessons.${li}.mis.${j}`, '')]),
+    exs: (l.ex || []).map((x, j) => ({ k: x.k, jp: x.jp, tr: x.tr, en: en(f, `units.${ui}.lessons.${li}.ex.${j}.tr`, '') }))
+  })));
+  return {
+    L, app: { vocab: `#lv-${lo}-vocab`, kanji: `#lv-${lo}-kanji`, gram: `#lv-${lo}-lesson` },
+    vocab: o.vocab.map((v, i) => cleanEx({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: v.c || '', ex: v.ex, extr: v.etr, exen: v.ee })),
+    kanji: (o.kanji || []).map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: cleanMean(k.tr), en: cleanMean(k.en), st: k.st })),
+    gram
+  };
+});
+
+/* ---------- yardımcılar ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// {漢字|かんじ} → <ruby>
+const ruby = s => esc(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+// Uygulamadaki A.fmt ile aynı: {漢字|かな} → ruby, **x** → kalın, \n → satır
+const fmt = s => ruby(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>').replace(/\n/g, '<br>');
+const plain = s => String(s || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
+const lo = L => L.toLowerCase();
+const T = {
+  tr: { lang: 'tr', hub: '/jlpt/', vocab: 'kelime', gram: 'dilbilgisi', vocabName: 'kelime', kanjiName: 'kanji', gramName: 'dilbilgisi konusu',
+    open: 'Uygulamada çalış', free: 'Ücretsiz, hesapsız da çalışır', home: 'Ana sayfa', all: 'Tüm JLPT seviyeleri',
+    word: 'Kelime', reading: 'Okunuş', meaning: 'Anlam', type: 'Tür', example: 'Örnek', on: 'On okunuşu', kun: 'Kun okunuşu', strokes: 'Çizgi',
+    topic: 'Konu', pattern: 'Kalıp', page: 'Sayfa', next: 'Sonraki sayfa', prev: 'Önceki sayfa', privacy: 'Gizlilik', terms: 'Kullanım koşulları',
+    other: 'English', explain: 'Açıklama', examples: 'Örnek cümleler', mistakes: 'Sık yapılan hatalar', compare: 'Karşılaştır', goal: 'Bu konuda', prevT: 'Önceki konu', nextT: 'Sonraki konu', back: 'Tüm konular' },
+  en: { lang: 'en', hub: '/en/jlpt/', vocab: 'vocabulary', gram: 'grammar', vocabName: 'words', kanjiName: 'kanji', gramName: 'grammar points',
+    open: 'Study in the app', free: 'Free, works without an account', home: 'Home', all: 'All JLPT levels',
+    word: 'Word', reading: 'Reading', meaning: 'Meaning', type: 'Type', example: 'Example', on: 'On reading', kun: 'Kun reading', strokes: 'Strokes',
+    topic: 'Topic', pattern: 'Pattern', page: 'Page', next: 'Next page', prev: 'Previous page', privacy: 'Privacy', terms: 'Terms',
+    other: 'Türkçe', explain: 'Explanation', examples: 'Example sentences', mistakes: 'Common mistakes', compare: 'Compare', goal: 'In this lesson', prevT: 'Previous point', nextT: 'Next point', back: 'All grammar points' }
+};
+const url = (lang, L, kind, page) => {
+  const t = T[lang]; let p = t.hub;
+  if (L) p += lo(L) + '/';
+  if (kind) p += (kind === 'vocab' ? t.vocab : kind === 'gram' ? t.gram : 'kanji') + '/';
+  if (page && page > 1) p += page + '/';
+  return p;
+};
+const ORDINAL_TR = { N5: 'ilk ve en kolay', N4: 'ikinci', N3: 'orta', N2: 'dördüncü', N1: 'en ileri' };
+const ORDINAL_EN = { N5: 'first and easiest', N4: 'second', N3: 'middle', N2: 'fourth', N1: 'most advanced' };
+
+// Seviye sayfasındaki kısa cevaplar (yapay zekâ aramaları kendi başına anlamlı kısa paragrafları alıntılar)
+function levelFaq(lang, x) {
+  const L = x.L, tr = lang === 'tr', hi = ['N1', 'N2'].includes(L);
+  const qa = tr ? [
+    [`JLPT ${L} sınavında hangi bölümler var?`, hi ? `JLPT ${L} iki bölümdür: "Dil bilgisi (yazı, kelime, dilbilgisi) ve okuma" ile "Dinleme".` : `JLPT ${L} üç bölümdür: "Dil bilgisi (yazı ve kelime)", "Dil bilgisi (dilbilgisi) ve okuma" ile "Dinleme".`],
+    [`JLPT ${L} için ne kadar kelime ve kanji çalışmalıyım?`, `Ronin Gakuen'in ${L} programı ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dilbilgisi konusunu kapsar.${L === 'N5' ? ' Program 12 haftalık bir plana bölünmüştür; 13. hafta deneme sınavıdır.' : ''} Resmî bir kelime listesi yoktur; listeler geçmiş sınavlara ve ders kitaplarına göre hazırlanır.`],
+    [`JLPT ${L} için nasıl çalışmalıyım?`, `Her gün az ama düzenli çalış: yeni kelime ve kanjiyi aralıklı tekrarla pekiştir, haftada birkaç kez okuma ve dinleme yap, sınavdan önce süre tutarak deneme sınavı çöz. Ronin Gakuen bunları "Bugün" ekranında günlük bir plana dönüştürür.`],
+    [`JLPT ne zaman yapılır?`, `JLPT birçok ülkede yılda iki kez, Temmuz ve Aralık aylarında yapılır. Türkiye'deki tarih ve sınav merkezleri için <a href="https://www.jlpt.jp/e/application/overseas_list.html" rel="noopener">resmî JLPT sayfasına</a> bak.`]
+  ] : [
+    [`What sections does the JLPT ${L} have?`, hi ? `JLPT ${L} has two sections: "Language Knowledge (Vocabulary/Grammar)・Reading" and "Listening".` : `JLPT ${L} has three sections: "Language Knowledge (Vocabulary)", "Language Knowledge (Grammar)・Reading" and "Listening".`],
+    [`How many words and kanji do I need for JLPT ${L}?`, `Ronin Gakuen's ${L} course covers ${x.vocab.length} words, ${x.kanji.length} kanji and ${x.gram.length} grammar points.${L === 'N5' ? ' It is split into a 12-week plan, with a mock exam in week 13.' : ''} There is no official word list; lists are based on past exams and textbooks.`],
+    [`How should I study for JLPT ${L}?`, `Study a little every day: review new words and kanji with spaced repetition, read and listen a few times a week, and take timed mock exams before the test. Ronin Gakuen turns this into a daily plan on its Today screen.`],
+    [`When is the JLPT held?`, `In many countries the JLPT is held twice a year, in July and December. Check the <a href="https://www.jlpt.jp/e/application/overseas_list.html" rel="noopener">official JLPT site</a> for dates and test centres in your country.`]
+  ];
+  return `<section class="faq">${qa.map(([q, a]) => `<h2>${esc(q)}</h2><p>${a}</p>`).join('')}</section>`;
+}
+
+function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld }) {
+  const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
+  const crumbLd = { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + c[1] })) };
+  const graph = [crumbLd, ...(ld ? [ld] : [])];
+  return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${SITE}${p}">
+${alt ? `<link rel="alternate" hreflang="${lang}" href="${SITE}${p}">
+<link rel="alternate" hreflang="${other}" href="${SITE}${alt}">
+<link rel="alternate" hreflang="x-default" href="${SITE}${lang === 'tr' ? p : alt}">` : ''}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ronin Gakuen">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${SITE}${p}">
+<meta property="og:image" content="${SITE}/store/feature-1024x500.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/jlpt/jlpt.css">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><span class="seal" aria-hidden="true">学</span>Ronin Gakuen</a><nav>${alt ? `<a href="${alt}" hreflang="${other}" lang="${other}">${t.other}</a>` : ''}<a class="btn" href="/">${t.open}</a></nav></header>
+<main>
+<nav class="crumbs" aria-label="breadcrumb">${crumbs.map((c, i) => i < crumbs.length - 1 ? `<a href="${c[1]}">${esc(c[0])}</a>` : `<span aria-current="page">${esc(c[0])}</span>`).join(' › ')}</nav>
+<h1>${esc(h1)}</h1>
+<p class="lead">${lead}</p>
+${body}
+</main>
+<footer><p><b>Ronin Gakuen</b> · ${lang === 'tr' ? 'Türkçe ve İngilizce açıklamalı ücretsiz Japonca okulu (JLPT N5–N1).' : 'A free Japanese school for JLPT N5–N1, with explanations in English and Turkish.'}</p>
+<p><a href="${t.hub}">${t.all}</a> · <a href="/">${t.home}</a> · <a href="/privacy.html">${t.privacy}</a> · <a href="/terms.html">${t.terms}</a></p>
+<p class="muted">${lang === 'tr' ? 'Kaynaklar' : 'Sources'}: ${lang === 'tr' ? 'örnek cümlelerin bir kısmı' : 'some example sentences'} <a href="https://tatoeba.org" rel="noopener">Tatoeba</a> (CC BY 2.0 FR) · ${lang === 'tr' ? 'kanji bilgisi' : 'kanji data'} <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" rel="noopener">KANJIDIC</a> (EDRDG, CC BY-SA 4.0) · ${lang === 'tr' ? 'sözlük' : 'dictionary'} <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0) · ${lang === 'tr' ? 'seviye listeleri' : 'level lists'}: Jonathan Waller (CC BY)</p></footer>
+</body>
+</html>
+`;
+}
+
+const levelNav = (lang, cur) => `<nav class="levels" aria-label="JLPT">${LEVELS.map(x => `<a href="${url(lang, x.L)}"${x.L === cur ? ' aria-current="page"' : ''}>${x.L}</a>`).join('')}</nav>`;
+const cta = (lang, hash) => `<p class="cta"><a class="btn pri" href="/${hash}">${T[lang].open} →</a> <span class="muted">${T[lang].free}</span></p>`;
+const pager = (lang, L, kind, n, total) => total < 2 ? '' : `<nav class="pager" aria-label="${T[lang].page}">${Array.from({ length: total }, (_, i) => i + 1).map(i => i === n ? `<span aria-current="page">${i}</span>` : `<a href="${url(lang, L, kind, i)}">${i}</a>`).join('')}</nav>`;
+
+/* ---------- sayfalar ---------- */
+const out = new Map(); // yol → html
+const sitemap = [];
+const put = (p, html, prio, alt) => { out.set(p, html); sitemap.push({ p, prio, alt }); };
+
+for (const lang of ['tr', 'en']) {
+  const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
+  // merkez sayfa
+  const rows = LEVELS.map(x => `<tr><th scope="row"><a href="${url(lang, x.L)}">JLPT ${x.L}</a></th><td><a href="${url(lang, x.L, 'vocab')}">${x.vocab.length}</a></td><td><a href="${url(lang, x.L, 'kanji')}">${x.kanji.length}</a></td><td><a href="${url(lang, x.L, 'gram')}">${x.gram.length}</a></td></tr>`).join('');
+  const totals = LEVELS.reduce((a, x) => [a[0] + x.vocab.length, a[1] + x.kanji.length, a[2] + x.gram.length], [0, 0, 0]);
+  put(url(lang), page({
+    lang, path: url(lang), alt: url(other),
+    title: lang === 'tr' ? 'JLPT N5–N1 kelime, kanji ve dilbilgisi listeleri (Türkçe) · Ronin Gakuen' : 'JLPT N5–N1 vocabulary, kanji and grammar lists · Ronin Gakuen',
+    desc: lang === 'tr' ? `JLPT N5'ten N1'e ${totals[0]} kelime, ${totals[1]} kanji ve ${totals[2]} dilbilgisi konusu; Türkçe anlamlar, okunuşlar ve örnek cümlelerle. Ücretsiz.` : `${totals[0]} words, ${totals[1]} kanji and ${totals[2]} grammar points from JLPT N5 to N1, with readings, meanings and example sentences. Free.`,
+    crumbs: [['Ronin Gakuen', '/'], ['JLPT', url(lang)]],
+    h1: lang === 'tr' ? 'JLPT kelime, kanji ve dilbilgisi listeleri' : 'JLPT vocabulary, kanji and grammar lists',
+    lead: lang === 'tr' ? 'JLPT (Japonca Yeterlilik Sınavı) beş seviyedir: <b>N5</b> en kolay, <b>N1</b> en zor. Aşağıdaki listeler Ronin Gakuen\'in her seviyedeki programından gelir; her öğenin okunuşu, Türkçe anlamı ve çoğunda örnek cümlesi vardır. Aynı içeriği uygulamada aralıklı tekrar, alıştırma ve deneme sınavlarıyla çalışabilirsin.' : 'The JLPT (Japanese-Language Proficiency Test) has five levels: <b>N5</b> is the easiest and <b>N1</b> the hardest. These lists come from Ronin Gakuen\'s course at each level; every item has its reading, meaning and, for most, an example sentence. You can study the same content in the app with spaced repetition, exercises and mock exams.',
+    body: `<table class="lv"><thead><tr><th>${lang === 'tr' ? 'Seviye' : 'Level'}</th><th>${t.word}</th><th>Kanji</th><th>${lang === 'tr' ? 'Dilbilgisi' : 'Grammar'}</th></tr></thead><tbody>${rows}</tbody></table><p>${lang === 'tr' ? 'Yeni başlıyorsan önce yazı sistemleri:' : 'New to Japanese? Start with the writing systems:'} <a href="${lang === 'tr' ? '/hiragana/' : '/en/hiragana/'}">${lang === 'tr' ? 'Hiragana tablosu' : 'Hiragana chart'}</a> · <a href="${lang === 'tr' ? '/katakana/' : '/en/katakana/'}">${lang === 'tr' ? 'Katakana tablosu' : 'Katakana chart'}</a></p>${cta(lang, '#today')}`,
+    ld: { '@type': 'WebSite', name: 'Ronin Gakuen', url: SITE + '/', inLanguage: ['tr', 'en'] }
+  }), '0.9', url(other));
+
+  for (const x of LEVELS) {
+    const L = x.L, ord = (lang === 'tr' ? ORDINAL_TR : ORDINAL_EN)[L];
+    const crumbsL = [['Ronin Gakuen', '/'], ['JLPT', url(lang)], [L, url(lang, L)]];
+    const lr = (name, kind) => ({ '@type': 'LearningResource', name, inLanguage: lang, educationalLevel: 'JLPT ' + L, learningResourceType: kind, isAccessibleForFree: true, teaches: (lang === 'tr' ? 'Japonca' : 'Japanese') + ' (JLPT ' + L + ')', provider: { '@type': 'Organization', name: 'Ronin Gakuen', url: SITE + '/' } });
+    // seviye özeti
+    put(url(lang, L), page({
+      lang, path: url(lang, L), alt: url(other, L),
+      title: lang === 'tr' ? `JLPT ${L}: ${x.vocab.length} kelime, ${x.kanji.length} kanji, ${x.gram.length} dilbilgisi konusu · Ronin Gakuen` : `JLPT ${L}: ${x.vocab.length} words, ${x.kanji.length} kanji, ${x.gram.length} grammar points · Ronin Gakuen`,
+      desc: lang === 'tr' ? `JLPT ${L} için kelime, kanji ve dilbilgisi listeleri: Türkçe anlamlar, okunuşlar ve örnek cümleler. Ücretsiz çalış.` : `JLPT ${L} vocabulary, kanji and grammar lists with readings, meanings and example sentences. Study free.`,
+      crumbs: crumbsL, h1: `JLPT ${L}`,
+      lead: lang === 'tr' ? `JLPT ${L}, Japonca Yeterlilik Sınavı'nın beş seviyesinin ${ord} olanıdır. Ronin Gakuen'in ${L} programında ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dilbilgisi konusu var.` : `JLPT ${L} is the ${ord} of the five levels of the Japanese-Language Proficiency Test. Ronin Gakuen's ${L} course covers ${x.vocab.length} words, ${x.kanji.length} kanji and ${x.gram.length} grammar points.`,
+      body: `${levelNav(lang, L)}<ul class="cards"><li><a href="${url(lang, L, 'vocab')}"><b>${x.vocab.length}</b> ${t.vocabName}</a></li><li><a href="${url(lang, L, 'kanji')}"><b>${x.kanji.length}</b> ${t.kanjiName}</a></li><li><a href="${url(lang, L, 'gram')}"><b>${x.gram.length}</b> ${t.gramName}</a></li></ul>${cta(lang, x.app.vocab)}${levelFaq(lang, x)}`,
+      ld: lr(`JLPT ${L}`, 'Course outline')
+    }), '0.8', url(other, L));
+
+    // kelime (sayfalı)
+    const rest = x.vocab.length % PER_PAGE;
+    const pages = Math.max(1, rest && rest < MIN_LAST ? Math.floor(x.vocab.length / PER_PAGE) : Math.ceil(x.vocab.length / PER_PAGE));
+    for (let n = 1; n <= pages; n++) {
+      const part = x.vocab.slice((n - 1) * PER_PAGE, n === pages ? x.vocab.length : n * PER_PAGE);
+      const from = (n - 1) * PER_PAGE + 1, to = from + part.length - 1;
+      const rowsV = part.map(v => {
+        const m = lang === 'tr' ? v.tr : v.en, exT = lang === 'tr' ? v.extr : (v.exen || '');
+        return `<tr><td class="jp" lang="ja">${esc(v.w)}</td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}${lang === 'tr' && v.ctr ? ` <small class="muted">(${esc(v.ctr)})</small>` : ''}</td><td>${v.ex ? `<span lang="ja">${ruby(v.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}` : ''}</td></tr>`;
+      }).join('');
+      const pTitle = pages > 1 ? ` (${from}–${to})` : '';
+      put(url(lang, L, 'vocab', n), page({
+        lang, path: url(lang, L, 'vocab', n), alt: url(other, L, 'vocab', n),
+        title: lang === 'tr' ? `JLPT ${L} kelime listesi${pTitle}: Türkçe anlamlı ${x.vocab.length} kelime · Ronin Gakuen` : `JLPT ${L} vocabulary list${pTitle}: ${x.vocab.length} words with meanings · Ronin Gakuen`,
+        desc: lang === 'tr' ? `JLPT ${L} kelimeleri${pTitle}: okunuş, Türkçe anlam ve örnek cümle. ${part.slice(0, 6).map(v => v.w).join('、')} …` : `JLPT ${L} vocabulary${pTitle}: reading, meaning and an example sentence. ${part.slice(0, 6).map(v => v.w).join('、')} …`,
+        crumbs: [...crumbsL, [lang === 'tr' ? 'Kelime' : 'Vocabulary', url(lang, L, 'vocab')], ...(n > 1 ? [[`${t.page} ${n}`, url(lang, L, 'vocab', n)]] : [])],
+        h1: lang === 'tr' ? `JLPT ${L} kelime listesi${pTitle}` : `JLPT ${L} vocabulary list${pTitle}`,
+        lead: lang === 'tr' ? `Ronin Gakuen'in ${L} programındaki ${x.vocab.length} kelimenin ${from}–${to} arası. Uygulamada bu kelimeleri kartlarla, sesli ve aralıklı tekrarla çalışabilirsin.` : `Words ${from}–${to} of the ${x.vocab.length} in Ronin Gakuen's ${L} course. In the app you can study them with flashcards, audio and spaced repetition.`,
+        body: `${levelNav(lang, L)}${pager(lang, L, 'vocab', n, pages)}<table class="vocab"><thead><tr><th>${t.word}</th><th>${t.reading}</th><th>${t.meaning}</th><th>${t.example}</th></tr></thead><tbody>${rowsV}</tbody></table>${pager(lang, L, 'vocab', n, pages)}${cta(lang, x.app.vocab)}`,
+        ld: lr(`JLPT ${L} ${lang === 'tr' ? 'kelime listesi' : 'vocabulary list'}`, 'Vocabulary list')
+      }), n === 1 ? '0.8' : '0.6', url(other, L, 'vocab', n));
+    }
+
+    // kanji
+    if (x.kanji.length) {
+      const rowsK = x.kanji.map(k => `<tr><td class="jp big" lang="ja">${esc(k.k)}</td><td lang="ja">${esc(k.on.join('、'))}</td><td lang="ja">${esc(k.kun.join('、'))}</td><td>${esc(lang === 'tr' ? k.tr : k.en)}</td><td class="num">${k.st || ''}</td></tr>`).join('');
+      put(url(lang, L, 'kanji'), page({
+        lang, path: url(lang, L, 'kanji'), alt: url(other, L, 'kanji'),
+        title: lang === 'tr' ? `JLPT ${L} kanji listesi: ${x.kanji.length} kanji, okunuş ve Türkçe anlam · Ronin Gakuen` : `JLPT ${L} kanji list: ${x.kanji.length} kanji with readings and meanings · Ronin Gakuen`,
+        desc: lang === 'tr' ? `JLPT ${L} kanjileri: on ve kun okunuşları, Türkçe anlam ve çizgi sayısı. ${x.kanji.slice(0, 10).map(k => k.k).join('')} …` : `JLPT ${L} kanji: on and kun readings, meaning and stroke count. ${x.kanji.slice(0, 10).map(k => k.k).join('')} …`,
+        crumbs: [...crumbsL, ['Kanji', url(lang, L, 'kanji')]],
+        h1: lang === 'tr' ? `JLPT ${L} kanji listesi` : `JLPT ${L} kanji list`,
+        lead: lang === 'tr' ? `Ronin Gakuen'in ${L} programındaki ${x.kanji.length} kanji. Uygulamada her kanjinin çizgi sırasını izleyip yazarak çalışabilirsin.` : `The ${x.kanji.length} kanji in Ronin Gakuen's ${L} course. In the app you can watch each kanji's stroke order and practise writing it.`,
+        body: `${levelNav(lang, L)}<table class="kanji"><thead><tr><th>Kanji</th><th>${t.on}</th><th>${t.kun}</th><th>${t.meaning}</th><th>${t.strokes}</th></tr></thead><tbody>${rowsK}</tbody></table>${cta(lang, x.app.kanji)}`,
+        ld: lr(`JLPT ${L} kanji`, 'Kanji list')
+      }), '0.8', url(other, L, 'kanji'));
+    }
+
+    // dilbilgisi
+    const gItems = x.gram.filter(g => lang === 'tr' || g.en);
+    if (gItems.length) {
+      const items = gItems.map(g => {
+        const ttl = lang === 'tr' ? g.tr : g.en, d = lang === 'tr' ? g.dtr : g.den, exT = lang === 'tr' ? g.extr : g.exen;
+        return `<li><h2><a href="${url(lang, L, 'gram')}${g.slug}/">${esc(ttl)}</a></h2>${g.form ? `<p class="form" lang="ja">${esc(g.form)}</p>` : ''}${d ? `<p>${esc(d)}</p>` : ''}${g.ex ? `<p class="ex"><span lang="ja">${ruby(g.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}</p>` : ''}<p><a href="/${g.app}">${t.open} →</a></p></li>`;
+      }).join('');
+      put(url(lang, L, 'gram'), page({
+        lang, path: url(lang, L, 'gram'), alt: x.gram.some(g => g.en) ? url(other, L, 'gram') : '',
+        title: lang === 'tr' ? `JLPT ${L} dilbilgisi: ${gItems.length} konu, Türkçe açıklama ve örnek · Ronin Gakuen` : `JLPT ${L} grammar: ${gItems.length} points with examples · Ronin Gakuen`,
+        desc: lang === 'tr' ? `JLPT ${L} dilbilgisi konuları Türkçe açıklama, kalıp ve örnek cümleyle: ${gItems.slice(0, 3).map(g => plain(g.tr)).join(', ')} …` : `JLPT ${L} grammar points with patterns and example sentences: ${gItems.slice(0, 3).map(g => plain(g.en)).join(', ')} …`,
+        crumbs: [...crumbsL, [lang === 'tr' ? 'Dilbilgisi' : 'Grammar', url(lang, L, 'gram')]],
+        h1: lang === 'tr' ? `JLPT ${L} dilbilgisi konuları` : `JLPT ${L} grammar points`,
+        lead: lang === 'tr' ? `Ronin Gakuen'in ${L} programındaki ${gItems.length} dilbilgisi konusu, sırasıyla. Her dersin tam anlatımı, sık yapılan hatalar ve mini sınavı uygulamada.` : `The ${gItems.length} grammar points of Ronin Gakuen's ${L} course, in order. Each lesson's full explanation, common mistakes and mini quiz are in the app.`,
+        body: `${levelNav(lang, L)}<ol class="gram">${items}</ol>${cta(lang, x.app.gram)}`,
+        ld: lr(`JLPT ${L} ${lang === 'tr' ? 'dilbilgisi' : 'grammar'}`, 'Grammar reference')
+      }), '0.8', x.gram.some(g => g.en) ? url(other, L, 'gram') : '');
+
+      // konu başına sayfa (16 Ara): "〜ようになる anlamı" gibi aramalar tek konuluk sayfa ister
+      const isEn = lang === 'en', pick = a => (isEn ? a[1] : a[0]) || '';
+      gItems.forEach((g, gi) => {
+        const ttl = isEn ? g.en : g.tr, gp = url(lang, L, 'gram') + g.slug + '/';
+        const hasOther = !!(isEn ? g.tr : g.en), op = url(other, L, 'gram') + g.slug + '/';
+        const d = isEn ? g.den : g.dtr;
+        let b = levelNav(lang, L);
+        if (g.form) b += `<p class="form" lang="ja">${esc(g.form)}</p>`;
+        if (d) b += `<p><b>${t.goal}:</b> ${esc(d)}</p>`;
+        if (g.exp && pick(g.exp)) b += `<h2>${t.explain}</h2><p>${fmt(pick(g.exp))}</p>`;
+        if (g.secs) g.secs.filter(x => pick(x.t)).forEach(x => { b += `<h2>${esc(pick(x.h))}</h2><p>${fmt(pick(x.t))}</p>`; });
+        const exs = (g.exs || []).filter(x => isEn ? x.en : x.tr);
+        if (exs.length) b += `<h2>${t.examples}</h2><ul class="exs">${exs.map(x => `<li><span lang="ja">${ruby(x.jp)}</span><br><small class="muted">${esc(isEn ? x.en : x.tr)}</small></li>`).join('')}</ul>`;
+        const mis = (g.mis || []).map(pick).filter(Boolean);
+        if (mis.length) b += `<h2>${t.mistakes}</h2><ul>${mis.map(m => `<li>${fmt(m)}</li>`).join('')}</ul>`;
+        if (g.cmp && pick(g.cmp)) b += `<h2>${t.compare}</h2><p>${fmt(pick(g.cmp))}</p>`;
+        const pv = gItems[gi - 1], nx = gItems[gi + 1];
+        b += `<nav class="pager pn">${pv ? `<a href="${url(lang, L, 'gram')}${pv.slug}/">← ${t.prevT}</a>` : ''}<a href="${url(lang, L, 'gram')}">${t.back}</a>${nx ? `<a href="${url(lang, L, 'gram')}${nx.slug}/">${t.nextT} →</a>` : ''}</nav>`;
+        b += cta(lang, g.app);
+        const firstEx = exs[0];
+        put(gp, page({
+          lang, path: gp, alt: hasOther ? op : '',
+          title: isEn ? `${plain(ttl)}: JLPT ${L} grammar with examples · Ronin Gakuen` : `${plain(ttl)}: JLPT ${L} dilbilgisi, anlamı ve örnekleri · Ronin Gakuen`,
+          desc: (d ? d + '. ' : '') + (firstEx ? `${plain(firstEx.jp)} = ${isEn ? firstEx.en : firstEx.tr}` : ''),
+          crumbs: [...crumbsL, [isEn ? 'Grammar' : 'Dilbilgisi', url(lang, L, 'gram')], [plain(ttl), gp]],
+          h1: plain(ttl),
+          lead: isEn ? `A JLPT ${L} grammar point from Ronin Gakuen's ${L} course, with explanation and example sentences.` : `Ronin Gakuen'in ${L} programından bir JLPT ${L} dilbilgisi konusu: Türkçe açıklama ve örnek cümleler.`,
+          body: b,
+          ld: lr(plain(ttl), 'Grammar lesson')
+        }), '0.6', hasOther ? op : '');
+      });
+    }
+  }
+}
+
+/* ---------- hiragana ve katakana tabloları (16 Ara) ---------- */
+// En çok aranan başlangıç konusu ("hiragana tablosu", "hiragana chart"). Tablolar uygulamadaki kana verisinden gelir.
+const KANA_T = {
+  tr: { h: { name: 'Hiragana', path: '/hiragana/', title: 'Hiragana tablosu: 46 harf, okunuşları ve öğrenme sırası · Ronin Gakuen',
+      desc: 'Hiragana tablosu: 46 temel harf, dakuten (が, ざ…) ve birleşik sesler (きゃ…) Latin harfli okunuşlarıyla. Nereden başlanır, benzer harfler ve ücretsiz alıştırma.',
+      lead: 'Hiragana, Japoncanın temel hece alfabesidir: Japonca kelimeler, ekler ve kanjinin okunuşu bu harflerle yazılır. <b>46 temel harf</b> vardır; her biri bir heceyi gösterir (か = ka). Japonca öğrenmeye hiraganayla başlanır, düzenli çalışan çoğu kişi birkaç haftada okuyabilir hâle gelir.',
+      tips: ['Satır satır öğren: önce あ satırı (a i u e o), sonra か, さ… Her satır bir ünsüz + beş ünlüdür.', 'Ünlüler Türkçedeki gibi okunur; u biraz daha kısa ve dudak yuvarlanmadan söylenir.', 'Okurken çalış: her harfi gördüğünde sesini yüksek sesle söyle. Yazma çizgi sırasıyla birlikte öğrenilirse akılda kalır.', 'Karışan çiftlere dikkat: ぬ/め, ね/れ/わ, は/ほ, さ/ち, る/ろ, い/り.'] },
+    k: { name: 'Katakana', path: '/katakana/', title: 'Katakana tablosu: 46 harf, okunuşları ve yabancı kelimeler · Ronin Gakuen',
+      desc: 'Katakana tablosu: 46 temel harf, dakuten (ガ, ザ…) ve birleşik sesler (キャ…) okunuşlarıyla. Yabancı kelimeler nasıl yazılır, karışan harfler ve ücretsiz alıştırma.',
+      lead: 'Katakana, hiraganayla aynı sesleri gösteren ikinci hece alfabesidir. Yabancı kökenli kelimelerde (コーヒー kōhī = kahve, トルコ toruko = Türkiye), yer ve kişi adlarında ve vurguda kullanılır. Hiraganadan sonra öğrenilir; <b>46 temel harf</b> vardır.',
+      tips: ['Hiraganayı bitirdikten sonra başla: sesler aynı, yalnız şekiller farklı.', 'Uzun ünlü katakanada çizgiyle (ー) yazılır: コーヒー, ケーキ.', 'Karışan çiftlere dikkat: シ/ツ, ン/ソ, ク/ケ/タ, ウ/ワ/フ, ナ/メ, ユ/コ/ヨ.', 'Kendi adını ve şehrini katakanayla yazmayı dene: アリ (Ali), イスタンブール (İstanbul).'] },
+    basic: 'Temel harfler (gojūon)', dak: 'Dakuten ve handakuten (゛ ゜)', yoon: 'Birleşik sesler (yōon)', tipsH: 'Nasıl öğrenilir', other: 'katakana', otherH: 'hiragana' },
+  en: { h: { name: 'Hiragana', path: '/en/hiragana/', title: 'Hiragana chart: all 46 characters with romaji · Ronin Gakuen',
+      desc: 'Hiragana chart: the 46 basic characters, dakuten (が, ざ…) and combined sounds (きゃ…) with romaji readings. Where to start, look-alike characters and free practice.',
+      lead: 'Hiragana is the basic Japanese syllabary: Japanese words, grammatical endings and kanji readings are written with it. There are <b>46 basic characters</b>, each standing for one syllable (か = ka). Learning Japanese starts with hiragana; with regular practice most people can read it within a few weeks.',
+      tips: ['Learn it row by row: the あ row (a i u e o) first, then か, さ… Each row is one consonant plus the five vowels.', 'Say each sound out loud when you see it. Learning the stroke order while writing helps it stick.', 'Watch out for look-alikes: ぬ/め, ね/れ/わ, は/ほ, さ/ち, る/ろ, い/り.'] },
+    k: { name: 'Katakana', path: '/en/katakana/', title: 'Katakana chart: all 46 characters with romaji · Ronin Gakuen',
+      desc: 'Katakana chart: the 46 basic characters, dakuten (ガ, ザ…) and combined sounds (キャ…) with romaji readings. How loanwords are written, look-alike characters and free practice.',
+      lead: 'Katakana is the second syllabary, with the same sounds as hiragana. It is used for loanwords (コーヒー kōhī = coffee), foreign names and emphasis. It is learned after hiragana; there are <b>46 basic characters</b>.',
+      tips: ['Start once you know hiragana: the sounds are the same, only the shapes differ.', 'Long vowels are written with a dash (ー) in katakana: コーヒー, ケーキ.', 'Watch out for look-alikes: シ/ツ, ン/ソ, ク/ケ/タ, ウ/ワ/フ, ナ/メ, ユ/コ/ヨ.'] },
+    basic: 'Basic characters (gojūon)', dak: 'Dakuten and handakuten (゛ ゜)', yoon: 'Combined sounds (yōon)', tipsH: 'How to learn it', other: 'katakana', otherH: 'hiragana' }
+};
+const kanaGrid = (rows, k, cols = 5) => `<table class="kana"><tbody>${rows.map(([, chs, ros]) => { const r = ros.split(' '); return `<tr>${[...chs].map((c, i) => c === '_' ? '<td></td>' : `<td><span class="kc" lang="ja">${k ? KX.toK(c) : c}</span><span class="kr">${r[i].split('|')[0]}</span></td>`).join('')}${'<td></td>'.repeat(Math.max(0, cols - chs.length))}</tr>`; }).join('')}</tbody></table>`;
+const yoonRows = () => KX.YBASE.map(([b, p]) => { const plainY = ['sh', 'ch', 'j'].includes(p); return ['', b + 'ゃ' + b + 'ゅ' + b + 'ょ', ['a', 'u', 'o'].map(v => p + (plainY ? '' : 'y') + v).join(' ')]; });
+const yoonGrid = k => `<table class="kana yoon"><tbody>${yoonRows().map(([, chs, ros]) => { const r = ros.split(' '), arr = [...chs]; return `<tr>${[0, 1, 2].map(i => `<td><span class="kc" lang="ja">${k ? KX.toK(arr[i * 2] + arr[i * 2 + 1]) : arr[i * 2] + arr[i * 2 + 1]}</span><span class="kr">${r[i]}</span></td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+for (const lang of ['tr', 'en']) {
+  const K = KANA_T[lang], other = lang === 'tr' ? 'en' : 'tr';
+  for (const sc of ['h', 'k']) {
+    const d = K[sc], k = sc === 'k', o = KANA_T[other][sc], sib = K[k ? 'h' : 'k'];
+    const body = `<h2>${K.basic}</h2>${kanaGrid(KX.HROWS, k)}
+<h2>${K.dak}</h2>${kanaGrid(KX.DROWS, k)}
+<h2>${K.yoon}</h2>${yoonGrid(k)}
+<h2>${K.tipsH}</h2><ul>${d.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+<p><a href="${sib.path}">${sib.name} →</a> · <a href="${T[lang].hub}">${T[lang].all}</a></p>${cta(lang, '#kana')}`;
+    put(d.path, page({ lang, path: d.path, alt: o.path, title: d.title, desc: d.desc,
+      crumbs: [['Ronin Gakuen', '/'], [d.name, d.path]], h1: lang === 'tr' ? `${d.name} tablosu` : `${d.name} chart`, lead: d.lead, body,
+      ld: { '@type': 'LearningResource', name: d.name, inLanguage: lang, educationalLevel: 'JLPT N5', learningResourceType: 'Chart', isAccessibleForFree: true, provider: { '@type': 'Organization', name: 'Ronin Gakuen', url: SITE + '/' } }
+    }), '0.9', o.path);
+  }
+}
+
+// lastmod yalnız sayfa gerçekten değiştiyse bugüne çekilir (Google her gün değişen tarihe güvenmez)
+const OLD_MOD = {}, smOld = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8') : '';
+for (const m of smOld.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) OLD_MOD[m[1].replace(SITE, '')] = m[2];
+const OLD_HTML = {};
+for (const [p] of out) { const f = path.join(ROOT, p, 'index.html'); if (fs.existsSync(f)) OLD_HTML[p] = fs.readFileSync(f, 'utf8'); }
+const MOD = {};
+for (const [p, html] of out) MOD[p] = OLD_HTML[p] === html && OLD_MOD[p] ? OLD_MOD[p] : TODAY;
+/* ---------- yaz ---------- */
+// eski üretilmiş sayfaları temizle (yalnız bu betiğin klasörleri)
+for (const d of ['jlpt', 'en', 'hiragana', 'katakana']) {
+  const dir = path.join(ROOT, d); if (!fs.existsSync(dir)) continue;
+  for (const f of fs.readdirSync(dir, { recursive: true })) if (f.endsWith('index.html')) fs.rmSync(path.join(dir, f));
+}
+let bytes = 0;
+for (const [p, html] of out) {
+  const f = path.join(ROOT, p, 'index.html');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, html); bytes += html.length;
+}
+const sm = [
+  { p: '/', prio: '1.0' }, ...sitemap,
+  { p: '/privacy.html', prio: '0.3' }, { p: '/terms.html', prio: '0.3' }
+];
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${sm.map(s => `  <url><loc>${SITE}${s.p}</loc><lastmod>${MOD[s.p] || OLD_MOD[s.p] || TODAY}</lastmod><priority>${s.prio}</priority>${s.alt ? `<xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'en' : 'tr'}" href="${SITE}${s.p}"/><xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'tr' : 'en'}" href="${SITE}${s.alt}"/>` : ''}</url>`).join('\n')}
+</urlset>
+`);
+console.log(`${out.size} sayfa yazıldı (${(bytes / 1048576).toFixed(1)} MB), sitemap.xml: ${sm.length} adres`);

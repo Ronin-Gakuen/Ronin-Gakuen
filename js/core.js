@@ -11,7 +11,8 @@ const RT_FULL = [['bugun', 'today'], ['yol', 'journey'], ['dersler', 'lessons'],
   ['profil', 'profile'], ['sosyal', 'social'], ['hikaye', 'stories'], ['radikal', 'radicals'], ['rehber', 'guide'], ['ses-lab', 'audio-lab'],
   ['gelistirici', 'developer'], ['sifre-yenile', 'reset-password'], ['seviyeler', 'levels'], ['seviye-tespit-sonuc', 'placement-result'],
   ['seviye-tespit', 'placement'], ['kana-tespit', 'kana-test'], ['tespit', 'kana-check'], ['kanji-okuma', 'kanji-readings'],
-  ['hata-bildir', 'bug-report'], ['bildir', 'report'], ['n5-kelime', 'n5-vocab'], ['n5-okuma', 'n5-reading'], ['n5-dinleme', 'n5-listening']];
+  ['hata-bildir', 'bug-report'], ['bildir', 'report'], ['n5-kelime', 'n5-vocab'], ['n5-okuma', 'n5-reading'], ['n5-dinleme', 'n5-listening'],
+  ['zayif', 'weak-spots'], ['desteler', 'decks']];
 const RT_PRE = [['ders-', 'lesson-'], ['okux-x', 'reading-x'], ['okuma-', 'reading-'], ['dinleme-', 'listening-'], ['hafta-', 'week-'],
   ['sosyal-', 'social-'], ['hikaye-', 'story-'], ['radikal-', 'radical-'], ['yaz-', 'write-']];
 const RT_LV = [['ders', 'lesson'], ['kelime', 'vocab'], ['dinle', 'listening'], ['oku', 'reading'], ['sinav', 'exam'], ['bugun', 'today']];
@@ -200,6 +201,8 @@ async function flush() {
 }
 A.flushNow = async () => { clearTimeout(saveT); saveT = null; if (dirty) await flush(); };
 // Kayıt yerini değiştir (hesaba giriş / çıkış). Yerel önbellek anahtarı + uzak belge.
+// Arayüz dili İngilizce mi (tek yardımcı; A.lang diye bir alan yok)
+A.isEn = () => !!(A.S && A.S.settings && A.S.settings.ui === 'en');
 A.switchStore = function (key) {
   clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key; A.remoteLoaded = null;
   S = loadLocal(key) || uiTrEn(blank());

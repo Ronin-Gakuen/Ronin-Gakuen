@@ -18,6 +18,12 @@ permissions:
 jobs:
   launch:
     runs-on: ubuntu-latest
+    # 26 = Android 8 (uygulamanın desteklediği en eski sürüm, eski WebView → "güncelleme gerekiyor" sayfası beklenir),
+    # 30 = Android 11 (eski telefon + eski ama yeterli WebView), 34 = güncel telefon
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 34]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,12 +56,12 @@ jobs:
       - name: Emülatörde aç
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           script: |
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
-            adb logcat -c
+            adb logcat -c || true  # API 26 emülatöründe günlük temizlenemeyebiliyor
             mkdir -p probe
             adb shell am start -n app.roningakuen.twa/.MainActivity || true
             sleep 1; adb exec-out screencap -p > probe/00-splash-1s.png
@@ -77,4 +83,4 @@ jobs:
           echo "== crash =="; cat crash.txt || true
           echo "== probe =="; cat probe/probe.txt || true
           grep -E 'AndroidRuntime|FATAL|Capacitor|chromium|E/' logcat.txt | head -300 || true
-          gh release create "android-test-run${{ github.run_number }}" probe.zip crash.txt pid.txt --draft --target "${{ github.sha }}" --title "Android açılış testi ${{ github.run_number }}" --notes "logcat" || true
+          gh release create "android-test-run${{ github.run_number }}-api${{ matrix.api }}" probe.zip crash.txt pid.txt --draft --target "${{ github.sha }}" --title "Android açılış testi ${{ github.run_number }} (API ${{ matrix.api }})" --notes "logcat" || true

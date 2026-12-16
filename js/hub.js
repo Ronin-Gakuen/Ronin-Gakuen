@@ -369,7 +369,7 @@ function bind(L) {
 /* ---------- bağlama: N5 (V.bugun) ve N4–N1 (A.lvViews.today) ---------- */
 V.bugun.html = function () { try { return render('N5'); } catch (e) { console.error(e); return `<p>${T('Bugün sayfası yüklenemedi.', 'Could not load Today.')}</p><button class="btn" data-act="reload">${T('Yenile', 'Reload')}</button>`; } };
 V.bugun.bind = function () { try { bind('N5'); } catch (e) { console.error(e); } };
-if (A.lvViews && A.lvViews.today) {
+if (A.lvViews) {
   A.lvViews.today = L => { try { return render(L); } catch (e) { console.error(e); return `<p>${T('Bugün sayfası yüklenemedi.', 'Could not load Today.')}</p><button class="btn" data-act="reload">${T('Yenile', 'Reload')}</button>`; } };
   A.lvViews.todayBind = L => { try { bind(L); } catch (e) { console.error(e); } };
 }

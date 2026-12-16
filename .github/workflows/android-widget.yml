@@ -1,0 +1,65 @@
+# Ana ekran widget'larının ekran görüntüleri: debug paketi + WidgetShotTest emülatörde çalışır, PNG'ler taslak sürüme eklenir.
+name: Android widget görüntüleri
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'mobile/android/app/src/main/java/app/roningakuen/twa/RGWidget*'
+      - 'mobile/android/app/src/main/java/app/roningakuen/twa/RG*Widget.java'
+      - 'mobile/android/app/src/main/res/layout/rg_widget_*'
+      - 'mobile/android/app/src/main/res/drawable/rg_*'
+      - 'mobile/android/app/src/androidTest/**'
+      - '.github/workflows/android-widget.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Derle (debug + test paketi)
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
+          cd android && chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Emülatörde widget görüntüleri
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: |
+            mkdir -p shots
+            adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r mobile/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class app.roningakuen.twa.WidgetShotTest app.roningakuen.twa.test/androidx.test.runner.AndroidJUnitRunner | tee shots/test.txt
+            adb pull /sdcard/Android/data/app.roningakuen.twa/files/widget-shots shots/ || true
+            adb shell dumpsys appwidget | grep -iE 'roningakuen|provider=' | head -20 > shots/providers.txt || true
+            adb logcat -d | grep -iE 'RGWidget|AndroidRuntime|FATAL' | tail -100 > shots/logcat.txt || true
+            zip -qr shots.zip shots
+      - name: Görüntüleri yayınla
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat shots/test.txt shots/providers.txt || true
+          ls -la shots shots/widget-shots || true
+          [ -f shots.zip ] || zip -qr shots.zip shots || true
+          gh release create "android-widget-run${{ github.run_number }}" shots.zip --draft --target "${{ github.sha }}" --title "Android widget görüntüleri ${{ github.run_number }}" --notes "WidgetShotTest" || true

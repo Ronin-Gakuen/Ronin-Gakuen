@@ -11,5 +11,16 @@
       location.reload(); return;
     }
   }
+  // Paylaşılan bir bağlantıyla (ör. #lesson-1-2, #lv-n4-vocab) ilk kez gelen kişi giriş ekranı yerine doğrudan o içeriği görsün:
+  // misafir modunu kendiliğinden aç (ilerleme bu cihazda kalır, hesap açınca aktarılabilir). Ana sayfa, Bugün ve hesap/giriş
+  // sayfaları için giriş ekranı eskisi gibi çıkar. Giriş yapmış kullanıcıyı etkilemez (misafir işareti yalnız oturum yokken okunur).
+  try {
+    const A = window.APP, h = A.rt ? A.rt((location.hash || '').slice(1)) : (location.hash || '').slice(1);
+    const authish = /^(|today|bugun|login|giris|reset-password|sifre-yenile|account|hesap)$/.test(h) || /[?&](mode|oobCode)=/.test(location.search) || /rg-tasi=/.test(location.hash);
+    if (!authish && !localStorage.getItem('rg-guest')) {
+      localStorage.setItem('rg-guest', '1');
+      sessionStorage.setItem('rg-deeplink', '1');
+    }
+  } catch (e) { }
   window.APP.route();
 })();

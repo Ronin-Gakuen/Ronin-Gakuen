@@ -10,8 +10,8 @@ android {
 dependencies {
     implementation project(':capacitor-community-admob')
     implementation project(':capacitor-app')
+    implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-splash-screen')
-    implementation project(':capacitor-status-bar')
     implementation project(':capgo-capacitor-social-login')
     implementation project(':capgo-native-purchases')
 

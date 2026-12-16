@@ -54,6 +54,14 @@
   --red:var(--rg-red);--indigo:var(--rg-indigo);--ok:var(--rg-ok);--warn:var(--rg-warn);
 }
 
+/* Eski tarayıcı / Android WebView (Chrome 123 öncesi) light-dark() bilmez: o zaman bütün renk değişkenleri boş kalır
+   ve sayfa renksiz görünür. Bu blok yalnız orada devreye girip aynı renkleri eski yolla verir. */
+@supports not (color:light-dark(#000,#fff)){
+:root{--rg-bg:#ffffff;--rg-surface:#ffffff;--rg-paper:#f7f6f3;--rg-sunk:#efede8;--rg-line:#e5e2db;--rg-line-strong:#d3cfc6;--rg-ink:#1b1c21;--rg-ink-2:#4a4d57;--rg-mute:#62656f;--rg-red:#d23a2b;--rg-red-ink:#a92d20;--rg-red-soft:#fbebe8;--rg-indigo:#283c73;--rg-indigo-soft:#e9edf8;--rg-ok:#1f7a4d;--rg-ok-soft:#e6f4ec;--rg-warn:#9a6412;--rg-warn-soft:#fbf1df;--rg-gold:#b8860b;--rg-sh-1:0 1px 2px rgb(24 24 32 / .06);--rg-sh-2:0 2px 6px rgb(24 24 32 / .06),0 8px 24px rgb(24 24 32 / .08);--rg-sh-3:0 12px 40px rgb(24 24 32 / .18);}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--rg-bg:#0f1422;--rg-surface:#141a2b;--rg-paper:#182033;--rg-sunk:#0c101c;--rg-line:#29324a;--rg-line-strong:#3a4561;--rg-ink:#eceff5;--rg-ink-2:#c3c9d6;--rg-mute:#99a2b4;--rg-red:#ff6a58;--rg-red-ink:#ff8a7c;--rg-red-soft:#3a1f22;--rg-indigo:#8fa7ff;--rg-indigo-soft:#1d2645;--rg-ok:#5fd49a;--rg-ok-soft:#14301f;--rg-warn:#f0b65a;--rg-warn-soft:#332611;--rg-gold:#f2c14e;--rg-sh-1:0 1px 2px rgb(0 0 0 / .4);--rg-sh-2:0 2px 6px rgb(0 0 0 / .35),0 8px 24px rgb(0 0 0 / .35);--rg-sh-3:0 12px 40px rgb(0 0 0 / .55);}}
+:root[data-theme=dark]{--rg-bg:#0f1422;--rg-surface:#141a2b;--rg-paper:#182033;--rg-sunk:#0c101c;--rg-line:#29324a;--rg-line-strong:#3a4561;--rg-ink:#eceff5;--rg-ink-2:#c3c9d6;--rg-mute:#99a2b4;--rg-red:#ff6a58;--rg-red-ink:#ff8a7c;--rg-red-soft:#3a1f22;--rg-indigo:#8fa7ff;--rg-indigo-soft:#1d2645;--rg-ok:#5fd49a;--rg-ok-soft:#14301f;--rg-warn:#f0b65a;--rg-warn-soft:#332611;--rg-gold:#f2c14e;--rg-sh-1:0 1px 2px rgb(0 0 0 / .4);--rg-sh-2:0 2px 6px rgb(0 0 0 / .35),0 8px 24px rgb(0 0 0 / .35);--rg-sh-3:0 12px 40px rgb(0 0 0 / .55);}
+}
+
 /* ---------- temel ---------- */
 html{-webkit-tap-highlight-color:transparent;text-size-adjust:100%}
 body{font-family:var(--rg-font);color:var(--rg-ink);background:var(--rg-bg);-webkit-font-smoothing:antialiased}
@@ -89,6 +97,15 @@ h4{font-size:var(--rg-fs-base);line-height:1.35;margin:var(--rg-s4) 0 var(--rg-s
 .btn.ghost{background:transparent;border-color:transparent}
 .btn.ghost:hover:not(:disabled){background:var(--rg-paper)}
 .btn.danger{background:var(--rg-surface);color:var(--rg-red-ink);border-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line))}
+.btn.danger-solid{background:var(--rg-red);color:var(--rg-on-red,#fff);border-color:var(--rg-red)}
+.btn.danger-solid:disabled{background:var(--rg-sunk,#eee);color:var(--rg-mute);border-color:var(--rg-line);cursor:not-allowed}
+/* Ayarlar › Verilerim › ilerlemeyi sil: onay penceresi */
+.st-wipe-m h3{color:var(--rg-red-ink);margin:0 0 8px;padding-right:36px}
+.st-wipe-m ul{margin:4px 0 10px;padding-left:20px}
+.st-wipe-warn{background:var(--rg-red-soft,color-mix(in srgb,var(--rg-red) 10%,transparent));border:1px solid color-mix(in srgb,var(--rg-red) 40%,var(--rg-line));border-radius:var(--rg-r-md,10px);padding:10px 12px}
+.st-wipe-type{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;font-size:14px}
+.st-wipe-type input{max-width:220px;font-weight:700;letter-spacing:.08em}
+.st-wipe-act{justify-content:flex-end;margin-top:14px;gap:8px}
 .btn:disabled{opacity:.5}
 
 /* ---------- kartlar ---------- */
