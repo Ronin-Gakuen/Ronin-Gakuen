@@ -239,6 +239,38 @@
     };
   }
 
+  /* ───────────── Kullanım (kimliksiz sayaçlar, worker/metrics.js) ───────────── */
+  const EV = () => [['open', T('Açan cihaz', 'Devices opened')], ['new', T('Yeni cihaz', 'New devices')], ['tour', T('Turu bitirdi', 'Finished tour')],
+    ['step1', T('İlk adım (あ satırı)', 'First step (あ row)')], ['les1', T('Ders 1.1 geçti', 'Passed lesson 1.1')], ['study', T('Çalıştı', 'Studied')],
+    ['ret1', T('Ertesi gün döndü', 'Back next day')], ['ret7', T('7. gün döndü', 'Back day 7–13')], ['ret30', T('30. gün döndü', 'Back day 30–59')],
+    ['mock', T('Deneme bitirdi', 'Finished mock')], ['signup', T('Hesaplı', 'Signed in')], ['remind', T('Hatırlatma açtı', 'Turned on reminders')],
+    ['notif', T('Bildirimden açtı', 'Opened from notification')], ['rate_ask', T('Puan isteği', 'Rating prompt')], ['share', T('Paylaştı', 'Shared')]];
+  async function usageTab(pane, force) {
+    pane.innerHTML = `<p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p>`;
+    const u = A.account && A.account.user;
+    if (!u || u.isAnonymous) { pane.innerHTML = `<p>${T('Giriş yapmalısın.', 'Sign in first.')}</p>`; return; }
+    let d;
+    try {
+      const r = await fetch('/api/m?n=30', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+      if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).error || ''));
+      d = await r.json();
+    } catch (e) { pane.innerHTML = `<p>${T('Sayaçlar okunamadı', 'Could not read counters')}: ${esc(e.message || e)}</p>`; return; }
+    const v = (c, k) => (c[k + '_w'] || 0) + (c[k + '_a'] || 0);
+    const tot = k => d.days.reduce((x, y) => x + v(y.c, k), 0);
+    const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+    const n = tot('new');
+    pane.innerHTML = `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
+     <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
+     <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
+      ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
+     <p class="muted sm">${T('Oranlar kaba: son günlerde gelenlerin "geri gelme" günü henüz gelmemiş olabilir.', 'Rough ratios: the most recent newcomers may not have reached their return day yet.')}</p>
+     <h4>${T('Gün gün', 'Day by day')}</h4>
+     <div class="scroll"><table class="atable"><thead><tr><th>${T('Gün', 'Day')}</th>${EV().map(([k, l]) => `<th class="num" title="${esc(l)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
+      ${d.days.map(x => `<tr><td>${esc(x.d.slice(5))}</td>${EV().map(([k]) => `<td class="num" title="W ${x.c[k + '_w'] || 0} · A ${x.c[k + '_a'] || 0}">${v(x.c, k) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+     <details><summary>${T('Sütunlar', 'Columns')}</summary><ul class="sm">${EV().map(([k, l]) => `<li><code>${k}</code>: ${esc(l)}</li>`).join('')}</ul></details>`;
+  }
+
+  reg({ id: 'kullanim', label: () => '📈 ' + T('Kullanım', 'Usage'), run: usageTab });
   reg({ id: 'hata-ayiklama', label: () => '🐞 ' + T('Hata ayıklama', 'Debugging'), run: debugTab });
   reg({ id: 'guvenlik', label: () => '🛡 ' + T('Güvenlik', 'Security'), run: securityTab });
 })();

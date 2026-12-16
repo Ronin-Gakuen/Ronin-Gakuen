@@ -70,17 +70,19 @@ V.ayarlar = {
       <div class="rm-opts" ${rm.on || (rm.on == null && rm.notif) ? '' : 'data-off'}>
       <div class="set-row col"><span><b>${T('Ne zaman?', 'When?')}</b><small>${T('Seçtiğin günlerde bu saatte. O gün zaten çalıştıysan gelmez.', 'On the days you pick, at this time. Skipped if you already studied that day.')}</small></span>
         <div class="row"><input type="time" id="rm-time" value="${rm.time || '19:00'}" style="max-width:120px" aria-label="${T('Saat', 'Time')}"><button class="btn sm ghost" id="rm-test">🔔 ${T('Deneme bildirimi', 'Test notification')}</button></div>
+        ${(() => { const h = A.remindHabit && A.remindHabit(); return h && h !== (rm.time || '19:00') ? `<p class="muted sm rm-hab">${T(`Genelde bu saatlerde çalışıyorsun; hatırlatma ${h} olursa tam zamanında gelir.`, `You usually study around then; a reminder at ${h} would arrive just in time.`)} <button class="btn sm ghost" id="rm-hab" data-t="${h}">${T(`${h} yap`, `Use ${h}`)}</button></p>` : ''; })()}
         <div class="chips">${DAYS.map(([k, l]) => `<label class="chip"><input type="checkbox" class="rm-day" value="${k}" ${rdays.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
       ${sw('rm-rev', rm.rev !== false, T('Tekrar zamanı gelince söyle', 'Tell me when reviews are due'), T('Unutmak üzere olduğun kartlar birikince mesajda sayısını gösterir: en etkili tekrar anı.', 'When cards you are about to forget pile up, the message shows how many: the best moment to review.'))}
       ${sw('rm-stk', rm.stk !== false, T('Serimi koru', 'Protect my streak'), T('Serin 3 gün ve üstündeyse ve o gün çalışmadıysan akşam bir kez hatırlatır.', 'If your streak is 3+ days and you have not studied that day, one reminder in the evening.'))}
       ${sw('rm-fst', rm.fst !== false, T('Dostluk serilerim', 'My friend streaks'), T('Arkadaşınla 2+ günlük serin varsa "Serimi koru" uyarısına eklenir. Kaç arkadaşın olursa olsun tek bildirim gelir.', 'Friend streaks of 2+ days join the "Protect my streak" alert. One notification however many friends you have.'))}
       </div>
-      <p class="muted sm">${T('Günde en fazla bir hatırlatma ve akşam bir seri uyarısı (arkadaş serileri de aynı bildirimde). Mesaj sıradaki dersini ya da biriken tekrarlarını söyler. Ara verirsen seyrekleşir: önce iki günde bir, sonra üç günde bir; iki hafta çalışmazsan ya da uygulamayı bir hafta açmazsan durur.', 'At most one reminder a day and one evening streak alert (friend streaks share it). It names your next lesson or due reviews. If you take a break it backs off: every other day, then every third day; it stops after two weeks without study or a week without opening the app.')}</p>
+      <p class="muted sm">${T('Normalde günde en fazla bir bildirim. Akşam seri uyarısı ancak o gün hatırlatma gitmediyse ya da serin 7 günü geçtiyse (veya bir dostluk serin varsa) ikinci bildirim olur. Mesaj sıradaki dersini ya da biriken tekrarlarını söyler, dokununca oraya gider. Ara verirsen seyrekleşir: önce iki günde bir, sonra üç günde bir; iki hafta çalışmazsan ya da uygulamayı bir hafta açmazsan durur.', 'Normally at most one notification a day. The evening streak alert only becomes a second one if no reminder went out that day or your streak is past 7 days (or you have a friend streak). It names your next lesson or due reviews and opens it when tapped. If you take a break it backs off: every other day, then every third day; it stops after two weeks without study or a week without opening the app.')}</p>
       <details class="set-more"><summary>${T('Takvimine ekle', 'Add to your calendar')}</summary><p class="muted sm">${T('Telefonunun ya da bilgisayarının takvimine tekrar eden bir etkinlik ekler; tarayıcı kapalıyken de hatırlatır.', 'Adds a repeating event to your phone or computer calendar; reminds you even when the browser is closed.')}</p>
         <div class="row"><button class="btn sm ind" id="rm-ics">📅 ${T('Takvime ekle', 'Add to calendar')}</button></div></details>`)}
     ${sec('gizlilik', `${link('#profile', T('Profilimi kimler görebilir', 'Who can see my profile'), T('Profil sayfasındaki "Gizlilik" bölümünde', 'In the "Privacy" part of your Profile'))}
       ${A.lgSync ? link('#leaderboard', T('Sıralamaya katılım', 'Leaderboard participation'), T('İsteğe bağlı; katılma, ülke seçimi ve sıralamadan çıkma Sıralama sayfasında', 'Optional; join, pick a country or leave on the Leaderboard page')) : ''}
       ${acc ? link('#account', T('Hesabımı sil', 'Delete my account'), T('Hesabım sayfasında, onaylı', 'On the My account page, with confirmation')) : ''}
+      ${sw('st-stats', !s.noStats, T('Kimliksiz kullanım istatistiği', 'Anonymous usage counts'), T('Yalnız "bugün bir ders bitti" gibi olay adları gider; kimliğin, cihazın, ilerlemen gönderilmez. Hangi adımda zorlanıldığını görüp uygulamayı iyileştirmemize yarar.', 'Only event names like "a lesson was finished today" are sent; no identity, device ID or progress. It shows us where people get stuck so we can improve the app.'))}
       ${link('privacy.html#' + T('tr', 'en'), T('Gizlilik politikası', 'Privacy policy'), T('Hangi verinin nerede saklandığı', 'What data is stored where'), true)}
       <p class="muted sm">${acc ? T('İlerlemen bu cihazda ve hesabında (Firebase) saklanır.', 'Your progress is stored on this device and in your account (Firebase).') : T('Misafirken ilerlemen yalnız bu tarayıcıda saklanır; sunucuya gönderilmez.', 'As a guest your progress stays in this browser only; it is not sent to a server.')}</p>`)}
     ${sec('erisim', `${sw('st-hc', s.hc, T('Yüksek kontrast', 'High contrast'), T('Gri yazıları koyulaştırır, bağlantıların altını çizer', 'Darker grey text, underlined links'))}
@@ -101,6 +103,8 @@ V.ayarlar = {
       ${link('#guide', T('Rehber: uygulama nasıl kullanılır', 'Guide: how to use the app'))}
       <button type="button" class="set-row st-link" data-feedback><span><b>${T('Geri bildirim gönder', 'Send feedback')}</b><small>${T('Hata, öneri, içerik yanlışı', 'Bug, idea, content error')}</small></span><span class="st-go" aria-hidden="true">›</span></button>
       ${link('#community', T('Topluluk', 'Community'), 'Discord')}
+      ${A.shareApp ? `<button type="button" class="set-row st-link" id="st-share"><span><b>${T('Arkadaşına öner', 'Tell a friend')}</b><small>${T('Uygulamanın bağlantısını paylaş', 'Share a link to the app')}</small></span><span class="st-go" aria-hidden="true">›</span></button>` : ''}
+      ${A.rateOpen ? `<button type="button" class="set-row st-link" id="st-rate"><span><b>${T('Uygulamayı değerlendir', 'Rate the app')}</b><small>${T('Google Play\'de yıldız ve yorum: yeni öğrencilerin bizi bulmasına yardım eder', 'Stars and a review on Google Play help new learners find us')}</small></span><span class="st-go" aria-hidden="true">›</span></button>` : ''}
       ${link('terms.html#' + T('tr', 'en'), T('Kullanım koşulları', 'Terms of use'), '', true)}
       <details class="set-more"><summary>${T('Kaynaklar ve lisanslar', 'Sources and licences')}</summary>
        <p class="muted sm">${T('Bu veriler açık lisanslıdır; lisansları kaynağın belirtilmesini istediği için hepsi burada tek yerde listelenir.', 'These datasets are openly licensed and their licences require attribution, so they are all listed here in one place.')}</p>
@@ -131,7 +135,8 @@ V.ayarlar = {
     const saveRm = () => { S.remind = Object.assign(S.remind || {}, { time: $('#rm-time').value || '19:00', days: $$('.rm-day').filter(x => x.checked).map(x => x.value) }); A.save(); };
     $('#rm-ics').onclick = () => { saveRm(); if (!S.remind.days.length) { A.toast(T('En az bir gün seç', 'Pick at least one day')); return; } A.downloadIcs && A.downloadIcs(S.remind); };
     const rmSync = () => A.remindSet && A.remindSet({});
-    $('#rm-time').onchange = () => { saveRm(); rmSync(); saved(); }; $$('.rm-day').forEach(x => x.onchange = () => { saveRm(); rmSync(); });
+    $('#rm-time').onchange = () => { saveRm(); rmSync(); saved(); };
+    { const hb = $('#rm-hab'); if (hb) hb.onclick = () => { $('#rm-time').value = hb.dataset.t; saveRm(); rmSync(); saved(); hb.parentElement.remove(); }; } $$('.rm-day').forEach(x => x.onchange = () => { saveRm(); rmSync(); });
     $('#rm-rev').onchange = e => { A.remindSet && A.remindSet({ rev: e.target.checked }); };
     $('#rm-stk').onchange = e => { A.remindSet && A.remindSet({ stk: e.target.checked }); };
     $('#rm-fst').onchange = e => { A.remindSet && A.remindSet({ fst: e.target.checked }); };
@@ -158,6 +163,9 @@ V.ayarlar = {
     $('#st-goal').onchange = e => { S.goal = e.target.value; A.save(); saved(); };
     $('#st-km').onchange = e => { S.kanaMode = e.target.value; A.save(); saved(); };
     { const ac = $('#st-adc'); if (ac) ac.onclick = () => { A.adsConsentReset && A.adsConsentReset(); }; }
+    { const b = $('#st-share'); if (b) b.onclick = () => A.shareApp(); }
+    { const b = $('#st-rate'); if (b) b.onclick = () => A.rateOpen(); }
+    { const b = $('#st-stats'); if (b) b.onchange = e => { S.noStats = !e.target.checked; A.save(); saved(); }; }
     $$('[data-adc]').forEach(b => b.onclick = () => {
       const v = b.dataset.adc; try { localStorage.setItem('rg-ad-consent', v); } catch (er) { }
       if (window.adsbygoogle) window.adsbygoogle.requestNonPersonalizedAds = v === 'yes' ? 0 : 1;

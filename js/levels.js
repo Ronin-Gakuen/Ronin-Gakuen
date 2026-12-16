@@ -545,7 +545,7 @@ views.sinavBind = L => {
   $('#x-go').onclick = () => {
     const n = +$('#x-n').value, timed = $('#x-t').checked;
     A.startSession(buildExam(L, n), {
-      title: `${L} ${T('deneme', 'exam')}`, mode: 'exam', srs: false, limit: timed ? n * 45 : 0, back: `#lv-${lo(L)}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
+      title: `${L} ${T('deneme', 'exam')}`, mode: 'exam', defer: true, srs: false, limit: timed ? n * 45 : 0, back: `#lv-${lo(L)}-exam`, doneLabel: T('Sınav sayfasına dön', 'Back'),
       onDone: r => {
         const s = lvS(L); const pct = r.timeUp ? Math.round(r.ok / r.total * 100) : r.pct;
         s.mock = s.mock || []; s.mock.push({ d: today(), n, pct, timed, areas: r.areas }); A.save();
