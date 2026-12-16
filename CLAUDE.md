@@ -48,7 +48,7 @@ Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Comm
 ## Değişiklik yaparken
 - JS/CSS dosyası eklenir ya da değişirse `sw.js` içindeki `CACHE` sürümünü artır (`ronin-gakuen-YYYYMMDDHHMM`),
   yeni dosyayı `FILES` listesine ekle.
-- `index.html`'deki satır içi `<script>` değişirse meta CSP hash'lerini güncelle: `python3 tools/csp-hashes.py index.html`.
+- `index.html`'deki satır içi `<script>` değişirse CSP hash'lerini `_headers`'ta güncelle (`python3 tools/csp-hashes.py index.html` denetler). `<meta>` CSP geri eklenmez: açılışı ~3 kat yavaşlatır.
 - Yayına gitmeyecek dosyalar `.assetsignore`'da.
 - Durum notları `DEVAM.md`'de: işe başlamadan oku, iş bitince kendi bölümünü güncelle. Büyük raporlar `docs/`.
 
