@@ -293,3 +293,4 @@ a.pst{text-decoration:none;color:inherit}
 @media (hover:none),(max-width:480px){.rg-rate kbd{display:none}}
 .rg-cn{color:#2471a3}.rg-cr{color:#1e8449}
 @media (max-width:420px){.rg-dstat b{font-size:17px}.rg-rate .btn{padding:8px 2px}}
+.rg-dkh{list-style:none;font-weight:600;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd);opacity:.85}
