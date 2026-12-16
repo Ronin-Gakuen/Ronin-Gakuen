@@ -321,3 +321,19 @@ a.pst{text-decoration:none;color:inherit}
 .rg-wka-r .rg-nlv-bar{margin:0}
 .rg-wka-r.worst{background:color-mix(in srgb,var(--red,#d33) 10%,transparent)}
 .rg-wka-r b{text-align:right}
+/* İlk hafta listesi (js/firstweek.js) */
+.rg-fw{grid-column:1/-1}
+.hub .rg-fw{order:1}
+.rg-fw-h{display:flex;align-items:center;gap:8px}
+.rg-fw-h b{flex:1}
+.rg-fw-bar{height:6px;border-radius:3px;background:var(--rg-sunk);margin:8px 0 10px;overflow:hidden}
+.rg-fw-bar i{display:block;height:100%;background:var(--rg-red);border-radius:3px}
+.rg-fw-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rg-fw-l a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:6px 4px;border-radius:8px}
+.rg-fw-l a:hover,.rg-fw-l a:focus-visible{background:var(--rg-sunk)}
+.rg-fw-l small{display:block}
+.rg-fw-c{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--rg-line-strong);display:grid;place-items:center;font-size:13px;font-weight:700}
+.rg-fw-l li.ok .rg-fw-c{background:var(--rg-ok);border-color:var(--rg-ok);color:#fff}
+.rg-fw-l li.ok b{text-decoration:line-through;opacity:.6}
+.rg-fw .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rg-fw-l li{position:relative}
