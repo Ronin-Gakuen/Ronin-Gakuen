@@ -365,7 +365,7 @@ function natCard() {
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-natlib]'); if (a) { e.preventDefault(); A.openNatLib(); return; }
   const b = e.target.closest('[data-natdeck]'); if (b) { e.preventDefault(); A.openDeckById(b.dataset.natdeck); return; }
-  const g = e.target.closest('[data-setgoal]'); if (g) { A.S.settings = A.S.settings || {}; if (g.dataset.setgoal !== 'later') A.S.settings.goal = g.dataset.setgoal; A.S.settings.goalAsked = 1; A.save(); A.route(); }
+  const g = e.target.closest('[data-setgoal]'); if (g) { A.S.settings = A.S.settings || {}; if (g.dataset.setgoal !== 'later') { A.S.settings.goal = g.dataset.setgoal; try { A.remindOffer && A.remindOffer(); } catch (err) { } } A.S.settings.goalAsked = 1; A.save(); A.route(); }
 });
 const addNat = h => { try { const c = natCard(); if (!c) return h; const k = goal() === 'natural' || !asked() ? h.indexOf('hub-focus') : h.indexOf('hub-prog'), i = h.indexOf('</section>', Math.max(0, k)); return i >= 0 ? h.slice(0, i + 10) + c + h.slice(i + 10) : h + c; } catch (e) { return h; } };
 if (V.bugun) { const h0 = V.bugun.html; V.bugun.html = function (a) { return addNat(h0.call(this, a)); }; }

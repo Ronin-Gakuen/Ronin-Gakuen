@@ -247,7 +247,7 @@ A.showTour = function (k = 0) {
    <div class="row between">${k ? `<button class="btn" id="t-prev">← ${T('Geri', 'Back')}</button>` : `<button class="btn ghost" id="t-skip">${T('Atla', 'Skip')}</button>`}<button class="btn pri" id="t-next">${k < STEPS.length - 1 ? T('İleri', 'Next') + ' →' : T('Başla', 'Start')}</button></div></div>`;
   document.body.appendChild(el);
   const close = () => { el.remove(); A.S.onb = A.S.onb || today(); A.S.onbV = 2; A.S.tourSeen = 1; A.save(); };
-  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); A.showTour(k + 1); });
+  el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { A.S.settings = A.S.settings || {}; A.S.settings.goal = b.dataset.goal; A.S.settings.goalAsked = 1; A.save(); try { A.remindOffer && A.remindOffer(); } catch (e) { } A.showTour(k + 1); });
   el.querySelector('#t-next').onclick = () => { if (s.goal && !(A.S.settings && A.S.settings.goalAsked)) { A.S.settings = A.S.settings || {}; A.S.settings.goal = A.S.settings.goal || 'both'; A.S.settings.goalAsked = 1; A.save(); } k < STEPS.length - 1 ? A.showTour(k + 1) : close(); };
   const pv = el.querySelector('#t-prev'); if (pv) pv.onclick = () => A.showTour(k - 1);
   const sk = el.querySelector('#t-skip'); if (sk) sk.onclick = close;
