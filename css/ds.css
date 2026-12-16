@@ -32,6 +32,7 @@
   --rg-warn-soft:light-dark(#fbf1df,#332611);
   --rg-gold:light-dark(#b8860b,#f2c14e);           /* XP, rozet, Premium */
   --rg-on-red:#ffffff;
+  --rg-red-fill:#d23a2b;                          /* dolu kırmızı düğme zemini: koyu temada da beyaz yazıyla okunur (4,6:1) */
   /* ---- yazı ---- */
   --rg-font:"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
   --rg-font-jp:"Klee One","Noto Sans JP",sans-serif;
@@ -90,14 +91,14 @@ h4{font-size:var(--rg-fs-base);line-height:1.35;margin:var(--rg-s4) 0 var(--rg-s
 .btn:hover:not(:disabled){filter:none;background:var(--rg-paper)}
 .btn:active:not(:disabled){transform:translateY(1px);border-bottom-width:1px;margin-bottom:1px}
 .btn.sm{min-height:var(--rg-tap-sm);padding:6px 12px;font-size:var(--rg-fs-md);border-radius:10px}
-.btn.pri{background:var(--rg-red);border-color:var(--rg-red);border-bottom-color:color-mix(in srgb,var(--rg-red) 68%,#000);color:var(--rg-on-red)}
-.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--rg-red) 90%,#000)}
+.btn.pri{background:var(--rg-red-fill);border-color:var(--rg-red-fill);border-bottom-color:color-mix(in srgb,var(--rg-red-fill) 68%,#000);color:var(--rg-on-red)}
+.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--rg-red-fill) 90%,#000)}
 .btn.ind{background:var(--rg-red-soft);border-color:color-mix(in srgb,var(--rg-red) 35%,var(--rg-line));border-bottom-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line));color:var(--rg-red-ink)}
 .btn.ind:hover:not(:disabled){background:color-mix(in srgb,var(--rg-red) 18%,var(--rg-bg))}
 .btn.ghost{background:transparent;border-color:transparent}
 .btn.ghost:hover:not(:disabled){background:var(--rg-paper)}
 .btn.danger{background:var(--rg-surface);color:var(--rg-red-ink);border-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line))}
-.btn.danger-solid{background:var(--rg-red);color:var(--rg-on-red,#fff);border-color:var(--rg-red)}
+.btn.danger-solid{background:var(--rg-red-fill);color:var(--rg-on-red,#fff);border-color:var(--rg-red-fill)}
 .btn.danger-solid:disabled{background:var(--rg-sunk,#eee);color:var(--rg-mute);border-color:var(--rg-line);cursor:not-allowed}
 /* Ayarlar › Verilerim › ilerlemeyi sil: onay penceresi */
 .st-wipe-m h3{color:var(--rg-red-ink);margin:0 0 8px;padding-right:36px}
