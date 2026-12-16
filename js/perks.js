@@ -325,6 +325,31 @@ function goalCard() {
     <div class="rg-goals">${[['jlpt', '🎯', T('JLPT sınavı', 'The JLPT exam')], ['natural', '🌸', T('Doğal Japonca', 'Natural Japanese')], ['both', '⛩', T('İkisi de', 'Both')]].map(([v, ic, t]) => `<button type="button" class="rg-goal" data-setgoal="${v}"><span aria-hidden="true">${ic}</span><b>${t}</b></button>`).join('')}</div>
     <button type="button" class="btn sm ghost" data-setgoal="later">${T('Şimdi değil', 'Not now')}</button></section>`;
 }
+// Doğal Japonca seviyeleri: kalıcı bildiğin kelime sayısına göre (FSRS kararlılığı 7+ gün ya da ustalık %100)
+const NLV = [[500, 'Başlangıç', 'Beginner', '🌱'], [1000, 'Temel', 'Basic', '🌿'], [2000, 'Orta', 'Intermediate', '🌳'], [5000, 'İleri', 'Advanced', '🏔'], [10000, 'Akıcı', 'Fluent', '🗻']];
+const WORD_ID = /^(v\d|n[1-4]v\d|jm:|my:)/;
+A.natKnown = () => {
+  let n = 0; const F = A.fsrs;
+  for (const id in (A.S.items || {})) {
+    const it = A.S.items[id]; if (!it || !(it.n > 0)) continue;
+    if (!(ITEM[id] ? ITEM[id].kind === 'word' : WORD_ID.test(id))) continue;
+    if ((F && F.stability(id) >= 7) || (A.isLearned && A.isLearned(id))) n++;
+  }
+  return n;
+};
+A.natLevel = () => {
+  const n = A.natKnown(); let i = -1; NLV.forEach((x, k) => { if (n >= x[0]) i = k; });
+  const cur = i >= 0 ? NLV[i] : null, next = NLV[i + 1] || null, from = cur ? cur[0] : 0;
+  return { n, cur, next, pct: next ? Math.min(100, Math.round((n - from) / (next[0] - from) * 100)) : 100 };
+};
+const nlName = x => x ? `${x[3]} ${T(x[1], x[2])}` : `🫘 ${T('Yeni başlayan', 'Newcomer')}`;
+function natBar() {
+  const v = A.natLevel(), f = x => x.toLocaleString(A.lang === 'en' ? 'en' : 'tr');
+  return `<div class="rg-nlv"><div class="rg-nlv-h"><b>${nlName(v.cur)}</b><span class="sm muted">${T(`${f(v.n)} kelimeyi kalıcı biliyorsun`, `You know ${f(v.n)} words for good`)}</span></div>
+    <div class="rg-nlv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v.pct}"><i style="width:${v.pct}%"></i></div>
+    <p class="sm muted" style="margin:4px 0 0">${v.next ? T(`${nlName(v.next)} seviyesine ${f(v.next[0] - v.n)} kelime kaldı`, `${f(v.next[0] - v.n)} words to ${nlName(v.next)}`) : T('En üst seviyedesin. Tebrikler!', 'Top level reached. Well done!')}</p><details class="rg-nlv-how sm muted"><summary>${T('Nasıl sayılır?', 'How is it counted?')}</summary>${T('Bir kelime, tekrarlarda en az 7 gün aklında kalınca ya da ustalığı %100 olunca kalıcı sayılır. Derslerdeki JLPT kelimeleri de, destelerindeki sözlük kelimeleri de sayılır. Seviyeler: Başlangıç 500, Temel 1.000, Orta 2.000, İleri 5.000, Akıcı 10.000 kelime.', 'A word counts once it stays in memory 7+ days or reaches 100% mastery. Lesson (JLPT) words and dictionary words in your decks both count. Levels: Beginner 500, Basic 1,000, Intermediate 2,000, Advanced 5,000, Fluent 10,000.')}</details></div>`;
+}
+if (A.badges) { const b0 = A.badges; A.badges = function () { const l = b0.apply(this, arguments); try { const n = A.natKnown(); return l.concat(NLV.map(x => ({ key: 'nat' + x[0], icon: x[3], name: T(`Doğal Japonca: ${x[1]}`, `Natural Japanese: ${x[2]}`), desc: T(`${x[0].toLocaleString('tr')} kelimeyi kalıcı öğren`, `Learn ${x[0]} words for good`), ok: n >= x[0] }))); } catch (e) { return l; } }; }
 function natCard() {
   if (!asked() && A.S.tourSeen) return goalCard();
   if (goal() === 'jlpt' || !perk()) return '';
@@ -335,7 +360,7 @@ function natCard() {
     const rows = nd.slice(0, 3).map(d => { const st = deckStats(d), n = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="btn sm ${n ? 'pri' : ''}" data-natdeck="${esc(d.id)}">${esc(d.name.replace(/^(Doğal|Natural) · /, ''))}${n ? ` · ${n}` : ' ✓'}</button>`; }).join(' ');
     body = `<p class="sm" style="margin:4px 0 8px">${T('Destelerinden bugünün çalışması:', 'Today\'s study from your decks:')}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rows}<button type="button" class="btn sm ghost" data-natlib>${T('Kütüphane', 'Library')}</button></div>`;
   } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm pri" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
-  return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b>${body}</section>`;
+  return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b>${natBar()}${body}</section>`;
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-natlib]'); if (a) { e.preventDefault(); A.openNatLib(); return; }
@@ -410,7 +435,7 @@ function drawLib() {
   $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="lb-back">← ${T('Destelerim', 'My decks')}</button></p>
     <h3 style="margin:0 0 6px">📚 ${T('Hazır kütüphane', 'Ready-made library')}</h3>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${L === 'NAT' ? 'pri' : ''}" data-lbl="NAT" aria-pressed="${L === 'NAT'}">🌸 ${T('Doğal Japonca', 'Natural Japanese')}</button>${LEVELS.map(x => `<button type="button" class="btn sm ${x === L ? 'pri' : ''}" data-lbl="${x}" aria-pressed="${x === L}">${x}</button>`).join('')}</div>
-    ${L === 'NAT' ? `<p class="muted sm" style="margin:8px 0 0">${T('Sınavdan bağımsız: Japonların gerçekte en sık kullandığı kelimeler (film ve dizi altyazıları, web yazıları, örnek cümleler). Uygulamada olan kelimeler Türkçe ve örnek cümleleriyle gelir.', 'Exam-independent: the words Japanese people actually use most (subtitles, web text, example sentences).')}</p>` : ''}
+    ${L === 'NAT' ? natBar() : ''}${L === 'NAT' ? `<p class="muted sm" style="margin:8px 0 0">${T('Sınavdan bağımsız: Japonların gerçekte en sık kullandığı kelimeler (film ve dizi altyazıları, web yazıları, örnek cümleler). Uygulamada olan kelimeler Türkçe ve örnek cümleleriyle gelir.', 'Exam-independent: the words Japanese people actually use most (subtitles, web text, example sentences).')}</p>` : ''}
     <div class="rg-tabs" role="tablist" style="margin-top:8px" ${L === 'NAT' ? 'hidden' : ''}>${[['word', T('Kelime', 'Words')], ['kanji', 'Kanji']].map(([x, t]) => `<button type="button" role="tab" class="rg-tab ${x === k ? 'on' : ''}" aria-selected="${x === k}" data-lbk="${x}">${t}</button>`).join('')}</div>
     <div id="lb-list"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
   $('#lb-back').onclick = () => { drawList(); window.scrollTo(0, 0); };

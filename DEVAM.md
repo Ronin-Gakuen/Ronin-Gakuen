@@ -438,3 +438,7 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 ## 2026-12-16 · Okumada kelime ve ek açıklaması (Aşama D)
 - js/gramtips.js: ~150 parçacık, koşaç, fiil ve sıfat eki için TR/EN kısa açıklama (A.gramTip, A.gramPrefix).
 - js/readx.js kanaTips: okuma metinlerindeki kana bölümleri sözcük ve eklere ayrılır (.kw); dokununca açıklama. Fiil kökü + ek (いき+たい → いく, のっ+て → のる) çözülür; tanınmayan harften sonra sözcük tahmin edilmez. Kanjili sözcüğe dokununca ardındaki ek de gösterilir (+ ました: …).
+
+## 2026-12-16 · Doğal Japonca seviyeleri (Aşama B)
+- perks.js NLV: Başlangıç 500 / Temel 1.000 / Orta 2.000 / İleri 5.000 / Akıcı 10.000 kalıcı kelime. A.natKnown(): A.S.items içinde kelime türü (JLPT vocab, jm:, my:) ve FSRS kararlılığı ≥7 gün ya da ustalık %100. A.natLevel() → çubuk (natBar) Bugün'deki Doğal Japonca kartında ve kütüphanede. A.badges sarmalanır: nat500…nat10000 rozetleri.
+- Menüye yeni madde eklenmedi (emir: menü kalabalık; sadeleştirme kararı sonra).
