@@ -120,7 +120,7 @@ function renderQ() {
      <div class="row c" style="margin-top:10px"><button class="btn" id="s-idk">Bilmiyorum</button></div>`
      : `<div class="opts">${p.opts.map((o, k) => optHtml(p, o, k)).join('')}</div>${exam || s.o.tespit ? '' : ''}<div class="row c" style="margin-top:10px"><button class="btn sm" id="s-idk">Bilmiyorum</button></div>`}
    <div class="fb" id="s-fb"></div>
-   <div class="row c"><button class="btn ind" id="s-next" hidden>Sonraki →</button></div>
+   <div class="row c s-nextrow"><button class="btn ind" id="s-next" hidden>Sonraki →</button></div>
    <p class="kbd">${p.type ? 'Enter: kontrol / sonraki' : '1–4: şık seç · 0: bilmiyorum · Enter: sonraki'}${p.say ? ' · R: dinle' : ''} · Esc: çık · ?: kısayollar</p></div>`;
   $('#s-x').onclick = () => { if (exam && !confirmAbort()) return; endSession(true); };
   if (p.listen) { A.speak(p.say); $("#s-say").onclick = () => A.speak(p.say); } // hemen: iOS zamanlayıcıyla başlayan sesi engeller
@@ -164,9 +164,10 @@ function answer(ok, given, btn) {
   if (p.id && A.deckBtn && ITEM[p.id] && (ITEM[p.id].kind === 'word' || ITEM[p.id].kind === 'kanji')) fb.insertAdjacentHTML('beforeend', ' ' + A.deckBtn(p.id));
   A.bindSay(fb); bindStroke(fb);
   if (p.sayAfter && p.say && s.o.autoSpeak !== false && A.canSpeak()) A.speak(p.say);
-  $('#s-next').hidden = false; $('#s-next').focus();
+  // Sayfayı kaydırma: soru ekranda kalsın. "Sonraki" satırı CSS ile ekranın altına yapışır (layout.css .s-nextrow.live)
+  const nx = $('#s-next'); nx.hidden = false; nx.parentElement.classList.add('live'); nx.focus({ preventScroll: true });
 }
-function next() { sess.i++; renderQ(); }
+function next() { sess.i++; if (window.scrollY) window.scrollTo(0, 0); renderQ(); }
 document.addEventListener('keydown', ev => {
   if (!sess || !sess.qs[sess.i] || sess.qs[sess.i].type) return;
   const t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || (t.tagName === 'BUTTON' && ev.key === 'Enter'))) return;

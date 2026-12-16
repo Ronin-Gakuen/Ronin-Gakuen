@@ -393,6 +393,9 @@ body.pg-sess .sess>h2.c{font-size:clamp(22px,2.6vw,28px);margin:14px 0 6px}
 body.pg-sess .sess .atable{width:100%;border-radius:var(--rg-r-lg);overflow:hidden;margin:12px 0}
 body.pg-sess .sess details.card{border-radius:var(--rg-r-lg);box-shadow:none}
 body.pg-sess .sess>.row.c:last-child .btn{min-height:48px}
+/* cevaptan sonra "Sonraki" ekranın altına yapışır: sayfa aşağı atlamaz, soru görünür kalır */
+body.pg-sess .sess .s-nextrow.live{position:sticky;bottom:calc(var(--rg-banner-h,0px) + env(safe-area-inset-bottom));z-index:4;margin:10px 0 0;padding:10px 0;background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px)}
+@media (min-width:1024px){body.pg-sess .sess .s-nextrow.live{background:var(--rg-surface)}}
 @media (max-width:760px){
   body.pg-sess nav#nav,body.pg-sess #rp-fab{display:none!important}
   body.pg-sess main{padding-bottom:32px}

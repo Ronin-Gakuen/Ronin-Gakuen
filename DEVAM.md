@@ -2,6 +2,12 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: şık seçince sayfa kayması (claude/project-thread-t42aj9)
+- `js/engine.js`: cevaptan sonra "Sonraki" düğmesine odak `preventScroll` ile verilir (eskiden telefon sayfayı ~250 px aşağı atıyordu).
+  "Sonraki" satırı (`.s-nextrow.live`, css/layout.css) ekranın altına yapışır; yeni soruda sayfa başa döner.
+- `css/nav.css`: masaüstü/yatay tablet sol menü `100dvh` ve gerçek başlık yüksekliği (`--rg-hh`) ile: adres çubuğu açıkken menünün
+  alt kısmı ekran dışında kalmıyor.
+
 ## 16 Aralık: çalışma hatırlatıcıları ve misafir simgesi (claude/project-thread-que5uk, PR 47'nin üstüne)
 - `js/remind.js` (yeni): isteğe bağlı hatırlatıcılar, varsayılan KAPALI. Ayarlar → Bildirimler: aç/kapa, saat, günler, "Tekrar zamanı gelince
   söyle" (FSRS'e göre unutulmak üzere olan kart sayısı mesaja girer), "Serimi koru" (seri ≥3 ve o gün çalışılmadıysa akşam bir kez),
