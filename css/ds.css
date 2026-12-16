@@ -89,6 +89,15 @@ h4{font-size:var(--rg-fs-base);line-height:1.35;margin:var(--rg-s4) 0 var(--rg-s
 .btn.ghost{background:transparent;border-color:transparent}
 .btn.ghost:hover:not(:disabled){background:var(--rg-paper)}
 .btn.danger{background:var(--rg-surface);color:var(--rg-red-ink);border-color:color-mix(in srgb,var(--rg-red) 55%,var(--rg-line))}
+.btn.danger-solid{background:var(--rg-red);color:var(--rg-on-red,#fff);border-color:var(--rg-red)}
+.btn.danger-solid:disabled{background:var(--rg-sunk,#eee);color:var(--rg-mute);border-color:var(--rg-line);cursor:not-allowed}
+/* Ayarlar › Verilerim › ilerlemeyi sil: onay penceresi */
+.st-wipe-m h3{color:var(--rg-red-ink);margin:0 0 8px;padding-right:36px}
+.st-wipe-m ul{margin:4px 0 10px;padding-left:20px}
+.st-wipe-warn{background:var(--rg-red-soft,color-mix(in srgb,var(--rg-red) 10%,transparent));border:1px solid color-mix(in srgb,var(--rg-red) 40%,var(--rg-line));border-radius:var(--rg-r-md,10px);padding:10px 12px}
+.st-wipe-type{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;font-size:14px}
+.st-wipe-type input{max-width:220px;font-weight:700;letter-spacing:.08em}
+.st-wipe-act{justify-content:flex-end;margin-top:14px;gap:8px}
 .btn:disabled{opacity:.5}
 
 /* ---------- kartlar ---------- */
