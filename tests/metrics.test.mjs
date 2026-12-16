@@ -49,3 +49,10 @@ test('kampanya etiketi ayrı belgeye, yalnız güvenli adla', async () => {
   assert.deepEqual(r.days[0].k, { o_kis_2026: 1, n_kis_2026: 1 });
   assert.equal(r.days[0].c.src_instagram, 1);
 });
+
+test('nasıl açtı: uygulama/tarayıcı ve işletim sistemi yalnız listedeki adlarla', () => {
+  assert.deepEqual(counters({ e: ['open', 'new'], p: 'a', s: 'play', v: 'app', o: 'android' }),
+    { open_a: 1, new_a: 1, src_play: 1, nsrc_play: 1, via_app: 1, nvia_app: 1, os_android: 1 });
+  assert.deepEqual(counters({ e: ['open'], p: 'w', v: 'Mozilla/5.0 (X11)', o: 'beos' }), { open_w: 1, via_other: 1, os_other: 1 });
+  assert.deepEqual(counters({ e: ['study'], p: 'w', v: 'chrome' }), { study_w: 1 });
+});

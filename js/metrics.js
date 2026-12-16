@@ -42,14 +42,38 @@
       return { s: (SRC.find(x => x[0].test(h)) || [0, 'other'])[1], c };
     } catch (e) { return { s: 'other', c: '' }; }
   })();
-  A.metricArrival = () => arrival;
+  // Nasıl açtı: Android uygulaması, ana ekrana eklenmiş site (PWA) ya da tarayıcı ailesi; işletim sistemi ailesi. Yalnız bu adlar gider.
+  const how = (function () {
+    const ua = navigator.userAgent || '';
+    const o = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+      : /CrOS/.test(ua) ? 'chromeos' : /Windows/.test(ua) ? 'windows' : /Macintosh|Mac OS X/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : 'other';
+    if (window.RG_NATIVE) return { v: 'app', o };
+    let pwa = false; try { pwa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { }
+    if (pwa) return { v: 'pwa', o };
+    const v = /SamsungBrowser/.test(ua) ? 'samsung' : /Edg(A|iOS)?\//.test(ua) ? 'edge' : /OPR\/|Opera/.test(ua) ? 'opera' : /YaBrowser/.test(ua) ? 'yandex'
+      : /Firefox\/|FxiOS/.test(ua) ? 'firefox' : /Chrome\/|CriOS/.test(ua) ? 'chrome' : /Safari\//.test(ua) ? 'safari' : 'other';
+    return { v, o };
+  })();
+  A.metricArrival = () => Object.assign({}, arrival, how);
+  // Android: ilk kurulumda Play Install Referrer (uygulama hangi bağlantıdan kuruldu). Yalnız kaynak adı ve kampanya etiketi alınır.
+  function playRef() {
+    const c = window.Capacitor, P = window.RG_NATIVE && c && c.Plugins && c.Plugins.RGStore;
+    if (!P || !P.installRef || (c.isPluginAvailable && !c.isPluginAvailable('RGStore'))) return Promise.resolve();
+    return Promise.race([P.installRef().then(r => {
+      const qs = new URLSearchParams((r && r.referrer) || ''), us = (qs.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24);
+      const cp = (qs.get('utm_campaign') || '').toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 24);
+      if (us === 'google_play' || us === 'play' || (!us && r && r.referrer)) arrival.s = 'play';
+      else if (us && us !== '(not set)' && us !== '_not_set_') arrival.s = NAMES.includes(us) ? us : 'other';
+      if (cp && !/^_*not_set_*$/.test(cp)) arrival.c = cp;
+    }).catch(() => { }), new Promise(ok => setTimeout(ok, 2500))]);
+  }
 
   function flush() {
     timer = null;
     if (!q.length || off()) { q = []; return; }
     const e = q.splice(0), o = { e, p: window.RG_NATIVE ? 'a' : 'w' };
     // kaynak yalnız günün ilk açılışı (ve ilk kez açılış) ile birlikte gider
-    if (e.includes('open') || e.includes('new')) { o.s = arrival.s; if (arrival.c) o.c = arrival.c; }
+    if (e.includes('open') || e.includes('new')) { o.s = arrival.s; o.v = how.v; o.o = how.o; if (arrival.c) o.c = arrival.c; }
     const body = JSON.stringify(o);
     try { fetch('/api/m', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
   }
@@ -67,8 +91,9 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && q.length) { clearTimeout(timer); flush(); } });
 
   // Açılış: günlük aktif + ilk açılış + geri gelme (1., 7–13., 30–59. gün)
-  function boot() {
+  async function boot() {
     let first = +localStorage.getItem(FIRST) || 0;
+    if (!first && window.RG_NATIVE) await playRef(); // ilk açılış: Play'den hangi bağlantıyla kurulduğunu bekle (en çok 2,5 sn)
     if (!first) {
       // Bu sürümden önce de kullanan biri "yeni" sayılmasın: reklam modülünün ilk açılış zamanı ya da kayıtlı ilerleme varsa onu al
       const old = +localStorage.getItem('rg-ad-first') || 0, td = new Date().toLocaleDateString('sv-SE'), hasLog = !!(A.S && A.S.log && Object.keys(A.S.log).some(k => k < td && (A.S.log[k].r || A.S.log[k].s))); // bugünden önce gerçek çalışma kaydı varsa eski kullanıcı (bugünün boş günlük kaydı sayılmaz)

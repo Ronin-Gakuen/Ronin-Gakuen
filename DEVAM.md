@@ -19,7 +19,7 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Kullanım sekmesi (emir 16 Ara): misafir/hesaplı sayısı (`guest`/`acct` olayları) ve "nereden geliyorlar" (kaynak ADI: google,
   discord, direct, jlpt sayfaları, android…; yeni cihaz + günlük ziyaret) + `utm_campaign` etiketleri (`mc/{gün}` ayrı belge).
   Tam adres/sayfa/arama sözcüğü tutulmaz; gizlilik metni güncellendi. Kişi listesi yok (kimlik tutulmuyor). Android'in Play'den
-  hangi kaynakla kurulduğu (Install Referrer) yok: Play Console → Edinme raporu. Düzeltme: yeni cihazlar "new" sayılmıyordu (bugünün boş günlük kaydı).
+  kurulum kaynağı: Play Install Referrer (RGStore.installRef, 2.2.0/vc8; organik = "play"). "Nasıl açıyorlar": via_ (app/pwa/chrome/safari/samsung/firefox/edge/opera/yandex) + os_ ailesi; tam user-agent gönderilmez. Düzeltme: yeni cihazlar "new" sayılmıyordu (bugünün boş günlük kaydı).
 - Hatırlatıcılar (`js/remind.js`, emir 16 Ara: "ortalama 2, en fazla 3"): kişinin yerel saatine göre günde en fazla 3 bildirim.
   1) seçilen saatte günlük; 2) hâlâ çalışmadıysa ~4 saat sonra "Hâlâ vaktin var" (yalnız dün/bugün çalışmış kişiye, en geç 19:30);
   3) yalnız akşam seri/dostluk serisi uyarısı ("serin bitiyor… yenile", 20:30–22:00). Çalışınca günün kalanı iptal. Kimlikler ID0+k*3+yuva. Bildirim söylediği yere açılır (ders → o ders). Alışkanlık saati (son 14 gün) yalnız ÖNERİLİR.

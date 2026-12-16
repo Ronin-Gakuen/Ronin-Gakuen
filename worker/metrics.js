@@ -9,9 +9,11 @@
      m/{gün}  { src_google: 5 (o gün Google'dan gelen cihaz), nsrc_google: 2 (Google'dan gelen YENİ cihaz), … }
      mc/{gün} { reklam/paylaşım bağlantısındaki utm_campaign etiketi: n_<etiket> yeni, o_<etiket> ziyaret }
    (etiket küçük harf/rakam/_; Firestore alan adı olabilsin diye istemci - ve boşluğu _ yapar. Kampanyalar ayrı belgede: serbest metin olduğu için ana sayaç belgesini şişiremesin)
+   Nasıl açtı: aynı anda v ('app' | 'pwa' | 'chrome' | 'safari' | …) ve o (işletim sistemi ailesi) → via_<v>, nvia_<v>, os_<o>.
+   Android'de ilk açılışta kaynak, Play Install Referrer'dan (utm_source=google-play → 'play'; reklam/bağlantı etiketi varsa o).
    Misafir / hesaplı: 'guest' ve 'acct' olayları (o gün misafir ya da hesapla açan cihaz sayısı).
 
-   POST /api/m      { e: ['open', 'les1'], p: 'a' | 'w', s?: 'google', c?: 'kis_kampanyasi' }   → { ok: true }
+   POST /api/m      { e: ['open', 'les1'], p: 'a' | 'w', s?: 'google', v?: 'chrome', o?: 'android', c?: 'kis_kampanyasi' }   → { ok: true }
    GET  /api/m?n=30 → { days: [{ d, c: { open_w: 3, src_google: 2, … }, k: { n_kis: 1 } }] }  (yalnız geliştirici hesabı)
 
    Olay listesi aşağıda (EVENTS); bilinmeyen olay sessizce atlanır. Yeni olay eklerken js/metrics.js ile birlikte güncelle. */
@@ -41,6 +43,10 @@ export const EVENTS = [
 export const SOURCES = ['direct', 'android', 'jlpt', 'google', 'bing', 'yandex', 'duckduckgo', 'yahoo', 'ecosia', 'brave', 'chatgpt',
   'perplexity', 'gemini', 'youtube', 'discord', 'reddit', 'x', 'instagram', 'facebook', 'tiktok', 'linkedin', 'github', 'telegram',
   'whatsapp', 'pinterest', 'eksisozluk', 'play', 'other'];
+// Nasıl açtı (16 Ara, emir: "Google Play'den girenler, Chrome'dan girenler"): app = Android uygulaması (Play'den kurulan),
+// pwa = ana ekrana eklenmiş site, gerisi tarayıcı ailesi. İşletim sistemi yalnız aile adı. Tam tarayıcı kimliği (user-agent) gönderilmez.
+export const VIA = ['app', 'pwa', 'chrome', 'safari', 'samsung', 'firefox', 'edge', 'opera', 'yandex', 'other'];
+export const OS = ['android', 'ios', 'windows', 'mac', 'linux', 'chromeos', 'other'];
 export const campaign = c => (typeof c === 'string' && /^[a-z0-9_]{1,24}$/.test(c)) ? c : '';
 const PLAT = { a: 'a', w: 'w' };
 export const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1'; // firestore.rules isAdmin() ile aynı
@@ -59,6 +65,11 @@ export function counters(body) {
   const src = typeof (body && body.s) === 'string' ? (SOURCES.includes(body.s) ? body.s : 'other') : '';
   if (src && inc['open_' + p]) inc['src_' + src] = 1;
   if (src && inc['new_' + p]) inc['nsrc_' + src] = 1;
+  const via = typeof (body && body.v) === 'string' ? (VIA.includes(body.v) ? body.v : 'other') : '';
+  const os = typeof (body && body.o) === 'string' ? (OS.includes(body.o) ? body.o : 'other') : '';
+  if (via && inc['open_' + p]) inc['via_' + via] = 1;
+  if (via && inc['new_' + p]) inc['nvia_' + via] = 1;
+  if (os && inc['open_' + p]) inc['os_' + os] = 1;
   return inc;
 }
 /** Kampanya etiketi sayaçları (ayrı belge mc/{gün}). */
