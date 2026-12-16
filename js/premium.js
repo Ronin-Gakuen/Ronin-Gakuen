@@ -177,6 +177,8 @@
   // kendi desten + Anki'ye aktarma, kurucu çerçeve/rozet) HERKESE açık. Reklamsızlık ve otomatik seri koruma yalnız gerçek
   // Premium'da kalır. Çıkışta false yapılınca bu özellikler APP.perk() üzerinden yalnız Premium'a kalır.
   const PREVIEW_ALL = true;
+  // Satın alma kapalıyken başka sayfalar (seri penceresi, reklam şeridi) Premium'a yönlendirmesin diye
+  APP.buyOpen = () => PURCHASES_OPEN;
   APP.perk = () => PREVIEW_ALL || st.active;
   APP.perkPreview = () => PREVIEW_ALL && !st.active;
   // Premium özelliği olan sayfaların başına konan küçük etiket
@@ -244,7 +246,7 @@ ${compareHtml()}
       h += `<p><b>✓ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>
 <p class="muted">${T('Aboneliğini Google Play → Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. İptal edersen ödediğin süre sonuna kadar Premium sürer.', 'Manage or cancel your subscription in Google Play → Subscriptions. If you cancel, Premium lasts until the end of the period you paid for.')}</p>
 <a class="btn" href="https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aboneliği yönet', 'Manage subscription')}</a>`;
-    } else if (!u) {
+    } else if (!u && PURCHASES_OPEN) {
       h += `<p>${T('Premium hesabına bağlanır. Önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first.')}</p>
 <a class="btn pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`;
     } else {

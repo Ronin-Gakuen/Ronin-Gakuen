@@ -7,7 +7,6 @@
 'use strict';
 const A = window.APP, { esc } = A;
 const VOICES = [2, 11, 8, 10];               // 四国めたん, 玄野武宏, 春日部つむぎ, 雨晴はう
-A.VOICE_NAMES = { 2: '四国めたん', 11: '玄野武宏', 8: '春日部つむぎ', 10: '雨晴はう' };
 A.AUDIO_CREDIT = 'VOICEVOX:四国めたん · VOICEVOX:玄野武宏 · VOICEVOX:春日部つむぎ · VOICEVOX:雨晴はう';
 
 const RUBY = /\{([^|{}]+)\|([^|{}]+)\}/g;

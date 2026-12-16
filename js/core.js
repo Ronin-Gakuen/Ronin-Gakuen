@@ -201,6 +201,8 @@ async function flush() {
 }
 A.flushNow = async () => { clearTimeout(saveT); saveT = null; if (dirty) await flush(); };
 // Kayıt yerini değiştir (hesaba giriş / çıkış). Yerel önbellek anahtarı + uzak belge.
+// Arayüz dili İngilizce mi (tek yardımcı; A.lang diye bir alan yok)
+A.isEn = () => !!(A.S && A.S.settings && A.S.settings.ui === 'en');
 A.switchStore = function (key) {
   clearTimeout(saveT); saveT = null; docRef = null; dirty = false; LK = key; A.remoteLoaded = null;
   S = loadLocal(key) || uiTrEn(blank());

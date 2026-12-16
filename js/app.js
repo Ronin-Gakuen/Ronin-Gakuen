@@ -1,7 +1,7 @@
 /* Ronin Gakuen — görünümler ve yönlendirme */
 (function () {
 'use strict';
-const A = window.APP, { $, $$, esc, shuffle, sample, today, addDays, dayDiff, ITEM, N5, KANA } = A;
+const A = window.APP, { $, $$, esc, shuffle, sample, today, addDays, ITEM, N5, KANA } = A;
 const PLAN = A.PLAN;
 const TL = (a, b) => (A.T ? A.T(a, b) : a);
 A.pctTxt = n => (A.S && A.S.settings && A.S.settings.ui === 'en' ? n + '%' : '%' + n);
@@ -31,52 +31,11 @@ A.route = function () {
 };
 window.addEventListener('hashchange', () => { if (A.sess) A.sess = null; A.route(); });
 const link = (href, label, cls) => `<a class="btn ${cls || ''}" href="${href}">${label}</a>`;
-const pctBar = (p, color) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, p))}%;${color ? 'background:' + color : ''}"></i></div>`;
 const fmtMin = s => { const m = Math.round((s || 0) / 60); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
 
 /* ================= BUGÜN ================= */
-V.bugun = {
-  html() {
-    const pr = A.n5Progress(), i = A.currentDay(), p = PLAN[i], lv = A.lv(), d = lv.days[i] || { b: {} };
-    const L = A.dayLog(), goalMin = A.S.settings.minutes, studied = Math.round((L.s || 0) / 60);
-    const blocks = A.dayBlocks(i), done = A.dayDone(i);
-    const late = d.start && d.start < today() && !done ? dayDiff(d.start, today()) : 0;
-    const voc = A.learned(N5.vocabIds), kan = A.learned(N5.kanjiIds);
-    const g = A.areaRate('g'), rd = A.areaRate('rd'), ls = A.areaRate('ls');
-    const week = [...Array(7)].map((_, k) => addDays(today(), k - 6)), wkSec = week.reduce((a, x) => a + ((A.S.log[x] || {}).s || 0), 0);
-    return `<section class="hero">
-     <div><div class="lvl-tag">JLPT N5 · aktif seviye</div><h2>Bugün: ${esc(A.dayTitle(p))}</h2>
-     <p class="lead">Hafta ${p.w <= 12 ? p.w : '—'} · ${p.w <= 12 ? (p.d + 1) + '. gün (' + p.day + ' programı)' : 'Final'} · ${esc(p.focus)}</p></div>
-     <div class="ring" style="--p:${pr.pct}"><b>%${pr.pct}</b><span>N5 tamamlandı</span></div></section>
-    ${late ? `<div class="notice">⏳ Bu günün programı ${late} gün önce başladı ve henüz tamamlanmadı. Program, bitirmediğin yerden devam ediyor; yeni konuya geçmeden önce bunu tamamla.</div>` : ''}
-    ${A.S.migratedFrom === 1 && !A.S.migNote ? `<div class="notice">✓ Önceki sürümdeki ilerlemen (kana kutuları, kelimeler, sınavlar, günlük kayıtlar) bu sürüme aktarıldı. <button class="btn sm" id="mig-ok">Tamam</button></div>` : ''}
-    <h3>Günün programı · ${goalMin} dakika</h3>
-    <ol class="blocks">${blocks.map((b, k) => { const ok = b.k === 'main' ? A.dayMainDone(i) : !!(d.b && d.b[b.k]); return `<li class="${ok ? 'done' : ''}">
-      <span class="bmin">${b.min} dk</span><div class="btxt"><b>${esc(b.t)}</b><span class="muted">${esc(b.d)}</span></div>
-      <span class="bact">${ok ? '<span class="chk">✓</span>' : ''}${b.href ? `<a class="btn ${ok ? '' : 'pri'} sm" href="${b.href}">${ok ? 'Aç' : 'Başla'}</a>` : `<button class="btn ${ok ? '' : 'pri'} sm" data-blk="${b.k}">${ok ? 'Tekrar' : 'Başla'}</button>`}</span></li>`; }).join('')}</ol>
-    ${done ? `<div class="notice good">🎉 Bugünün programı tamamlandı. ${i < PLAN.length - 1 ? `Yarın: <b>${esc(A.dayTitle(PLAN[i + 1]))}</b>. <button class="btn sm ind" id="adv">Hemen sonraki güne geç</button>` : 'N5 programının sonuna geldin.'}</div>` : ''}
-    <h3>Durum</h3>
-    <div class="tiles">
-     <div class="tile"><b>${N5.lessonOrder.filter(A.lessonPassed).length}<small>/36</small></b><span>tamamlanan ders</span></div>
-     <div class="tile"><b>${voc}<small>/${N5.vocabIds.length}</small></b><span>öğrenilen kelime (kutu 3+)</span></div>
-     <div class="tile"><b>${kan}<small>/${N5.kanjiIds.length}</small></b><span>öğrenilen kanji (kutu 3+)</span></div>
-     <div class="tile"><b>${g.pct === null ? '—' : '%' + g.pct}</b><span>gramer başarısı${g.n ? ` (${g.n} soru)` : ''}</span></div>
-     <div class="tile"><b>${rd.pct === null ? '—' : '%' + rd.pct}</b><span>okuma ve çeviri başarısı</span></div>
-     <div class="tile"><b>${ls.pct === null ? '—' : '%' + ls.pct}</b><span>dinleme başarısı</span></div>
-     <div class="tile"><b>${studied}<small> dk</small></b><span>bugün çalışılan (hedef ${goalMin})</span>${pctBar(studied / goalMin * 100)}</div>
-     <div class="tile"><b>${fmtMin(wkSec)}</b><span>son 7 gün</span></div>
-     <div class="tile"><b>${A.dueIds().length}</b><span>tekrar bekleyen öğe</span></div>
-     <div class="tile"><b>${A.streak()}</b><span>gün üst üste</span></div>
-    </div>
-    <p class="muted sm">Tüm değerler senin cevaplarından ve çalışma süreden hesaplanır. Süre, sayfa açık ve sen etkinken sayılır.</p>`;
-  },
-  bind() {
-    const i = A.currentDay();
-    $$('[data-blk]').forEach(b => b.onclick = () => runBlock(i, b.dataset.blk));
-    const adv = $('#adv'); if (adv) adv.onclick = () => { A.advanceDay(); A.route(); };
-    const mo = $('#mig-ok'); if (mo) mo.onclick = () => { A.S.migNote = 1; A.save(); A.route(); };
-  }
-};
+// sayfanın kendisi js/hub.js'te (V.bugun.html/bind orada atanır); burada yalnız günün bloklarını çalıştıran yardımcı kalır
+V.bugun = {};
 function runBlock(i, k) {
   const f = (A.S.settings.minutes || 60) / 60, back = '#today';
   const fin = key => r => { if (!r.aborted) A.markBlock(i, key); return null; };
@@ -222,25 +181,31 @@ function kanaGrid(script) {
 V.kana = {
   html() {
     return `<h2>Hiragana ve katakana</h2><p class="lead">${TL('Okuma testi (karakter → romaji), yazma testi (romaji yazarsın, kendiliğinden kanaya çevrilir; Japonca klavye gerekmez) ve dinleme. Kareye dokununca ses ve çizgi sırası açılır.', 'Reading test (character → romaji), writing test (type romaji and it turns into kana automatically; no Japanese keyboard needed) and listening. Tap a square for its sound and stroke order.')}</p>
-    <div class="card fill row between"><div><b>Kana tespiti</b><div class="muted sm">Hangi hiragana/katakanaları bilmediğini bul, sonra yalnızca onlarla çalış.</div></div><a class="btn pri sm" href="#kana-test">Tespit et</a></div>
-    <div class="row" role="group" aria-label="Alfabe"><label class="chk"><input type="radio" name="sc" value="h" checked>Hiragana</label><label class="chk"><input type="radio" name="sc" value="k">Katakana</label><label class="chk"><input type="radio" name="sc" value="hk">Karışık</label></div>
-    <h3>Setler</h3><div class="row" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked><span class="jp" lang="ja" data-row="${esc(r[1].replace(/_/g, ''))}">${r[1].replace(/_/g, '')}</span></label>`).join('')}<label class="chk"><input type="checkbox" value="dak"><span class="jp" lang="ja" data-row="がぱ">゛゜</span></label><label class="chk"><input type="checkbox" value="yoon"><span class="jp" lang="ja" data-row="きゃ">きゃ…</span></label></div>
-    <h3>Test türü</h3><div class="row"><label class="chk"><input type="radio" name="md" value="type" ${A.S.settings.kanaMode === 'type' ? 'checked' : ''}>Okuma: romaji yaz</label><label class="chk"><input type="radio" name="md" value="mc" ${A.S.settings.kanaMode === 'mc' ? 'checked' : ''}>Okuma: şık seç</label><label class="chk"><input type="radio" name="md" value="write">Yazma: kana yaz</label>${A.canSpeak() ? '<label class="chk"><input type="radio" name="md" value="listen">Dinleme</label>' : ''}</div>
+    <div class="card fill row between ktesp"><span class="ktesp-ic jp" lang="ja" aria-hidden="true">判</span><div class="ktesp-t"><b>${TL('Kana tespiti', 'Kana check')}</b><div class="muted sm">${TL('Hangi hiragana/katakanaları bilmediğini 3–5 dakikada bul, sonra yalnızca onlarla çalış.', 'Find the hiragana/katakana you don\'t know in 3–5 minutes, then practise only those.')}</div></div><a class="btn pri sm" href="#kana-test">${TL('Tespit et', 'Start check')}</a></div>
+    <h3>${TL('Alfabe', 'Script')}</h3><div class="row kseg" role="radiogroup" aria-label="${TL('Alfabe', 'Script')}"><label class="chk"><input type="radio" name="sc" value="h" checked><span class="jp" lang="ja">あ</span> Hiragana</label><label class="chk"><input type="radio" name="sc" value="k"><span class="jp" lang="ja">ア</span> Katakana</label><label class="chk"><input type="radio" name="sc" value="hk"><span class="jp" lang="ja">あア</span> ${TL('Karışık', 'Both')}</label></div>
+    <div class="kh"><h3>${TL('Setler', 'Sets')}</h3><button type="button" class="btn sm" id="k-all"></button></div><div class="row ksets" id="sets">${A.HROWS.map(r => `<label class="chk"><input type="checkbox" value="${r[0]}" checked><span class="jp" lang="ja" data-row="${esc(r[1].replace(/_/g, ''))}">${r[1].replace(/_/g, '')}</span></label>`).join('')}<label class="chk"><input type="checkbox" value="dak"><span class="jp" lang="ja" data-row="がぱ">゛゜</span></label><label class="chk"><input type="checkbox" value="yoon"><span class="jp" lang="ja" data-row="きゃ">きゃ…</span></label></div>
+    <h3>${TL('Test türü', 'Test type')}</h3><div class="row kmodes" role="radiogroup" aria-label="${TL('Test türü', 'Test type')}">${[['type', 'あ→a', TL('Romaji yaz', 'Type romaji'), TL('okuma', 'reading')], ['mc', 'あ→?', TL('Şık seç', 'Multiple choice'), TL('okuma', 'reading')], ['write', 'a→あ', TL('Kana yaz', 'Write kana'), TL('yazma', 'writing')], ...(A.canSpeak() ? [['listen', '🔊', TL('Dinleme', 'Listening'), TL('sesli', 'audio')]] : []), ['mix', '混', TL('Karışık', 'Mixed'), TL('hepsi bir arada', 'all types together')]].map(([v, ic, t, sub]) => `<label class="chk km km-${v}"><input type="radio" name="md" value="${v}" ${(A.S.settings.kanaMode || 'type') === v ? 'checked' : ''}><span class="km-i jp" lang="ja" aria-hidden="true">${ic}</span><span class="km-t"><b>${t}</b><small>${sub}</small></span></label>`).join('')}</div>
     <div class="row" style="margin:16px 0"><button class="btn pri" id="k-go">20 soruluk test</button><button class="btn" id="k-weak">Sadece zayıflarım</button><button class="btn" id="k-special">Uzun ünlü ve っ testi</button></div>
     ${LEG}<div class="grid2" id="kgrids"><div data-g="h"><h3>Hiragana</h3>${kanaGrid('h')}</div><div data-g="k"><h3>Katakana</h3>${kanaGrid('k')}</div></div>`;
   },
   bind() {
     $$('[data-kana]').forEach(b => b.onclick = async () => { A.speak(b.dataset.kana); await A.loadStrokes(); A.modal(`<div class="c"><div class="jp" style="font-size:20px">${esc(b.dataset.kana)} · ${esc(ITEM[(A.toH(b.dataset.kana) === b.dataset.kana ? 'h:' : 'k:') + b.dataset.kana].ro.join(' / '))}</div>${A.strokeSvg(b.dataset.kana)}<div class="row c"><button class="btn" data-replay>Tekrar oynat</button><a class="btn ind" href="#write-${encodeURIComponent(b.dataset.kana)}" data-act="closemodal">✍ Yaz</a>${A.sayBtn(b.dataset.kana, 'Dinle')}</div></div>`); });
     $$('input[name=md]').forEach(r => r.onchange = () => { if (r.value === 'type' || r.value === 'mc') { A.S.settings.kanaMode = r.value; A.save(); } });
+    const allBtn = $('#k-all'), syncAll = () => { const on = $$('#sets input').every(x => x.checked); allBtn.textContent = on ? TL('Hiçbiri', 'None') : TL('Tümü', 'All'); };
+    allBtn.onclick = () => { const on = $$('#sets input').every(x => x.checked); $$('#sets input').forEach(x => x.checked = !on); syncAll(); };
+    $$('#sets input').forEach(x => x.addEventListener('change', syncAll)); syncAll();
     const pool = () => { const sc = $('input[name=sc]:checked').value, sets = $$('#sets input:checked').map(x => x.value); return [...'hk'].filter(x => sc.includes(x)).flatMap(x => KANA[x]).filter(id => sets.includes(ITEM[id].set)); };
     const mode = () => $('input[name=md]:checked').value;
+    // Karışık test türü: okuma (romaji), şık, yazma ve (ses varsa) dinleme soruları sırayla dağıtılır, sonra karıştırılır.
+    const qs = ids => { const m = mode(); if (m !== 'mix') return ids.map(id => A.qKana(id, m));
+      const ms = shuffle(['type', 'mc', 'write', ...(A.canSpeak() ? ['listen'] : [])]); return shuffle(ids.map((id, i) => A.qKana(id, ms[i % ms.length]))); };
     const syncSc = () => { const sc = $('input[name=sc]:checked').value;
       $$('#sets [data-row]').forEach(el => { const h = el.dataset.row, k = A.toK(h), lab = h === 'がぱ' ? '゛゜' : h === 'きゃ' ? 'きゃ…' : h; const kl = h === 'がぱ' ? 'ガパ' : h === 'きゃ' ? 'キャ…' : k; el.textContent = sc === 'k' ? kl : sc === 'hk' ? `${lab}／${kl}` : lab; });
       $$('#kgrids [data-g]').forEach(g => g.hidden = !sc.includes(g.dataset.g)); $('#kgrids').classList.toggle('one', sc !== 'hk');
       $('#k-go').textContent = (sc === 'h' ? 'Hiragana' : sc === 'k' ? 'Katakana' : TL('Karışık', 'Mixed')) + ' · ' + TL('20 soruluk test', '20-question test'); };
     $$('input[name=sc]').forEach(r => r.onchange = syncSc); syncSc();
-    $('#k-go').onclick = () => { const p = pool(); if (!p.length) return A.toast('En az bir set seç'); const due = p.filter(id => A.box(id) > 0 && A.S.items[id].due <= today()), fresh = shuffle(p.filter(id => A.box(id) === 0)), rest = shuffle(p.filter(id => A.box(id) > 0 && A.S.items[id].due > today())); A.startSession(shuffle([...due, ...fresh, ...rest].slice(0, 20)).map(id => A.qKana(id, mode())), { title: 'Kana testi', back: '#kana' }); };
-    $('#k-weak').onclick = () => { const p = pool().filter(id => A.S.items[id] && (A.S.items[id].b <= 2 || A.S.items[id].e > 0)); if (!p.length) return A.toast('Bu setlerde zayıf karakter yok'); A.startSession(shuffle(p).slice(0, 20).map(id => A.qKana(id, mode())), { title: 'Zayıf karakterler', back: '#kana' }); };
+    $('#k-go').onclick = () => { const p = pool(); if (!p.length) return A.toast('En az bir set seç'); const due = p.filter(id => A.box(id) > 0 && A.S.items[id].due <= today()), fresh = shuffle(p.filter(id => A.box(id) === 0)), rest = shuffle(p.filter(id => A.box(id) > 0 && A.S.items[id].due > today())); A.startSession(qs(shuffle([...due, ...fresh, ...rest].slice(0, 20))), { title: mode() === 'mix' ? TL('Karışık kana testi', 'Mixed kana test') : 'Kana testi', back: '#kana' }); };
+    $('#k-weak').onclick = () => { const p = pool().filter(id => A.S.items[id] && (A.S.items[id].b <= 2 || A.S.items[id].e > 0)); if (!p.length) return A.toast('Bu setlerde zayıf karakter yok'); A.startSession(qs(shuffle(p).slice(0, 20)), { title: 'Zayıf karakterler', back: '#kana' }); };
     $('#k-special').onclick = () => A.startSession(SPECIAL.map(([w, ok, ...bad]) => ({ id: null, area: 'kn', glyph: esc(w), cls: w.length > 4 ? 'long' : 'mid', prompt: 'Doğru okunuş hangisi?', opts: shuffle([ok, ...bad]), ans: ok, say: w, sayAfter: true })), { title: 'Uzun ünlü ve küçük っ', mode: 'quiz', back: '#kana' });
   }
 };
@@ -251,24 +216,7 @@ const SPECIAL = [['きって', 'kitte', 'kite', 'kiite', 'kitto'], ['おばあ�
 A.kanjiModal = kanjiModal;
 
 /* ================= KELİME ================= */
-let vocFilter = { cat: '', q: '' };
-V.kelime = {
-  html() {
-    const cats = Object.entries(N5.CATS).map(([c, t]) => [c, t, Object.values(N5.vocab).filter(v => v.c === c).length]);
-    return `<h2>N5 kelime hazinesi (${N5.vocabIds.length})</h2>
-    <p class="lead">${TL('Kategoriye göre süz, ara, dinle ve seçtiğin listeyi kartlarla çalış.', 'Filter by category, search, listen and study the list you choose with cards.')}</p>
-    <div class="row"><input type="text" id="vq" placeholder="Ara: Japonca, okunuş veya Türkçe" value="${esc(vocFilter.q)}" style="max-width:340px"><select id="vc"><option value="">Tüm kategoriler</option>${cats.map(([c, t, n]) => `<option value="${c}" ${vocFilter.cat === c ? 'selected' : ''}>${esc(t)} (${n})</option>`).join('')}</select><button class="btn pri" id="v-go">Bu listeyi çalış</button></div>
-    <p class="muted sm" id="vcount"></p><div class="scroll"><table class="vtable stack"><thead><tr><th>${TL('Kelime', 'Word')}</th><th>${TL('Türkçe', 'Meaning')}</th><th>${TL('Örnek cümle', 'Example sentence')}</th></tr></thead><tbody id="vbody"></tbody></table></div>`;
-  },
-  bind() {
-    const list = () => Object.values(N5.vocab).filter(v => (!vocFilter.cat || v.c === vocFilter.cat) && (!vocFilter.q || [v.w, v.r, v.tr].some(x => x.toLocaleLowerCase('tr').includes(vocFilter.q.toLocaleLowerCase('tr')))));
-    const draw = () => { const l = list(); $('#vcount').textContent = `${l.length} kelime · öğrenilen (kutu 3+): ${A.learned(l.map(v => v.id))}`; $('#vbody').innerHTML = l.slice(0, 300).map(vocabRow).join('') + (l.length > 300 ? `<tr><td colspan="3" class="muted">${TL('İlk 300 gösteriliyor; aramayı daralt.', 'Showing the first 300; narrow your search.')}</td></tr>` : ''); A.bindSay($('#vbody')); };
-    draw();
-    $('#vq').oninput = e => { vocFilter.q = e.target.value; draw(); };
-    $('#vc').onchange = e => { vocFilter.cat = e.target.value; draw(); };
-    $('#v-go').onclick = () => { const l = list(); const due = l.filter(v => A.box(v.id) > 0 && A.S.items[v.id].due <= today()), fresh = l.filter(v => A.box(v.id) === 0); A.startSession(shuffle([...due, ...fresh, ...l]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 20).map(v => A.qWord(v.id)), { title: 'Kelime çalışması', back: '#vocab' }); };
-  }
-};
+// N5 kelime sayfası N4–N1 ile aynı düzeni kullanır: görünüm levels.js'te (views.kelime('N5'))
 
 /* ================= OKUMA ================= */
 V.okuma = {
@@ -527,42 +475,7 @@ Geçilemeyen dersler: ${failed}
 En çok yanlış: ${errs}`;
 }
 
-/* ================= SEVİYELER ================= */
-V.seviyeler = {
-  html() {
-    const pr = A.n5Progress();
-    return `<h2>JLPT seviyeleri</h2><p class="lead">Her seviyenin ilerlemesi ayrı tutulur. N4 ve üstü, N5 tamamlanınca aktif eğitim seviyesi olarak açılır. Kanji ve kelime sayıları yaygın kullanılan tahminlerdir; JLPT resmî liste yayımlamaz.</p>
-    <div class="grid">${A.LEVELS.map(L => { const active = L.id === 'N5', open = active || pr.complete; return `<div class="card lvcard ${active ? 'active' : ''} ${open ? '' : 'locked'}"><div class="row between"><b style="font-size:22px">${L.id}</b>${active ? `<span class="pill green">aktif · %${pr.pct}</span>` : `<span class="pill">${open ? 'içerik hazırlanıyor' : '🔒 N5 sonrası'}</span>`}</div>
-      <p>${esc(L.desc)}</p><p class="muted sm">Kanji ${L.kanji} · kelime ${L.vocab} (kümülatif, yaklaşık)</p><p class="sm"><b>Başlıca konular:</b> ${L.topics.map(esc).join(' · ')}</p>
-      ${active ? link('#program', 'Programa git', 'pri sm') : `<p class="muted sm">${open ? 'N5 tamamlandı. Bu seviyenin dersleri aynı yapıyla eklenecek: Claude sohbetinde "N4 içeriğini hazırla" de.' : 'Görüntülenebilir; N5 bitince açılır.'}</p>`}</div>`; }).join('')}</div>`;
-  }
-};
-
-/* ================= AYARLAR ================= */
-V.ayarlar = {
-  html() {
-    const s = A.S.settings;
-    return `<h2>Ayarlar</h2>
-    <div class="card"><h3>Günlük çalışma süresi</h3><p class="muted">Günün programındaki bloklar bu süreye göre ölçeklenir (varsayılan 30 dk).</p>
-     <div class="row">${[15, 30, 45, 60, 90, 120].map(m => `<label class="chk"><input type="radio" name="min" value="${m}" ${s.minutes === m ? 'checked' : ''}>${m} dk</label>`).join('')}</div></div>
-    <div class="card"><h3>Furigana</h3><label class="chk"><input type="checkbox" id="furi" ${s.furigana ? 'checked' : ''}>Kanjilerin üstünde okunuşu göster</label><p class="muted sm">Kapatınca okunuşlar gizlenir; kanji okumanı sınamak için kullan.</p></div>
-    <div class="card"><h3>Ses</h3><p class="sm">${esc(A.audioLabel())}</p><p class="muted sm">Japonca sesler VOICEVOX ile üretilmiş dosyalardır; dosyası olmayan metinlerde cihazının Japonca sesi kullanılır.</p>
-     <div class="row"><button class="btn" data-say="こんにちは。にほんごの べんきょうを がんばりましょう。">🔊 Sesi dene</button><button class="btn" data-say-slow="こんにちは。にほんごの べんきょうを がんばりましょう。">🐢 Yavaş dene</button></div>
-     <label class="chk"><input type="checkbox" id="slowdef" ${s.slow ? 'checked' : ''}>Sesleri varsayılan olarak yavaş çal (%70 hız, ses perdesi korunur)</label>
-     <h4>Çevrimdışı ses paketleri</h4><p class="muted sm">İndirilen paketler internet yokken de çalar. Paketler bu cihazın önbelleğinde tutulur.</p><div id="packs" class="stack"><p class="muted sm">Yükleniyor…</p></div>
-     <p class="muted sm">Ses kredisi: ${esc(A.AUDIO_CREDIT)} (VOICEVOX kullanım şartları gereği).</p></div>
-    <div class="card"><h3>Program günü</h3><p class="muted">Şu an: ${A.currentDay() + 1}. gün. Dilersen programda başka bir güne geç (ör. kana haftasını atlamak için). Dersleri ve sınavları geçmeden N5 tamamlanmaz.</p>
-     <div class="row"><select id="dsel">${PLAN.map((p, i) => `<option value="${i}" ${i === A.lv().cur ? 'selected' : ''}>${i + 1}. gün — ${esc(A.dayTitle(p))}</option>`).join('')}</select><button class="btn" id="dgo">Bu güne geç</button></div></div>
-    <div class="card"><h3>Bu uygulama hakkında</h3><p class="sm">Kelime listesi: Open Anki JLPT Decks (MIT) · Kanji okunuşları: KANJIDIC/EDRDG (kanji-data, D. Gouveia) · Çizgi sırası: KanjiVG (CC BY-SA 3.0) · Sınav yapısı ve geçme puanları: jlpt.jp. JLPT resmî kelime/kanji/gramer listesi yayımlamaz; listeler eğitim amaçlıdır.</p></div>`;
-  },
-  bind() {
-    $$('input[name=min]').forEach(r => r.onchange = () => { A.S.settings.minutes = +r.value; A.save(); A.toast('Kaydedildi'); });
-    $('#furi').onchange = e => { A.S.settings.furigana = e.target.checked; A.save(); document.body.classList.toggle('nofuri', !e.target.checked); };
-    $('#slowdef').onchange = e => { A.S.settings.slow = e.target.checked; A.save(); A.toast('Kaydedildi'); };
-    A.renderPacks && A.renderPacks($('#packs'));
-    $('#dgo').onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast('Program günü değişti'); location.hash = '#today'; };
-  }
-};
+/* Seviyeler (#levels) ve Ayarlar (#settings) sayfaları: js/levels.js ve js/settings.js */
 
 /* ================= BAŞLAT ================= */
 // Hesap sistemi açıksa önce oturum durumu öğrenilir (giriş ekranı / doğru kullanıcının ilerlemesi), sonra çizilir.

@@ -13,8 +13,9 @@ const daysSince = d => { const t = Date.parse(d || ''); return isNaN(t) ? 0 : Ma
 const lvl = () => set().level || 'N5';
 const lessonDone = () => Object.values(S().lv || {}).some(l => Object.values((l && l.les) || {}).some(x => x && (x.pass || x.p >= 80)));
 const answers = () => Object.values(S().log || {}).reduce((a, d) => a + ((d && d.r) || 0), 0);
-const hasDeck = () => (Array.isArray(S().decks) && S().decks.length > 0) || (Array.isArray(S().myWords) && S().myWords.length > 0);
-const hasRemind = () => { const r = S().remind || {}; return !!(r.notif || (r.days && r.days.length) || r.on); };
+const hasDeck = () => Array.isArray(S().decks) && S().decks.some(d => d && Array.isArray(d.w) && d.w.length > 0);
+// Hatırlatma ayarı A.S.settings.remind'da (js/remind.js). Günler herkese varsayılan yazıldığından sayılmaz.
+const hasRemind = () => { const r = (S().settings || {}).remind || {}; return !!(r.on || r.notif); };
 const streak2 = () => { try { return A.streak() >= 2; } catch (e) { return false; } };
 const firstLesson = () => lvl() === 'N5' ? '#lesson-1-1' : '#lv-' + lvl().toLowerCase();
 function steps() {

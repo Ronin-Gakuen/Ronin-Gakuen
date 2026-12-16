@@ -88,8 +88,6 @@
   /* yan paneli olmayan sayfalar: tek geniş sütun, ek bilgi en altta */
   .pg.pg-noside{grid-template-columns:minmax(0,1fr)}
   .pg.pg-noside .pg-col{grid-column:1;grid-row:3}
-  /* kısa yan paneller kaydırırken görünür kalır */
-  .pg.pg-stick .pg-col{position:sticky;top:84px}
 }
 
 /* =====================================================================
@@ -174,6 +172,36 @@
 .pg-drill>.row:last-child .btn{width:100%;justify-content:center}
 .pg-drill>.row:last-child .btn:first-child{background:var(--rg-red);border-color:var(--rg-red);border-bottom-color:color-mix(in srgb,var(--rg-red) 68%,#000);color:var(--rg-on-red)}
 .pg-kana .pg-tail>.card.fill{align-items:center}
+/* kana tespiti: başlığın altında ince bir şerit (her ekranda) */
+.pg-kana .ktesp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;margin:0;border:1px solid var(--rg-line);background:var(--rg-surface)}
+.pg-kana .ktesp-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--rg-red-soft);color:var(--rg-red);font-size:20px;font-weight:700}
+.pg-kana .ktesp-t .sm{line-height:1.4}
+.pg-kana .ktesp .btn{white-space:nowrap}
+@media (max-width:480px){.pg-kana .ktesp{grid-template-columns:auto minmax(0,1fr)}.pg-kana .ktesp .btn{grid-column:1/-1;justify-content:center}}
+/* alıştırma paneli: alfabe = bölmeli düğme, setler = çip ızgarası, test türü = kutucuklar */
+.pg-drill .kseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:3px;border:1px solid var(--rg-line);border-radius:12px;background:var(--rg-paper);flex-wrap:nowrap;overflow:visible;margin:0}
+.pg-drill .kseg label.chk{border:0;border-radius:9px;justify-content:center;gap:4px;padding:6px 4px;min-height:38px;font-size:14px;font-weight:600;color:var(--rg-mute);white-space:nowrap}
+.pg-drill .kseg label.chk .jp{font-size:13px}
+.pg-drill .kseg label.chk:has(input:checked){background:var(--rg-surface);color:var(--rg-red);box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 0 0 1px color-mix(in srgb,var(--rg-red) 50%,transparent)}
+.pg-drill :is(.kseg,.ksets,.kmodes) input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.pg-drill label.chk{position:relative}
+.pg-drill label.chk:has(input:focus-visible){outline:2px solid var(--rg-red);outline-offset:2px}
+.pg-drill .kh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 -4px}
+.pg-drill .kh h3{margin:0;font-size:13px;color:var(--rg-mute)}
+.pg-drill .kh .btn{min-height:28px;padding:2px 10px;font-size:12px}
+.pg-drill .ksets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pg-drill .ksets label.chk{justify-content:center;padding:6px 4px;min-height:36px;border-radius:10px;font-size:14px;color:var(--rg-mute);background:var(--rg-paper);border-color:transparent}
+.pg-drill .ksets label.chk:has(input:checked){background:var(--rg-red-soft);border-color:color-mix(in srgb,var(--rg-red) 45%,transparent);color:var(--rg-ink)}
+.pg-drill .kmodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pg-drill .kmodes label.chk{border-radius:12px;padding:8px;gap:8px;align-items:center;min-height:50px}
+.pg-drill .km-i{flex:none;min-width:32px;height:28px;padding:0 4px;border-radius:8px;display:grid;place-items:center;background:var(--rg-paper);color:var(--rg-mute);font-size:12px;font-weight:700;white-space:nowrap}
+.pg-drill .km-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.pg-drill .km-t b{font-size:13.5px;white-space:nowrap}
+.pg-drill .km-t small{font-size:11.5px;color:var(--rg-mute)}
+.pg-drill .kmodes label.chk:has(input:checked){border-color:var(--rg-red);background:var(--rg-red-soft)}
+.pg-drill .kmodes label.chk:has(input:checked) .km-i{background:var(--rg-red);color:var(--rg-on-red)}
+.pg-drill .kmodes .km-mix{grid-column:1/-1}
+.pg-drill .kmodes .km-mix .km-i{font-size:16px}
 @media (max-width:760px){.pg-drill>.row:last-child{grid-template-columns:1fr}}
 @media (min-width:761px) and (max-width:1023px){.pg-kana .pg-side>.pg-drill{grid-column:1/-1}.pg-drill>.row:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
@@ -290,7 +318,6 @@
 .pg-set .pg-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .pg-set .pg-main>.card.set{margin:0;box-shadow:none;padding:16px 18px}
 .pg-set .pg-main>.card.set>h3{margin:0 0 4px}
-.pg-set .pg-main>.set-adv{grid-column:1/-1}
 @media (max-width:760px){.pg-set .pg-main{grid-template-columns:minmax(0,1fr);gap:10px}.pg-set .pg-main>.card.set{padding:14px}}
 
 /* ---------- TOPLULUK ---------- */
@@ -329,6 +356,10 @@
   .pg-drill>.row:not(:last-child),.pg-drill #sets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px}
   .pg-drill>.row:not(:last-child)::-webkit-scrollbar,.pg-drill #sets::-webkit-scrollbar{display:none}
   .pg-drill>.row>*,.pg-drill #sets>*{flex:none}
+  .pg-drill>.row.kseg,.pg-drill>.row.kmodes{display:grid;overflow:visible;margin:0;padding:3px}
+  .pg-drill>.row.kmodes{padding:0}
+  .pg-drill #sets.ksets{display:flex}
+  .pg-drill #sets.ksets>label.chk{min-width:64px;padding:6px 10px}
   .pg-drill>.row:last-child{grid-template-columns:1fr 1fr}
   .pg-drill>.row:last-child .btn:first-child{grid-column:1/-1}
   .pg-kana .kgrid.gojuon{max-width:none}
@@ -342,7 +373,6 @@
 /* ayarlar: farklı yükseklikteki kartlar boşluk bırakmadan iki sütunda akar */
 .pg-set .pg-main{display:block;columns:2 340px;column-gap:14px}
 .pg-set .pg-main>.card.set{break-inside:avoid;margin:0 0 14px;display:block}
-.pg-set .pg-main>.set-adv{column-span:all}
 @media (max-width:760px){.pg-set .pg-main{columns:1}.pg-set .pg-main>.card.set{margin-bottom:10px}}
 .pg-prog .pg-side .sumgrid .card{font-size:14px;line-height:1.5}
 @media (max-width:760px){.pg-prog .pg-side .sumgrid{grid-template-columns:1fr 1fr;gap:8px}.pg-prog .pg-side .sumgrid .card{font-size:13px;padding:12px}.pg-prog .pg-side .sumgrid .card h3{font-size:14px}}
@@ -363,6 +393,9 @@ body.pg-sess .sess>h2.c{font-size:clamp(22px,2.6vw,28px);margin:14px 0 6px}
 body.pg-sess .sess .atable{width:100%;border-radius:var(--rg-r-lg);overflow:hidden;margin:12px 0}
 body.pg-sess .sess details.card{border-radius:var(--rg-r-lg);box-shadow:none}
 body.pg-sess .sess>.row.c:last-child .btn{min-height:48px}
+/* cevaptan sonra "Sonraki" ekranın altına yapışır: sayfa aşağı atlamaz, soru görünür kalır */
+body.pg-sess .sess .s-nextrow.live{position:sticky;bottom:calc(var(--rg-banner-h,0px) + env(safe-area-inset-bottom));z-index:4;margin:10px 0 0;padding:10px 0;background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px)}
+@media (min-width:1024px){body.pg-sess .sess .s-nextrow.live{background:var(--rg-surface)}}
 @media (max-width:760px){
   body.pg-sess nav#nav,body.pg-sess #rp-fab{display:none!important}
   body.pg-sess main{padding-bottom:32px}

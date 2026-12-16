@@ -1,6 +1,14 @@
 /* Ronin Gakuen — uygulama kabuğu (Faz 3): üst çubuk, menü, sabit düğmeler.
    ds.css'ten sonra yüklenir. Telefon (<900 px) ve masaüstü kuralları ayrı. */
 
+/* açılış perdesi: betikler yüklenirken eski düz menü ve "Yükleniyor…" bir an görünüyordu. <html class="rg-boot"> iken
+   sayfa gizli, ortada yalnız mühür durur; js/shell.js ilk sayfa çizilince sınıfı kaldırır. Betik hiç çalışmazsa 6 sn sonra
+   sayfa yine de görünür. */
+html.rg-boot body>*{visibility:hidden;animation:rg-boot-show 0s 6s forwards}
+@keyframes rg-boot-show{to{visibility:visible}}
+html.rg-boot body::before{content:"学";position:fixed;inset:0;margin:auto;width:64px;height:64px;box-sizing:border-box;display:grid;place-items:center;font:600 34px "Klee One","Noto Sans JP",serif;color:var(--red,#c8352b);border:3px solid currentColor;border-radius:14px;transform:rotate(-6deg);z-index:99;animation:rg-boot-hide 0s 6s forwards}
+@keyframes rg-boot-hide{to{visibility:hidden}}
+
 /* menüye eklenen yeni girişlerin simgeleri (js/shell.js ekler) */
 #nav [data-h=hikaye] .ni::before{content:"🦊"}
 #nav [data-h=bildir] .ni::before{content:"📮"}

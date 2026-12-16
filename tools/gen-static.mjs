@@ -16,7 +16,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://roningakuen.app';
 const TODAY = new Date().toISOString().slice(0, 10);
-const PER_PAGE = 250;
+const PER_PAGE = 250, MIN_LAST = 50; // son sayfada MIN_LAST'tan az kelime kalırsa bir önceki sayfaya eklenir
+// Herkese açık sayfalara kaba/müstehcen örnek cümle ve anlam girmesin (Tatoeba ve KANJIDIC'te var). Uygulamadaki veri değişmez.
+const BAD = /\b(fuck\w*|shit\w*|bitch\w*|faggot|cunt|whore|slut|sex\w*|porn\w*|dick|cock|pussy|ass(hole)?|rape\w*|nigg\w*)\b|\b(seks\w*|siktir|sik\w*|bok\w*|orospu|kaltak|fahişe|porno\w*|tecavüz\w*|ibne)\b|セックス|エッチ|ちんぽ|まんこ|クソ|くそ|畜生|ちくしょう|二股/i;
+const okEx = v => !BAD.test([v.ex, v.extr, v.exen].join(' '));
+const cleanEx = v => okEx(v) ? v : Object.assign({}, v, { ex: '', extr: '', exen: '' });
+const cleanMean = m => String(m || '').split(/\s*[,;]\s*/).filter(x => !BAD.test(x)).join(', ');
 
 /* ---------- veri ---------- */
 const ctx = { window: {} }; ctx.window.JD = {}; ctx.JD = ctx.window.JD; vm.createContext(ctx);
@@ -37,8 +42,8 @@ const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'].map(L => {
   if (L === 'N5') {
     return {
       L, app: { vocab: '#vocab', kanji: '#kanji', gram: '#lessons' },
-      vocab: JD.vocab.map((v, i) => ({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: N5CATS[v.c] || '', ex: v.ex, extr: v.et, exen: en('n5', `vocab.${i}.et`, '') })),
-      kanji: JD.kanji.map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: k.tr, en: k.en, st: k.st })),
+      vocab: JD.vocab.map((v, i) => cleanEx({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: N5CATS[v.c] || '', ex: v.ex, extr: v.et, exen: en('n5', `vocab.${i}.et`, '') })),
+      kanji: JD.kanji.map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: cleanMean(k.tr), en: cleanMean(k.en), st: k.st })),
       gram: JD.lessons.map((l, i) => ({ id: l.id, slug: l.id.replace('.', '-'), tr: l.title, en: en('n5', `lessons.${i}.title`, ''), form: '', dtr: (l.goals || []).join('; '), den: (l.goals || []).map((g, j) => en('n5', `lessons.${i}.goals.${j}`, '')).filter(Boolean).join('; '), app: `#lesson-${l.id.replace('.', '-')}`,
         secs: (l.sec || []).map((x, j) => ({ h: [x.h, en('n5', `lessons.${i}.sec.${j}.h`, '')], t: [x.t, en('n5', `lessons.${i}.sec.${j}.t`, '')] })),
         exs: (l.ex || []).map((x, j) => ({ jp: x[0], tr: x[1], en: en('n5', `lessons.${i}.ex.${j}.1`, '') })) }))
@@ -58,8 +63,8 @@ const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'].map(L => {
   })));
   return {
     L, app: { vocab: `#lv-${lo}-vocab`, kanji: `#lv-${lo}-kanji`, gram: `#lv-${lo}-lesson` },
-    vocab: o.vocab.map((v, i) => ({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: v.c || '', ex: v.ex, extr: v.etr, exen: v.ee })),
-    kanji: (o.kanji || []).map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: k.tr, en: k.en, st: k.st })),
+    vocab: o.vocab.map((v, i) => cleanEx({ w: v.w, r: v.r, tr: v.tr, en: v.en, ctr: v.c || '', ex: v.ex, extr: v.etr, exen: v.ee })),
+    kanji: (o.kanji || []).map(k => ({ k: k.k, on: k.on || [], kun: k.kun || [], tr: cleanMean(k.tr), en: cleanMean(k.en), st: k.st })),
     gram
   };
 });
@@ -146,7 +151,8 @@ ${alt ? `<link rel="alternate" hreflang="${lang}" href="${SITE}${p}">
 ${body}
 </main>
 <footer><p><b>Ronin Gakuen</b> · ${lang === 'tr' ? 'Türkçe ve İngilizce açıklamalı ücretsiz Japonca okulu (JLPT N5–N1).' : 'A free Japanese school for JLPT N5–N1, with explanations in English and Turkish.'}</p>
-<p><a href="${t.hub}">${t.all}</a> · <a href="/">${t.home}</a> · <a href="/privacy.html">${t.privacy}</a> · <a href="/terms.html">${t.terms}</a></p></footer>
+<p><a href="${t.hub}">${t.all}</a> · <a href="/">${t.home}</a> · <a href="/privacy.html">${t.privacy}</a> · <a href="/terms.html">${t.terms}</a></p>
+<p class="muted">${lang === 'tr' ? 'Kaynaklar' : 'Sources'}: ${lang === 'tr' ? 'örnek cümlelerin bir kısmı' : 'some example sentences'} <a href="https://tatoeba.org" rel="noopener">Tatoeba</a> (CC BY 2.0 FR) · ${lang === 'tr' ? 'kanji bilgisi' : 'kanji data'} <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" rel="noopener">KANJIDIC</a> (EDRDG, CC BY-SA 4.0) · ${lang === 'tr' ? 'sözlük' : 'dictionary'} <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0) · ${lang === 'tr' ? 'seviye listeleri' : 'level lists'}: Jonathan Waller (CC BY)</p></footer>
 </body>
 </html>
 `;
@@ -193,9 +199,10 @@ for (const lang of ['tr', 'en']) {
     }), '0.8', url(other, L));
 
     // kelime (sayfalı)
-    const pages = Math.ceil(x.vocab.length / PER_PAGE);
+    const rest = x.vocab.length % PER_PAGE;
+    const pages = Math.max(1, rest && rest < MIN_LAST ? Math.floor(x.vocab.length / PER_PAGE) : Math.ceil(x.vocab.length / PER_PAGE));
     for (let n = 1; n <= pages; n++) {
-      const part = x.vocab.slice((n - 1) * PER_PAGE, n * PER_PAGE);
+      const part = x.vocab.slice((n - 1) * PER_PAGE, n === pages ? x.vocab.length : n * PER_PAGE);
       const from = (n - 1) * PER_PAGE + 1, to = from + part.length - 1;
       const rowsV = part.map(v => {
         const m = lang === 'tr' ? v.tr : v.en, exT = lang === 'tr' ? v.extr : (v.exen || '');
@@ -323,6 +330,13 @@ for (const lang of ['tr', 'en']) {
   }
 }
 
+// lastmod yalnız sayfa gerçekten değiştiyse bugüne çekilir (Google her gün değişen tarihe güvenmez)
+const OLD_MOD = {}, smOld = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8') : '';
+for (const m of smOld.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) OLD_MOD[m[1].replace(SITE, '')] = m[2];
+const OLD_HTML = {};
+for (const [p] of out) { const f = path.join(ROOT, p, 'index.html'); if (fs.existsSync(f)) OLD_HTML[p] = fs.readFileSync(f, 'utf8'); }
+const MOD = {};
+for (const [p, html] of out) MOD[p] = OLD_HTML[p] === html && OLD_MOD[p] ? OLD_MOD[p] : TODAY;
 /* ---------- yaz ---------- */
 // eski üretilmiş sayfaları temizle (yalnız bu betiğin klasörleri)
 for (const d of ['jlpt', 'en', 'hiragana', 'katakana']) {
@@ -341,7 +355,7 @@ const sm = [
 ];
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${sm.map(s => `  <url><loc>${SITE}${s.p}</loc><lastmod>${TODAY}</lastmod><priority>${s.prio}</priority>${s.alt ? `<xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'en' : 'tr'}" href="${SITE}${s.p}"/><xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'tr' : 'en'}" href="${SITE}${s.alt}"/>` : ''}</url>`).join('\n')}
+${sm.map(s => `  <url><loc>${SITE}${s.p}</loc><lastmod>${MOD[s.p] || OLD_MOD[s.p] || TODAY}</lastmod><priority>${s.prio}</priority>${s.alt ? `<xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'en' : 'tr'}" href="${SITE}${s.p}"/><xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'tr' : 'en'}" href="${SITE}${s.alt}"/>` : ''}</url>`).join('\n')}
 </urlset>
 `);
 console.log(`${out.size} sayfa yazıldı (${(bytes / 1048576).toFixed(1)} MB), sitemap.xml: ${sm.length} adres`);

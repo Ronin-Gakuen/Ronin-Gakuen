@@ -7,7 +7,6 @@
 const A = window.APP, V = A.V;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const INVITE = 'https://discord.gg/twDwBMMAqx';
-A.DISCORD_INVITE = INVITE;
 // Discord logosu yerine nötr bir konuşma simgesi (marka logosu kullanılmaz)
 const ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 const PERKS = () => [

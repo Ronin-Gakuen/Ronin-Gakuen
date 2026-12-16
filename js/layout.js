@@ -56,7 +56,8 @@ const R = {
     if (i0 < 0) return {};
     const ctl = K.slice(hero + 1, i0), tesp = ctl.find(n => is(n, '.card.fill'));
     const rest = ctl.filter(n => n !== tesp); rest.forEach(n => take(K, n)); if (tesp) take(K, tesp);
-    return { cls: 'pg-kana', side: [box('pg-drill', T('Alıştırma kur', 'Set up practice'), rest)], tail: [tesp] };
+    // kana tespiti her ekranda başlığın hemen altında (tablonun ya da panelin altında kaybolmasın)
+    return { cls: 'pg-kana', head: [hero >= 0 ? K[hero] : null, tesp], side: [box('pg-drill', T('Alıştırma kur', 'Set up practice'), rest)] };
   },
   // OKUMA: haftalık okuma dersleri ana alanda, kütüphane altında; yanda hikâye kartı ve not.
   okuma: K => {

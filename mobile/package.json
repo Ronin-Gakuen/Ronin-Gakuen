@@ -1,7 +1,7 @@
 {
   "name": "ronin-gakuen-android",
   "private": true,
-  "description": "Ronin Gakuen Android uygulaması (Capacitor). Uygulama roningakuen.app sitesini açar; yerel eklentiler: Google ile giriş, AdMob, Google Play Faturalandırma, durum çubuğu.",
+  "description": "Ronin Gakuen Android uygulaması (Capacitor). Uygulama roningakuen.app sitesini açar; yerel eklentiler: Google ile giriş, AdMob, Google Play Faturalandırma, durum çubuğu, çalışma hatırlatıcıları (yerel bildirim).",
   "scripts": {
     "sync": "cap sync android"
   },
@@ -10,6 +10,7 @@
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/core": "9.2.0",
+    "@capacitor/local-notifications": "9.0.0",
     "@capacitor/splash-screen": "9.0.2",
     "@capgo/capacitor-social-login": "9.0.3",
     "@capgo/native-purchases": "9.0.1"

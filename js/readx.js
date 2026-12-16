@@ -53,7 +53,6 @@ A.addToReview = (w, r, tr) => {
 };
 const inReview = w => { const id = findItem(w) || ('my:' + w); const it = A.S.items[id]; return !!(it && it.b > 0); };
 A.readXList = L => ((window.JD && JD.readX && JD.readX[L]) || []).map(x => Object.assign({ L }, x));
-A.readXDone = () => Object.keys(rx()).length;
 
 // kütüphane bölümü (seviye okuma sayfalarının altına eklenir)
 A.readXSection = L => {

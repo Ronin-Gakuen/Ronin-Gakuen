@@ -212,7 +212,6 @@ A.route = function () {
   A.checkLevelPass();
   $('#view').innerHTML = readinessHtml(); window.scrollTo(0, 0);
 };
-A.readinessCard = L => levelCard(L, true);
 // Oturum bittiğinde ve sayfa değişiminde yeni yeterlilikleri denetle
 window.addEventListener('hashchange', () => setTimeout(() => { try { A.checkLevelPass(); } catch (e) { } }, 300));
 

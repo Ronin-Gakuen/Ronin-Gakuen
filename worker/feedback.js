@@ -6,6 +6,7 @@
    Koruma: yalnız kendi sitemizden (Origin), IP başına dakikada 2 (RL_EMAIL bağlaması, "fb:" önekli anahtar) ve 10 (RL_IP),
    alan doğrulaması, gizli tuzak alanı (hp: botlar doldurur, insanlar görmez). Kişisel veri (e-posta, IP) kaydedilmez. */
 import { fsSet } from './premium.js';
+import { appCheckGate } from './appcheck.js';
 
 const KINDS = ['hata', 'oneri', 'ceviri', 'icerik', 'hesap', 'diger'];
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -20,6 +21,7 @@ export async function handleFeedback(req, env) {
   // PR önizlemeleri (…-ronin-gakuen.roningakuen.workers.dev) de kendi adresinden gönderebilsin
   if (!ok.includes(origin) && !/^https:\/\/[a-z0-9-]+-ronin-gakuen\.roningakuen\.workers\.dev$/.test(origin)) return json({ error: 'origin' }, 403);
   if (!(env.GCP_SA_KEY || env.FIREBASE_SA)) return json({ error: 'not-configured' }, 503);
+  { const deny = await appCheckGate(req, env); if (deny) return deny; } // bot koruması (worker/appcheck.js)
   const len = +(req.headers.get('Content-Length') || 0);
   if (len > 8000) return json({ error: 'too-big' }, 413);
 

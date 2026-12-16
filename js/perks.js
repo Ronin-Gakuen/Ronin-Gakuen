@@ -242,15 +242,19 @@ function draw() {
    (my:…, A.S.myWords; okuma kütüphanesinin "tekrar listesine ekle" özelliğiyle aynı kayıt). Kart eklemenin dört yolu var:
    uygulamanın her yerindeki "＋ Deste" düğmesi, deste sayfasında arama, kendin yaz, toplu yapıştır (Anki/Excel'den de). */
 const DECK_MAX = 60, DECK_CARDS = 5000;
-const decks = () => (Array.isArray(A.S.decks) ? A.S.decks : (A.S.decks = []));
+// Kendi kartları (my:) ITEM'e her erişimde kaydedilir: hesaba giriş ya da buluttan yükleme A.S'yi sonradan değiştirir
+const decks = () => { syncMy(); return Array.isArray(A.S.decks) ? A.S.decks : (A.S.decks = []); };
 const deckById = id => decks().find(d => d.id === id);
 const myWords = () => (A.S.myWords = A.S.myWords || {});
 const clean1 = (x, n) => String(x || '').replace(/[<>"'\t\r\n]+/g, ' ').trim().slice(0, n || 120);
 let openDeck = null;
 const regMy = id => { const v = myWords()[id]; if (v && !ITEM[id]) ITEM[id] = Object.assign({ id, kind: 'word', ex: '', et: '', c: '' }, v); else if (v) Object.assign(ITEM[id], v); };
-Object.keys(myWords()).forEach(regMy);
+let mySeen = null;
+function syncMy() { const m = myWords(); if (m === mySeen) return; mySeen = m; Object.keys(m).forEach(regMy); }
+syncMy();
 // Kartın gösterilecek bilgisi (kelime ya da kanji)
 function info(id) {
+  if (!ITEM[id] && /^my:/.test(id)) regMy(id);
   const x = ITEM[id]; if (!x) return null;
   if (x.kind === 'kanji') {
     const ws = (x.ws || []).map(w => ITEM[w]).filter(Boolean)[0];
@@ -404,7 +408,7 @@ A.natLevel = () => {
 };
 const nlName = x => x ? `${x[3]} ${T(x[1], x[2])}` : `🫘 ${T('Yeni başlayan', 'Newcomer')}`;
 function natBar() {
-  const v = A.natLevel(), f = x => x.toLocaleString(A.lang === 'en' ? 'en' : 'tr');
+  const v = A.natLevel(), f = x => x.toLocaleString(A.isEn() ? 'en' : 'tr');
   return `<div class="rg-nlv"><div class="rg-nlv-h"><b>${nlName(v.cur)}</b><span class="sm muted">${T(`${f(v.n)} kelimeyi kalıcı biliyorsun`, `You know ${f(v.n)} words for good`)}</span></div>
     <div class="rg-nlv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v.pct}"><i style="width:${v.pct}%"></i></div>
     <p class="sm muted" style="margin:4px 0 0">${v.next ? T(`${nlName(v.next)} seviyesine ${f(v.next[0] - v.n)} kelime kaldı`, `${f(v.next[0] - v.n)} words to ${nlName(v.next)}`) : T('En üst seviyedesin. Tebrikler!', 'Top level reached. Well done!')}</p><details class="rg-nlv-how sm muted"><summary>${T('Nasıl sayılır?', 'How is it counted?')}</summary>${T('Bir kelime, tekrarlarda en az 7 gün aklında kalınca ya da ustalığı %100 olunca kalıcı sayılır. Derslerdeki JLPT kelimeleri de, destelerindeki sözlük kelimeleri de sayılır. Seviyeler: Başlangıç 500, Temel 1.000, Orta 2.000, İleri 5.000, Akıcı 10.000 kelime.', 'A word counts once it stays in memory 7+ days or reaches 100% mastery. Lesson (JLPT) words and dictionary words in your decks both count. Levels: Beginner 500, Basic 1,000, Intermediate 2,000, Advanced 5,000, Fluent 10,000.')}</details></div>`;
@@ -415,7 +419,7 @@ function natCard() {
   if (goal() === 'jlpt' || !perk()) return '';
   const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
   let body;
-  if (nd.length && !DICT && nd.some(d => d.w.some(id => id.startsWith('jm:')))) { if (!natWait) { natWait = 1; loadDict().then(() => { const h = A.rt ? A.rt(location.hash.slice(1)) : ''; if (!h || h === 'bugun' || /bugun$/.test(h)) A.route(); }); } return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></section>`; }
+  if (nd.length && !DICT && nd.some(d => d.w.some(id => id.startsWith('jm:')))) { if (!natWait) { natWait = 1; loadDict().then(d => { if (!d) { natWait = 0; return; } const h = A.rt ? A.rt(location.hash.slice(1)) : ''; if (!h || h === 'bugun' || /bugun$/.test(h)) A.route(); }); } return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b><p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p></section>`; }
   if (nd.length) {
     const rows = nd.slice(0, 3).map(d => { const st = deckStats(d), n = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="btn sm ${n ? 'pri' : ''}" data-natdeck="${esc(d.id)}">${esc(d.name.replace(/^(Doğal|Natural) · /, ''))}${n ? ` · ${n}` : ' ✓'}</button>`; }).join(' ');
     body = `<p class="sm" style="margin:4px 0 8px">${T('Destelerinden bugünün çalışması:', 'Today\'s study from your decks:')}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rows}<button type="button" class="btn sm ghost" data-natlib>${T('Kütüphane', 'Library')}</button></div>`;
@@ -447,7 +451,9 @@ const TOPICS = [
   ['talk', 'İletişim ve dil', 'Communication and language', /\b(say|speak|talk|tell|ask|answer|letter|mail|news|language|word|conversation|explain|call|message|reply|discuss\w*|opinion)\b/i]
 ];
 const POS = [['fiil', 'Fiiller', 'Verbs'], ['isim', 'İsimler', 'Nouns'], ['i-sıfat', 'i-sıfatlar', 'i-adjectives'], ['na-sıfat', 'na-sıfatlar', 'na-adjectives'], ['zarf', 'Zarflar', 'Adverbs'], ['_other', 'Diğerleri (zamir, bağlaç, ek…)', 'Others (pronouns, conjunctions, affixes…)']];
-const RUDE = /\((?:[^)]*\b)?(kaba|aşağılayıcı|ayrımcı|hakaret|küfür)|\b(seks|penis|vajina|genelev|fahişe|cinsel)/i;
+// Etiketsiz kalmış kaba/müstehcen kelimeler (sözlükte işaret yok, ama hazır sete girmemeli)
+const RUDE_JP = new Set(['くそ', '糞', 'クソ', 'ちくしょう', '畜生', 'おっぱい', '変態', 'エロ', '淫乱', 'レズ', 'ホモ', 'ちんちん', 'まんこ', 'ちんぽ']);
+const RUDE = /\((?:[^)]*\b)?(kaba|argo|aşağılayıcı|ayrımcı|hakaret|küfür|müstehcen)|\b(seks|penis|vajina|genelev|fahişe|cinsel|bok|kahretsin|sapık|erotik|lezbiyen)/i;
 function libSets(L, k) {
   const out = [], add = (key, title, ids, sub) => { if (ids.length) out.push({ key, title, ids, sub }); };
   if (L === 'NAT') {
@@ -457,8 +463,8 @@ function libSets(L, k) {
     for (const r of DICT.rows) {
       if (r[5] > 15000) break;
       if (r[4] === 'prt' || /^[Ａ-Ｚａ-ｚ０-９A-Za-z0-9Α-ω]/.test(r[0])) continue;
-      if (r.tr && RUDE.test(r.tr)) continue; // kaba, argo, aşağılayıcı kelimeler hazır setlere girmez (aramada etiketli görünür)
-      const app = appIdFor(r, X); if (!app && !(r.tr || A.lang === 'en')) continue;
+      if (RUDE_JP.has(r[0]) || (r.tr && RUDE.test(r.tr))) continue; // kaba, argo, aşağılayıcı kelimeler hazır setlere girmez (aramada etiketli görünür)
+      const app = appIdFor(r, X); if (!app && !(r.tr || A.isEn())) continue;
       const id = app || regJm(r); if (seen.has(id)) continue; seen.add(id); F.push({ id, r, app });
     }
     const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');
@@ -539,7 +545,7 @@ function drawDeck(d, keep) {
       <div><b>${st.young}</b><span>${T('öğreniliyor', 'learning')}</span></div>
       <div><b>${st.mature}</b><span>${T('oturmuş', 'mature')}</span></div>
       <div><b>${st.avg == null ? '–' : '%' + st.avg}</b><span>${T('ort. hatırlama', 'avg. recall')}</span></div></div>
-    ${st.fc.some(x => x) ? `<div class="rg-fcast" aria-label="${esc(T('7 günlük tekrar tahmini', '7-day review forecast'))}">${st.fc.map((x, k) => `<div title="${x}"><i style="height:${Math.max(4, x / Math.max(...st.fc) * 40)}px"></i><small>${k === 0 ? T('bugün', 'today') : new Date(Date.now() + k * 864e5).toLocaleDateString(A.lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'short' })}</small><b>${x}</b></div>`).join('')}</div>` : ''}
+    ${st.fc.some(x => x) ? `<div class="rg-fcast" aria-label="${esc(T('7 günlük tekrar tahmini', '7-day review forecast'))}">${st.fc.map((x, k) => `<div title="${x}"><i style="height:${Math.max(4, x / Math.max(...st.fc) * 40)}px"></i><small>${k === 0 ? T('bugün', 'today') : new Date(Date.now() + k * 864e5).toLocaleDateString(A.isEn() ? 'en-GB' : 'tr-TR', { weekday: 'short' })}</small><b>${x}</b></div>`).join('')}</div>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap">
       <button type="button" class="btn pri" id="dk-today" ${todayN ? '' : 'disabled'}>${todayN ? T(`Bugünün çalışması (${todayN})`, `Today's study (${todayN})`) : st.n ? T('Bugünlük bitti ✓', 'Done for today ✓') : T('Bugünün çalışması', "Today's study")}</button>
       <button type="button" class="btn" id="dk-cards" ${rows.length ? '' : 'disabled'}>${T('Serbest çalış', 'Free study')}</button>
@@ -629,7 +635,7 @@ const ITEM_W = () => index().w;
 // sözlük kelimesini karta çevir: jm:<JMdict no> (veri her açılışta sözlükten gelir, kayda yalnız kimlik yazılır)
 function regJm(r) {
   const id = 'jm:' + r[6];
-  if (!ITEM[id]) ITEM[id] = { id, kind: 'word', w: r[0], r: r[2], tr: (A.lang !== 'en' && r.tr) || r[3], en: r[3], note: r.tr && A.lang !== 'en' ? r[3] : '', ex: r.x ? r.x[0] : '', et: r.x ? (A.lang === 'en' && r.x[2] ? r.x[2] : r.x[1]) : '', c: '', jm: r[6], fr: r[5] };
+  if (!ITEM[id]) ITEM[id] = { id, kind: 'word', w: r[0], r: r[2], tr: (!A.isEn() && r.tr) || r[3], en: r[3], note: r.tr && !A.isEn() ? r[3] : '', ex: r.x ? r.x[0] : '', et: r.x ? (A.isEn() && r.x[2] ? r.x[2] : r.x[1]) : '', c: '', jm: r[6], fr: r[5] };
   return id;
 }
 // sözlük satırı uygulamada zaten varsa (Türkçe, örnek cümleli kart) onun kimliği
@@ -683,7 +689,7 @@ function addPanel(d, keep, redraw) {
       // genel sözlük (JMdict, en sık 30.000 kelime): JLPT listelerinde olmayan kelimeler
       const dh = ty === 'kanji' ? { rows: [], exact: false } : dictSearch(q, qk, ITEM_W());
       const inMy = new Set(d.w.filter(id => id.startsWith('jm:')).map(id => +id.slice(3)).concat(d.w.map(id => myWords()[id] && myWords()[id].jm).filter(Boolean)));
-      const dictHtml = dh.rows.map(r => { const on = inMy.has(r[6]); return `<li><span class="jp" style="font-size:18px">${esc(r[0])}</span> <span class="muted jp">${esc(r[2] !== r[0] ? r[2] : '')}</span> <span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.lang === 'en' ? 'en' : 'tr')}</span> · ${r.tr && A.lang !== 'en' ? `${esc(r.tr)} <span class="muted sm" lang="en">(${esc(r[3].slice(0, 40))})</span>` : `<span lang="en">${esc(r[3].slice(0, 70))}</span>`} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-jm="${r[6]}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
+      const dictHtml = dh.rows.map(r => { const on = inMy.has(r[6]); return `<li><span class="jp" style="font-size:18px">${esc(r[0])}</span> <span class="muted jp">${esc(r[2] !== r[0] ? r[2] : '')}</span> <span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.isEn() ? 'en' : 'tr')}</span> · ${r.tr && !A.isEn() ? `${esc(r.tr)} <span class="muted sm" lang="en">(${esc(r[3].slice(0, 40))})</span>` : `<span lang="en">${esc(r[3].slice(0, 70))}</span>`} <button type="button" class="btn sm ${on ? 'ghost' : ''}" data-jm="${r[6]}" ${on ? 'disabled' : ''}>${on ? '✓' : '+ ' + T('Ekle', 'Add')}</button></li>`; }).join('');
       const exact = hits.some(id => ex(id) === 0) || dh.exact;
       const mkLi = m2 => `<li class="muted">${m2} <button type="button" class="btn sm pri" id="dk-mk">${T('Kendi kartın olarak ekle', 'Add as your own card')}</button></li>`;
       const dictBlock = dictHtml ? `<li class="rg-dkh">${T('Genel sözlük · JLPT dışı, gerçek kullanımda sık kelimeler', 'General dictionary · beyond JLPT')}</li>` + dictHtml : '';

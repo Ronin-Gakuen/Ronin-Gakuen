@@ -41,4 +41,14 @@ document.addEventListener('rg-avatar', chip);
 window.addEventListener('rg-auth-ready', add);
 window.addEventListener('rg-lang', add);
 setTimeout(add, 0); setTimeout(add, 700); setTimeout(add, 2000);
+// açılış perdesi (css/shell.css): tüm betikler çalışıp ilk sayfa #view'e çizilince kaldır; en geç 3 sn
+function reveal() {
+  const de = document.documentElement, t0 = Date.now();
+  (function check() {
+    if (!de.classList.contains('rg-boot')) return;
+    if (document.querySelector('#view [data-boot]') && Date.now() - t0 < 3000) return setTimeout(check, 40);
+    add(); requestAnimationFrame(() => de.classList.remove('rg-boot'));
+  })();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reveal); else reveal();
 })();

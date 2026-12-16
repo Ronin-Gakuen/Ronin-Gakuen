@@ -25,8 +25,8 @@ section[hidden]{display:none}a{color:var(--red)}
 
 <section id="tr" lang="tr">
 <h2>Gizlilik Politikası</h2>
-<p class="muted">Son güncelleme: 14 Aralık 2026</p>
-<p>Ronin Gakuen, Japonca öğrenmek için hazırlanmış bir uygulamadır; web sitesi (roningakuen.app, PWA) ve Google Play'deki Android uygulaması (app.roningakuen.twa) aynı hizmettir ve bu politika ikisi için de geçerlidir. Hizmeti geliştiren ve verilerden sorumlu olan: <b>Ronin Studio</b>. Bu sayfa hangi verileri neden tuttuğumuzu ve nasıl silebileceğini anlatır. Verilerini satmayız. Uygulama ücretsizdir ve Google reklamlarıyla desteklenir; reklamsız kullanmak isteyenler için ücretli Premium abonelik vardır.</p>
+<p class="muted">Son güncelleme: 16 Aralık 2026</p>
+<p>Ronin Gakuen, Japonca öğrenmek için hazırlanmış bir uygulamadır; web sitesi (roningakuen.app, PWA) ve Google Play'deki Android uygulaması (app.roningakuen.twa) aynı hizmettir ve bu politika ikisi için de geçerlidir. Hizmeti geliştiren ve verilerden sorumlu olan (KVKK'daki adıyla <i>veri sorumlusu</i>): <b>Ronin Studio</b>, Türkiye'de yerleşik bağımsız bir geliştirici; iletişim bilgileri 8. bölümdedir. Bu sayfa aynı zamanda 6698 sayılı KVKK'nın 10. maddesi uyarınca aydınlatma metnidir ve hangi verileri neden tuttuğumuzu ve nasıl silebileceğini anlatır. Verilerini satmayız. Uygulama ücretsizdir ve Google reklamlarıyla desteklenir; reklamsız kullanmak isteyenler için ücretli Premium abonelik vardır.</p>
 
 <h3>1. Hesap açmadan kullanım (misafir)</h3>
 <p>Misafir olarak kullanırsan ilerlemen (dersler, tekrar kartları, ayarlar) yalnızca kendi cihazında, tarayıcının yerel depolamasında (localStorage) tutulur. Bu veriler sunucumuza gönderilmez.</p>
@@ -35,9 +35,10 @@ section[hidden]{display:none}a{color:var(--red)}
 <table>
 <tr><th>Veri</th><th>Neden</th></tr>
 <tr><td>Giriş bilgisi (Google hesabı ya da kullanıcı adı + şifre). Şifren bizde değil, Google Firebase Authentication'da güvenli biçimde saklanır.</td><td>Giriş yapabilmen için</td></tr>
+<tr><td>E-posta adresi (kullanıcı adı ve şifreyle hesap açarsan ya da Google ile girersen). Başka kullanıcılara gösterilmez.</td><td>Giriş, şifre sıfırlama, e-posta doğrulama ve hesabınla ilgili zorunlu bildirimler. Reklam ya da bülten e-postası göndermeyiz.</td></tr>
 <tr><td>Kullanıcı adı</td><td>Hesabını tanımak, sıralama ve takip özellikleri</td></tr>
 <tr><td>Öğrenme ilerlemesi ve ayarlar</td><td>İlerlemenin cihazlar arasında eşitlenmesi</td></tr>
-<tr><td>Herkese açık özet: kullanıcı adı, XP, seviye, seri, aktif günler, haftalık puan (Ayarlar'dan sıralamada gizlenebilir)</td><td>Sıralama tablosu ve arkadaş takibi</td></tr>
+<tr><td>Herkese açık özet: kullanıcı adı, seçtiğin hazır avatar (fotoğraf yüklenmez), unvan, lig, seviye, puan, seri, aktif günler (Ayarlar'dan sıralamada gizlenebilir)</td><td>Sıralama tablosu ve arkadaş takibi</td></tr>
 <tr><td>Takip ettiğin kullanıcılar</td><td>Arkadaş listesi</td></tr>
 <tr><td>Uygulamada en son ne zaman etkin olduğun (yalnız zaman; uygulama açıkken yaklaşık 10 dakikada bir güncellenir, yalnız geliştirici görebilir)</td><td>Kaç kullanıcının etkin olduğunu görmek ve destek</td></tr>
 <tr><td>Premium aboneliğin varsa: bitiş tarihi, abonelik türü ve Google Play satın alma kaydının tanımlayıcısı (kart ya da ödeme bilgin bizde tutulmaz; ödemeyi Google Play alır)</td><td>Premium'u hesabında açmak, yenileme ve iptalleri izlemek</td></tr>
@@ -47,6 +48,23 @@ section[hidden]{display:none}a{color:var(--red)}
 <h3>3. Anonim kullanım istatistiği</h3>
 <p>Uygulama açıkken yaklaşık 10 dakikada bir, rastgele üretilmiş bir cihaz kimliğiyle şu bilgiler kaydedilir: son görülme zamanı, ilk açılış zamanı, platform türü (PC / Android / iOS), arayüz dili, giriş yapılıp yapılmadığı, uygulamanın yüklü (PWA) olarak açılıp açılmadığı ve sürüm. Ad, e-posta, IP adresi ya da konum bu kayda yazılmaz. Amaç, kaç kişinin hangi platformda kullandığını görmektir.</p>
 
+<h3>3a. Hukuki sebepler</h3>
+<ul>
+<li><b>Sözleşmenin kurulması ve ifası</b> (KVKK m. 5/2-c, GDPR m. 6/1-b): hesap, giriş, ilerleme eşitleme, sıralama ve Premium.</li>
+<li><b>Meşru menfaat</b> (KVKK m. 5/2-f, GDPR m. 6/1-f): güvenlik, kötüye kullanımı önleme, hata düzeltme ve anonim kullanım istatistiği.</li>
+<li><b>Açık rıza</b> (KVKK m. 5/1, GDPR m. 6/1-a): kişiselleştirilmiş reklamlar. Rızanı Ayarlar'daki reklam izinlerinden istediğin zaman geri alabilirsin; geri alırsan yalnız kişiselleştirilmemiş reklam gösterilir.</li>
+<li><b>Hukuki yükümlülük</b> (KVKK m. 5/2-ç, GDPR m. 6/1-c): yasal talepler ve kayıt saklama zorunlulukları.</li>
+</ul>
+<p>Veriler uygulamaya girdiğin bilgilerden ve uygulamanın çalışması sırasında elektronik ortamda otomatik yollarla toplanır.</p>
+
+<h3>3b. Saklama süreleri</h3>
+<ul>
+<li>Hesap verileri: hesabın açık kaldığı sürece; hesabı silersen hemen silinir.</li>
+<li>Geri bildirimler: en fazla 2 yıl, sonra silinir.</li>
+<li>Anonim kullanım istatistiği: en fazla 2 yıl.</li>
+<li>Premium satın alma kayıtları: vergi ve tüketici mevzuatının gerektirdiği süre boyunca (Türkiye'de genellikle 10 yıla kadar), yalnız bu amaçla.</li>
+</ul>
+
 <h3>4. Kullandığımız hizmetler</h3>
 <ul>
 <li><b>Google Firebase</b> (Authentication, Cloud Firestore): hesap ve ilerleme kaydı. Google'ın kendi gizlilik koşulları geçerlidir.</li>
@@ -54,6 +72,9 @@ section[hidden]{display:none}a{color:var(--red)}
 <li><b>Google Fonts</b>: yazı tipleri; tarayıcın yazı tipini Google sunucularından indirir.</li>
 <li><b>Cloudflare</b>: sitenin barındırılması ve Premium doğrulayan sunucu kodu.</li>
 <li><b>Google AdSense</b>: reklamlar (Premium kullanıcılara gösterilmez). Google ve ortakları, reklam göstermek, reklamları ölçmek ve kötüye kullanımı önlemek için çerez ve benzeri teknolojiler kullanabilir. Avrupa Ekonomik Alanı, İngiltere ve İsviçre'deki ziyaretçilere Google'ın onay penceresi gösterilir. Türkiye'deki ziyaretçilere kişiselleştirilmiş reklam için açık rızaları sorulur; izin verilmezse yalnız kişiselleştirilmemiş reklam gösterilir. Ayrıntılar: <a href="https://policies.google.com/technologies/partner-sites?hl=tr" target="_blank" rel="noopener">Google, iş ortaklarının sitelerindeki verileri nasıl kullanır</a>. Kişiselleştirilmiş reklamları <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Reklam Ayarları</a>'ndan da kapatabilirsin.</li>
+<li><b>Google AdMob</b> (yalnız Android uygulamasında): reklamlar ve isteğe bağlı ödüllü reklam (seri koruma). AdMob cihazının reklam kimliğini (Advertising ID) kullanabilir; telefonunun Ayarlar → Google → Reklamlar bölümünden sıfırlayabilir ya da silebilirsin. AB, İngiltere ve İsviçre'de Google'ın onay formu gösterilir; Türkiye'de yukarıdaki açık rıza kuralı geçerlidir.</li>
+<li><b>Google reCAPTCHA / Firebase App Check</b>: botları ve kötüye kullanımı engellemek için cihaz ve tarayıcı sinyalleri Google'a gönderilebilir.</li>
+<li><b>Discord</b>: topluluk sunucumuza giden bağlantı. Discord'a katılırsan Discord'un kendi gizlilik koşulları geçerlidir; uygulama Discord'a veri göndermez.</li>
 <li><b>Google Play</b>: Android uygulamasında Premium aboneliğin satın alınması, yenilenmesi ve iptali. Ödeme bilgilerin Google'da kalır.</li>
 </ul>
 
@@ -62,23 +83,25 @@ section[hidden]{display:none}a{color:var(--red)}
 <p>Uygulamayı kullanamıyorsan hesabının silinmesini uygulamadaki <b>Bildir</b> formundan, kullanıcı adını yazarak da isteyebilirsin; talebi 30 gün içinde yerine getiririz. Hesap silindiğinde verilerin hemen ve kalıcı olarak silinir. Anonim kullanım istatistiği seninle eşleştirilemez.</p>
 
 <h3>5a. Hakların</h3>
-<p>Bulunduğun yere göre (ör. KVKK, AB/İngiltere GDPR, Kaliforniya CCPA) verilerine erişme, düzeltme, silme, taşıma, işlenmesine itiraz etme ve rızanı geri çekme hakların vardır. Kullanıcı adını ve ayarlarını uygulamadan kendin düzeltebilirsin; diğer talepler için bizimle iletişime geç. Ayrıca yetkili veri koruma kurumuna (Türkiye'de KVKK Kurumu) şikâyette bulunabilirsin. Verilerin, kullandığımız hizmetlerin (Google, Cloudflare, Resend) sunucuları nedeniyle yurt dışında işlenebilir.</p>
+<p>KVKK'nın 11. maddesine göre verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi isteme, işlenme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik ya da yanlışsa düzeltilmesini, silinmesini ve bu işlemlerin aktarılan kişilere bildirilmesini isteme, otomatik analizle aleyhine bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğradıysan zararın giderilmesini isteme hakların vardır. Ayrıca bulunduğun yere göre (ör. AB/İngiltere GDPR, Kaliforniya CCPA) verilerine erişme, düzeltme, silme, taşıma, işlenmesine itiraz etme ve rızanı geri çekme hakların vardır. Kullanıcı adını ve ayarlarını uygulamadan kendin düzeltebilirsin; diğer talepler için 8. bölümdeki e-posta adresine, kayıtlı e-posta adresinden yaz. Talebini en geç 30 gün içinde ücretsiz yanıtlarız. Ayrıca yetkili veri koruma kurumuna (Türkiye'de KVKK Kurumu) şikâyette bulunabilirsin. </p>
+<h3>5b. Yurt dışına aktarım</h3>
+<p>Kullandığımız hizmetlerin (Google, Cloudflare, Resend) sunucuları Türkiye dışında, ör. AB ve ABD'de bulunduğu için verilerin yurt dışına aktarılır. Bu aktarım, KVKK'nın 9. maddesi ve GDPR'deki güvenceler (hizmet sağlayıcıların veri işleme koşulları ve standart sözleşme hükümleri) çerçevesinde, yalnız hizmeti sunmak için gereken ölçüde yapılır.</p>
 
 <h3>6. Çocuklar</h3>
-<p>Uygulama her yaştan öğrenciye uygundur ancak hesap açmak için 13 yaşından büyük olmak ya da ebeveyn izni gerekir. Bilerek 13 yaş altı çocuklardan kişisel veri toplamayız.</p>
+<p>Ronin Gakuen 13 yaş ve üzeri öğrenciler için hazırlanmıştır; çocuklara yönelik bir uygulama değildir. Hesap açmak için en az 13 yaşında olmalısın; ülkende rıza yaşı daha yüksekse (ör. AB'nin bazı ülkelerinde 16) o yaşa kadar ebeveyninin izni gerekir. Bilerek 13 yaş altı çocuklardan kişisel veri toplamayız; böyle bir hesap fark edersek sileriz. Ebeveynler silme talebini 8. bölümdeki adrese iletebilir.</p>
 
 <h3>7. Güvenlik</h3>
-<p>Bağlantılar HTTPS ile şifrelenir. Veritabanı kuralları, her kullanıcının yalnızca kendi kaydını okuyup yazabilmesine izin verir.</p>
+<p>Bağlantılar HTTPS ile şifrelenir. Veritabanı kuralları, her kullanıcının yalnızca kendi kaydını okuyup yazabilmesine izin verir. Şifreler bizde değil Firebase Authentication'da tutulur. Verilerini etkileyen bir güvenlik ihlali olursa, KVKK'nın öngördüğü şekilde Kurul'a ve sana en kısa sürede bildiririz.</p>
 
-<h3>8. İletişim</h3>
-<p>Sorular ve silme talepleri için <a href="mailto:murasakimushou@gmail.com">murasakimushou@gmail.com</a> adresine yazabilir ya da uygulamadaki <b>Bildir</b> (💬) formunu kullanabilirsin.</p>
+<h3>8. İletişim ve değişiklikler</h3>
+<p>Sorular ve silme talepleri için <a href="mailto:destek@roningakuen.app">destek@roningakuen.app</a> adresine yazabilir ya da uygulamadaki <b>Bildir</b> (💬) formunu kullanabilirsin. Bu politikayı değiştirirsek tarihi yukarıda güncelleriz; önemli değişiklikleri uygulama içinde de duyururuz.</p>
 <p><a href="terms.html#tr">Kullanım koşulları</a> · <a href="./">← Uygulamaya dön</a></p>
 </section>
 
 <section id="en" lang="en" hidden>
 <h2>Privacy Policy</h2>
-<p class="muted">Last updated: 14 December 2026</p>
-<p>Ronin Gakuen is an app for learning Japanese. The website (roningakuen.app, PWA) and the Android app on Google Play (app.roningakuen.twa) are the same service, and this policy covers both. The service is developed by, and your data is controlled by, <b>Ronin Studio</b>. This page explains what data we keep, why, and how you can delete it. We do not sell your data. The app is free and supported by Google ads; a paid Premium subscription is available for those who want to use it without ads.</p>
+<p class="muted">Last updated: 16 December 2026</p>
+<p>Ronin Gakuen is an app for learning Japanese. The website (roningakuen.app, PWA) and the Android app on Google Play (app.roningakuen.twa) are the same service, and this policy covers both. The service is developed by, and your data is controlled by, <b>Ronin Studio</b>, an independent developer based in Türkiye (contact details in section 8). This page is also our privacy notice under Türkiye's data protection law (KVKK, Law No. 6698) and the EU/UK GDPR. This page explains what data we keep, why, and how you can delete it. We do not sell your data. The app is free and supported by Google ads; a paid Premium subscription is available for those who want to use it without ads.</p>
 
 <h3>1. Using the app without an account (guest)</h3>
 <p>As a guest, your progress (lessons, review cards, settings) is stored only on your own device, in your browser's local storage (localStorage). It is not sent to our servers.</p>
@@ -87,9 +110,10 @@ section[hidden]{display:none}a{color:var(--red)}
 <table>
 <tr><th>Data</th><th>Why</th></tr>
 <tr><td>Sign-in details (Google account or username + password). Your password is not stored by us; it is kept securely by Google Firebase Authentication.</td><td>So you can sign in</td></tr>
+<tr><td>Email address (if you sign up with a username and password, or sign in with Google). Never shown to other users.</td><td>Sign-in, password reset, email verification and essential account messages. We do not send marketing emails or newsletters.</td></tr>
 <tr><td>Username</td><td>Identifying your account, leaderboard and follow features</td></tr>
 <tr><td>Learning progress and settings</td><td>Syncing your progress across devices</td></tr>
-<tr><td>Public summary: username, XP, level, streak, active days, weekly points (can be hidden from the leaderboard in Settings)</td><td>Leaderboard and following friends</td></tr>
+<tr><td>Public summary: username, the ready-made avatar you picked (no photo uploads), title, league, level, points, streak, active days (can be hidden from the leaderboard in Settings)</td><td>Leaderboard and following friends</td></tr>
 <tr><td>Users you follow</td><td>Friends list</td></tr>
 <tr><td>When you were last active in the app (time only; updated about every 10 minutes while the app is open, visible only to the developer)</td><td>Seeing how many users are active, and support</td></tr>
 <tr><td>If you have Premium: its end date, subscription type and an identifier of the Google Play purchase (we never see or store your card or payment details; Google Play processes the payment)</td><td>Turning on Premium for your account and tracking renewals and cancellations</td></tr>
@@ -99,6 +123,23 @@ section[hidden]{display:none}a{color:var(--red)}
 <h3>3. Anonymous usage statistics</h3>
 <p>While the app is open, about every 10 minutes the following is recorded under a randomly generated device ID: last seen time, first opened time, platform type (PC / Android / iOS), interface language, whether you are signed in, whether the app runs installed (PWA), and the version. No name, email, IP address or location is written to this record. The purpose is to see how many people use the app and on which platforms.</p>
 
+<h3>3a. Legal bases</h3>
+<ul>
+<li><b>Performing our contract with you</b> (GDPR Art. 6(1)(b), KVKK Art. 5/2-c): account, sign-in, progress sync, leaderboard and Premium.</li>
+<li><b>Legitimate interests</b> (GDPR Art. 6(1)(f), KVKK Art. 5/2-f): security, abuse prevention, fixing bugs and anonymous usage statistics.</li>
+<li><b>Consent</b> (GDPR Art. 6(1)(a), KVKK Art. 5/1): personalised ads. You can withdraw consent at any time from the ad permissions in Settings; after that only non-personalised ads are shown.</li>
+<li><b>Legal obligations</b> (GDPR Art. 6(1)(c), KVKK Art. 5/2-ç): lawful requests and record-keeping duties.</li>
+</ul>
+<p>Data is collected from what you enter in the app and automatically, electronically, while the app runs.</p>
+
+<h3>3b. How long we keep data</h3>
+<ul>
+<li>Account data: while your account exists; deleted immediately when you delete the account.</li>
+<li>Feedback: at most 2 years, then deleted.</li>
+<li>Anonymous usage statistics: at most 2 years.</li>
+<li>Premium purchase records: for as long as tax and consumer law requires (in Türkiye usually up to 10 years), only for that purpose.</li>
+</ul>
+
 <h3>4. Services we use</h3>
 <ul>
 <li><b>Google Firebase</b> (Authentication, Cloud Firestore): accounts and progress. Google's own privacy terms apply.</li>
@@ -106,6 +147,9 @@ section[hidden]{display:none}a{color:var(--red)}
 <li><b>Google Fonts</b>: typefaces; your browser downloads fonts from Google's servers.</li>
 <li><b>Cloudflare</b>: hosting the site and the server code that verifies Premium.</li>
 <li><b>Google AdSense</b>: ads (not shown to Premium users). Google and its partners may use cookies and similar technologies to show ads, measure them and prevent abuse. Visitors in the European Economic Area, the UK and Switzerland see Google's consent message. Visitors in Turkey are asked for explicit consent to personalized ads; without it, only non-personalized ads are shown. Details: <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses information from sites that use its services</a>. You can also turn off personalized ads in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ad Settings</a>.</li>
+<li><b>Google AdMob</b> (Android app only): ads and optional rewarded ads (streak protection). AdMob may use your device's advertising ID; you can reset or delete it in your phone's Settings → Google → Ads. In the EEA, UK and Switzerland Google's consent form is shown; in Türkiye the explicit-consent rule above applies.</li>
+<li><b>Google reCAPTCHA / Firebase App Check</b>: device and browser signals may be sent to Google to block bots and abuse.</li>
+<li><b>Discord</b>: a link to our community server. If you join, Discord's own privacy terms apply; the app sends no data to Discord.</li>
 <li><b>Google Play</b>: buying, renewing and cancelling Premium in the Android app. Your payment details stay with Google.</li>
 </ul>
 
@@ -114,16 +158,18 @@ section[hidden]{display:none}a{color:var(--red)}
 <p>If you cannot use the app, you can also request account deletion through the <b>Feedback</b> form in the app, including your username; we complete requests within 30 days. When an account is deleted, its data is removed immediately and permanently. Anonymous usage statistics cannot be linked to you.</p>
 
 <h3>5a. Your rights</h3>
-<p>Depending on where you live (e.g. GDPR in the EU/UK, KVKK in Turkey, CCPA in California) you have the right to access, correct, delete and port your data, to object to its processing and to withdraw consent. You can correct your username and settings in the app yourself; for other requests, contact us. You can also complain to your data protection authority. Your data may be processed outside your country on the servers of the services we use (Google, Cloudflare, Resend).</p>
+<p>Depending on where you live (e.g. GDPR in the EU/UK, KVKK in Turkey, CCPA in California) you have the right to access, correct, delete and port your data, to object to its processing and to withdraw consent. You can correct your username and settings in the app yourself; for other requests, email the address in section 8 from your account's email address. We answer free of charge within 30 days. You can also complain to your data protection authority (in Türkiye, the KVKK Authority).</p>
+<h3>5b. International transfers</h3>
+<p>The services we use (Google, Cloudflare, Resend) run servers outside Türkiye, for example in the EU and the US, so your data is transferred abroad. These transfers rely on the safeguards in KVKK Article 9 and the GDPR (the providers' data processing terms and standard contractual clauses) and are limited to what is needed to run the service.</p>
 
 <h3>6. Children</h3>
-<p>The app is suitable for learners of all ages, but creating an account requires being over 13 or having parental permission. We do not knowingly collect personal data from children under 13.</p>
+<p>Ronin Gakuen is made for learners aged 13 and over; it is not directed at children. You must be at least 13 to create an account; if the age of digital consent in your country is higher (e.g. 16 in some EU countries), you need a parent's permission until that age. We do not knowingly collect personal data from children under 13 and delete such accounts when we find them. Parents can send deletion requests to the address in section 8.</p>
 
 <h3>7. Security</h3>
-<p>Connections are encrypted with HTTPS. Database rules only let each user read and write their own record.</p>
+<p>Connections are encrypted with HTTPS. Database rules only let each user read and write their own record. Passwords are kept by Firebase Authentication, not by us. If a breach affects your data, we will notify you and the competent authority without undue delay, as the law requires.</p>
 
-<h3>8. Contact</h3>
-<p>For questions and deletion requests, email <a href="mailto:murasakimushou@gmail.com">murasakimushou@gmail.com</a> or use the <b>Feedback</b> form in the app.</p>
+<h3>8. Contact and changes</h3>
+<p>For questions and deletion requests, email <a href="mailto:support@roningakuen.app">support@roningakuen.app</a> or use the <b>Feedback</b> form in the app. If we change this policy we update the date above and announce important changes in the app.</p>
 <p><a href="terms.html#en">Terms of use</a> · <a href="./">← Back to the app</a></p>
 </section>
 </main>

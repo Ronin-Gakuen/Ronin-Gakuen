@@ -30,9 +30,23 @@
     document.getElementById('d').textContent = 'Ronin Gakuen needs the internet the first time it opens. After that, lessons work offline too.';
     document.getElementById('b').textContent = 'Try again';
   }
-  const go = () => location.replace('https://roningakuen.app/');
-  document.getElementById('b').onclick = go;
-  window.addEventListener('online', go);
+  // Çok eski "Android System WebView" (Chrome 80 altı) sitenin kodunu çalıştıramaz; uygulama bu sayfayı gösterir.
+  // Bu durumda sorun internet değil: kullanıcıdan WebView'u (veya Chrome'u) Play Store'dan güncellemesi istenir.
+  const cv = +((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 0);
+  const WV = 'https://play.google.com/store/apps/details?id=com.google.android.webview';
+  if (cv && cv < 80) {
+    const tr = document.documentElement.lang !== 'en';
+    document.getElementById('t').textContent = tr ? 'Bir güncelleme gerekiyor' : 'An update is needed';
+    document.getElementById('d').textContent = tr
+      ? 'Telefonundaki "Android System WebView" çok eski (sürüm ' + cv + '). Play Store\'dan Android System WebView ve Chrome\'u güncelle, sonra uygulamayı yeniden aç.'
+      : 'Your phone\'s "Android System WebView" is too old (version ' + cv + '). Update Android System WebView and Chrome in the Play Store, then reopen the app.';
+    document.getElementById('b').textContent = tr ? 'Play Store\'da aç' : 'Open in Play Store';
+    document.getElementById('b').onclick = () => { location.href = WV; };
+  } else {
+    document.getElementById('b').onclick = () => go();
+    window.addEventListener('online', () => go());
+  }
+  function go() { location.replace('https://roningakuen.app/'); }
 </script>
 </body>
 </html>

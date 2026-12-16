@@ -1,5 +1,5 @@
 /* Ronin Gakuen — romajiden kanaya yazma (Japonca klavye gerekmez)
-   - "taberu" → たべる, "kitte" → きって, "konnichiha" → こんにちは, "n'" / "nn" → ん, "-" → ー
+   - "taberu" → たべる, "kitte" → きって, "konnichiha" → こんにちは, "n'" / "nn" → ん (yazarken hemen), "kk" → っk, "-" → ー
    - Hiragana / katakana seçici; BÜYÜK harfle yazılan kısım katakana olur (ör. "KOOHII" → コーヒー)
    - Yalnız Latin harfleri çevrilir: Japonca klavyeyle yazılan kana/kanji olduğu gibi kalır. */
 (function () {
@@ -54,7 +54,8 @@ A.romajiToKana = function (str, final, script) {
       if (nx === "'") { put('ん'); i += 2; continue; }
       if (nx === 'n') { // "nn": ardından ünlü/y gelirse ilk n → ん, ikinci n heceyi başlatır (konnichiha → こんにちは)
         const n3 = (s[i + 2] || '').toLowerCase();
-        if (!n3) { if (final) { put('ん'); i += 2; continue; } out += s.slice(i); break; }
+        // sonda "nn": yazarken de hemen ん olur. Ardından ünlü/y gelirse attachKanaIME ikinci n'yi geri koyar (konnichiha → こんにちは).
+        if (!n3) { put('ん'); i += 2; continue; }
         if (/[aiueoy]/.test(n3)) { put('ん'); i += 1; continue; }
         put('ん'); i += 2; continue;
       }
@@ -120,12 +121,18 @@ A.attachKanaIME = function (input, opt = {}) {
   let composing = false;
   input.addEventListener('compositionstart', () => { composing = true; });
   input.addEventListener('compositionend', () => { composing = false; });
+  // nnAt: yazarken "nn" → ん yapıldıysa ん'den sonraki konum. Hemen ardından ünlü ya da y yazılırsa ikinci n
+  // hecenin başıydı demektir: "こん" + "i" → "こんに" (konnichiha, minna, onna). "nnn" yazan da aynı sonucu alır.
+  let nnAt = -1;
   const conv = final => {
     if (mode === 'off' || composing) return;
     const v = input.value, pos = input.selectionStart == null ? v.length : input.selectionStart;
-    const before = v.slice(0, pos), after = v.slice(pos);
+    let before = v.slice(0, pos); const after = v.slice(pos);
+    if (nnAt > 0 && before.length === nnAt + 1 && /[んン]/.test(before[nnAt - 1]) && /[aiueoy]/i.test(before[nnAt])) before = before.slice(0, nnAt) + (/[A-Z]/.test(before[nnAt]) ? 'N' : 'n') + before.slice(nnAt);
+    nnAt = -1;
     const nb = A.romajiToKana(before, final, mode);
-    if (nb !== before) { input.value = nb + after; try { input.setSelectionRange(nb.length, nb.length); } catch (e) { } }
+    if (!final && /nn$/i.test(before) && /[んン]$/.test(nb)) nnAt = nb.length;
+    if (nb !== v.slice(0, pos)) { input.value = nb + after; try { input.setSelectionRange(nb.length, nb.length); } catch (e) { } }
   };
   // kanji önerileri (yalnız kanji yazılabilen alanlarda: çeviri kutuları)
   let cand = null, sel = -1, cur = { len: 0, list: [] };
@@ -160,6 +167,7 @@ A.attachKanaIME = function (input, opt = {}) {
       if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); e.stopPropagation(); pick(sel); return; }
       if (e.key === 'Escape') { e.preventDefault(); hide(); return; }
     }
+    if (e.key === 'Backspace' || e.key === 'Delete') nnAt = -1;
     if (e.key === 'Enter') conv(true);
   });
   input.form && input.form.addEventListener('submit', () => conv(true), true);

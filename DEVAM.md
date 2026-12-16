@@ -2,6 +2,28 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: şık seçince sayfa kayması (claude/project-thread-t42aj9)
+- `js/engine.js`: cevaptan sonra "Sonraki" düğmesine odak `preventScroll` ile verilir (eskiden telefon sayfayı ~250 px aşağı atıyordu).
+  "Sonraki" satırı (`.s-nextrow.live`, css/layout.css) ekranın altına yapışır; yeni soruda sayfa başa döner.
+- `css/nav.css`: masaüstü/yatay tablet sol menü `100dvh` ve gerçek başlık yüksekliği (`--rg-hh`) ile: adres çubuğu açıkken menünün
+  alt kısmı ekran dışında kalmıyor.
+
+## 16 Aralık: çalışma hatırlatıcıları ve misafir simgesi (claude/project-thread-que5uk, PR 47'nin üstüne)
+- `js/remind.js` (yeni): isteğe bağlı hatırlatıcılar, varsayılan KAPALI. Ayarlar → Bildirimler: aç/kapa, saat, günler, "Tekrar zamanı gelince
+  söyle" (FSRS'e göre unutulmak üzere olan kart sayısı mesaja girer), "Serimi koru" (seri ≥3 ve o gün çalışılmadıysa akşam bir kez),
+  deneme bildirimi, takvime ekle (.ics, eskisi). Günde en fazla 1 hatırlatma + 1 seri uyarısı; o gün çalışıldıysa gelmez;
+  en fazla 7 gün ilerisi kurulur, uygulama açılmazsa kendiliğinden durur. Bugün sayfasında, kişi o gün çalıştıktan sonra bir kez
+  "Yarın da hatırlatayım mı?" kartı (Gerek yok → bir daha sorulmaz). Durum: `A.S.settings.remind` {on,time,days,rev,stk,ask,lastD,lastS}.
+- Android: `@capacitor/local-notifications` 9.0.0 (telefon kendisi zamanlar, sunucu yok). Tam zamanlı alarm izni manifestte kaldırıldı
+  (Play beyanı gerekmesin), POST_NOTIFICATIONS eklendi, bildirim simgesi `res/drawable/ic_stat_rg.xml` (torii). Yeni yerel eklenti olduğu
+  için yeni AAB gerekir (versionCode 6, PR 45 ile aynı yayınlanmamış sürüm). Eski uygulama sürümünde "uygulamayı güncelle" denir.
+- 2. tur (emir: "boğmadan derse çağır"): günlük mesaj öncelik sırası: ara verdiyse "kaldığın yerden" → ≥5 tekrar → sıradaki ders adıyla
+  ("📖 Bugünün dersi hazır: Ders 2.3 …") → genel. Geri çekilme: son çalışmadan bu yana 0–2 gün her gün, 3–6 iki günde bir, 7–13 üç günde bir,
+  14+ hiç (hatırlatıcı açılmadan önceki boşluk sayılmaz, `remind.since`). Akşam bildirimi tek: arkadaş serileri `A.remindHooks.evening`
+  ile aynı mesaja eklenir, veri değişince `A.remindResync()`. Hedef seçimi gibi akışlar `A.remindOffer('19:00')` ile kartı hemen sordurabilir.
+- Web: sekme açıkken bildirim (eski `js/ui.js` remindTick buraya taşındı), sw.js'te notificationclick → #today.
+- Üst çubuk: misafirde turuncu "?" yerine sade kişi simgesi (css/pages.css, `#userchip[href="#login"] .av`).
+
 ## 16 Aralık (3. tur): Premium vaatleri yapıldı, çıkışa kadar herkese açık (claude/project-thread-tbmljm, PR 41'in üstüne)
 - `js/premium.js`: `PREVIEW_ALL = true` → `APP.perk()` herkes için true. Çıkışta false yapılınca bu özellikler yalnız Premium'a kalır.
   Reklamsızlık ve otomatik seri koruma yalnız gerçek Premium'da (değişmedi). Satın alma hâlâ kapalı. Karşılaştırma tablosu güncel;
@@ -84,8 +106,8 @@ Rapor: https://claude.ai/artifact/4Azjnm25PgBZyMkFUL9YdU
 6. Ticari özellikler (kullanıcının ek talimatı):
    - **Premium satın alma geçici olarak kapalı** (`js/premium.js` → `PURCHASES_OPEN = false`). Mevcut Premium hakları korunur
      (Firestore'dan okunur, "Satın alımları geri yükle" çalışır).
-   - **Gerçek reklam yayını yok**: AdMob `test: true` (yalnız Google test reklamları), AdSense ödüllü reklam `rewarded: false`,
-     AdSense görüntülü reklam birimi boş (`slot: ''`). Geçiş reklamı kodu hazır ama kapalı (`interstitialOn: false`).
+   - **16 Ara 2026: gerçek reklamlar açıldı** (bkz. sondaki "Gerçek reklamlar" bölümü). AdSense ödüllü reklam hâlâ `rewarded: false`,
+     AdSense görüntülü reklam birimi boş (`slot: ''`; web'de yalnız otomatik sayfa içi banner).
    - Banner ile alt menü arasında 8 px boşluk (yanlışlıkla dokunmaya karşı). Ders, alıştırma ve sınavda reklam yok.
 7. Test altyapısı: `.github/workflows/android-test.yml` + `tools/android-probe.py`: emülatörde uygulamayı açar, WebView'a bağlanır,
    giriş, kayma ve reklam durumunu ölçer, ekran görüntüsü alır (taslak GitHub Release'e `probe.zip`).
@@ -454,3 +476,25 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
 - Eski ölçüt (toplam yanlış e≥2) hiç azalmadığı için bir öğe bir kez zayıf sayılınca sonsuza kadar listede kalıyordu. Yeni isWeak: en az bir yanlış + (son cevap yanlış ya da FSRS hatırlama < %85 ya da kararlılık < 14 gün); oturunca kendiliğinden düşer. Sıralama: düşük hatırlama, son yanlış, zorluk.
 - Bölüm paneli: A.S.hist (son 60 cevap) ile kana/kelime/kanji/gramer/okuma/dinleme doğruluğu, en zayıf bölüm ve ilgili sayfaya bağlantı.
 - "Neden" sütunu (son cevap yanlış · hatırlama % · yanlış/cevap) ve gelişim satırı (A.S.wkHist, 30 gün; bir hafta önceye göre).
+
+## 2026-12-16 · Başarımlar yenilendi + dostluk serisi uyarısı (dal claude/project-thread-gcmkbz, PR 48'in üstünde)
+- Kutlama kartı yeniden tasarlandı (js/motivation.js A.celebrate, css/achieve.css): kademe renkli madalya (bronz→taç), kategori çipi,
+  "Sıradaki" ilerleme çubuğu, birden çok başarımda tek tek "Sonraki", "Tümünü gör". Hareket azaltma ayarına uyar.
+- Başarımlar sayfası (#achievements, js/nav.js) kategorilere ayrıldı: Başlangıç ve kana, Kanji ve kelime, Tekrar ve desteler,
+  Doğal Japonca, Dersler ve JLPT, Okuma/dinleme, Seri ve alışkanlık, Arkadaşlar. Kategori anahtardan çıkar (A.badgeCat).
+- ~40 yeni başarım (extra2): hiragana/katakana/dakuten/yoon, uzun hafıza (FSRS kararlılığı 30+ gün), temiz masa, deste, kendi kartların,
+  sözlük kâşifi (jm: kelimeler), JLPT sınav tarihi, beş seviye, kusursuz hafta, geri dönüş, hafta sonu, maraton, yoğun gün, keskin zihin,
+  yeni yıl, ilk dost, dost çevresi, dostluk serisi 3/7/30/100. Eski anahtarlar değişmedi.
+- js/friends.js: giriş yapmışsa 6 saatte bir karşılıklı takipleşilen arkadaşları (en fazla 40) okur, A.S.soc'a özet yazar.
+  Akşam bildirimine A.remindHooks.evening ile bağlanır: kaç arkadaş olursa olsun TEK bildirim. Ayar: Bildirimler → Dostluk serilerim.
+
+## Gerçek reklamlar (16 Ara 2026, dal claude/project-thread-ansi1e)
+- `js/ads.js`: AdMob `test: false`, geçiş reklamı açık (`interstitialOn: true`). Yerel kod değişmedi, yeni AAB gerekmez.
+- İlk deneyim reklamsız: yeni kullanıcı ilk dersini/alıştırmasını bitirene ya da ilk açılıştan 24 saat geçene kadar reklam ve
+  Türkiye reklam izni kutusu görmez (`rg-ad-first`, `rg-ad-done` localStorage; sunucuya gitmez).
+- Geçiş reklamı: her 3 bitmiş dersten sonra en fazla bir, aralarında ≥6 dk, günde ≤3, en erken 3. dersten sonra, yalnız sonuç
+  ekranından sakin sayfaya geçerken (`rg-ad-ist-day`). Banner ve web otomatik reklamları yalnız sakin sayfalarda (ALLOW listesi).
+- AdSense paneli: otomatik reklamlarda yalnız sayfa içi banner açık, yer paylaşımlı (alt şerit/tam ekran) kapalı; "Otomatik
+  optimizasyon" 16 Ara'da KAPATILDI (Google'ın deneme için tam ekran biçimleri açmasın). Site onayı: "Hazırlanıyor" (16 Ara).
+- AdMob: AB izin mesajı yayında. Uygulama mağazaya bağlanmadığı için (kapalı test) AdMob sınırlı/az reklam gösterebilir;
+  üretime çıkınca AdMob → Uygulamalar → "Mağazaya bağla".

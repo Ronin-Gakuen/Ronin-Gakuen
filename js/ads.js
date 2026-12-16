@@ -9,8 +9,10 @@
    Web'de AdSense otomatik reklamları da açıktır (RG_ADS.auto): yalnız sayfa içi biçimler, yalnız sakin sayfalarda.
    Android uygulamasında (js/native.js) AdSense hiç yüklenmez (Google, AdSense'in uygulama içinde gösterilmesine izin vermez);
    aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma) ve
-   seyrek bir geçiş reklamı (her 2 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 4 dakika, uygulama açıldıktan
-   ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir sayfaya geçerken).
+   seyrek bir geçiş reklamı (her 3 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 6 dakika, günde en fazla 3,
+   uygulama açıldıktan ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir sayfaya geçerken).
+   İlk deneyim reklamsız (16 Ara): yeni bir kullanıcı ilk dersini/alıştırmasını bitirene kadar ya da ilk açılıştan 24 saat geçene
+   kadar hiç reklam görmez; geçiş reklamı en erken 3. bitmiş dersten sonra gelir.
    AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
@@ -32,8 +34,8 @@
     banner: 'ca-app-pub-5641713458682248/1060453619',   // "Alt banner" (uyarlanabilir banner)
     rewarded: 'ca-app-pub-5641713458682248/1196184986', // "Seri koruma odullu" (reklam izle, serini koru)
     interstitial: 'ca-app-pub-5641713458682248/9389856427', // "Ders arasi gecis": ders/alıştırma bittikten sonra, sonraki sayfaya geçerken
-    interstitialOn: false, // Geçiş reklamı hazır ama kapalı: reklam onayları ve üretim koşulları tamamlanınca true yap
-    test: true,   // true: Google'ın test reklamları (gerçek reklam değildir, gelir getirmez). Kapalı test boyunca açık; uygulama herkese açılınca false yap (uygulama güncellemesi gerekmez)
+    interstitialOn: true, // 16 Ara: gerçek reklamlar açıldı; geçiş reklamı yalnız ders/alıştırma bittikten sonra, seyrek (IST kuralları)
+    test: false,  // true: Google'ın test reklamları (gelir getirmez). 16 Ara'dan beri gerçek reklam (uygulama güncellemesi gerekmez)
   };
   const APP = window.APP || {};
   const NATIVE = !!(window.RG_NATIVE && window.RG_NATIVE.android);
@@ -47,6 +49,20 @@
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
   const CONSENT_KEY = 'rg-ad-consent'; // 'yes' | 'no'
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
+  // İlk deneyim reklamsız: ilk açılış zamanı ve bitirilen ders/alıştırma sayısı (yalnız bu cihazda, sunucuya gitmez)
+  const FIRST_KEY = 'rg-ad-first', DONE_KEY = 'rg-ad-done';
+  const lsNum = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
+  if (!lsNum(FIRST_KEY)) { try { localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) { } }
+  const doneCount = () => lsNum(DONE_KEY);
+  const warm = () => doneCount() >= 1 || Date.now() - (lsNum(FIRST_KEY) || Date.now()) >= 24 * 3600e3;
+  // Ders/alıştırma/sınav oturumu (APP.sess) bitince sayacı artır; geçiş reklamı da bu olayı dinler
+  let sessWas = false;
+  setInterval(() => {
+    const s = !!(APP.sess || window.APP && window.APP.sess);
+    if (!s && sessWas) { try { localStorage.setItem(DONE_KEY, String(doneCount() + 1)); } catch (e) { } window.dispatchEvent(new Event('rg-sess-done')); }
+    if (s && !sessWas) window.dispatchEvent(new Event('rg-sess-start'));
+    sessWas = s;
+  }, 1000);
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   const inTurkey = tz === 'Europe/Istanbul';
 
@@ -55,10 +71,11 @@
 .rg-ad small{display:block;opacity:.55;font-size:11px;margin-bottom:4px}
 .rg-ad a.rg-ad-premium{font-size:12px;opacity:.75}
 html.premium .rg-ad,html.premium #rg-ad-consent{display:none!important}
-#rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--card,#fff);color:inherit;
-border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#rg-ad-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:560px;margin:auto;background:var(--rg-surface,var(--paper,#fff));color:var(--rg-ink,var(--ink,#1a1a1a));
+border:1px solid var(--rg-line-strong,var(--line,#ccc));border-radius:var(--rg-r-lg,12px);padding:14px 16px;box-shadow:0 10px 32px rgba(0,0,0,.28);font-size:14px;line-height:1.5}
+#rg-ad-consent a{color:var(--rg-red-ink,var(--red));text-decoration:underline}
 #rg-ad-consent .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
-body.rg-banner #view{padding-bottom:calc(var(--rg-banner-h,0px) + 8px)}
+body.rg-banner{padding-bottom:calc(var(--rg-banner-off,0px) + var(--rg-banner-h,0px) + 8px)!important}
 body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banner #rg-ad-consent{margin-bottom:var(--rg-banner-h,0px)}`;
   document.head.appendChild(style);
   if (NATIVE) { nativeAds(); return; }
@@ -115,6 +132,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     if (APP.sess) return false; // alıştırma / sınav oturumu
     if (page() === 'premium') return false;
     if (document.body.classList.contains('authscreen')) return false;
+    if (!warm()) return false; // ilk ders bitene ya da 24 saat geçene kadar reklam yok
     return ALLOW.has(page());
   }
 
@@ -129,7 +147,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     const box = document.createElement('div');
     box.className = 'rg-ad';
     box.dataset.page = page();
-    box.innerHTML = `<small>${T('Reklam', 'Advertisement')} · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a></small>`
+    box.innerHTML = `<small>${T('Reklam', 'Advertisement')}${APP.buyOpen && !APP.buyOpen() ? '' : ` · <a class="rg-ad-premium" href="#premium">${T('Reklamları kaldır', 'Remove ads')}</a>`}</small>`
       + `<ins class="adsbygoogle" style="display:block" data-ad-client="${RG_ADS.client}" data-ad-slot="${RG_ADS.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     view.appendChild(box);
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
@@ -139,14 +157,18 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   function askConsent() {
     if (document.documentElement.classList.contains('premium') || (!NATIVE && !webInventory)) return;
     if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
+    if (!warm()) { if (!askConsent.w) { askConsent.w = 1; window.addEventListener('rg-sess-done', () => setTimeout(askConsent, 1500)); } return; } // ilk deneyim sırasında sorma
+    // Karşılama turu, bir pencere ya da güncelleme ekranı açıkken üstüne binmesin: kapanınca sorulur
+    if (document.querySelector('#tour, #modal:not([hidden]), [aria-modal="true"], body > .celebrate')) { clearTimeout(askConsent.t); askConsent.t = setTimeout(askConsent, 3000); return; }
     const d = document.createElement('div');
     d.id = 'rg-ad-consent';
     d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', T('Reklam izni', 'Ad consent'));
     d.innerHTML = `<div>${T(
       'Ronin Gakuen\'i ücretsiz tutmak için reklam gösteriyoruz. Google, ilgi alanlarına göre reklam göstermek için çerez kullanabilir. İzin vermezsen yine reklam görürsün ama kişiselleştirilmez.',
       'We show ads to keep Ronin Gakuen free. Google may use cookies to show ads based on your interests. If you decline, you will still see ads, but not personalized ones.')}
       <a href="privacy.html" target="_blank" rel="noopener">${T('Gizlilik politikası', 'Privacy policy')}</a></div>
-      <div class="b"><button class="btn" data-c="no">${T('Kişiselleştirme', 'Don\'t personalize')}</button><button class="btn pri" data-c="yes">${T('İzin ver', 'Allow')}</button></div>`;
+      <div class="b"><button class="btn" data-c="no">${T('Kişiselleştirilmesin', 'Don\'t personalize')}</button><button class="btn pri" data-c="yes">${T('İzin ver', 'Allow')}</button></div>`;
     d.addEventListener('click', e => {
       const c = e.target.closest('button[data-c]');
       if (!c) return;
@@ -234,9 +256,10 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       if (!(await init())) return;
       const m = navH() + (navH() ? 8 : 0); // alt menüyle banner arasında boşluk: yanlışlıkla reklama dokunulmasın
       if (state === 'shown' && m === margin) return;
-      if (state === 'hidden' && m === margin) { state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
+      if (state === 'hidden' && m === margin) { root.style.setProperty('--rg-banner-off', m + 'px'); state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
       if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); }
       state = 'shown'; margin = m;
+      root.style.setProperty('--rg-banner-off', m + 'px'); // sayfanın en altı (geri bildirim satırı dahil) banner'ın altında kalmasın
       await AD.showBanner({ adId: RG_ADMOB.banner, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: m, npa: npa(), isTesting: !!RG_ADMOB.test });
     }
     function removeAll() { chain = chain.then(async () => { if (state !== 'none') { state = 'none'; setH(0); await AD.removeBanner(); } }).catch(() => { }); }
@@ -266,9 +289,13 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       };
     }
     /* Geçiş reklamı: doğal mola anında (bir ders/alıştırma bitip sonuç ekranından çıkılırken). Ders sırasında hiç gösterilmez. */
-    const IST = { every: 2, gapMs: 4 * 60e3, firstAfterMs: 3 * 60e3 };
-    let lastIst = Date.now() - IST.gapMs + IST.firstAfterMs, finished = 0, wasSess = false, istReady = false, istWant = false, istLoading = false;
-    const istDue = n => n % IST.every === 0 && Date.now() - lastIst >= IST.gapMs;
+    const IST = { every: 3, gapMs: 6 * 60e3, firstAfterMs: 3 * 60e3, perDay: 3, minDone: 3 };
+    const IST_DAY = 'rg-ad-ist-day';
+    const today = () => new Date().toDateString();
+    const istToday = () => { try { const d = JSON.parse(localStorage.getItem(IST_DAY) || '{}'); return d.d === today() ? d.n || 0 : 0; } catch (e) { return 0; } };
+    const istCount = () => { try { localStorage.setItem(IST_DAY, JSON.stringify({ d: today(), n: istToday() + 1 })); } catch (e) { } };
+    let lastIst = Date.now() - IST.gapMs + IST.firstAfterMs, finished = 0, istReady = false, istWant = false, istLoading = false;
+    const istDue = n => n % IST.every === 0 && doneCount() >= IST.minDone && istToday() < IST.perDay && Date.now() - lastIst >= IST.gapMs;
     async function prepIst() {
       if (istReady || istLoading || !RG_ADMOB.interstitialOn || !unit(RG_ADMOB.interstitial) || premium()) return;
       istLoading = true;
@@ -277,7 +304,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     }
     function maybeIst() {
       if (!istWant || !istReady || premium() || APP.sess || overlay() || !allowedNow()) return;
-      istWant = false; istReady = false; lastIst = Date.now();
+      istWant = false; istReady = false; lastIst = Date.now(); istCount();
       chain = chain.then(async () => {
         if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
         let end; const done = new Promise(r => { end = r; setTimeout(r, 120e3); });
@@ -287,12 +314,8 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         hs.forEach(h => Promise.resolve(h).then(x => x.remove()).catch(() => { }));
       }).catch(() => { }).then(() => setTimeout(place, 300));
     }
-    setInterval(() => {
-      const s = !!APP.sess;
-      if (s && !wasSess && istDue(finished + 1)) prepIst();        // ders başladı: gerekirse reklamı önceden yükle
-      if (!s && wasSess) { finished++; if (istDue(finished)) { istWant = true; prepIst(); setTimeout(maybeIst, 700); } }
-      wasSess = s;
-    }, 1000);
+    window.addEventListener('rg-sess-start', () => { if (istDue(finished + 1)) prepIst(); }); // ders başladı: gerekirse reklamı önceden yükle
+    window.addEventListener('rg-sess-done', () => { finished++; if (istDue(finished)) { istWant = true; prepIst(); setTimeout(maybeIst, 700); } });
     window.addEventListener('hashchange', () => setTimeout(maybeIst, 400));
 
     APP.ads = { offerRewarded };

@@ -122,39 +122,7 @@ views.hub = L => {
 views.hubBind = L => { if (window.matchMedia && matchMedia('(min-width:900px)').matches) $$('#view details.wkgrp').forEach(d => { d.open = true; }); const b = $('#h-due'); if (b) b.onclick = () => A.startSession(sample(A.dueIds().filter(id => ITEM[id].lv === L), 30).map(id => A.qFor(id)), { title: `${L} ${T('tekrar', 'review')}`, back: '#lv-' + lo(L) }); };
 
 
-/* ================= BUGÜN (N4–N1 aktif seviye) ================= */
-views.today = L => {
-  const D = JD.lv[L], s = lvS(L), p = levelProgress(L), lg = A.dayLog();
-  const due = A.dueIds().filter(id => ITEM[id].lv === L);
-  const next = D.lesOrder.find(id => !(s.les[id] && s.les[id].p >= 80));
-  const newW = D.vocab.filter(v => !A.S.items[v.id] && !/〜/.test(v.w)).length;
-  const nextL = D.listen.find(d => !s.ls[d.id]), nextR = D.read.find(r => !s.rd[r.id]);
-  const goal = A.S.settings.minutes || 30, mins = Math.round((lg.s || 0) / 60);
-  const tasks = [
-    due.length ? { k: 'due', t: T(`Tekrarlar: ${due.length} öğe`, `Reviews: ${due.length}`), m: Math.max(2, Math.round(Math.min(due.length, 40) * 0.2)), why: T('Unutmadan önce hatırlamak, öğrenmeyi en çok güçlendiren adımdır.', 'Retrieval before forgetting builds memory.') } : null,
-    next ? { k: 'les', t: `${T('Ders', 'Lesson')}: ${D.les[next].title}`, m: +D.les[next].mins || 15, href: `#lv-${lo(L)}-lesson-${next}`, why: T('Günde bir yeni dilbilgisi kalıbı yeterli.', 'One new pattern a day is enough.') } : null,
-    newW ? { k: 'new', t: T('10 yeni kelime', '10 new words'), m: 7, why: T('Kartları çevir, ardından kısa sınav.', 'Cards, then a short quiz.') } : null,
-    nextL ? { k: 'ls', t: `${T('Dinleme', 'Listening')}: ${nextL.title}`, m: 8, href: `#lv-${lo(L)}-listening-${nextL.id}` } : null,
-    nextR ? { k: 'rd', t: `${T('Okuma', 'Reading')}: ${nextR.title}`, m: 8, href: `#lv-${lo(L)}-reading-${nextR.id}` } : null
-  ].filter(Boolean);
-  { let cum = 0; const g = A.S.settings.minutes || 30; tasks.forEach((t, k) => { cum += t.m; if (k > 0 && cum > g + 5) t.opt = true; }); }
-  const total = tasks.filter(t => !t.opt).reduce((a, t) => a + t.m, 0);
-  const doneToday = mins >= goal && !due.length;
-  return `<section class="hero"><div><div class="lvl-tag">JLPT ${L} · ${T('aktif seviye', 'active level')}</div><h2>${next ? `${T('Bugün', 'Today')}: ${esc(D.les[next].title)}` : T('Bugün', 'Today')}</h2>
-   <p class="lead">${T('Tahmini toplam', 'Estimated total')} ~${total} ${T('dk', 'min')} · ${T('bugün çalışılan', 'studied today')} ${mins} ${T('dk', 'min')} / ${T('hedef', 'goal')} ${goal} ${T('dk', 'min')}</p></div>
-   <div class="ring" style="--p:${p.pct}"><b>%${p.pct}</b><span>${L} ${T('tamamlandı', 'complete')}</span></div></section>
-  <h3>${T('Günün programı', "Today's plan")} · ${goal} ${T('dakika', 'minutes')}</h3>
-  <ol class="blocks">${tasks.map(t => `<li class="${t.opt ? 'optional' : ''}"><span class="bmin">${t.m} ${T('dk', 'min')}</span><div class="btxt"><b>${esc(t.t)}</b><span class="muted">${t.why ? esc(t.why) : ''}${t.opt ? (t.why ? ' · ' : '') + T('isteğe bağlı (vakit kalırsa)', 'optional (if you have time)') : ''}</span></div><span class="bact">${t.href ? `<a class="btn sm pri" href="${t.href}">${T('Başla', 'Start')}</a>` : `<button class="btn sm pri" data-task="${t.k}">${T('Başla', 'Start')}</button>`}</span></li>`).join('') || `<li><div class="btxt">${T('Bu seviyede bekleyen iş yok.', 'Nothing pending.')}</div></li>`}</ol>
-  ${A.statusHtml ? A.statusHtml(L) : ''}
-  <div class="card"><b>${L} ${T('ilerlemesi', 'progress')} %${p.pct}</b>${bar(p.pct)}<p class="muted sm">${statLine(p)}</p><a class="btn sm" href="#lv-${lo(L)}">${T('Seviye merkezi', 'Level hub')}</a> <button class="btn sm" type="button" data-act="lvpick">${T('Seviye değiştir', 'Change level')}</button></div>`;
-};
-views.todayBind = L => {
-  const D = JD.lv[L], back = '#today';
-  $$('[data-task]').forEach(b => b.onclick = () => {
-    if (b.dataset.task === 'due') A.startSession(A.dueIds().filter(id => ITEM[id].lv === L).slice(0, 40).map(id => ITEM[id].kind === 'word' ? wordQ(id, 'mix') : A.qFor(id)), { title: T('Tekrar', 'Review'), back });
-    if (b.dataset.task === 'new') { const ids = D.vocab.filter(v => !A.S.items[v.id] && !/〜/.test(v.w)).slice(0, 10).map(v => v.id); flash(L, ids, T('Yeni kelimeler', 'New words'), true); }
-  });
-};
+/* Bugün (N4–N1 aktif seviye): views.today / views.todayBind js/hub.js'te atanır */
 
 /* ================= GRAMER DERSİ (12 bölüm) ================= */
 const KIND = { olumlu: '＋', olumsuz: '－', soru: '？', 'günlük': '〜', resmî: '敬', resmi: '敬' };
@@ -358,7 +326,7 @@ views.kelimeBind = L => {
 // kelimedeki kanjiler: kısa anlamlarıyla (kelimeyi tek başına öğretirken yardımcı)
 const kanjiChipsW = w => { const ks = [...new Set([...String(w || '')].filter(c => /[一-鿿]/.test(c)))].map(c => ITEM['kj:' + c]).filter(Boolean); return ks.length ? `<div class="wc-kc">${ks.map(k => `<span><b class="jp" lang="ja">${esc(k.ch)}</b> ${esc(String(k.tr || '').split(/[;,]/)[0])}</span>`).join('')}</div>` : ''; };
 // N5 kelime sekmesi de N4–N1 ile aynı düzeni kullanır
-if (V.kelime) { V.kelime = { html: () => views.kelime('N5'), bind: () => views.kelimeBind('N5') }; }
+V.kelime = { html: () => views.kelime('N5'), bind: () => views.kelimeBind('N5') };
 
 /* ---------- kartlar: çevir, kendini değerlendir → SRS ---------- */
 function flash(L, ids, title, thenQuiz) {
@@ -766,7 +734,7 @@ A.badges = function () {
 A.applyTheme = () => applyTheme();
 function applyTheme() { const t = A.S.settings.theme || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
   // Durum çubuğu rengi (theme-color) seçili temaya uysun: açık #ffffff, koyu #0e1320; 'auto' sistem temasını izler.
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => { const light = (m.dataset.media ??= m.getAttribute('media') || '').includes('light'); if (t === 'auto') m.setAttribute('media', m.dataset.media); else { m.removeAttribute('media'); m.setAttribute('content', t === 'dark' ? '#0e1320' : '#ffffff'); } if (t === 'auto') m.setAttribute('content', light ? '#ffffff' : '#0e1320'); }); }
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.dataset.media == null) m.dataset.media = m.getAttribute('media') || ''; const light = m.dataset.media.includes('light'); if (t === 'auto') m.setAttribute('media', m.dataset.media); else { m.removeAttribute('media'); m.setAttribute('content', t === 'dark' ? '#0e1320' : '#ffffff'); } if (t === 'auto') m.setAttribute('content', light ? '#ffffff' : '#0e1320'); }); }
 A.applyTheme = applyTheme;
 const NAV_EN = { rehber: 'Guide', bugun: 'Today', yol: 'Journey', program: 'Plan', dersler: 'Lessons', kana: 'Kana', kanji: 'Kanji', kelime: 'Words', okuma: 'Reading', dinleme: 'Listening', sinavlar: 'Exams', ilerleme: 'Progress', seviyeler: 'Levels', ayarlar: 'Settings' };
 const navTr = {};
@@ -777,25 +745,7 @@ function applyUi() {
   A.uiPack = pk;
 }
 A.applyUi = applyUi;
-if (V.ayarlar) {
-  const ah = V.ayarlar.html, ab = V.ayarlar.bind;
-  V.ayarlar.html = function (a) {
-    const t = A.S.settings.theme || 'auto', u = A.S.settings.ui || 'tr';
-    return `<div class="card"><h3>${T('Görünüm ve dil', 'Appearance and language')}</h3>
-     <div class="row"><label>${T('Tema', 'Theme')} <select id="st-theme"><option value="auto" ${t === 'auto' ? 'selected' : ''}>${T('Sistem', 'System')}</option><option value="light" ${t === 'light' ? 'selected' : ''}>${T('Açık', 'Light')}</option><option value="dark" ${t === 'dark' ? 'selected' : ''}>${T('Koyu', 'Dark')}</option></select></label>
-     <label>${T('Arayüz dili', 'Interface language')} <select id="st-ui" data-noi18n>${Object.entries((window.JD && JD.i18n) || { tr: { name: 'Türkçe' }, en: { name: 'English' } }).filter(([k]) => k === 'tr' || k === 'en').map(([k, p]) => `<option value="${k}" ${u === k ? 'selected' : ''}>${p.name}</option>`).join('')}</select></label></div>
-     <p class="muted sm">${T('Tema: "Sistem" cihazının açık/koyu ayarını izler. Arayüz dili değişince sayfa yeniden yüklenir; ilerlemen etkilenmez.', 'Theme: "System" follows your device. Changing the language reloads the page; your progress is kept.')}</p>
-     <div class="row"><label>${T('Öğrenildi sayılması için gereken pekiştirme', 'Reinforcements needed to count as learned')} <select id="st-mg">${[5, 10, 20].map(n => `<option ${A.masteryGoal() === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-     <p class="muted sm">${T('Her doğru cevap 1 puan (aynı gün en fazla 2), yanlış cevap −2. Hedefe ulaşınca kanji/kelime %100 olur ve "öğrenildi" sayılır.', 'Each correct answer +1 (max 2/day), wrong −2.')}</p>
-     <p class="muted sm">${T('Arayüz dili şimdilik Türkçe ya da İngilizce olabilir. İngilizce seçilince menü, düğmeler, ayarlar, oturum ve sonuç ekranları, kelime ve kanji anlamları İngilizceye geçer; ders anlatımları, ders ve gün başlıkları ile örnek cümle çevirileri şimdilik Türkçe kalır. Başka diller hazırlanıyor.', 'The interface can be Turkish or English for now. In English the menu, buttons, settings, session and result screens, and word and kanji meanings are in English; lesson explanations, lesson and day titles and example translations are still in Turkish. More languages are in preparation.')}</p></div>${ah.call(this, a)}`;
-  };
-  V.ayarlar.bind = function (a) {
-    ab && ab.call(this, a);
-    $('#st-theme').onchange = e => { A.S.settings.theme = e.target.value; A.save(); applyTheme(); };
-    $('#st-mg').onchange = e => { A.S.settings.masteryGoal = +e.target.value; A.save(); A.toast(T('Kaydedildi', 'Saved')); };
-    $('#st-ui').onchange = e => { A.S.settings.ui = e.target.value; try { localStorage.setItem('rg-ui', e.target.value); } catch (er) { } A.save(); location.reload(); };
-  };
-}
+// Ayarlar sayfası (tema, arayüz dili, pekiştirme hedefi): js/settings.js
 
 applyTheme(); applyUi(); autoload();
 // aynı adrese tekrar tıklanınca da sayfayı yenile (ör. oturum/kart ekranından menüye dönüş)
