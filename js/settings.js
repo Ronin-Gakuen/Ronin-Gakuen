@@ -12,7 +12,7 @@ const sel = (id, opts, cur, attr) => `<select id="${id}" ${attr || ''}>${opts.ma
 // Ayarlar 10 kategoride (2026-12-15 talimatı, bölüm 6). Her denetim gerçekten bir şeyi değiştirir; başka sayfada yaşayan
 // ayarlar (profil görünürlüğü, sıralamada görünme, hesap silme) kopyalanmaz, oraya bağlantı verilir.
 const CATS = () => [
-  ['hesap', '👤', T('Hesap', 'Account')], ['gorunum', '🎨', T('Görünüm', 'Appearance')], ['ogrenme', '📚', T('Öğrenme tercihleri', 'Learning')],
+  ['hesap', '👤', T('Hesap', 'Account')], ['veriler', '💾', T('Verilerim', 'My data')], ['gorunum', '🎨', T('Görünüm', 'Appearance')], ['ogrenme', '📚', T('Öğrenme tercihleri', 'Learning')],
   ['ses', '🔊', T('Ses', 'Sound')], ['bildirim', '🔔', T('Bildirimler', 'Notifications')], ['gizlilik', '🔒', T('Gizlilik', 'Privacy')],
   ['erisim', '♿', T('Erişilebilirlik', 'Accessibility')], ['dil', '🌐', T('Dil', 'Language')], ['reklam', '📢', T('Reklam ve gizlilik tercihleri', 'Ads and privacy choices')],
   ['hakkinda', 'ℹ️', T('Hakkında', 'About')]
@@ -37,11 +37,13 @@ V.ayarlar = {
       <p class="lead">${T('Değişiklikler hemen uygulanır ve bu cihazda saklanır; giriş yaptıysan hesabına da eşitlenir.', 'Changes apply immediately and are saved on this device; if you are signed in they also sync to your account.')}</p></div></section>
     <div class="st-wrap">${nav}<div class="st-body">
     ${sec('hesap', `${acc ? row(`☁️ ${esc((prof && prof.username) || T('Hesabın', 'Your account'))}`, `<a class="btn sm" href="#account">${T('Hesabım', 'My account')}</a>`, T('İlerlemen hesabına kaydediliyor. Şifre, e-posta ve hesap silme Hesabım sayfasında.', 'Your progress is saved to your account. Password, email and account deletion are on the My account page.'))
-            : row(T('Misafir olarak kullanıyorsun', 'You are using it as a guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}
-      <div class="set-row col"><span><b>${T('Yedek', 'Backup')}</b><small>${lastB ? T(`Son yedek: ${esc(lastB)}`, `Last backup: ${esc(lastB)}`) : T('Henüz yedek almadın.', 'No backup yet.')} ${T('Yedek, tüm ilerlemeni tek bir dosyada saklar.', 'A backup keeps all your progress in one file.')}</small></span>
+            : row(T('Misafir olarak kullanıyorsun', 'You are using it as a guest'), `<a class="btn sm pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`, T('İlerlemen yalnızca bu tarayıcıda. Kaybetmemek için giriş yap ya da yedek al.', 'Progress is only in this browser. Sign in or back up so you don\'t lose it.'))}`)}
+    ${sec('veriler', `<div class="set-row col"><span><b>${T('Yedek', 'Backup')}</b><small>${lastB ? T(`Son yedek: ${esc(lastB)}`, `Last backup: ${esc(lastB)}`) : T('Henüz yedek almadın.', 'No backup yet.')} ${T('Yedek, tüm ilerlemeni tek bir dosyada saklar.', 'A backup keeps all your progress in one file.')}</small></span>
         <div class="row"><button class="btn sm" id="st-exp">⬇ ${T('Yedek indir', 'Download backup')}</button><label class="btn sm" for="st-impf" tabindex="0" role="button">⬆ ${T('Yedekten yükle', 'Restore backup')}</label><input type="file" id="st-impf" accept=".json,application/json" hidden></div></div>
-      <details class="set-more danger"><summary>${T('Bu cihazdaki tüm ilerlemeyi sıfırla', 'Reset all progress on this device')}</summary><p class="muted sm">${T('Önce yedek indir. Sıfırlamadan önceki durum bu tarayıcıda bir kopya olarak saklanır. Onay için SIFIRLA yaz.', 'Download a backup first. The previous state is kept as a copy in this browser. Type RESET to confirm.')}</p>
-        <div class="row"><input type="text" id="st-rst-t" style="max-width:180px" autocomplete="off" aria-label="${T('Onay', 'Confirm')}"><button class="btn sm" id="st-rst" disabled>${T('Sıfırla', 'Reset')}</button></div></details>`)}
+      <div class="set-row col st-wipe"><span><b>${T('Tüm ilerlememi sil', 'Delete all my progress')}</b><small>${acc
+          ? T('Öğrendiğin kelime ve kanjiler, dersler, sınav sonuçları, seri ve çalışma geçmişi silinir. Hesabındaki kayıt da silinir; diğer cihazlarında da sıfırlanır. <b>Geri getirilemez.</b>', 'Your learned words and kanji, lessons, exam results, streak and study history are deleted. The copy in your account is deleted too, so your other devices reset as well. <b>This cannot be undone.</b>')
+          : T('Öğrendiğin kelime ve kanjiler, dersler, sınav sonuçları, seri ve çalışma geçmişi bu cihazdan silinir. <b>Geri getirilemez.</b>', 'Your learned words and kanji, lessons, exam results, streak and study history are deleted from this device. <b>This cannot be undone.</b>')}</small></span>
+        <div class="row"><button class="btn sm danger" id="st-wipe">🗑 ${T('İlerlemeyi sil…', 'Delete progress…')}</button></div></div>`, T('Yedek dosyası tüm ilerlemeni saklar; silmeden ya da cihaz değiştirmeden önce indir.', 'A backup file keeps all your progress; download one before deleting or switching devices.'))}
     ${sec('gorunum', `${row(T('Tema', 'Theme'), sel('st-theme', [['auto', T('Sistem', 'System')], ['light', T('Açık', 'Light')], ['dark', T('Koyu', 'Dark')]], s.theme || 'auto'))}
       ${row(T('Yazı boyutu', 'Text size'), sel('st-fs', [[90, T('Küçük', 'Small')], [100, T('Normal', 'Normal')], [115, T('Büyük', 'Large')], [130, T('Çok büyük', 'Extra large')]], s.fs || 100), T('Tüm uygulamadaki yazıları büyütür.', 'Scales text across the app.'))}
       ${sw('st-cel', s.celebrate !== false, T('Kutlama ekranları', 'Celebration screens'), T('Yeni başarım ya da unvan kazanınca', 'When you earn a badge or title'))}`)}
@@ -158,15 +160,35 @@ V.ayarlar = {
     $('#st-hc').onchange = e => { S.hc = e.target.checked; A.save(); A.applyLook && A.applyLook(); };
     const dg = $('#dgo'); if (dg) dg.onclick = () => { const lv = A.lv(); lv.cur = +$('#dsel').value; lv.days[lv.cur] = lv.days[lv.cur] || { start: today(), b: {} }; A.save(); A.toast(T('Program günü değişti', 'Plan day changed')); location.hash = '#today'; };
     $('#st-keys').onclick = () => A.showKeys && A.showKeys();
-    const word = T('SIFIRLA', 'RESET');
-    $('#st-rst-t').oninput = e => { $('#st-rst').disabled = e.target.value.trim().toUpperCase() !== word; };
-    $('#st-rst').onclick = () => {
-      if ($('#st-rst-t').value.trim().toUpperCase() !== word) return;
-      const keep = { ui: S.ui, theme: S.theme, fs: S.fs };
-      const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
-      try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
-      localStorage.setItem(K, JSON.stringify({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5' }, keep), items: {}, log: {}, tests: [], lv: {} }));
-      location.hash = '#today'; location.reload();
+    // tüm ilerlemeyi silme: ayrı onay penceresi, "anlıyorum" kutusu + SİL yazma; giriş yapmışsa hesaptaki kayıt da silinir
+    $('#st-wipe').onclick = () => {
+      const signed = !!(A.account && A.account.user), word = T('SİL', 'DELETE');
+      const ok = v => String(v || '').trim().toLocaleUpperCase('tr').replace(/I/g, 'İ') === word.replace(/I/g, 'İ'); // "sil", "SIL", "SİL" hepsi geçer
+      A.modal(`<div class="st-wipe-m"><h3>⚠️ ${T('Tüm ilerlemen kalıcı olarak silinecek', 'All your progress will be permanently deleted')}</h3>
+        <p>${T('Şunlar silinir:', 'This deletes:')}</p>
+        <ul class="sm"><li>${T('öğrendiğin kelime ve kanjiler, tekrar takvimi', 'learned words and kanji, review schedule')}</li><li>${T('geçtiğin dersler ve sınav sonuçları', 'passed lessons and exam results')}</li><li>${T('serin ve çalışma geçmişin', 'your streak and study history')}</li></ul>
+        <p class="st-wipe-warn"><b>${T('Bu işlem geri alınamaz.', 'This cannot be undone.')}</b> ${signed ? T('Hesabındaki kayıt da silinir; diğer cihazların da sıfırlanır. Hesabın silinmez.', 'The copy in your account is deleted too and your other devices reset. Your account itself is not deleted.') : T('Silinen ilerleme geri getirilemez; ancak önceden indirdiğin bir yedek dosyasıyla geri yüklenebilir.', 'Deleted progress cannot be recovered, except from a backup file you downloaded beforehand.')}</p>
+        <div class="row"><button class="btn sm" id="wp-exp">⬇ ${T('Önce yedek indir', 'Download a backup first')}</button></div>
+        <label class="chk"><input type="checkbox" id="wp-ack"> ${T('Bunun geri alınamayacağını anlıyorum.', 'I understand this cannot be undone.')}</label>
+        <label class="st-wipe-type"><span>${T(`Onaylamak için <b>${word}</b> yaz`, `Type <b>${word}</b> to confirm`)}</span><input type="text" id="wp-t" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <div class="row st-wipe-act"><button class="btn" id="wp-no">${T('Vazgeç', 'Cancel')}</button><button class="btn danger-solid" id="wp-go" disabled>🗑 ${T('Kalıcı olarak sil', 'Delete permanently')}</button></div></div>`);
+      const m = document.getElementById('modal'), q = s => m.querySelector(s);
+      const upd = () => { q('#wp-go').disabled = !(q('#wp-ack').checked && ok(q('#wp-t').value)); };
+      q('#wp-ack').onchange = upd; q('#wp-t').oninput = upd;
+      q('#wp-exp').onclick = () => $('#st-exp').click();
+      q('#wp-no').onclick = () => q('.mclose').click();
+      q('#wp-no').focus();
+      q('#wp-go').onclick = async () => {
+        if (q('#wp-go').disabled) return;
+        q('#wp-go').disabled = true;
+        const K = (A.storeKey && A.storeKey()) || 'jpn-defter-v1';
+        try { localStorage.setItem(K + '-onceki', localStorage.getItem(K) || ''); } catch (e) { }
+        // bellekteki durum da boşaltılır ve A.save() yeni zaman damgası verir: sayfa kapanırken eski ilerleme geri yazılamaz,
+        // açılışta buluttaki eski kopya geri gelmez, giriş yapmışsa boş durum hesaba da yazılır
+        A.S = A.migrate({ v: 2, settings: Object.assign({ minutes: 30, furigana: true, level: 'N5', levelAt: Date.now() }, { ui: S.ui, theme: S.theme, fs: S.fs }), items: {}, log: {}, tests: [], lv: {} });
+        A.save(); try { await A.flushNow(); } catch (e) { }
+        location.hash = '#today'; location.reload();
+      };
     };
   }
 };
