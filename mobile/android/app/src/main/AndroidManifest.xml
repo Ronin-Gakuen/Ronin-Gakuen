@@ -61,6 +61,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/rg_widget_word_info" />
         </receiver>
+        <receiver
+            android:name=".RGKanjiWidget"
+            android:label="@string/rg_widget_kanji_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rg_widget_kanji_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

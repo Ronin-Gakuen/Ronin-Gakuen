@@ -6,4 +6,6 @@
     <string name="rg_widget_word_desc">Her gün yeni bir Japonca kelime: okunuşu ve anlamıyla.</string>
     <!-- MainActivity: WebView bir dakikada üç kez kapanırsa -->
     <string name="rg_low_memory">Telefonun belleği yetmedi. Diğer uygulamaları kapatıp Ronin Gakuen\'i yeniden aç.</string>
+    <string name="rg_widget_kanji_name">Günün kanjisi</string>
+    <string name="rg_widget_kanji_desc">Her gün yeni bir kanji: anlamı, on ve kun okunuşları ve geçtiği bir kelime.</string>
 </resources>

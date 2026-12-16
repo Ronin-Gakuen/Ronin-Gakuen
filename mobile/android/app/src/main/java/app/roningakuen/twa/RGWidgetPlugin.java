@@ -14,7 +14,7 @@ import org.json.JSONObject;
 /**
  * Site (js/widget.js) ile ana ekran widget'ları arasındaki köprü.
  * update({ data }) → veriyi saklar ve widget'ları yeniden çizer; info() → kaç widget ekli, sabitleme destekleniyor mu;
- * pin({ kind: 'today' | 'word' }) → Android'in "Ana ekrana ekle" penceresini açar (Android 8+, başlatıcı destekliyorsa).
+ * pin({ kind: 'today' | 'word' | 'kanji' }) → Android'in "Ana ekrana ekle" penceresini açar (Android 8+, başlatıcı destekliyorsa).
  */
 @CapacitorPlugin(name = "RGWidget")
 public class RGWidgetPlugin extends Plugin {
@@ -59,7 +59,8 @@ public class RGWidgetPlugin extends Plugin {
             call.resolve(r);
             return;
         }
-        Class<?> cls = "word".equals(call.getString("kind")) ? RGWordWidget.class : RGTodayWidget.class;
+        String kind = call.getString("kind", "today");
+        Class<?> cls = "word".equals(kind) ? RGWordWidget.class : "kanji".equals(kind) ? RGKanjiWidget.class : RGTodayWidget.class;
         boolean ok = m.requestPinAppWidget(new ComponentName(c, cls), null, null);
         JSObject r = new JSObject();
         r.put("ok", ok);

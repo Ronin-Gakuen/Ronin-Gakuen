@@ -2,8 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/rg_widget_word_desc"
     android:initialLayout="@layout/rg_widget_word_wide"
-    android:previewLayout="@layout/rg_widget_word_wide"
-    android:previewImage="@drawable/rg_kitsu_cheer"
+    android:previewImage="@drawable/rg_widget_preview_word"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
@@ -12,4 +11,4 @@
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen|keyguard" />
