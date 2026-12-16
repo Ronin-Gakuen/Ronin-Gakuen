@@ -420,8 +420,11 @@ function natBar() {
     <p class="sm muted" style="margin:4px 0 0">${v.next ? T(`${nlName(v.next)} seviyesine ${f(v.next[0] - v.n)} kelime kaldı`, `${f(v.next[0] - v.n)} words to ${nlName(v.next)}`) : T('En üst seviyedesin. Tebrikler!', 'Top level reached. Well done!')}</p><details class="rg-nlv-how sm muted"><summary>${T('Nasıl sayılır?', 'How is it counted?')}</summary>${T('Bir kelime, tekrarlarda en az 7 gün aklında kalınca ya da ustalığı %100 olunca kalıcı sayılır. Derslerdeki JLPT kelimeleri de, destelerindeki sözlük kelimeleri de sayılır. Seviyeler: Başlangıç 500, Temel 1.000, Orta 2.000, İleri 5.000, Akıcı 10.000 kelime.', 'A word counts once it stays in memory 7+ days or reaches 100% mastery. Lesson (JLPT) words and dictionary words in your decks both count. Levels: Beginner 500, Basic 1,000, Intermediate 2,000, Advanced 5,000, Fluent 10,000.')}</details></div>`;
 }
 if (A.badges) { const b0 = A.badges; A.badges = function () { const l = b0.apply(this, arguments); try { const n = A.natKnown(); return l.concat(NLV.map(x => ({ key: 'nat' + x[0], icon: x[3], name: T(`Doğal Japonca: ${x[1]}`, `Natural Japanese: ${x[2]}`), desc: T(`${x[0].toLocaleString('tr')} kelimeyi kalıcı öğren`, `Learn ${x[0]} words for good`), ok: n >= x[0] }))); } catch (e) { return l; } }; }
+const firstLessonDone = () => Object.values(A.S.lv || {}).some(l => Object.values((l && l.les) || {}).some(x => x && (x.pass || x.p >= 80)));
 function natCard() {
-  if (!asked() && A.S.tourSeen) return goalCard();
+  // Karar 8: yeni gelen Bugün'de tek ana düğme görsün. Hedef sorusu ilk ders geçilene kadar ve turun görüldüğü gün çıkmaz
+  // (turu atlayana aynı gün ikinci kez sorulmasın).
+  if (!asked() && A.S.tourSeen) return (firstLessonDone() && A.S.onb !== today()) ? goalCard() : '';
   if (goal() === 'jlpt') return '';
   const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
   let body;
@@ -429,7 +432,7 @@ function natCard() {
   if (nd.length) {
     const rows = nd.slice(0, 3).map(d => { const st = deckStats(d), n = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="btn sm ${n ? 'pri' : ''}" data-natdeck="${esc(d.id)}">${esc(d.name.replace(/^(Doğal|Natural) · /, ''))}${n ? ` · ${n}` : ' ✓'}</button>`; }).join(' ');
     body = `<p class="sm" style="margin:4px 0 8px">${T('Destelerinden bugünün çalışması:', 'Today\'s study from your decks:')}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rows}<button type="button" class="btn sm ghost" data-natlib>${T('Kütüphane', 'Library')}</button></div>`;
-  } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm pri" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
+  } else body = `<p class="sm" style="margin:4px 0 8px">${T('Sınavdan bağımsız, Japonların gerçekte en sık kullandığı kelimeler. Günde 10 yeni kelimeyle başla; algoritma tekrarları senin için planlar.', 'Exam-independent: the words Japanese people really use most. Start with 10 new words a day; the algorithm plans your reviews.')}</p><button type="button" class="btn sm" data-natlib>${T('En sık kelimelerle başla', 'Start with the most common words')}</button>`;
   return `<section class="card rg-natcard"><b>🌸 ${T('Doğal Japonca', 'Natural Japanese')}</b>${natBar()}${body}</section>`;
 }
 document.addEventListener('click', e => {
