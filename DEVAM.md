@@ -2,6 +2,16 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 16 Aralık: GitHub Actions dakika tasarrufu (claude/project-thread-qxkjk7)
+- Neden: depo özel olursa ücretsiz plan ayda 2.000 dakika. 9–16 Ara arası ~1.680 faturalı dakika harcandı (16 Ara tek başına ~1.140);
+  en büyük kalem emülatör testi (3 sürüm × ~6 dk, her js/ gönderiminde).
+- `android-test.yml`: js/ ve index.html artık tetiklemez; otomatikte yalnız API 34, üçü (26/30/34) elle `tum_surumler=true`.
+- `android.yml` (AAB): yalnız `mobile/android/app/build.gradle` değişince (sürüm artışı) ya da elle.
+- `web-test.yml`: yalnız PR'da (dal gönderimi + PR çift çalışması kalktı); yalnız .md/docs/mobile değişince atlanır; Playwright tarayıcısı önbellekte.
+- Hepsinde: aynı dalda yeni gönderim eski çalışmayı iptal eder, zaman sınırı, npm + Gradle önbelleği.
+- Özel yapınca kaybolan: GitHub Pages (ronin-gakuen.github.io) — ücretsiz planda özel depoda Pages yok. `js/move.js` eski adresteki misafir
+  ilerlemesini oradan taşıyordu; Pages kapanırsa o adresteki ilerleme taşınamaz.
+
 ## 16 Aralık: puan isteği, paylaşma, kimliksiz sayaçlar, ilk ders adımları, deneme sınavı (claude/project-thread-1vxtb5)
 - `js/rate.js`: Play uygulama içi değerlendirme (yalnız Android, yerel `RGStorePlugin.java`, `com.google.android.play:review:2.0.2`).
   Şartların hepsi: başarılı oturum sonu (≥5 soru) ve sonuç ekranında, ≥3 çalışma günü, ≥5 oturum, kurulumdan ≥3 gün, o gün geçiş reklamı yok,

@@ -1,4 +1,6 @@
 # Android uygulamasını emülatörde açıp açılış loglarını (logcat) toplar. Elle veya mobile/ değişince çalışır.
+# Dakika tasarrufu (özel depoda ayda 2.000 ücretsiz dakika): otomatik çalışmada yalnız API 34; 26/30/34 üçü birden yalnız elle
+# "Run workflow" → tum_surumler=true ile. Web (js/, index.html) değişiklikleri bunu tetiklemez; gerekirse elle çalıştır.
 name: Android açılış testi
 
 on:
@@ -8,9 +10,16 @@ on:
       - 'mobile/**'
       - '.github/workflows/android-test.yml'
       - 'tools/android-probe*'
-      - 'js/**'
-      - 'index.html'
   workflow_dispatch:
+    inputs:
+      tum_surumler:
+        description: 'Android 8, 11 ve 14 (API 26/30/34) üçünde de dene'
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-test-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -18,21 +27,28 @@ permissions:
 jobs:
   launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     # 26 = Android 8 (uygulamanın desteklediği en eski sürüm, eski WebView → "güncelleme gerekiyor" sayfası beklenir),
     # 30 = Android 11 (eski telefon + eski ama yeterli WebView), 34 = güncel telefon
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 30, 34]
+        api: ${{ fromJSON(inputs.tum_surumler && '[26, 30, 34]' || '[34]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/**/*.gradle*
+            mobile/android/**/gradle-wrapper.properties
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

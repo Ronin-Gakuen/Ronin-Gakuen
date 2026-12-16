@@ -1,14 +1,19 @@
 # Google Play için Android uygulaması (Capacitor, mobile/ klasörü).
 # İmzasız .aab üretir ve taslak (draft) bir GitHub Release'e ekler; imzalama, yükleme anahtarıyla
 # (depoda DEĞİL) ayrıca yapılır: jarsigner -keystore ronin-gakuen-upload.jks app-release.aab upload
+# Dakika tasarrufu: otomatik yalnız sürüm numarası (build.gradle) değişince derler; başka zaman Actions → "Run workflow".
 name: Android paketi
 
 on:
   push:
     paths:
-      - 'mobile/**'
+      - 'mobile/android/app/build.gradle'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+
+concurrency:
+  group: android-aab-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -16,15 +21,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/**/*.gradle*
+            mobile/android/**/gradle-wrapper.properties
       - name: Capacitor eklentilerini kur ve Android projesine aktar
         working-directory: mobile
         run: |

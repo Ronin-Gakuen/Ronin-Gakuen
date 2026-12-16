@@ -58,6 +58,8 @@ Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Comm
 - Yerel site: `node tests/dev-server.mjs 8799` (statik + bellek içi `/api/lg/*`, sahte oturum
   `Authorization: Bearer test:<uid>`). Playwright + Chromium ile 390, 820, 1440 px; açık/koyu; JS hatası ve yatay taşma 0.
 - Android: `.github/workflows/android-test.yml` + `tools/android-probe.py` (emülatör).
+- GitHub Actions dakikası sınırlı (özel depo, ayda 2.000): web testi yalnız PR'da; emülatör testi otomatikte yalnız API 34
+  (üç sürüm elle, `tum_surumler`); AAB yalnız `build.gradle` değişince ya da elle. Gereksiz tetik ekleme.
 - Raporda dürüst ol: tarayıcı öykünmesi ≠ emülatör ≠ fiziksel cihaz.
 
 ## Firestore kuralları

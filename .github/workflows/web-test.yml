@@ -1,12 +1,19 @@
-# Web sitesi testi: her PR'da ve ana dal dışındaki her gönderimde birim testleri ve tarayıcı duman testini çalıştırır.
+# Web sitesi testi: her PR'da (ve PR'a her yeni gönderimde) birim testleri ve tarayıcı duman testini çalıştırır.
+# PR'sız dallar için Actions → "Run workflow". Yalnız belge (.md, docs/) ya da yalnız mobile/ değişince çalışmaz.
 # Ana dala birleşen her şey hem siteye hem Android uygulamasına anında gittiği için, bozuk bir sayfa burada yakalanmalı.
 name: Web testi
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'mobile/**'
   workflow_dispatch:
+
+concurrency:
+  group: web-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,9 +29,19 @@ jobs:
           node-version: '24'
       - name: Birim testleri
         run: node --test tests/*.test.mjs
-      - name: Playwright kurulumu
+      - name: Playwright paketi
+        id: pw
         run: |
           npm install --no-save --no-package-lock playwright@1
-          npx playwright install --with-deps chromium
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Playwright tarayıcı önbelleği
+        id: pwc
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Chromium kurulumu
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Duman testi (390 ve 1440 px, açık ve koyu tema)
         run: node tests/smoke.mjs
