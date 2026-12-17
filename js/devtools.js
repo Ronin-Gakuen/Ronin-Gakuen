@@ -176,8 +176,9 @@
     const local = /^(localhost|127\.)/.test(location.hostname);
     const checks = [
       [location.protocol === 'https:' || local, T('Bağlantı HTTPS', 'Connection is HTTPS'), location.protocol],
-      [!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'), T('İçerik güvenlik politikası (CSP) sayfada', 'Content Security Policy (CSP) on the page'), ''],
-      [!/unsafe-eval/.test((document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || ''), T("CSP'de unsafe-eval yok", 'No unsafe-eval in CSP'), ''],
+      // CSP 16 Ara 2026'dan beri <meta> değil sunucu başlığı (_headers): aşağıda sayfanın kendi yanıtından okunur
+      [null, T('İçerik güvenlik politikası (CSP) sayfada', 'Content Security Policy (CSP) on the page'), '', 'sc-csp'],
+      [null, T("CSP'de unsafe-eval yok", 'No unsafe-eval in CSP'), '', 'sc-eval'],
       [!!cfg.appCheckSiteKey, T('App Check (bot koruması) açık', 'App Check (bot protection) on'), cfg.appCheckSiteKey ? '' : T('site anahtarı firebase-config.js\'e eklenmemiş', 'site key not added to firebase-config.js')],
       [!cfg.emulator, T('Gerçek Firebase sunucusu (emülatör değil)', 'Real Firebase backend (not the emulator)'), ''],
       [!!(u && (u.emailVerified || (u.providerData || []).some(p => p.providerId === 'google.com'))), T('Geliştirici hesabı doğrulanmış (Google ya da doğrulanmış e-posta)', 'Developer account verified (Google or verified email)'), u ? (u.providerData || []).map(p => p.providerId).join(', ') : ''],
@@ -185,7 +186,7 @@
     ];
     pane.innerHTML = `
       <div class="grid dv-grid">
-        <div class="card"><h3>${T('Bu sayfa', 'This page')}</h3><ul class="sm dv-health">${checks.map(([ok, label, note]) => `<li>${ok ? '✅' : '⚠️'} ${esc(label)}${note ? ` <span class="muted">— ${esc(note)}</span>` : ''}</li>`).join('')}</ul></div>
+        <div class="card"><h3>${T('Bu sayfa', 'This page')}</h3><ul class="sm dv-health">${checks.map(([ok, label, note, id]) => `<li${id ? ` id="${id}"` : ''}><span>${ok === null ? '⏳' : ok ? '✅' : '⚠️'}</span> ${esc(label)}<span class="muted">${note ? ` — ${esc(note)}` : ''}</span></li>`).join('')}</ul></div>
         <div class="card"><h3>${T('Sunucu güvenlik başlıkları', 'Server security headers')}</h3><ul class="sm dv-health" id="sc-h"><li class="muted">${T('Denetleniyor…', 'Checking…')}</li></ul></div>
       </div>
       <div class="card"><h3>${T('Canlı kural denemesi', 'Live rules test')}</h3>
@@ -206,6 +207,17 @@
       const li = document.createElement('li'); li.className = 'muted'; li.textContent = T('App Check jetonu alınıyor…', 'Getting an App Check token…'); ul.appendChild(li);
       const tok = await window.RG_APPCHECK_TOKEN();
       li.className = ''; li.textContent = (tok ? '✅ ' : '⚠️ ') + T('App Check jetonu bu cihazda ', 'App Check token on this device ') + (tok ? T('alındı', 'obtained') : T('alınamadı (reklam engelleyici ya da yerel sunucu olabilir)', 'not obtained (ad blocker or local server?)'));
+    })();
+    // CSP: sayfanın kendi adresi önbelleksiz istenir, Content-Security-Policy başlığı (+ varsa eski <meta>) okunur
+    (async () => {
+      const set = (id, ok, note) => { const li = $('#' + id); if (!li) return; li.firstChild.textContent = ok ? '✅' : '⚠️'; li.lastChild.textContent = note ? ' — ' + note : ''; };
+      const meta = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
+      let hdr = '';
+      try { hdr = (await fetch(location.pathname + '?csp=' + Date.now(), { cache: 'no-store' })).headers.get('content-security-policy') || ''; } catch (e) {}
+      const pol = [hdr, meta].filter(Boolean).join(', ');
+      const has = /default-src|script-src/.test(pol);
+      set('sc-csp', has, has ? (hdr ? T('sunucu başlığı', 'server header') : '<meta>') : (local ? T('yerel sunucuda başlık yok; yayındaki sitede bak', 'no header on a local server; check the live site') : T('bulunamadı', 'not found')));
+      set('sc-eval', has && !/unsafe-eval/.test(pol), has ? '' : T('CSP yok', 'no CSP'));
     })();
     // Başlıklar: aynı kaynaktan bir istek, yanıt başlıkları okunur (servis çalışanını atlamak için önbelleksiz)
     (async () => {
