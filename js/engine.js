@@ -417,8 +417,8 @@ A.bindTrans = function (root, tasks, onScore) {
       fb.innerHTML = `<div class="lvl ${r.level}">${r.level === 'iyi' ? 'İyi çeviri' : r.level === 'kısmen' ? 'Kısmen doğru' : 'Eksik çeviri'} · anahtar noktalar ${r.pts.filter(p => p.ok).length}/${r.pts.length}</div>
        <ul class="kp">${r.pts.map(p => `<li class="${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} <span class="${t.d === 'tj' ? 'jp' : ''}">${t.d === 'tj' ? A.fmt(p.exp) : esc(p.exp)}</span>${p.ok ? '' : ' — çevirinde bulunamadı'}</li>`).join('')}</ul>
        <div><b>Model ${t.d === 'jt' ? 'çeviri' : 'cümle'}:</b> <span class="${t.d === 'tj' ? 'jp' : ''}">${A.fmt(t.m)}</span> ${t.d === 'tj' ? A.sayBtn(t.m) : ''}</div>
-       <p class="muted sm">Otomatik denetim yalnızca anahtar kelime ve yapıları arar; anlamca doğru farklı bir çeviri de geçerli olabilir. Ayrıntılı hata analizi için Claude'a sorabilirsin.</p>
-       <div class="row">${A.sampleOk ? '<button class="btn" data-claude>Claude ile ayrıntılı hata analizi</button>' : ''}</div><div class="claude-out"></div>`;
+       <p class="muted sm">Otomatik denetim yalnızca anahtar kelime ve yapıları arar; anlamca doğru farklı bir çeviri de geçerli olabilir.</p>
+       <div class="row">${A.sampleOk ? '<button class="btn" data-claude>Ayrıntılı hata analizi</button>' : ''}</div><div class="claude-out"></div>`;
       A.bindSay(fb);
       A.stat('rd', r.level === 'iyi'); A.save();
       onScore && onScore(key, r);
@@ -428,8 +428,8 @@ A.bindTrans = function (root, tasks, onScore) {
 };
 A.claudeAnalyze = async function (t, val, out, btn) {
   let sampleFn = null; try { sampleFn = await window.claude.use('sample'); } catch (e) { }
-  if (!sampleFn) { out.textContent = 'Claude analizi bu görünümde kullanılamıyor.'; return; }
-  btn.disabled = true; out.textContent = 'Claude düşünüyor…';
+  if (!sampleFn) { out.textContent = 'Ayrıntılı analiz bu görünümde kullanılamıyor.'; return; }
+  btn.disabled = true; out.textContent = 'Analiz hazırlanıyor…';
   const prompt = `Sen Türkçe konuşan bir öğrenciye Japonca öğreten sabırlı bir öğretmensin. JLPT N5 seviyesindeki bir çeviri alıştırmasını değerlendir.
 Görev: ${t.d === 'jt' ? 'Japonca → Türkçe' : 'Türkçe → Japonca'}
 Kaynak cümle: ${A.plain(t.s)}${t.d === 'jt' ? ' (okunuş: ' + A.reading(t.s) + ')' : ''}

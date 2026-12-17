@@ -1,6 +1,6 @@
 /* Ronin Gakuen — avatarlar (Faz 6c).
    Karakter portreleri: img/av/*.webp. ChatGPT (OpenAI, ücretsiz sürüm) görsel üretimiyle bu proje için üretildi (15 Ara 2026);
-   OpenAI kullanım koşullarına göre çıktının hakları kullanıcıya devredilir. Yapay zekâ ile üretildikleri künyede belirtilir.
+   OpenAI kullanım koşullarına göre çıktının hakları kullanıcıya devredilir. (17 Ara: emir isteğiyle arayüzde yapay zekâ adı geçmez; kaynak bilgisi bu yorumda kalır.)
    - Hikâye karakterleri (c-*): karakterin ilk göründüğü bölüm okununca açılır (A.S.story[bölüm]); Kon herkese açık.
    - Ek karakterler (x-*): henüz hikâyesi yok; seri / seviye hedefiyle açılır. Bir kez açılan kilitlenmez (prof.unl).
    - Kişiselleştirme: çerçeve rengi (prof.avf) ve köşe rozeti (prof.avb); bir kısmı seri / seviye / hikâye ile açılır.
