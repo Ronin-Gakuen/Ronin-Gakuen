@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const b64=(f,t='png')=>`data:image/${t};base64,`+fs.readFileSync(f).toString('base64');
 const kon=b64('/home/user/Ronin-Gakuen/img/av/c-kon.webp','webp');
 const T={tr:{h1:'Japonca öğren',h2:'sıfırdan <b>JLPT N1</b>’e',sub:'Ücretsiz · Türkçe açıklamalı · Hesapsız da çalışır',chips:['Hiragana','Kanji','Kelime','Dinleme','Deneme sınavı']},
- en:{h1:'Learn Japanese',h2:'from zero to <b>JLPT N1</b>',sub:'Free · Clear explanations · No account needed',chips:['Hiragana','Kanji','Vocabulary','Listening','Mock exams']}};
+ en:{h1:'Learn Japanese',h2:'from zero to <b>JLPT N1</b>',sub:'Free · Clear explanations · No account needed',chips:['Hiragana','Kanji','Vocabulary','Listening','Practice tests']}};
 function html(l,theme){const t=T[l];const red=theme==='red';
 const ph=(f,x,y,r,z)=>`<div class="ph" style="left:${x}px;top:${y}px;transform:rotate(${r}deg);z-index:${z}"><img src="${b64(f)}"></div>`;
 return `<html><head><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Klee+One:wght@600&display=block" rel="stylesheet">
