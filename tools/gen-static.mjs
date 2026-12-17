@@ -148,7 +148,12 @@ ${alt ? `<link rel="alternate" hreflang="${lang}" href="${SITE}${p}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}${p}">
-<meta property="og:image" content="${SITE}/store/feature-1024x500.png">
+<meta property="og:image" content="${SITE}/store/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ronin Gakuen: learn Japanese from zero to JLPT N1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}/store/og-1200x630.png">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/jlpt/jlpt.css">
