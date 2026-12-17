@@ -156,3 +156,8 @@ nav#nav{border-color:var(--rg-line)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ---------- logo: dolu kırmızı hanko mührü ----------
+   Koyu ve açık temada birebir aynı (renk temaya göre değişmez). Harf yazı tipine bağlı değil, seal.svg içinde çizim.
+   İçteki "学" metni ekran okuyucu ve kopyalama için kalır, görünmez. */
+.seal{display:inline-block;background:url(../seal.svg) center/contain no-repeat;border:0;border-radius:0;color:transparent;transform:none;user-select:none;overflow:hidden}
