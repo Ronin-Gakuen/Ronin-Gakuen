@@ -573,3 +573,9 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   optimizasyon" 16 Ara'da KAPATILDI (Google'ın deneme için tam ekran biçimleri açmasın). Site onayı: "Hazırlanıyor" (16 Ara).
 - AdMob: AB izin mesajı yayında. Uygulama mağazaya bağlanmadığı için (kapalı test) AdMob sınırlı/az reklam gösterebilir;
   üretime çıkınca AdMob → Uygulamalar → "Mağazaya bağla".
+
+## Maskot Kon yenilendi (17 Ara 2026)
+- `js/mascot.js` baştan çizildi: tam boy çırak tilki Kon (kırmızı alın bandı, siyah kulak uçları, lacivert keikogi, kuyruk).
+  `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
+  Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
+- "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.

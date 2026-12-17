@@ -22,7 +22,7 @@ Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Comm
   en fazla bir, aralarında ≥6 dk, günde ≤3, yalnız sonuç ekranından çıkarken. Yeni reklam yeri eklemek onay ister.
 - **Topluluk:** Discord sunucusu "Ronin Kitsune", https://discord.gg/twDwBMMAqx (sitede `#community`). Discord logosu
   kullanılmaz. Paylaşımlarda imza "Ronin Gakuen Ekibi/Team".
-- Marka dili: samuray/okul teması, kırmızı-kâğıt paleti, maskot Kitsu (tilki). Görseller özgün olmalı; başka anime,
+- Marka dili: samuray/okul teması, kırmızı-kâğıt paleti, maskot Kon (kırmızı alın bantlı çırak tilki, `js/mascot.js`: happy, cheer, calm, think, sad, sleep). Görseller özgün olmalı; başka anime,
   oyun ya da markaya benzememeli.
 
 ## Mimari
