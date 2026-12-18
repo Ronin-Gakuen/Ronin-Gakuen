@@ -100,16 +100,29 @@ public final class RGWidgets {
     /* ───────── "Bugün" widget'ı ───────── */
 
     static RemoteViews today(Context c, boolean wide) {
+        return today(c, wide, false);
+    }
+
+    /** row = tek satır yüksekliği (4x1 / 2x1); değilse 2 satır ve üstü. */
+    static RemoteViews today(Context c, boolean wide, boolean row) {
         JSONObject d = load(c);
         boolean en = en(d);
-        RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.rg_widget_today_wide : R.layout.rg_widget_today_small);
+        int layout = row ? (wide ? R.layout.rg_widget_today_row : R.layout.rg_widget_today_row_small)
+            : (wide ? R.layout.rg_widget_today_wide : R.layout.rg_widget_today_small);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         String href = "#today";
         if (d == null) {
             v.setImageViewResource(R.id.w_fox, R.drawable.rg_kitsu_happy);
-            v.setTextViewText(R.id.w_streak, "🦊");
+            v.setTextViewText(R.id.w_streak, row ? "" : "🦊");
             v.setTextViewText(R.id.w_streak_lbl, "Ronin Gakuen");
             v.setViewVisibility(R.id.w_due, View.GONE);
-            v.setTextViewText(R.id.w_title, t(en, "Bugünün Japoncası hazır. Başlamak için dokun.", "Today's Japanese is ready. Tap to start."));
+            v.setTextViewText(R.id.w_title, row ? t(en, "Bugünün Japoncası hazır", "Today's Japanese is ready")
+                : t(en, "Bugünün Japoncası hazır. Başlamak için dokun.", "Today's Japanese is ready. Tap to start."));
+            if (row && !wide) {
+                v.setTextViewText(R.id.w_streak, "Ronin");
+                v.setViewVisibility(R.id.w_due, View.VISIBLE);
+                v.setTextViewText(R.id.w_due, t(en, "Başlamak için dokun", "Tap to start"));
+            }
             v.setProgressBar(R.id.w_bar, 100, 0, false);
             v.setTextViewText(R.id.w_sub, t(en, "Günde birkaç dakika yeter", "A few minutes a day is enough"));
             v.setTextViewText(R.id.w_btn, t(en, "Başla", "Start"));
@@ -134,6 +147,9 @@ public final class RGWidgets {
             if (due > 0) {
                 v.setViewVisibility(R.id.w_due, View.VISIBLE);
                 v.setTextViewText(R.id.w_due, "🔁 " + due + (wide ? "" : " " + t(en, "tekrar", "due")));
+            } else if (row && !wide) {
+                v.setViewVisibility(R.id.w_due, View.VISIBLE);
+                v.setTextViewText(R.id.w_due, t(en, "gün seri", "day streak"));
             } else {
                 v.setViewVisibility(R.id.w_due, View.GONE);
             }
@@ -157,7 +173,7 @@ public final class RGWidgets {
             v.setTextViewText(R.id.w_btn, done ? t(en, "Aç", "Open") : studied ? t(en, "Devam et", "Continue") : t(en, "Başla", "Start"));
             if (fresh && !done) href = d.optString("href", "#today");
         }
-        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, wide ? 11 : 10));
+        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, (row ? 12 : 10) + (wide ? 1 : 0)));
         return v;
     }
 
@@ -188,9 +204,14 @@ public final class RGWidgets {
     }
 
     static RemoteViews word(Context c, boolean wide) {
+        return word(c, wide, false);
+    }
+
+    static RemoteViews word(Context c, boolean wide, boolean row) {
         JSONObject d = load(c);
         boolean en = en(d);
-        RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.rg_widget_word_wide : R.layout.rg_widget_word_small);
+        int layout = row ? R.layout.rg_widget_word_row : wide ? R.layout.rg_widget_word_wide : R.layout.rg_widget_word_small;
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         JSONObject w = wordToday(d);
         String lv = d != null ? d.optString("lv", "") : "";
         v.setTextViewText(R.id.w_lbl, t(en, "GÜNÜN KELİMESİ", "WORD OF THE DAY") + (lv.isEmpty() ? "" : " · " + lv));
@@ -209,7 +230,9 @@ public final class RGWidgets {
             v.setViewVisibility(R.id.w_read, read.equals(word) ? View.INVISIBLE : View.VISIBLE);
             v.setTextViewText(R.id.w_mean, w.optString("m"));
             String ex = w.optString("ex");
-            if (wide && !ex.isEmpty()) {
+            if (row) {
+                // tek satırda örnek cümle yok
+            } else if (wide && !ex.isEmpty()) {
                 v.setViewVisibility(R.id.w_ex, View.VISIBLE);
                 v.setViewVisibility(R.id.w_ext, View.VISIBLE);
                 v.setTextViewText(R.id.w_ex, ja(ex));
@@ -220,7 +243,7 @@ public final class RGWidgets {
             }
             href = w.optString("h", "#today");
         }
-        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, wide ? 21 : 20));
+        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, (row ? 22 : 20) + (wide ? 1 : 0)));
         return v;
     }
 
@@ -239,9 +262,14 @@ public final class RGWidgets {
     }
 
     static RemoteViews kanji(Context c, boolean wide) {
+        return kanji(c, wide, false);
+    }
+
+    static RemoteViews kanji(Context c, boolean wide, boolean row) {
         JSONObject d = load(c);
         boolean en = en(d);
-        RemoteViews v = new RemoteViews(c.getPackageName(), wide ? R.layout.rg_widget_kanji_wide : R.layout.rg_widget_kanji_small);
+        int layout = row ? R.layout.rg_widget_kanji_row : wide ? R.layout.rg_widget_kanji_wide : R.layout.rg_widget_kanji_small;
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         JSONObject k = kanjiToday(d);
         String lv = d != null ? d.optString("lv", "") : "";
         v.setTextViewText(R.id.w_lbl, t(en, "GÜNÜN KANJİSİ", "KANJI OF THE DAY") + (lv.isEmpty() ? "" : " · " + lv));
@@ -259,16 +287,19 @@ public final class RGWidgets {
         }
         v.setTextViewText(R.id.w_kanji, ja(ch));
         v.setTextViewText(R.id.w_mean, mean);
-        v.setTextViewText(R.id.w_on, ja(on.isEmpty() ? "" : (wide ? "音 " : "") + on));
+        v.setTextViewText(R.id.w_on, ja(on.isEmpty() ? "" : (wide || row ? "音 " : "") + on));
         v.setViewVisibility(R.id.w_on, on.isEmpty() ? View.GONE : View.VISIBLE);
-        if (wide) {
+        if (row) {
+            v.setTextViewText(R.id.w_kun, ja(kun.isEmpty() ? "" : "訓 " + kun));
+            v.setViewVisibility(R.id.w_kun, kun.isEmpty() ? View.GONE : View.VISIBLE);
+        } else if (wide) {
             v.setTextViewText(R.id.w_kun, ja(kun.isEmpty() ? "" : "訓 " + kun));
             v.setViewVisibility(R.id.w_kun, kun.isEmpty() ? View.GONE : View.VISIBLE);
             v.setTextViewText(R.id.w_st, st > 0 ? st + " " + t(en, "çizgi", st == 1 ? "stroke" : "strokes") : "");
             v.setViewVisibility(R.id.w_ex, w.isEmpty() ? View.GONE : View.VISIBLE);
             v.setTextViewText(R.id.w_ex, ja(w + (wr.isEmpty() ? "" : "（" + wr + "）") + (wm.isEmpty() ? "" : " " + wm)));
         }
-        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, wide ? 31 : 30));
+        v.setOnClickPendingIntent(R.id.w_root, open(c, d, href, (row ? 32 : 30) + (wide ? 1 : 0)));
         return v;
     }
 
@@ -276,21 +307,27 @@ public final class RGWidgets {
 
     /** Bu genişlikten (dp) itibaren geniş düzen; altında küçük. */
     static final int WIDE_DP = 220;
+    /** Bu yükseklikten (dp) itibaren iki satırlık düzen; altında tek satır (varsayılan boyut). */
+    static final int TALL_DP = 100;
 
     interface Builder {
-        RemoteViews build(Context c, boolean wide);
+        RemoteViews build(Context c, boolean wide, boolean row);
     }
 
     static RemoteViews forSize(Context c, AppWidgetManager m, int id, Builder b) {
         if (Build.VERSION.SDK_INT >= 31) {
+            // başlatıcı widget'ın o anki boyutuna sığan en büyük düzeni seçer
             Map<SizeF, RemoteViews> map = new HashMap<>();
-            map.put(new SizeF(100f, 90f), b.build(c, false));
-            map.put(new SizeF(WIDE_DP, 90f), b.build(c, true));
+            map.put(new SizeF(100f, 40f), b.build(c, false, true));
+            map.put(new SizeF(WIDE_DP, 40f), b.build(c, true, true));
+            map.put(new SizeF(100f, TALL_DP), b.build(c, false, false));
+            map.put(new SizeF(WIDE_DP, TALL_DP), b.build(c, true, false));
             return new RemoteViews(map);
         }
         Bundle o = m.getAppWidgetOptions(id);
         int w = o != null ? o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) : 250;
-        return b.build(c, w >= WIDE_DP);
+        int h = o != null ? o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 70) : 70;
+        return b.build(c, w >= WIDE_DP, h < TALL_DP);
     }
 
     static void update(Context c, AppWidgetManager m, int[] ids, Builder b) {
