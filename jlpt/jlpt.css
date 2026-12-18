@@ -7,7 +7,7 @@ a{color:var(--indigo)}a:focus-visible,.btn:focus-visible{outline:3px solid var(-
 .top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:12px max(4vw,14px);border-bottom:1px solid var(--line)}
 .top nav{display:flex;gap:12px;align-items:center}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none}
-.seal{display:inline-grid;place-items:center;width:30px;height:30px;border:2px solid var(--red);color:var(--red);border-radius:6px;font-weight:700;transform:rotate(-6deg)}
+.seal{display:inline-block;width:30px;height:30px;background:url(/seal.svg) center/contain no-repeat;color:transparent;overflow:hidden;user-select:none}
 main{max-width:1000px;margin:0 auto;padding:16px max(4vw,14px) 48px}
 .crumbs{font-size:14px;color:var(--mute);margin:4px 0 8px}
 h1{font-size:clamp(26px,4.5vw,36px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
