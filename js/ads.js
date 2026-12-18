@@ -282,7 +282,14 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         show: () => new Promise(resolve => {
           let rewarded = false, done = false;
           const hs = [];
-          const finish = v => { if (done) return; done = true; hs.forEach(h => h.then(x => x.remove()).catch(() => { })); place(); resolve(v); };
+          // addListener bazı köprü sürümlerinde söz değil, doğrudan tutamaç döner: Promise.resolve ikisini de karşılar.
+          // Burada bir hata atılırsa resolve hiç çağrılmaz, ödül (seri koruma) verilmez ve düğmeler kilitli kalır.
+          const finish = v => {
+            if (done) return; done = true;
+            hs.forEach(h => { try { Promise.resolve(h).then(x => x && x.remove && x.remove()).catch(() => { }); } catch (e) { } });
+            try { place(); } catch (e) { adWarn('banner')(e); }
+            resolve(v);
+          };
           hs.push(AD.addListener('onRewardedVideoAdReward', () => { rewarded = true; }));
           hs.push(AD.addListener('onRewardedVideoAdDismissed', () => setTimeout(() => finish(rewarded), 300)));
           hs.push(AD.addListener('onRewardedVideoAdFailedToShow', () => finish(false)));
