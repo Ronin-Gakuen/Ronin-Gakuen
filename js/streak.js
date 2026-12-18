@@ -20,8 +20,21 @@
 body.rg-adbreak #rg-streak{visibility:hidden}`;
   document.head.appendChild(style);
 
+  /* 18 Ara 2026: ödüllü reklam hatası (js/ads.js finish) yüzünden reklamı izleyip serisi korunmayan kullanıcıya,
+     emir'in onayıyla o günün koruması bir kez verilir. Gün zaten çalışılmış ya da korunmuşsa dokunulmaz. */
+  const GIFT = { '3TLdi2Ci9vcfe1I9aQg5sThXixn1': '2026-12-17' };
+  function gift() {
+    const u = A.account && A.account.user, day = u && GIFT[u.uid];
+    if (!day || !A.S || (A.S.frz && ['ad', 'pm', 'ry'].includes(A.S.frz[day]))) return;
+    const L = A.S.log && A.S.log[day];
+    if (L && (L.r || L.s >= 60)) return;
+    A.streakFreeze(day, 'ad'); refresh();
+    if (A.toast) A.toast(T(`🔥 Serin geri verildi: ${A.streak()} gün. Yaşanan sorun için özür dileriz.`, `🔥 Your streak is back: ${A.streak()} days. Sorry for the trouble.`));
+  }
+
   let busy = false;
   async function check() {
+    try { gift(); } catch (e) { }
     if (busy || document.getElementById('rg-streak') || document.body.classList.contains('authscreen')) return;
     const day = A.streakPending();
     if (!day) return;

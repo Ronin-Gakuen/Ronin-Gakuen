@@ -7,6 +7,8 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   AdMob köprüsünün `addListener`'ı bu cihazda söz değil doğrudan tutamaç döndürdü; `h.then` hata attı, `resolve` hiç çağrılmadı:
   seri koruma reklamı izlense de seri korunmadı, pencerenin düğmeleri kilitli kaldı, alt banner geri gelmedi.
   Düzeltme: `Promise.resolve(h)` (geçiş reklamında zaten böyleydi) + `place()` hata atsa da `resolve(v)` çağrılır.
+  emir'in onayıyla etkilenen kullanıcıya (a_a) 17 Ara için bir kerelik seri koruması: `js/streak.js` GIFT (uid → gün).
+  Seri zaten her etkinlikle işler (cevaplanan soru ya da ≥60 sn çalışma, `core.js` dayAct); kaçan gün ryo ya da reklamla korunur.
 
 ## 17 Aralık: Ayarlar → Gizlilik düzeltmeleri, arayüzde yapay zekâ adı yok (claude/project-thread-kvhypv)
 - "Profilimi kimler görebilir" ve "Sıralamaya katılım" başka sayfaya bağlantıydı ve orada ayar yoktu (profil → ayarlara geri dönüyordu;
