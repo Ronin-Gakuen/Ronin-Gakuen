@@ -486,7 +486,7 @@ V.ilerleme = {
     <div class="chartx">${days.map(d => `<span>${d.slice(8)}</span>`).join('')}</div>
     ${LEG}<div class="grid2"><div><h3>Hiragana</h3>${kanaGrid('h')}</div><div><h3>Katakana</h3>${kanaGrid('k')}</div></div>
     <h3>En çok yanlış yapılanlar</h3>${errs.length ? `<div class="row">${errs.map(([id, i]) => `<span class="pill" style="font-size:15px"><span class="jp">${esc(lab(id))}</span> ×${i.e}</span>`).join('')}</div>` : '<p class="muted">Henüz yok.</p>'}
-    <h3>Claude ile paylaş ve yedekle</h3><p class="muted">Özeti Claude sohbetine yapıştırırsan klasördeki ilerleme dosyalarını güncellerim. Yedek, tüm ilerlemeni metin olarak saklar.</p>
+    <h3>Özet ve yedek</h3><p class="muted">Özeti kopyalayıp öğretmeninle ya da çalışma arkadaşınla paylaşabilirsin. Yedek, tüm ilerlemeni metin olarak saklar.</p>
     <div class="row"><button class="btn ind" id="p-sum">Özeti kopyala</button><button class="btn" id="p-exp">Yedeği kopyala</button><button class="btn" id="p-imp">Yedekten geri yükle</button></div>
     <div id="impbox" hidden><textarea id="impta" placeholder="Yedek metnini buraya yapıştır"></textarea><div class="row"><button class="btn pri" id="imp-ok">Geri yükle (mevcut ilerlemenin yerine geçer)</button></div></div>
     <h3>Sıfırla</h3><div class="row"><button class="btn" id="rst">Tüm ilerlemeyi sil</button><span id="rst2" hidden><button class="btn pri" id="rst-ok">Evet, kalıcı olarak sil</button> <button class="btn" id="rst-no">Vazgeç</button></span></div>`;

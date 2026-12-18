@@ -2,6 +2,18 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 17 Aralık: Ayarlar → Gizlilik düzeltmeleri, arayüzde yapay zekâ adı yok (claude/project-thread-kvhypv)
+- "Profilimi kimler görebilir" ve "Sıralamaya katılım" başka sayfaya bağlantıydı ve orada ayar yoktu (profil → ayarlara geri dönüyordu;
+  sıralama sayfası varsayılan sekmede katılma seçeneği göstermiyordu). Artık Ayarlar → Gizlilik'te gerçek denetimler:
+  `#st-pv` (Hesabı olan herkes / Yalnız arkadaşlarım → `settings.pv='f'`, pub'a `pv:1`) ve `#st-lb` (Genel sıralamada görün → `settings.lbHide`).
+  `js/profile.js` uprofNew: `pv` varsa ve karşılıklı takip yoksa yalnız ad + avatar + kilit notu. Kısıt istemci tarafında (pub okuması hesaplı herkese açık).
+- `firestore.rules` pub: isteğe bağlı `pv == 1`, alan sınırı 11, weekOk listesine `pv`. **Kural Firebase konsolundan yayımlanmalı.**
+  Yayımlanana kadar `js/account.js` pv'yi düşürüp yeniden yazar (`APP._noPv`), Ayarlar'da "henüz etkin değil" notu çıkar.
+- "Sahneye çık" başarımı: lig `on` artık ulaşılamadığı için hesap + kullanıcı adı + sıralamada gizli değil koşuluyla da kazanılır.
+- Kimliksiz istatistik düğmesi web'de (misafir + hesaplı, yeniden yükleme sonrası) doğru kaydediyordu; açık/kapalı bildirimi netleştirildi.
+- Arayüzden Claude/ChatGPT/OpenAI/"yapay zekâ" adları çıkarıldı (avatar künyesi, ses etiketi, ilerleme özeti, çeviri geri bildirimi, ses lab).
+  N1 okuma/dinleme metinlerinin konusu "yapay zekâ" olanlar içeriktir, dokunulmadı.
+
 ## 16 Aralık: Bing ve IndexNow (claude/bing-indexnow)
 - Site Bing Web Yöneticisi Araçları'na Search Console'dan aktarıldı (site haritasıyla). msvalidate etiketi gerekmiyor.
 - IndexNow: kökte `abbf0d77f8e6c4b507dab874fa2077f0.txt` anahtar dosyası (silme, adını değiştirme). `tools/indexnow.mjs` değişen sayfaları
@@ -573,3 +585,9 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   optimizasyon" 16 Ara'da KAPATILDI (Google'ın deneme için tam ekran biçimleri açmasın). Site onayı: "Hazırlanıyor" (16 Ara).
 - AdMob: AB izin mesajı yayında. Uygulama mağazaya bağlanmadığı için (kapalı test) AdMob sınırlı/az reklam gösterebilir;
   üretime çıkınca AdMob → Uygulamalar → "Mağazaya bağla".
+
+## Maskot Kon yenilendi (17 Ara 2026)
+- `js/mascot.js` baştan çizildi: tam boy çırak tilki Kon (kırmızı alın bandı, siyah kulak uçları, lacivert keikogi, kuyruk).
+  `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
+  Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
+- "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.

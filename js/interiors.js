@@ -97,7 +97,7 @@ H.ilerleme = (pg, R) => {
   if (dt) {
     dt.id = 'pr-data';
     dt.querySelectorAll('h3').forEach(h => {
-      if (/Claude/.test(h.textContent)) {
+      if (/Claude|^(Özet ve yedek|Summary and backup)$/.test(h.textContent.trim())) {
         h.textContent = T('Özet ve yedek', 'Summary and backup');
         const p = h.nextElementSibling;
         if (is(p, 'p')) p.textContent = T('"Özeti kopyala" ilerlemeni kısa bir metin olarak panoya alır. "Yedeği kopyala" tüm ilerlemeni metin olarak saklar; başka bir cihazda "Yedekten geri yükle" ile geri yüklersin.', '"Copy summary" puts a short text of your progress on the clipboard. "Copy backup" keeps all your progress as text; restore it on another device with "Restore from backup".');
