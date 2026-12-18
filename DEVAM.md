@@ -2,6 +2,18 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 17 Aralık: Ayarlar → Gizlilik düzeltmeleri, arayüzde yapay zekâ adı yok (claude/project-thread-kvhypv)
+- "Profilimi kimler görebilir" ve "Sıralamaya katılım" başka sayfaya bağlantıydı ve orada ayar yoktu (profil → ayarlara geri dönüyordu;
+  sıralama sayfası varsayılan sekmede katılma seçeneği göstermiyordu). Artık Ayarlar → Gizlilik'te gerçek denetimler:
+  `#st-pv` (Hesabı olan herkes / Yalnız arkadaşlarım → `settings.pv='f'`, pub'a `pv:1`) ve `#st-lb` (Genel sıralamada görün → `settings.lbHide`).
+  `js/profile.js` uprofNew: `pv` varsa ve karşılıklı takip yoksa yalnız ad + avatar + kilit notu. Kısıt istemci tarafında (pub okuması hesaplı herkese açık).
+- `firestore.rules` pub: isteğe bağlı `pv == 1`, alan sınırı 11, weekOk listesine `pv`. **Kural Firebase konsolundan yayımlanmalı.**
+  Yayımlanana kadar `js/account.js` pv'yi düşürüp yeniden yazar (`APP._noPv`), Ayarlar'da "henüz etkin değil" notu çıkar.
+- "Sahneye çık" başarımı: lig `on` artık ulaşılamadığı için hesap + kullanıcı adı + sıralamada gizli değil koşuluyla da kazanılır.
+- Kimliksiz istatistik düğmesi web'de (misafir + hesaplı, yeniden yükleme sonrası) doğru kaydediyordu; açık/kapalı bildirimi netleştirildi.
+- Arayüzden Claude/ChatGPT/OpenAI/"yapay zekâ" adları çıkarıldı (avatar künyesi, ses etiketi, ilerleme özeti, çeviri geri bildirimi, ses lab).
+  N1 okuma/dinleme metinlerinin konusu "yapay zekâ" olanlar içeriktir, dokunulmadı.
+
 ## 16 Aralık: Bing ve IndexNow (claude/bing-indexnow)
 - Site Bing Web Yöneticisi Araçları'na Search Console'dan aktarıldı (site haritasıyla). msvalidate etiketi gerekmiyor.
 - IndexNow: kökte `abbf0d77f8e6c4b507dab874fa2077f0.txt` anahtar dosyası (silme, adını değiştirme). `tools/indexnow.mjs` değişen sayfaları

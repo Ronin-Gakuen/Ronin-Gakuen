@@ -340,7 +340,7 @@ function pickVoices() { try { jaVoices = speechSynthesis.getVoices().filter(v =>
 try { pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; } catch (e) { }
 A.setTts = t => { ttsApi = t; if (!jaVoices.length && t) A.audio.kind = 'claude'; };
 A.canSpeak = () => !!(jaVoices.length || ttsApi);
-A.audioLabel = () => A.audio.kind === 'cihaz' ? 'Sentetik ses: cihazınızın Japonca sesi (insan kaydı değildir)' : A.audio.kind === 'claude' ? 'Sentetik ses: Claude sesi (insan kaydı değildir)' : 'Bu cihazda Japonca ses bulunamadı';
+A.audioLabel = () => A.audio.kind === 'cihaz' ? 'Sentetik ses: cihazınızın Japonca sesi (insan kaydı değildir)' : A.audio.kind === 'claude' ? 'Sentetik ses: çevrimiçi ses (insan kaydı değildir)' : 'Bu cihazda Japonca ses bulunamadı';
 function utter(text, voice, pitch) { return new Promise(res => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; if (voice) u.voice = voice; u.rate = 0.85; u.pitch = pitch || 1; u.onend = res; u.onerror = res; speechSynthesis.speak(u); } catch (e) { res(); } }); }
 // metni (ruby'li olabilir) okur; "A: ..." satırlarını konuşmacı olarak böler
 A.speak = async function (text) {

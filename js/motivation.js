@@ -171,7 +171,7 @@ function extra() {
     { key: 'n5kanji', icon: '字', name: T('N5 kanjileri', 'N5 kanji'), desc: T('N5 kanjilerinin hepsini kalıcılaştır', 'Master every N5 kanji'), ok: allN5(N5.kanjiIds) },
     { key: 'n5vocab', icon: '語', name: T('N5 kelimeleri', 'N5 words'), desc: T('N5 kelimelerinin hepsini kalıcılaştır', 'Master every N5 word'), ok: allN5(N5.vocabIds) },
     { key: 'shield', icon: '🛡', name: T('Seri koruyucu', 'Streak keeper'), desc: T('Serini ryo ile bir kez koru', 'Protect your streak with ryo once'), ok: frz > 0 },
-    { key: 'board', icon: '🎌', name: T('Sahneye çık', 'On the board'), desc: T('Sıralamaya katıl', 'Join the leaderboard'), ok: !!(A.lgMe && A.lgMe.on) }
+    { key: 'board', icon: '🎌', name: T('Sahneye çık', 'On the board'), desc: T('Hesap aç ve sıralamada görün', 'Get an account and show on the leaderboard'), ok: !!(A.lgMe && A.lgMe.on) || !!(A.account && A.account.user && A.account.profile && A.account.profile.username && !(A.S.settings && A.S.settings.lbHide)) }
   ];
 }
 A.badges = function () {
