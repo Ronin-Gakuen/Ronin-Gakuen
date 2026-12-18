@@ -11,7 +11,7 @@ const A = window.APP; if (!A) return;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const signedIn = () => !!(A.account && A.account.user);
-const KINDS = () => [['hata', T('Hata', 'Bug')], ['icerik', T('İçerik yanlışı', 'Content error')], ['ceviri', T('Çeviri', 'Translation')], ['oneri', T('Öneri', 'Idea')], ['diger', T('Diğer', 'Other')]];
+const KINDS = () => [['hata', T('Hata', 'Bug')], ['icerik', T('İçerik yanlışı', 'Content error')], ['ceviri', T('Çeviri', 'Translation')], ['oneri', T('Öneri', 'Idea')], ['sikayet', T('Şikâyet / kaldırma', 'Complaint / removal')], ['diger', T('Diğer', 'Other')]];
 
 // Kaynak sayfa: adres + okunur ad (sayfa başlığı, yoksa menüdeki adı)
 function source() {
@@ -27,21 +27,23 @@ function source() {
 }
 
 let busy = false;
-function guestForm(inline) {
-  const s = source();
+function guestForm(inline, o) {
+  o = o || {};
+  const s = source(), pre = o.kind || 'hata';
   return `<form class="fb-form" novalidate>
     ${inline ? '' : `<h3 class="fb-h">${esc(T('Geri bildirim', 'Feedback'))}</h3>`}
     <p class="muted sm fb-src">${esc(T('Sayfa', 'Page'))}: <b>${esc(s.title || s.page)}</b></p>
     <fieldset class="fb-kinds"><legend class="sm">${esc(T('Ne hakkında?', 'What is it about?'))}</legend>
-      ${KINDS().map(([k, t], i) => `<label class="fb-k"><input type="radio" name="fbk" value="${k}" ${i === 0 ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+      ${KINDS().map(([k, t]) => `<label class="fb-k"><input type="radio" name="fbk" value="${k}" ${k === pre ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
     </fieldset>
     <label class="fb-l" for="fb-text">${esc(T('Mesajın', 'Your message'))}</label>
-    <textarea id="fb-text" rows="4" maxlength="2000" required placeholder="${esc(T('Ne oldu ya da ne önerirsin? Birkaç kelime yeter.', 'What happened, or what do you suggest? A few words are enough.'))}"></textarea>
+    <textarea id="fb-text" rows="4" maxlength="2000" required placeholder="${esc(pre === 'sikayet' ? T('Neyi, neden bildiriyorsun? (ör. kullanıcı adı hakaret içeriyor)', 'What are you reporting and why? (e.g. the username is offensive)') : T('Ne oldu ya da ne önerirsin? Birkaç kelime yeter.', 'What happened, or what do you suggest? A few words are enough.'))}">${esc(o.text || '')}</textarea>
+    <p class="muted sm fb-sk"${pre === 'sikayet' ? '' : ' hidden'}>${esc(T('Şikâyetleri en geç 24 saat içinde inceleriz; kurallara ya da kanuna aykırı bulunan kullanıcı adı, avatar veya içerik kaldırılır. Kişilik hakkı ihlallerinde bize e-postayla da ulaşabilirsin: destek@roningakuen.app', 'We review complaints within 24 hours; usernames, avatars or content that break the rules or the law are removed. For personal rights violations you can also email us: support@roningakuen.app'))} <a href="contact.html#${T('tr', 'en')}" target="_blank" rel="noopener">${esc(T('Şikâyet süreci', 'Complaint process'))}</a></p>
     <input type="text" name="hp" class="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <p class="muted sm">${esc(T('Üyelik gerekmez. Ad, e-posta ya da ilerleme bilgin gönderilmez; yalnız mesajın, sayfanın adı, dil ve tarayıcı türü.', 'No account needed. Your name, email and progress are not sent; only your message, the page name, language and browser type.'))}</p>
+    <p class="muted sm">${esc(T('Üyelik gerekmez. Ad, e-posta ya da ilerleme bilgin gönderilmez; yalnız mesajın, sayfanın adı, dil ve tarayıcı türü.', 'No account needed. Your name, email and progress are not sent; only your message, the page name, language and browser type.'))} <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${esc(T('Aydınlatma metni', 'Privacy notice'))}</a></p>
     <p class="fb-msg" role="status" aria-live="polite"></p>
     <div class="row fb-acts"><button type="submit" class="btn pri">${esc(T('Gönder', 'Send'))}</button>${inline ? '' : `<button type="button" class="btn" data-fb-close>${esc(T('Vazgeç', 'Cancel'))}</button>`}</div>
-    <p class="muted sm fb-in">${esc(T('Hesabın varsa giriş yaparak gönderirsen ekranda hatanın yerini de işaretleyebilirsin.', 'If you have an account, signing in lets you also mark the spot on screen.'))} <a href="#login">${esc(T('Giriş yap', 'Sign in'))}</a></p>
+    ${signedIn() ? '' : `<p class="muted sm fb-in">${esc(T('Hesabın varsa giriş yaparak gönderirsen ekranda hatanın yerini de işaretleyebilirsin.', 'If you have an account, signing in lets you also mark the spot on screen.'))} <a href="#login">${esc(T('Giriş yap', 'Sign in'))}</a></p>`}
   </form>`;
 }
 function bindForm(root, src, done) {
@@ -49,6 +51,8 @@ function bindForm(root, src, done) {
   const msg = f.querySelector('.fb-msg'), ta = f.querySelector('#fb-text'), btn = f.querySelector('[type=submit]');
   const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
   const cl = f.querySelector('[data-fb-close]'); if (cl) cl.onclick = () => done && done(false);
+  const sk = f.querySelector('.fb-sk');
+  f.querySelectorAll('input[name=fbk]').forEach(r => r.onchange = () => { if (sk) sk.hidden = r.value !== 'sikayet' || !r.checked; });
   f.onsubmit = async e => {
     e.preventDefault(); if (busy) return;
     const text = ta.value.trim();
@@ -65,7 +69,7 @@ function bindForm(root, src, done) {
     } catch (er) { code = 'net'; }
     busy = false; btn.disabled = false; btn.textContent = T('Gönder', 'Send');
     if (ok) {
-      f.innerHTML = `<div class="fb-ok"><p class="fb-okt">✓ ${esc(T('Teşekkürler, geri bildirimin bize ulaştı.', 'Thanks, we got your feedback.'))}</p><p class="muted sm">${esc(T('Okuyup gerekirse düzeltiyoruz. Misafir olarak gönderdiğin için sana yanıt veremiyoruz.', 'We read every message and fix what we can. As a guest we cannot reply to you.'))}</p>${done ? `<button type="button" class="btn" data-fb-close>${esc(T('Kapat', 'Close'))}</button>` : ''}</div>`;
+      f.innerHTML = `<div class="fb-ok"><p class="fb-okt">✓ ${esc(T('Teşekkürler, geri bildirimin bize ulaştı.', 'Thanks, we got your feedback.'))}</p><p class="muted sm">${esc(body.kind === 'sikayet' ? T('Şikâyetini en geç 24 saat içinde inceleyeceğiz. Yanıt almak istersen destek@roningakuen.app adresine yaz.', 'We will review your complaint within 24 hours. If you want a reply, email support@roningakuen.app.') : T('Okuyup gerekirse düzeltiyoruz. Misafir olarak gönderdiğin için sana yanıt veremiyoruz.', 'We read every message and fix what we can. As a guest we cannot reply to you.'))}</p>${done ? `<button type="button" class="btn" data-fb-close>${esc(T('Kapat', 'Close'))}</button>` : ''}</div>`;
       const c2 = f.querySelector('[data-fb-close]'); if (c2) { c2.onclick = () => done(true); c2.focus(); }
       return;
     }
@@ -75,9 +79,9 @@ function bindForm(root, src, done) {
       : T('Gönderilemedi. Biraz sonra tekrar dene.', 'Could not send. Please try again later.'), true);
   };
 }
-function openGuest() {
+function openGuest(o) {
   const src = source();
-  A.modal(guestForm(false));
+  A.modal(guestForm(false, o));
   const m = document.getElementById('modal'); if (!m) return;
   m.querySelector('.mbox').classList.add('fb-box');
   m.querySelector('.mbox').setAttribute('aria-label', T('Geri bildirim', 'Feedback'));
@@ -89,7 +93,10 @@ function open() {
   if (signedIn()) { const fab = document.getElementById('rp-fab'); if (fab) { fab.click(); return; } }
   openGuest();
 }
-A.feedback = { open, source };
+// Şikâyet / kaldırma talebi (ör. başka bir kullanıcının profilinden "Bildir"). Giriş yapmış olsa da sade form açılır:
+// /api/feedback'e 'sikayet' türüyle gider (Firestore kuralı değişmeden çalışsın diye sunucu yazar).
+function report(text) { openGuest({ kind: 'sikayet', text: text || '' }); }
+A.feedback = { open, source, report };
 
 // Misafirde mevcut 💬 balonu ve "Bildir" sayfası giriş istemesin: misafir formunu aç
 document.addEventListener('click', e => {
