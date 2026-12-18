@@ -2,6 +2,12 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
+- Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
+  AdMob köprüsünün `addListener`'ı bu cihazda söz değil doğrudan tutamaç döndürdü; `h.then` hata attı, `resolve` hiç çağrılmadı:
+  seri koruma reklamı izlense de seri korunmadı, pencerenin düğmeleri kilitli kaldı, alt banner geri gelmedi.
+  Düzeltme: `Promise.resolve(h)` (geçiş reklamında zaten böyleydi) + `place()` hata atsa da `resolve(v)` çağrılır.
+
 ## 17 Aralık: Ayarlar → Gizlilik düzeltmeleri, arayüzde yapay zekâ adı yok (claude/project-thread-kvhypv)
 - "Profilimi kimler görebilir" ve "Sıralamaya katılım" başka sayfaya bağlantıydı ve orada ayar yoktu (profil → ayarlara geri dönüyordu;
   sıralama sayfası varsayılan sekmede katılma seçeneği göstermiyordu). Artık Ayarlar → Gizlilik'te gerçek denetimler:
