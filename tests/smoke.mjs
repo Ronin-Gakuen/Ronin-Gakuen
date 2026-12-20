@@ -67,6 +67,22 @@ try {
     await page.evaluate(() => { location.hash = '#reading-r1'; }); await page.waitForTimeout(1000);
     { const pills = await page.evaluate(() => [...document.querySelectorAll('#view .card.trans .pill')].map(x => x.textContent));
       if (!pills.length || pills.some(x => !/^(Japonca → Türkçe|Türkçe → Japonca)$/.test(x))) fails.push(`${tag}: Türkçe #reading-r1 yön etiketi: ${pills.join(', ')}`); }
+    // Her alıştırma ve soruda sağ altta "hata bildir" simgesi; form hangi öğe olduğunu gösterir, açıkken tuşlar soruyu cevaplamaz
+    { const m = await page.evaluate(() => { const n = document.querySelectorAll('#view .card.trans > .rgfb-i, #view .rq > .rgfb-i').length; const b = document.querySelector('#view .card.trans > .rgfb-i'); b && b.click(); const src = (document.querySelector('#modal .fb-src') || {}).textContent || ''; const md = document.getElementById('modal'); if (md) { md.hidden = true; md.innerHTML = ''; } return { n, src }; });
+      if (!m.n) fails.push(`${tag}: #reading-r1 alıştırmalarda hata bildir simgesi yok`);
+      if (!/Nerede: Çeviri alıştırması/.test(m.src)) fails.push(`${tag}: simgeden açılan form öğeyi göstermiyor (${m.src.slice(0, 80)})`); }
+    await page.evaluate(() => { location.hash = '#lv-n4-exam'; }); await page.waitForTimeout(1500);
+    { const m0 = await page.evaluate(() => { const t = document.getElementById('tour'); if (t) t.remove(); const x = document.querySelector('#x-t'); if (!x) return null; x.checked = true; document.querySelector('#x-go').click(); return 1; });
+      if (!m0) fails.push(`${tag}: N4 deneme başlatılamadı`);
+      else { await page.waitForTimeout(800);
+        const t1 = await page.evaluate(() => { const b = document.querySelector('.sess .genko > .rgfb-i'); if (b) b.click(); return [!!b, (document.querySelector('#s-timer') || {}).textContent]; });
+        await page.waitForTimeout(150); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.keyboard.press('1'); await page.waitForTimeout(2200);
+        const t2 = await page.evaluate(() => [(document.querySelector('#s-timer') || {}).textContent, !document.getElementById('modal').hidden, APP.sess && APP.sess.pick ? APP.sess.pick.filter(x => x !== undefined).length : -1]);
+        if (!t1[0]) fails.push(`${tag}: sınav sorusunda hata bildir simgesi yok`);
+        if (!t2[1]) fails.push(`${tag}: sınavda hata bildir formu açılmadı`);
+        if (t1[1] === t2[0]) fails.push(`${tag}: hata bildir formu açıkken sınav süresi durdu (${t1[1]})`);
+        if (t2[2] > 0) fails.push(`${tag}: form açıkken 1 tuşu soruyu cevapladı`);
+        await page.evaluate(() => { const md = document.getElementById('modal'); md.hidden = true; md.innerHTML = ''; APP.sess = null; }); } }
     // Seviye seçici: N5 ayrıntı sayfasında N1 seçilince N1'in o bölümdeki liste sayfasına, N5'e dönünce N5 listesine gidilmeli
     { const pick = async L => { await page.evaluate(l => { const t = document.getElementById('tour'); if (t) t.remove(); APP.openLevelPicker(); const b = document.querySelector(`#lvpick .lvp-item[data-l="${l}"]`); b && b.click(); }, L); await page.waitForTimeout(1300); return page.evaluate(() => location.hash); };
       for (const [r, n1, n5] of [['#lesson-1-1', '#lv-n1-lesson', '#lessons'], ['#reading-r1', '#lv-n1-reading', '#reading'], ['#listening-d1', '#lv-n1-listening', '#listening'], ['#week-3', '#lv-n1-exam', '#exams'], ['#n5-kanji-日', '#lv-n1-kanji', '#kanji']]) {

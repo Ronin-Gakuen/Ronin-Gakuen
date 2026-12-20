@@ -27,11 +27,46 @@ function source() {
 }
 
 let busy = false;
+// Soru/alıştırma/sözlük kaydının sağ altındaki simgeden açıldıysa hangi öğe olduğu (kayıtta "where" alanı)
+let ITEM = '';
+const txt = (el, n) => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('rt, rp, button, .rgfb-i').forEach(x => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, n); };
+function describe(host) {
+  if (!host) return '';
+  if (host.matches('.genko')) {
+    const c = document.querySelector('#view .shead .muted'), pr = document.querySelector('#view .prompt');
+    return `${T('Soru', 'Question')}${c ? ' ' + txt(c, 12) : ''}: ${txt(host.querySelector('.g'), 80)}${pr ? ' · ' + txt(pr, 80) : ''}`.slice(0, 200);
+  }
+  if (host.matches('.card.trans')) return `${T('Çeviri alıştırması', 'Translation exercise')}: ${txt(host.querySelector('.trsrc, .text'), 150)}`;
+  if (host.matches('.rq')) return `${T('Anlama sorusu', 'Comprehension question')}: ${txt(host.querySelector('b, p, .q') || host, 150)}`;
+  if (host.matches('#dk-res li')) return `${T('Sözlük', 'Dictionary')}: ${txt(host, 150)}`;
+  if (host.matches('li.wc')) return `${T('Kelime', 'Word')}: ${txt(host.querySelector('.wc-top'), 60)} · ${txt(host.querySelector('.wc-m'), 80)}`;
+  if (host.matches('td')) { const tr = host.closest('tr'); return `${T('Kelime', 'Word')}: ${txt(tr && tr.cells[0], 60)} · ${txt(tr && tr.cells[1], 80)}`; }
+  return txt(host, 150);
+}
+// Her sorunun, alıştırmanın ve sözlük kaydının sağ altında küçük, hep görünen "Hata bildir" simgesi (mevcut [data-feedback] akışı)
+const HOSTS = '.sess .genko, #view .card.trans, #view .rq, #dk-res li:not(.rg-dkh):not(.muted), #view .wlist li.wc, #view .vtable tbody tr, #view .rg-dtable tbody tr';
+const ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>';
+function decorate(root) {
+  const els = root.matches && root.matches(HOSTS) ? [root] : [];
+  if (root.querySelectorAll) els.push(...root.querySelectorAll(HOSTS));
+  for (let el of els) {
+    if (el.tagName === 'TR') { el = el.cells[el.cells.length - 1]; if (!el) continue; } // tablo satırı: simge son hücrenin sağ altında
+    if (el.querySelector(':scope > .rgfb-i')) continue;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rgfb-i'; b.setAttribute('data-feedback', ''); b.setAttribute('data-noi18n', '');
+    const lab = T('Bunda hata bildir', 'Report a problem with this'); b.setAttribute('aria-label', lab); b.title = lab;
+    b.innerHTML = ICON; el.classList.add('rgfb-host'); el.appendChild(b);
+  }
+}
+let dq = false;
+const mo = new MutationObserver(() => { if (dq) return; dq = true; requestAnimationFrame(() => { dq = false; decorate(document.getElementById('view') || document.body); }); });
+const startDecor = () => { const v = document.getElementById('view'); if (!v) return; decorate(v); mo.observe(v, { childList: true, subtree: true }); };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startDecor); else startDecor();
 function guestForm(inline) {
   const s = source();
   return `<form class="fb-form" novalidate>
     ${inline ? '' : `<h3 class="fb-h">${esc(T('Geri bildirim', 'Feedback'))}</h3>`}
-    <p class="muted sm fb-src">${esc(T('Sayfa', 'Page'))}: <b>${esc(s.title || s.page)}</b></p>
+    <p class="muted sm fb-src">${esc(T('Sayfa', 'Page'))}: <b>${esc(s.title || s.page)}</b>${ITEM ? `<br>${esc(T('Nerede', 'Where'))}: <b>${esc(ITEM)}</b>` : ''}</p>
     <fieldset class="fb-kinds"><legend class="sm">${esc(T('Ne hakkında?', 'What is it about?'))}</legend>
       ${KINDS().map(([k, t], i) => `<label class="fb-k"><input type="radio" name="fbk" value="${k}" ${i === 0 ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
     </fieldset>
@@ -55,7 +90,7 @@ function bindForm(root, src, done) {
     if (text.length < 3) { say(T('Lütfen birkaç kelime yaz.', 'Please write a few words.'), true); ta.focus(); return; }
     if (navigator.onLine === false) { say(T('İnternet bağlantısı yok. Bağlanınca tekrar dene; yazdığın burada duruyor.', 'You are offline. Try again when connected; your text is kept here.'), true); return; }
     busy = true; btn.disabled = true; btn.textContent = T('Gönderiliyor…', 'Sending…'); say('');
-    const body = { kind: (f.querySelector('input[name=fbk]:checked') || {}).value || 'diger', text: text.slice(0, 2000), page: src.page, title: src.title, ui: (A.S && A.S.settings && A.S.settings.ui) || 'tr', hp: f.hp.value };
+    const body = { kind: (f.querySelector('input[name=fbk]:checked') || {}).value || 'diger', text: text.slice(0, 2000), page: src.page, title: src.title, where: src.where || '', ui: (A.S && A.S.settings && A.S.settings.ui) || 'tr', hp: f.hp.value };
     let ok = false, code = '';
     try {
       // App Check jetonu (bot koruması; varsa). Alınamazsa istek jetonsuz gider.
@@ -76,7 +111,7 @@ function bindForm(root, src, done) {
   };
 }
 function openGuest() {
-  const src = source();
+  const src = Object.assign(source(), { where: ITEM });
   A.modal(guestForm(false));
   const m = document.getElementById('modal'); if (!m) return;
   m.querySelector('.mbox').classList.add('fb-box');
@@ -86,7 +121,15 @@ function openGuest() {
   const ta = m.querySelector('#fb-text'); if (ta) setTimeout(() => ta.focus({ preventScroll: true }), 50);
 }
 function open() {
-  if (signedIn()) { const fab = document.getElementById('rp-fab'); if (fab) { fab.click(); return; } }
+  if (signedIn()) {
+    const fab = document.getElementById('rp-fab');
+    if (fab) {
+      const item = ITEM; fab.click();
+      // hesaplı bildirim formu (js/account.js): "Nerede?" alanına soru/kayıt bilgisini yaz; kayıt aynı (reports, where alanı)
+      if (item) setTimeout(() => { const w = document.getElementById('rp-w'); if (w && !w.value) w.value = item.slice(0, 200); }, 0);
+      return;
+    }
+  }
   openGuest();
 }
 A.feedback = { open, source };
@@ -95,6 +138,7 @@ A.feedback = { open, source };
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('#rp-fab, [data-feedback]');
   if (!t) return;
+  if (t.id !== 'rp-fab') ITEM = t.classList.contains('rgfb-i') ? describe(t.parentElement) : '';
   if (t.id === 'rp-fab' && signedIn()) return; // account.js kendi akışını açar
   e.preventDefault(); e.stopImmediatePropagation();
   if (t.id === 'rp-fab') openGuest(); else open();

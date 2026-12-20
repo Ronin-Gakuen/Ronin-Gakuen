@@ -232,6 +232,7 @@ function answer(ok, given, btn) {
 function next() { sess.i++; if (window.scrollY) window.scrollTo(0, 0); renderQ(); }
 document.addEventListener('keydown', ev => {
   if (!sess || !sess.qs[sess.i] || sess.qs[sess.i].type) return;
+  const md = document.getElementById('modal'); if (md && !md.hidden) return; // hata bildirim formu açıkken tuşlar soruyu cevaplamasın (süre işlemeye devam eder)
   const t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || (t.tagName === 'BUTTON' && ev.key === 'Enter'))) return;
   if (sess.defer) {
     if (/^[1-4]$/.test(ev.key)) { const b = document.querySelector(`[data-o="${+ev.key - 1}"]`); if (b) b.click(); }

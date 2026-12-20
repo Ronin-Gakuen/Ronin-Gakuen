@@ -15,6 +15,13 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
   parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
   sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
+- 3) "Hata bildir" simgesi (`js/feedback.js` decorate, `css/nav.css` .rgfb-i): her sınav/alıştırma sorusunun (`.sess .genko`), çeviri
+  alıştırmasının (`.card.trans`), anlama sorusunun (`.rq`), kelime kartının (`li.wc`), kelime tablosu satırının (`.vtable`, deste tablosu)
+  ve deste aramasındaki sözlük sonucunun sağ altında küçük bayrak simgesi. Mevcut `[data-feedback]` akışını açar: misafirde form
+  ("Nerede: Soru 3/25: …"), hesaplıda `js/account.js` formu ("Nerede?" alanı önceden dolu). Kayıt aynı (`reports`, `where` alanı;
+  `worker/feedback.js` artık misafirden `where` alır). Süre duvar saatine bağlı, form açıkken işlemeye devam eder; form açıkken
+  sınav kısayol tuşları soruyu cevaplamaz (`js/engine.js`). "Daha fazla" menüsündeki ve sayfa altındaki eski yer DURUYOR (emir'e soruldu).
+  Test: `tests/smoke.mjs` (simge, formdaki öğe bilgisi, N4 süreli denemede süre ilerliyor, 1 tuşu cevaplamıyor).
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
