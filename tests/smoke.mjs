@@ -67,6 +67,13 @@ try {
     await page.evaluate(() => { location.hash = '#reading-r1'; }); await page.waitForTimeout(1000);
     { const pills = await page.evaluate(() => [...document.querySelectorAll('#view .card.trans .pill')].map(x => x.textContent));
       if (!pills.length || pills.some(x => !/^(Japonca → Türkçe|Türkçe → Japonca)$/.test(x))) fails.push(`${tag}: Türkçe #reading-r1 yön etiketi: ${pills.join(', ')}`); }
+    // Seviye seçici: N5 ayrıntı sayfasında N1 seçilince N1'in o bölümdeki liste sayfasına, N5'e dönünce N5 listesine gidilmeli
+    { const pick = async L => { await page.evaluate(l => { const t = document.getElementById('tour'); if (t) t.remove(); APP.openLevelPicker(); const b = document.querySelector(`#lvpick .lvp-item[data-l="${l}"]`); b && b.click(); }, L); await page.waitForTimeout(1300); return page.evaluate(() => location.hash); };
+      for (const [r, n1, n5] of [['#lesson-1-1', '#lv-n1-lesson', '#lessons'], ['#reading-r1', '#lv-n1-reading', '#reading'], ['#listening-d1', '#lv-n1-listening', '#listening'], ['#week-3', '#lv-n1-exam', '#exams'], ['#n5-kanji-日', '#lv-n1-kanji', '#kanji']]) {
+        await page.evaluate(x => { location.hash = x; }, r); await page.waitForTimeout(800);
+        const a = await pick('N1'), b = await pick('N5');
+        if (a !== n1 || b !== n5) fails.push(`${tag}: seviye seçici ${r} → N1 → N5: ${a} → ${b} (beklenen ${n1} → ${n5})`);
+      } }
     // Misafirde Arkadaşlar sayfası boş durum kartını göstermeli
     await page.evaluate(() => { location.hash = '#social'; }); await page.waitForTimeout(900);
     if (!(await page.evaluate(() => !!document.querySelector('#view .soc-empty')))) fails.push(`${tag}: #social misafir boş durum kartı yok`);

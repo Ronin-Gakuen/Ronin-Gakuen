@@ -683,6 +683,9 @@ function mountLevelSelect() {
     let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program))?(?:-|$)/), sec = null;
     if (m) sec = m[1] || 'hub';
     else if ((m = h.match(/^n5-(\w+)$/))) sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[m[1]] || null;
+    // N5 ayrıntı sayfaları (#lesson-1-1, #reading-r1, #listening-d1, #week-3, #write-字, #n5-kanji-字, ek okuma): adresin ilk
+    // parçası bölümü söyler; seviye değişince yeni seviyenin o bölümdeki liste sayfasına gidilir (yoksa sayfa N5'te kalıyordu)
+    else if ((m = h.match(/^(ders|okuma|okux|dinleme|hafta|yaz|n5-kanji)-/))) sec = { ders: 'ders', okuma: 'oku', okux: 'oku', dinleme: 'dinle', hafta: 'sinav', yaz: 'kanji', 'n5-kanji': 'kanji' }[m[1]];
     A.setLevel(v); if (A.sess) A.sess = null;
     if (sec) {
       const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler', program: 'program' };

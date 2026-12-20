@@ -5,13 +5,16 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
   geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten
-  çevrilmişti (doğru, değiştirilmedi); yalnız 2 beklenen cevap Türkçe kalmıştı: ders 2.1 (lessons.4) "bu" → "this", lessons.22 "su" → "water".
-  Öğrenciyi Türk sayan 3 alıştırma İngilizcede yansız cümleyle değişti (Türkçe arayüz aynı): lessons.3 "Anna is American.",
-  lessons.4 "I'm a student too.", okuma R1 "Ali is Turkish." (`data/l10n/en/n5.js` sondaki Object.assign bloğu).
+  çevrilmişti (doğru, değiştirilmedi); yalnız 2 beklenen cevap Türkçe kalmıştı: ders 2.2 "bu" → "this", ders 8.2 "su" → "water".
+  Öğrenciyi Türk sayan 3 alıştırma İngilizcede yansız cümleyle değişti (Türkçe arayüz aynı): ders 2.1 "Anna is American.",
+  ders 2.2 "I'm a student too.", okuma R1 "Ali is Turkish." (`data/l10n/en/n5.js` sondaki Object.assign bloğu).
   `js/l10n.js` artık dizi alanını (kp) bütün olarak değiştirebilir (kaynakla yapıca aynıysa).
   Test: `tests/en-ui.test.mjs` (veri taraması, izin listesi: Japonca + özel adlar) + `tests/smoke.mjs` 4b (İngilizce #reading-r1, #lesson-2-1
   ekranda tarama, "I am a student" kabul edilir; Türkçe arayüzde etiket "Japonca → Türkçe" kalır).
   Dokunulmadı (emin değilim, karar emir'in): kelime örnekleri ve okuma metinlerindeki Türk karakterler/İstanbul (içerik, 3. kişi).
+- 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
+  parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
+  sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
