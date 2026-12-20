@@ -41,7 +41,7 @@ const has = k => k === 'titles' ? !!A.titleCard : k === 'leaderboard' ? !!A.lgSy
 const G = () => G0().map(g => g.kids ? Object.assign(g, { kids: g.kids.filter(([k]) => has(k)) }) : g);
 const G0 = () => [
   { id: 'bugun', href: '#today', t: T('Bugün', 'Today') },
-  { id: 'yol', href: '#journey', t: T('Yolculuk', 'Journey'), kids: [['yol', '#journey', T('Öğrenme yolu', 'Learning path')], ['hikaye', '#stories', T("Kitsune'nin Yolu", "Kitsune's Path")]] },
+  { id: 'yol', href: '#journey', t: T('Yolculuk', 'Journey'), kids: [['yol', '#journey', T('Öğrenme yolu', 'Learning path')], ['hikaye', '#stories', T("Kitsune'nin Yolu", "The Way of the Kitsune")]] },
   { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')], ['desteler', '#decks', T('Destelerim', 'My decks')]] },
   { id: 'sinav', href: '#exams', t: T('Sınavlar', 'Exams'), kids: [['sinavlar', '#exams', T('Sınavlar', 'Exams')], ['deneme', '#mock-exam', T('Deneme sınavı', 'Mock exam')], ['seviye-tespit', '#placement', T('Seviye tespiti', 'Placement')], ['zayif', '#weak-spots', T('Zayıf noktalar', 'Weak spots')]] },
   { id: 'topluluk', href: '#social', t: T('Topluluk', 'Community'), kids: [['sosyal', '#social', T('Arkadaşlar', 'Friends')], ['leaderboard', '#leaderboard', T('Sıralama', 'Leaderboard')], ['community', '#community', 'Discord']] },
@@ -107,7 +107,7 @@ function moreHtml() {
     <div class="rgm-head"><b>${esc(T('Daha fazla', 'More'))}</b><button type="button" class="btn sm" data-close aria-label="${esc(T('Kapat', 'Close'))}">✕</button></div>
     ${['profil', 'topluluk'].map(id => sec(g.find(x => x.id === id))).join('')}
     <section class="rgm-sec"><div class="rgm-links rgm-row">${[['ayarlar', '#settings', T('Ayarlar', 'Settings')]].concat(EXTRA()).map(([k, href, t]) => `<a href="${href}" class="rgm-big ${w.k === k ? 'on' : ''}">${ic(k)}<span>${esc(t)}</span></a>`).join('')}<button type="button" class="rgm-big" data-feedback>${ic('fb')}<span>${esc(T('Geri bildirim', 'Feedback'))}</span></button></div></section>
-    <p class="rgm-tip muted">${esc(T("Kitsune'nin Yolu, Yolculuk sekmesinde; Program, Kana, Kanji, Kelime, Okuma ve Dinleme, Öğren sekmesinde.", "Kitsune's Path is under Journey; Plan, Kana, Kanji, Vocabulary, Reading and Listening are under Learn."))}</p></div>`;
+    <p class="rgm-tip muted">${esc(T("Kitsune'nin Yolu, Yolculuk sekmesinde; Program, Kana, Kanji, Kelime, Okuma ve Dinleme, Öğren sekmesinde.", "The Way of the Kitsune is under Journey; Plan, Kana, Kanji, Vocabulary, Reading and Listening are under Learn."))}</p></div>`;
 }
 function subHtml() {
   const w = where(), g = G().find(x => x.id === w.g);

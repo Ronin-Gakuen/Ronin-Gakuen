@@ -108,17 +108,17 @@ new MutationObserver(() => { document.querySelectorAll('[data-say]:not([data-sb]
 
 /* ---------- liste oynatıcı: dinle / yavaş / tekrar / önceki / sonraki / otomatik ---------- */
 // items: [{say, html?}] ; host: HTMLElement
-A.playerHtml = (id) => `<div class="player card" id="${id}" role="group" aria-label="Ses oynatıcı">
+A.playerHtml = (id) => { const T = (a, b) => (A.T ? A.T(a, b) : a); return `<div class="player card" id="${id}" role="group" aria-label="${T('Ses oynatıcı', 'Audio player')}">
   <div class="pl-now jp" data-now>—</div>
   <div class="row pl-ctl">
-    <button class="btn sm" data-pl="prev" aria-label="Önceki">⏮</button>
-    <button class="btn sm pri" data-pl="play" aria-label="Dinle">▶ Dinle</button>
-    <button class="btn sm" data-pl="slow" aria-label="Yavaş dinle">🐢 Yavaş</button>
-    <button class="btn sm" data-pl="again" aria-label="Tekrar">🔁 Tekrar</button>
-    <button class="btn sm" data-pl="next" aria-label="Sonraki">⏭</button>
-    <label class="sm"><input type="checkbox" data-pl="auto"> Otomatik sonraki</label>
+    <button class="btn sm" data-pl="prev" aria-label="${T('Önceki', 'Previous')}">⏮</button>
+    <button class="btn sm pri" data-pl="play" aria-label="${T('Dinle', 'Listen')}">▶ ${T('Dinle', 'Listen')}</button>
+    <button class="btn sm" data-pl="slow" aria-label="${T('Yavaş dinle', 'Listen slowly')}">🐢 ${T('Yavaş', 'Slow')}</button>
+    <button class="btn sm" data-pl="again" aria-label="${T('Tekrar', 'Repeat')}">🔁 ${T('Tekrar', 'Repeat')}</button>
+    <button class="btn sm" data-pl="next" aria-label="${T('Sonraki', 'Next')}">⏭</button>
+    <label class="sm"><input type="checkbox" data-pl="auto"> ${T('Otomatik sonraki', 'Auto-advance')}</label>
     <span class="muted sm" data-pos></span>
-  </div></div>`;
+  </div></div>`; };
 A.bindPlayer = function (host, items, onShow) {
   let i = 0, auto = false, slow = false, runId = 0;
   const now = host.querySelector('[data-now]'), pos = host.querySelector('[data-pos]');

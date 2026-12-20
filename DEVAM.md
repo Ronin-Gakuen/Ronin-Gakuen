@@ -2,6 +2,18 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 20 Aralık: Türkçe ve İngilizce içerik denetimi (claude/project-thread-qeqj4c)
+- Site Playwright ile Türkçe ve İngilizce arayüzde ~700'er sayfa + soru ekranları gezilerek tarandı; görünen metinler hunspell
+  (tr_TR LibreOffice, en_US/en_GB) ile denetlendi, cümleler okundu. Tam tablo: PR açıklaması ve emir'e verilen belge.
+- İngilizce arayüzde kalan Türkçe: N5 program ritmi (js/app.js lead artık TL()), N4–N1 ses oynatıcı (js/audio.js), ilerleme özeti,
+  Bugün blok başlıkları/uyarıları, N5 ders soru geri bildirimi ("Yanlış./Doğrusu"), ses laboratuvarı anlamları (js/audiolab.js).
+- js/i18n-dom.js: İngilizcede sayı biçimi genel kural: "%80" → "80%", "~1.500" → "~1,500" (sözlükte olmayan metinlerde de).
+- Hikâye adı İngilizcede tek: "The Way of the Kitsune" (eskiden yer yer "Kitsune's Path").
+- Veri düzeltmeleri tools/metin-duzeltme.mjs listesinde (tekrar çalıştırılabilir; l10n kaynak metinleri de birlikte değişir).
+  tests/metin-duzeltme.test.mjs düzeltmelerin bir birleştirmeyle geri gelmediğini denetler. Sonra `node tools/gen-static.mjs`.
+- Bu işte dokunulmadı (paralel "Fix known bugs in English UI and levels" işinde): çeviri alıştırmaları, Türk kullanıcıya özel
+  İngilizce cümleler, data/i18n-ui.js, js/levels.js, js/story.js, sözlük örnek cümleleri. Oraya düşen bulgular tabloda "diğer işte".
+
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
   AdMob köprüsünün `addListener`'ı bu cihazda söz değil doğrudan tutamaç döndürdü; `h.then` hata attı, `resolve` hiç çağrılmadı:

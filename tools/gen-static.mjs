@@ -103,7 +103,7 @@ const ORDINAL_EN = { N5: 'first and easiest', N4: 'second', N3: 'middle', N2: 'f
 function levelFaq(lang, x) {
   const L = x.L, tr = lang === 'tr', hi = ['N1', 'N2'].includes(L);
   const qa = tr ? [
-    [`JLPT ${L} sınavında hangi bölümler var?`, hi ? `JLPT ${L} iki bölümdür: "Dil bilgisi (yazı, kelime, dilbilgisi) ve okuma" ile "Dinleme".` : `JLPT ${L} üç bölümdür: "Dil bilgisi (yazı ve kelime)", "Dil bilgisi (dilbilgisi) ve okuma" ile "Dinleme".`],
+    [`JLPT ${L} sınavında hangi bölümler var?`, hi ? `JLPT ${L} iki bölümdür: "Dil bilgisi (yazı, kelime, gramer) ve okuma" ile "Dinleme".` : `JLPT ${L} üç bölümdür: "Dil bilgisi (yazı ve kelime)", "Dil bilgisi (gramer) ve okuma" ile "Dinleme".`],
     [`JLPT ${L} için ne kadar kelime ve kanji çalışmalıyım?`, `Ronin Gakuen'in ${L} programı ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dilbilgisi konusunu kapsar.${L === 'N5' ? ' Program 12 haftalık bir plana bölünmüştür; 13. hafta deneme sınavıdır.' : ''} Resmî bir kelime listesi yoktur; listeler geçmiş sınavlara ve ders kitaplarına göre hazırlanır.`],
     [`JLPT ${L} için nasıl çalışmalıyım?`, `Her gün az ama düzenli çalış: yeni kelime ve kanjiyi aralıklı tekrarla pekiştir, haftada birkaç kez okuma ve dinleme yap, sınavdan önce süre tutarak deneme sınavı çöz. Ronin Gakuen bunları "Bugün" ekranında günlük bir plana dönüştürür.`],
     [`JLPT ne zaman yapılır?`, `JLPT birçok ülkede yılda iki kez, Temmuz ve Aralık aylarında yapılır. Türkiye'deki tarih ve sınav merkezleri için <a href="https://www.jlpt.jp/e/application/overseas_list.html" rel="noopener">resmî JLPT sayfasına</a> bak.`]
