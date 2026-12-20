@@ -37,15 +37,19 @@
     return null;
   }
   A.trUi = s => tr(s) ?? s;
+  // Sayı biçimi: Türkçe "%80" ve "1.500" İngilizcede "80%" ve "1,500" yazılır. Sözlükte olmayan metinlerde de uygulanır.
+  const PCT = /(^|[\s(:·≥≤~/])%(\d+(?:\.\d+)?)(?=$|[\s).,;:·/+–—-])/g, THO = /(^|[\s(~])(\d{1,3})\.(\d{3})(?![\d.])/g;
+  const num = s => s.replace(PCT, '$1$2%').replace(THO, '$1$2,$3');
+  function fx(v) { const r = tr(v), o = num(r == null ? v : r); return o === v ? null : o; }
   const ATTRS = ['placeholder', 'aria-label', 'title'];
   function walk(root) {
     if (!root) return;
-    if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest(EXCL)) { const r = tr(root.nodeValue); if (r != null && r !== root.nodeValue) root.nodeValue = r; } return; }
+    if (root.nodeType === 3) { const p = root.parentElement; if (p && !p.closest(EXCL)) { const r = fx(root.nodeValue); if (r != null && r !== root.nodeValue) root.nodeValue = r; } return; }
     if (root.nodeType !== 1 || root.closest(EXCL)) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) {
       const p = n.parentElement; if (!p || p.closest(EXCL)) continue;
-      const r = tr(n.nodeValue); if (r != null && r !== n.nodeValue) n.nodeValue = r;
+      const r = fx(n.nodeValue); if (r != null && r !== n.nodeValue) n.nodeValue = r;
     }
     const els = [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')];
     els.forEach(el => { if (el.closest && el.closest('code,script,style,[data-noi18n]')) return; ATTRS.forEach(a => { const v = el.getAttribute && el.getAttribute(a); if (v) { const r = tr(v); if (r != null && r !== v) el.setAttribute(a, r); } }); });
