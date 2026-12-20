@@ -63,6 +63,10 @@ try {
     { const m = await page.evaluate(() => ({ h: location.hash, pop: !!document.querySelector('.ach-pop') }));
       if (m.pop) fails.push(`${tag}: #placement-result sonuç yokken tebrik penceresi açtı`);
       if (!/placement|seviye-tespit/.test(m.h) || /result|sonuc/.test(m.h)) fails.push(`${tag}: #placement-result sonuç yokken seviye testine dönmedi (${m.h})`); }
+    // Türkçe arayüzde çeviri yönü etiketi değişmemeli
+    await page.evaluate(() => { location.hash = '#reading-r1'; }); await page.waitForTimeout(1000);
+    { const pills = await page.evaluate(() => [...document.querySelectorAll('#view .card.trans .pill')].map(x => x.textContent));
+      if (!pills.length || pills.some(x => !/^(Japonca → Türkçe|Türkçe → Japonca)$/.test(x))) fails.push(`${tag}: Türkçe #reading-r1 yön etiketi: ${pills.join(', ')}`); }
     // Misafirde Arkadaşlar sayfası boş durum kartını göstermeli
     await page.evaluate(() => { location.hash = '#social'; }); await page.waitForTimeout(900);
     if (!(await page.evaluate(() => !!document.querySelector('#view .soc-empty')))) fails.push(`${tag}: #social misafir boş durum kartı yok`);
@@ -77,6 +81,23 @@ try {
   await page.reload(); await page.waitForTimeout(1200);
   const t = await page.title();
   if (/öğren|Japonca/.test(t)) fails.push(`İngilizce sekme başlığı Türkçe kelime içeriyor: ${t}`);
+  // 4b) İngilizce arayüzde çeviri alıştırmaları: yön etiketi, geri bildirim ve beklenen cevaplar İngilizce (Japonca ve özel adlar hariç)
+  const TRTXT = /[çğıöşüÇĞİÖŞÜ]|\b(Türkçe|çeviri|anahtar|cümle|bulunamadı|Önce)\b/;
+  await page.evaluate(() => { localStorage.setItem('rg-guest', '1'); localStorage.setItem('rg-tour', '1'); const s = JSON.parse(localStorage.getItem('jpn-defter-v1') || '{}'); s.tourSeen = 1; localStorage.setItem('jpn-defter-v1', JSON.stringify(s)); });
+  for (const r of ['#reading-r1', '#lesson-2-1']) {
+    await page.goto(BASE + r); await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('#view .card.trans')];
+      cards.forEach(c => { c.querySelector('.ta').value = 'I am a student'; c.querySelector('[data-chk]').click(); });
+      const txt = cards.map(c => c.innerText.replace(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+/g, ' ')).join('\n');
+      return { n: cards.length, pills: cards.map(c => c.querySelector('.pill').textContent), txt, first: cards[0] ? cards[0].querySelector('.lvl').textContent : '' };
+    });
+    if (!m.n) { fails.push(`İngilizce ${r}: çeviri alıştırması bulunamadı`); continue; }
+    if (m.pills.some(x => !/^(Japanese → English|English → Japanese)$/.test(x))) fails.push(`İngilizce ${r}: yön etiketi: ${m.pills.join(', ')}`);
+    const bad = m.txt.split('\n').filter(l => TRTXT.test(l.replace(/\b(Ali|Ayşe|Mehmet|Emine|Türkiye)\b/g, '')));
+    if (bad.length) fails.push(`İngilizce ${r}: Türkçe metin kaldı: ${bad[0].slice(0, 160)}`);
+    if (r === '#reading-r1' && !/^Good translation/.test(m.first)) fails.push(`İngilizce ${r}: "I am a student" kabul edilmedi (${m.first})`);
+  }
   await ctx.close();
 } finally {
   await browser.close(); srv.kill();

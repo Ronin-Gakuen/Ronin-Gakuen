@@ -387,6 +387,8 @@ A.mockScore = function (r) {
 /* ---------- çeviri denetleyici ---------- */
 const foldTR = s => s.toLocaleLowerCase('tr-TR').replace(/[çğıöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c])).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ');
 const normJP = s => String(s).replace(/[\s。、！？!?.,「」・『』（）()]/g, ''); // hiragana ≠ katakana
+// çeviri yönü etiketi: Türkçe arayüzde "Türkçe", İngilizce arayüzde "English"
+const dirLabel = d => d === 'jt' ? TT('Japonca → Türkçe', 'Japanese → English') : TT('Türkçe → Japonca', 'English → Japanese');
 A.checkTrans = function (t, input) {
   const pts = t.kp.map(alts => {
     let ok;
@@ -400,10 +402,10 @@ A.checkTrans = function (t, input) {
 A.transBlock = function (t, key) { // key: kaydetme anahtarı
   const src = t.d === 'jt' ? `<div class="text jp">${A.fmt(t.s)}</div>${A.sayBtn(t.s, 'Dinle')}` : `<div class="trsrc">${esc(t.s)}</div>`;
   return `<div class="card trans" data-tk="${esc(key)}">
-   <div class="row"><span class="pill">${t.d === 'jt' ? 'Japonca → Türkçe' : 'Türkçe → Japonca'}</span></div>
+   <div class="row"><span class="pill" data-noi18n>${dirLabel(t.d)}</span></div>
    ${src}
-   <textarea class="ta" ${t.d === 'tj' ? `lang="ja" placeholder="${A.T ? A.T('Japonca yaz (kana veya kanji)', 'Write in Japanese (kana or kanji)') : 'Japonca yaz (kana veya kanji)'}"` : `placeholder="${A.T ? A.T('Türkçe çevirini yaz', 'Write your translation') : 'Türkçe çevirini yaz'}"`}></textarea>
-   <div class="row"><button class="btn ind" data-chk>Önce kendin çevir, sonra kontrol et</button></div>
+   <textarea class="ta" ${t.d === 'tj' ? `lang="ja" placeholder="${TT('Japonca yaz (kana veya kanji)', 'Write in Japanese (kana or kanji)')}"` : `placeholder="${TT('Türkçe çevirini yaz', 'Write your English translation')}"`}></textarea>
+   <div class="row"><button class="btn ind" data-chk>${TT('Önce kendin çevir, sonra kontrol et', 'Translate it yourself first, then check')}</button></div>
    <div class="fb tfb"></div></div>`;
 };
 A.bindTrans = function (root, tasks, onScore) {
@@ -411,14 +413,15 @@ A.bindTrans = function (root, tasks, onScore) {
     const key = card.dataset.tk, t = tasks[key]; if (!t) return;
     if (t.d === 'tj' && A.attachKanaIME) A.attachKanaIME(card.querySelector('.ta'), { kanji: true });
     card.querySelector('[data-chk]').onclick = () => {
-      const val = card.querySelector('.ta').value.trim(); if (!val) return A.toast('Önce çevirini yaz');
+      const val = card.querySelector('.ta').value.trim(); if (!val) return A.toast(TT('Önce çevirini yaz', 'Write your translation first'));
       const r = A.checkTrans(t, val);
       const fb = card.querySelector('.tfb'); fb.classList.add('show');
-      fb.innerHTML = `<div class="lvl ${r.level}">${r.level === 'iyi' ? 'İyi çeviri' : r.level === 'kısmen' ? 'Kısmen doğru' : 'Eksik çeviri'} · anahtar noktalar ${r.pts.filter(p => p.ok).length}/${r.pts.length}</div>
-       <ul class="kp">${r.pts.map(p => `<li class="${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} <span class="${t.d === 'tj' ? 'jp' : ''}">${t.d === 'tj' ? A.fmt(p.exp) : esc(p.exp)}</span>${p.ok ? '' : ' — çevirinde bulunamadı'}</li>`).join('')}</ul>
-       <div><b>Model ${t.d === 'jt' ? 'çeviri' : 'cümle'}:</b> <span class="${t.d === 'tj' ? 'jp' : ''}">${A.fmt(t.m)}</span> ${t.d === 'tj' ? A.sayBtn(t.m) : ''}</div>
-       <p class="muted sm">Otomatik denetim yalnızca anahtar kelime ve yapıları arar; anlamca doğru farklı bir çeviri de geçerli olabilir.</p>
-       <div class="row">${A.sampleOk ? '<button class="btn" data-claude>Ayrıntılı hata analizi</button>' : ''}</div><div class="claude-out"></div>`;
+      const nOk = r.pts.filter(p => p.ok).length;
+      fb.innerHTML = `<div class="lvl ${r.level}">${r.level === 'iyi' ? TT('İyi çeviri', 'Good translation') : r.level === 'kısmen' ? TT('Kısmen doğru', 'Partly correct') : TT('Eksik çeviri', 'Incomplete translation')} · ${TT('anahtar noktalar', 'key points')} ${nOk}/${r.pts.length}</div>
+       <ul class="kp">${r.pts.map(p => `<li class="${p.ok ? 'ok' : 'no'}">${p.ok ? '✓' : '✗'} <span class="${t.d === 'tj' ? 'jp' : ''}">${t.d === 'tj' ? A.fmt(p.exp) : esc(p.exp)}</span>${p.ok ? '' : TT(' — çevirinde bulunamadı', ' — not found in your translation')}</li>`).join('')}</ul>
+       <div><b>${t.d === 'jt' ? TT('Model çeviri', 'Model translation') : TT('Model cümle', 'Model sentence')}:</b> <span class="${t.d === 'tj' ? 'jp' : ''}">${A.fmt(t.m)}</span> ${t.d === 'tj' ? A.sayBtn(t.m) : ''}</div>
+       <p class="muted sm">${TT('Otomatik denetim yalnızca anahtar kelime ve yapıları arar; anlamca doğru farklı bir çeviri de geçerli olabilir.', 'The automatic check only looks for key words and structures; a different translation with the same meaning can also be correct.')}</p>
+       <div class="row">${A.sampleOk ? `<button class="btn" data-claude>${TT('Ayrıntılı hata analizi', 'Detailed error analysis')}</button>` : ''}</div><div class="claude-out"></div>`;
       A.bindSay(fb);
       A.stat('rd', r.level === 'iyi'); A.save();
       onScore && onScore(key, r);
@@ -431,11 +434,11 @@ A.claudeAnalyze = async function (t, val, out, btn) {
   if (!sampleFn) { out.textContent = 'Ayrıntılı analiz bu görünümde kullanılamıyor.'; return; }
   btn.disabled = true; out.textContent = 'Analiz hazırlanıyor…';
   const prompt = `Sen Türkçe konuşan bir öğrenciye Japonca öğreten sabırlı bir öğretmensin. JLPT N5 seviyesindeki bir çeviri alıştırmasını değerlendir.
-Görev: ${t.d === 'jt' ? 'Japonca → Türkçe' : 'Türkçe → Japonca'}
+Görev: ${t.d === 'jt' ? 'Japonca → ' + TT('Türkçe', 'İngilizce') : TT('Türkçe', 'İngilizce') + ' → Japonca'}
 Kaynak cümle: ${A.plain(t.s)}${t.d === 'jt' ? ' (okunuş: ' + A.reading(t.s) + ')' : ''}
 Model çeviri: ${A.plain(t.m)}
 Öğrencinin çevirisi: ${val}
-Yanıtını yalnızca Türkçe yaz, Markdown kullanma, en fazla 150 kelime. Şu başlıklarla yaz:
+Yanıtını yalnızca ${TT('Türkçe', 'İngilizce (English)')} yaz, Markdown kullanma, en fazla 150 kelime. Şu başlıklarla yaz:
 Doğru olanlar:
 Hatalar ve nedenleri: (her hata için hangi kural; Türkçe etkisi varsa belirt)
 Bilinmeyen kelimeler/okunuşlar:
