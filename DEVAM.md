@@ -2,6 +2,13 @@
 
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 20 Aralık: birleşik web test sürümü (claude/project-thread-i7yiym)
+- PR 73, 75, 76, 77, 78 tek dalda (ana dala alınmadı). Çakışmalar: sw.js (CACHE yeni değer, FILES birleşik), DEVAM.md (ikisi de),
+  `js/feedback.js` (76'nın "Hata bildir" simgesi + ITEM/where ile 73'ün şikâyet formu `report()` birlikte; `report()` ITEM'ı sıfırlar),
+  `terms.html` (§3 73'ten şikâyet satırıyla, §4 78'den ElevenLabs satırıyla).
+- Dikkat: `node tools/gen-static.mjs` sitemap.xml'den `contact.html` satırını siliyor (PR 73 elle eklemiş); aracı düzeltmeden çalıştırırsan geri ekle.
+- Önizleme: https://claude-project-thread-i7yiym-ronin-gakuen.roningakuen.workers.dev
+
 ## 18 Aralık: yasal önlemler (claude/project-thread-yinnwd)
 - Premium ödeme ekranı (`js/premium.js`): her planda fiyat / dönem ve "kendiliğinden yenilenir" (deneme varsa deneme bitince alınacak ücret), düğmelerin altında "Otomatik yenileme" kutusu (nasıl iptal edilir, Play bağlantısı). Satın alma hâlâ KAPALI; görünüm sahte Play verisiyle test edildi.
 - Yeni `contact.html` (TR/EN): künye (Ronin Studio, destek@/support@, barındırma), yanıt süreleri, şikâyet ve içerik kaldırma süreci (24 saat, 5651), e-posta/bildirim ve abonelikten çıkma politikası, Premium iptali. Ayarlar → Hakkında, privacy, terms ve iletişim e-postalarının altından bağlantılı. sw FILES + sitemap'e eklendi.
