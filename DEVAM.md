@@ -12,6 +12,12 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Test: `tests/en-ui.test.mjs` (veri taraması, izin listesi: Japonca + özel adlar) + `tests/smoke.mjs` 4b (İngilizce #reading-r1, #lesson-2-1
   ekranda tarama, "I am a student" kabul edilir; Türkçe arayüzde etiket "Japonca → Türkçe" kalır).
   Dokunulmadı (emin değilim, karar emir'in): kelime örnekleri ve okuma metinlerindeki Türk karakterler/İstanbul (içerik, 3. kişi).
+- 1b) emir (20 Ara, başka bir dala yazdığı genel kural): her arayüz kendi diline göre yerelleştirilsin, İngilizce konuşana "Türküm"
+  gibi cümleler verilmemeli. Bulunan açık hata düzeltildi: İngilizce metinde 6 yerde yanlışlıkla "Türkiye" (Türkçe yazım) kalmıştı,
+  "Turkey" yapıldı (`data/l10n/en/n5.js`, `lv-n3.js`, `lv-n4.js`). `tests/en-ui.test.mjs` ALLOW listesinden "Türkiye" çıkarıldı.
+  Dokunulmayan daha büyük soru emir'e soruldu: Ali/Emine gibi Türk karakterli örnek cümleler (ör. ders 1.3, okuma R1) İngilizcede
+  başka milliyete mi değişsin? Bunu yapmak Japonca metni de değiştirmek demek (TR/EN farklı içerik görür, bazı sesler tarayıcı
+  TTS'i kullandığı için büyük risk değil ama kapsamı geniş); karar bekleniyor.
 - 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
   parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
   sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
