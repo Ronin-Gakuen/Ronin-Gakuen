@@ -4,7 +4,7 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 
 ## 20 Aralık: Türkçe ve İngilizce içerik denetimi (claude/project-thread-qeqj4c)
 - Site Playwright ile Türkçe ve İngilizce arayüzde ~700'er sayfa + soru ekranları gezilerek tarandı; görünen metinler hunspell
-  (tr_TR LibreOffice, en_US/en_GB) ile denetlendi, cümleler okundu. Tam tablo: PR açıklaması ve emir'e verilen belge.
+  (tr_TR LibreOffice, en_US/en_GB) ile denetlendi, cümleler okundu. Tam tablo: docs/denetim/icerik-denetimi-2026-12-20.md.
 - İngilizce arayüzde kalan Türkçe: N5 program ritmi (js/app.js lead artık TL()), N4–N1 ses oynatıcı (js/audio.js), ilerleme özeti,
   Bugün blok başlıkları/uyarıları, N5 ders soru geri bildirimi ("Yanlış./Doğrusu"), ses laboratuvarı anlamları (js/audiolab.js).
 - js/i18n-dom.js: İngilizcede sayı biçimi genel kural: "%80" → "80%", "~1.500" → "~1,500" (sözlükte olmayan metinlerde de).
