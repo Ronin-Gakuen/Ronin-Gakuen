@@ -52,6 +52,16 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Bu işte dokunulmadı (paralel "Fix known bugs in English UI and levels" işinde): çeviri alıştırmaları, Türk kullanıcıya özel
   İngilizce cümleler, data/i18n-ui.js, js/levels.js, js/story.js, sözlük örnek cümleleri. Oraya düşen bulgular tabloda "diğer işte".
 
+## 20 Aralık: kana sesleri ElevenLabs ile yenilendi (claude/project-thread-pkfzw5)
+- 104 hiragana + 104 katakana sesi ve uzun ünlü/っ alıştırmasının 12 kelimesi ElevenLabs "Kaori" sesiyle, `eleven_v3`
+  modeliyle yeniden üretildi (emir dinleyip seçti; v2 Japoncada kötü, kullanılmaz). Dosya adları aynı (ses yuvası 2).
+- Hiragana ve katakana aynı sesi paylaşır; tek kana katakana gönderilir (は/へ/を edat okunmasın).
+- v3 kısa metinlerde sonu kesebiliyor: metnin sonuna "。" eklemek çözüyor (せんせい için "…"). 23 ses böyle yeniden üretildi.
+- Araç: `tools/eleven_kana.py` (`--from <klasör>` indirilmiş MCP çıktısını kodlar). Harcama ~250 kredi (40.000'den).
+- `sw.js`: CACHE artırıldı, eski kana sesleri cihaz önbelleğinden silinsin diye `stale-5`. Ses kredisi ve kullanım koşulları güncellendi.
+- Sıradaki (emir onayı bekliyor): N5 sesleri parça parça. VOICEVOX'un yanlış okuduğu 22 N5 kelimesi bulundu
+  (ör. 何曜日, 丈夫, 明後日); üretimde kanji değil okunuş gönderilecek. Veri tuhaflığı: n5-vocab 伯父 r=おじさん.
+
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
   AdMob köprüsünün `addListener`'ı bu cihazda söz değil doğrudan tutamaç döndürdü; `h.then` hata attı, `resolve` hiç çağrılmadı:
