@@ -63,6 +63,13 @@ const CAP_FIELDS = [
   ['data/radcomp.js', /(\["[^"\]]*",")([^"]*)(")/g],
 ];
 
+// "dilbilgisi" → TDK yazımı "dil bilgisi" (emir'in kararı, 20 Ara). Adresler (/jlpt/n5/dilbilgisi/) değişmez:
+// "/" ile komşu ya da tek tırnak içinde tek başına duran (adres parçası) kullanımlar atlanır.
+const DB_FILES = ['js/kanjiguide.js', 'js/authfirst.js', 'js/placement.js', 'js/path.js', 'js/guide.js', 'js/gramtips.js', 'index.html',
+  'data/lv-n4-gram.js', 'data/lv-n4-words.js', 'data/onkun.js', 'data/lv-n2-words.js', 'data/lv-n3-words.js', 'data/readings-x2.js',
+  'data/dict/tr.json', 'data/l10n/en/onkun.js', 'data/l10n/en/common.js', 'data/l10n/en/lv-n4.js'];
+const DB_RE = /(?<![\/\w-])([Dd])ilbilgis(?!i\/)(?!i')/g;
+
 const check = process.argv.includes('--kontrol');
 let pending = 0, done = 0, missing = 0;
 const files = new Map();
@@ -83,6 +90,7 @@ for (const [f, re] of CAP_FIELDS) {
   });
   if (u !== t) { pending++; files.set(f, u); }
 }
+for (const f of DB_FILES) { const t = get(f), u = t.replace(DB_RE, '$1il bilgis'); if (u !== t) { pending++; files.set(f, u); } }
 if (check) { console.log(`bekleyen: ${pending}, uygulanmış: ${done}, bulunamayan: ${missing}`); process.exit(pending ? 1 : 0); }
 for (const [f, t] of files) fs.writeFileSync(path.join(ROOT, f), t);
 console.log(`uygulandı: ${pending}, zaten uygulanmış: ${done}, bulunamayan: ${missing}`);

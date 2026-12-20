@@ -5,8 +5,8 @@ görünen bütün metinler toplandı, yazım denetleyicisinden geçirildi (Türk
 ve cümleler tek tek okundu. Veri dosyaları (ders, kelime, kanji, okuma) ve 427 statik JLPT sayfası da tarandı.
 Japonca içeriğin doğruluğu bu denetimin konusu değildi.
 
-Özet: **35 hata bulundu.** 28'i bu işte düzeltildi, 5'i paralel işte ("Fix known bugs in English UI and levels")
-düzeltiliyor ya da oraya iletildi, 2'si için senin kararın bekleniyor.
+Özet: **35 hata bulundu.** 29'u bu işte düzeltildi, 5'i paralel işte ("Fix known bugs in English UI and levels")
+düzeltiliyor ya da oraya iletildi, 1'i için senin kararın bekleniyor.
 
 | # | Dil | Yer | Hata | Düzeltme | Durum |
 |---|-----|-----|------|----------|-------|
@@ -42,7 +42,7 @@ düzeltiliyor ya da oraya iletildi, 2'si için senin kararın bekleniyor.
 | 30 | TR | N1 kelime | "oybirliği" (TDK: ayrı) | "oy birliği" | ✅ Düzeltildi |
 | 31 | TR | N1 kelime | "ipekböceği" (TDK: ayrı) | "ipek böceği" | ✅ Düzeltildi |
 | 32 | TR | Desteler → Doğal Japonca açıklaması | "altyazıları" (TDK: ayrı) | "alt yazıları" | ✅ Düzeltildi |
-| 33 | TR | Statik sayfa başlıkları, listeler, menü | "dilbilgisi" ve "dil bilgisi" karışık (TDK: "dil bilgisi") | Değiştirilmedi: sayfa adresleri ve Google'da aranan söz "dilbilgisi". | ❓ Karar senin |
+| 33 | TR | Uygulama, statik sayfa başlıkları ve listeler, sözlük | "dilbilgisi" ve "dil bilgisi" karışık (TDK: "dil bilgisi") | Metinlerde her yerde "dil bilgisi"; sayfa adresleri (/jlpt/n5/dilbilgisi/) aynı kaldı (emir'in kararı) | ✅ Düzeltildi |
 | 34 | TR/EN | Kanji sayfaları | Türkçe arayüzde de "EN: …" satırı İngilizce anlam gösteriyor | Bilerek konmuş görünüyor; kaldırılmadı | ❓ Karar senin |
 | 35 | EN | Ders oynatıcı ve soru ekranları | Ekran okuyucu etiketleri (aria-label) Türkçe | İngilizce | ✅ Düzeltildi |
 

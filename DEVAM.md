@@ -11,6 +11,7 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Hikâye adı İngilizcede tek: "The Way of the Kitsune" (eskiden yer yer "Kitsune's Path").
 - Veri düzeltmeleri tools/metin-duzeltme.mjs listesinde (tekrar çalıştırılabilir; l10n kaynak metinleri de birlikte değişir).
   tests/metin-duzeltme.test.mjs düzeltmelerin bir birleştirmeyle geri gelmediğini denetler. Sonra `node tools/gen-static.mjs`.
+- emir'in kararı (20 Ara): metinlerde TDK yazımı "dil bilgisi"; adresler /jlpt/nX/dilbilgisi/ aynı kalır (tools/metin-duzeltme.mjs DB_RE, gen-static).
 - Bu işte dokunulmadı (paralel "Fix known bugs in English UI and levels" işinde): çeviri alıştırmaları, Türk kullanıcıya özel
   İngilizce cümleler, data/i18n-ui.js, js/levels.js, js/story.js, sözlük örnek cümleleri. Oraya düşen bulgular tabloda "diğer işte".
 

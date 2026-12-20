@@ -39,7 +39,7 @@ function sections() {
     ['jlpt', '級', T('JLPT seviyeleri', 'JLPT levels'), `
       <p>${T('JLPT (Japonca Yeterlilik Sınavı) beş seviyedir: <b>N5</b> en kolay, <b>N1</b> en zor. Uygulama beşini de içerir.', 'The JLPT (Japanese-Language Proficiency Test) has five levels: <b>N5</b> is the easiest, <b>N1</b> the hardest. The app covers all five.')}</p>
       <p>${T('Çalıştığın seviyeyi üst çubuktaki <b>N5 ▾</b> düğmesinden ya da Ayarlar → Öğrenme tercihleri\'nden değiştirirsin; Bugün, Öğren ve Sınavlar o seviyeye geçer. Diğer seviyelerdeki ilerlemen silinmez.', 'Change your level with the <b>N5 ▾</b> button in the top bar or Settings → Learning; Today, Learn and Exams switch to it. Progress on other levels is kept.')}</p>
-      <p>${T('Her seviyenin kelime, kanji ve dilbilgisi listesini tek sayfada görmek (ya da yazdırmak) istersen:', 'To see (or print) every level\'s vocabulary, kanji and grammar list on one page:')} <a href="${T('/jlpt/', '/en/jlpt/')}">${T('JLPT listeleri', 'JLPT lists')}</a></p>
+      <p>${T('Her seviyenin kelime, kanji ve dil bilgisi listesini tek sayfada görmek (ya da yazdırmak) istersen:', 'To see (or print) every level\'s vocabulary, kanji and grammar list on one page:')} <a href="${T('/jlpt/', '/en/jlpt/')}">${T('JLPT listeleri', 'JLPT lists')}</a></p>
       <p class="muted sm">${T('Buradaki sınavlar ve seviye değerlendirmeleri uygulamanın kendi ölçüsüdür; resmî JLPT sonucu değildir.', 'Exams and level checks here are the app\'s own; they are not official JLPT results.')}</p>`],
     ['yolculuk', '旅', T("Yolculuk ve Kitsune'nin Yolu: fark ne?", "Journey vs. The Way of the Kitsune: what is the difference?"), `
       <div class="rh-dev">

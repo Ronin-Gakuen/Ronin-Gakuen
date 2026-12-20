@@ -12,7 +12,7 @@ const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 // Bölümler: geleneksel dövüş sanatı eğitim aşamaları (入門 → 皆伝)
 const SEC = {
   N5: ['入門', 'nyūmon', ['Kapıdan giriş', 'Entering the gate'], ['Okulun kapısından girersin: kana, temel cümleler ve ilk kanjiler.', 'You step through the school gate: kana, basic sentences and your first kanji.']],
-  N4: ['稽古', 'keiko', ['Talim', 'Practice'], ['Her gün tekrarlanan talim: günlük konuşma ve temel dilbilgisinin tamamı.', 'Daily practice: everyday conversation and the rest of the core grammar.']],
+  N4: ['稽古', 'keiko', ['Talim', 'Practice'], ['Her gün tekrarlanan talim: günlük konuşma ve temel dil bilgisinin tamamı.', 'Daily practice: everyday conversation and the rest of the core grammar.']],
   N3: ['修行', 'shugyō', ['Sınanma yolculuğu', 'Training journey'], ['Ronin yola çıkar: gerçek metinler, doğal hızda konuşmalar.', 'The ronin takes to the road: real texts, natural-speed speech.']],
   N2: ['免許', 'menkyo', ['Ustalık izni', 'License'], ['Ustanın verdiği izin: gazete, iş ve resmî dil.', "The master's license: newspapers, work and formal language."]],
   N1: ['皆伝', 'kaiden', ['Tam aktarım', 'Full transmission'], ['Okulun bütün bilgisi aktarılır: soyut, akademik ve edebî Japonca.', "The school's whole teaching is passed on: abstract, academic and literary Japanese."]]

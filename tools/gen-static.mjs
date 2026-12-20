@@ -78,7 +78,7 @@ const fmt = s => ruby(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)
 const plain = s => String(s || '').replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
 const lo = L => L.toLowerCase();
 const T = {
-  tr: { lang: 'tr', hub: '/jlpt/', vocab: 'kelime', gram: 'dilbilgisi', vocabName: 'kelime', kanjiName: 'kanji', gramName: 'dilbilgisi konusu',
+  tr: { lang: 'tr', hub: '/jlpt/', vocab: 'kelime', gram: 'dilbilgisi', vocabName: 'kelime', kanjiName: 'kanji', gramName: 'dil bilgisi konusu',
     open: 'Uygulamada çalış', free: 'Ücretsiz, hesapsız da çalışır', home: 'Ana sayfa', all: 'Tüm JLPT seviyeleri',
     word: 'Kelime', reading: 'Okunuş', meaning: 'Anlam', type: 'Tür', example: 'Örnek', on: 'On okunuşu', kun: 'Kun okunuşu', strokes: 'Çizgi',
     topic: 'Konu', pattern: 'Kalıp', page: 'Sayfa', next: 'Sonraki sayfa', prev: 'Önceki sayfa', privacy: 'Gizlilik', terms: 'Kullanım koşulları',
@@ -104,7 +104,7 @@ function levelFaq(lang, x) {
   const L = x.L, tr = lang === 'tr', hi = ['N1', 'N2'].includes(L);
   const qa = tr ? [
     [`JLPT ${L} sınavında hangi bölümler var?`, hi ? `JLPT ${L} iki bölümdür: "Dil bilgisi (yazı, kelime, gramer) ve okuma" ile "Dinleme".` : `JLPT ${L} üç bölümdür: "Dil bilgisi (yazı ve kelime)", "Dil bilgisi (gramer) ve okuma" ile "Dinleme".`],
-    [`JLPT ${L} için ne kadar kelime ve kanji çalışmalıyım?`, `Ronin Gakuen'in ${L} programı ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dilbilgisi konusunu kapsar.${L === 'N5' ? ' Program 12 haftalık bir plana bölünmüştür; 13. hafta deneme sınavıdır.' : ''} Resmî bir kelime listesi yoktur; listeler geçmiş sınavlara ve ders kitaplarına göre hazırlanır.`],
+    [`JLPT ${L} için ne kadar kelime ve kanji çalışmalıyım?`, `Ronin Gakuen'in ${L} programı ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dil bilgisi konusunu kapsar.${L === 'N5' ? ' Program 12 haftalık bir plana bölünmüştür; 13. hafta deneme sınavıdır.' : ''} Resmî bir kelime listesi yoktur; listeler geçmiş sınavlara ve ders kitaplarına göre hazırlanır.`],
     [`JLPT ${L} için nasıl çalışmalıyım?`, `Her gün az ama düzenli çalış: yeni kelime ve kanjiyi aralıklı tekrarla pekiştir, haftada birkaç kez okuma ve dinleme yap, sınavdan önce süre tutarak deneme sınavı çöz. Ronin Gakuen bunları "Bugün" ekranında günlük bir plana dönüştürür.`],
     [`JLPT ne zaman yapılır?`, `JLPT birçok ülkede yılda iki kez, Temmuz ve Aralık aylarında yapılır. Türkiye'deki tarih ve sınav merkezleri için <a href="https://www.jlpt.jp/e/application/overseas_list.html" rel="noopener">resmî JLPT sayfasına</a> bak.`]
   ] : [
@@ -191,12 +191,12 @@ for (const lang of ['tr', 'en']) {
   const totals = LEVELS.reduce((a, x) => [a[0] + x.vocab.length, a[1] + x.kanji.length, a[2] + x.gram.length], [0, 0, 0]);
   put(url(lang), page({
     lang, path: url(lang), alt: url(other),
-    title: lang === 'tr' ? 'JLPT N5–N1 kelime, kanji ve dilbilgisi listeleri (Türkçe) · Ronin Gakuen' : 'JLPT N5–N1 vocabulary, kanji and grammar lists · Ronin Gakuen',
-    desc: lang === 'tr' ? `JLPT N5'ten N1'e ${totals[0]} kelime, ${totals[1]} kanji ve ${totals[2]} dilbilgisi konusu; Türkçe anlamlar, okunuşlar ve örnek cümlelerle. Ücretsiz.` : `${totals[0]} words, ${totals[1]} kanji and ${totals[2]} grammar points from JLPT N5 to N1, with readings, meanings and example sentences. Free.`,
+    title: lang === 'tr' ? 'JLPT N5–N1 kelime, kanji ve dil bilgisi listeleri (Türkçe) · Ronin Gakuen' : 'JLPT N5–N1 vocabulary, kanji and grammar lists · Ronin Gakuen',
+    desc: lang === 'tr' ? `JLPT N5'ten N1'e ${totals[0]} kelime, ${totals[1]} kanji ve ${totals[2]} dil bilgisi konusu; Türkçe anlamlar, okunuşlar ve örnek cümlelerle. Ücretsiz.` : `${totals[0]} words, ${totals[1]} kanji and ${totals[2]} grammar points from JLPT N5 to N1, with readings, meanings and example sentences. Free.`,
     crumbs: [['Ronin Gakuen', '/'], ['JLPT', url(lang)]],
-    h1: lang === 'tr' ? 'JLPT kelime, kanji ve dilbilgisi listeleri' : 'JLPT vocabulary, kanji and grammar lists',
+    h1: lang === 'tr' ? 'JLPT kelime, kanji ve dil bilgisi listeleri' : 'JLPT vocabulary, kanji and grammar lists',
     lead: lang === 'tr' ? 'JLPT (Japonca Yeterlilik Sınavı) beş seviyedir: <b>N5</b> en kolay, <b>N1</b> en zor. Aşağıdaki listeler Ronin Gakuen\'in her seviyedeki programından gelir; her öğenin okunuşu, Türkçe anlamı ve çoğunda örnek cümlesi vardır. Aynı içeriği uygulamada aralıklı tekrar, alıştırma ve deneme sınavlarıyla çalışabilirsin.' : 'The JLPT (Japanese-Language Proficiency Test) has five levels: <b>N5</b> is the easiest and <b>N1</b> the hardest. These lists come from Ronin Gakuen\'s course at each level; every item has its reading, meaning and, for most, an example sentence. You can study the same content in the app with spaced repetition, exercises and mock exams.',
-    body: `<table class="lv"><thead><tr><th>${lang === 'tr' ? 'Seviye' : 'Level'}</th><th>${t.word}</th><th>Kanji</th><th>${lang === 'tr' ? 'Dilbilgisi' : 'Grammar'}</th></tr></thead><tbody>${rows}</tbody></table><p>${lang === 'tr' ? 'Yeni başlıyorsan önce yazı sistemleri:' : 'New to Japanese? Start with the writing systems:'} <a href="${lang === 'tr' ? '/hiragana/' : '/en/hiragana/'}">${lang === 'tr' ? 'Hiragana tablosu' : 'Hiragana chart'}</a> · <a href="${lang === 'tr' ? '/katakana/' : '/en/katakana/'}">${lang === 'tr' ? 'Katakana tablosu' : 'Katakana chart'}</a></p>${cta(lang, '#today')}`,
+    body: `<table class="lv"><thead><tr><th>${lang === 'tr' ? 'Seviye' : 'Level'}</th><th>${t.word}</th><th>Kanji</th><th>${lang === 'tr' ? 'Dil bilgisi' : 'Grammar'}</th></tr></thead><tbody>${rows}</tbody></table><p>${lang === 'tr' ? 'Yeni başlıyorsan önce yazı sistemleri:' : 'New to Japanese? Start with the writing systems:'} <a href="${lang === 'tr' ? '/hiragana/' : '/en/hiragana/'}">${lang === 'tr' ? 'Hiragana tablosu' : 'Hiragana chart'}</a> · <a href="${lang === 'tr' ? '/katakana/' : '/en/katakana/'}">${lang === 'tr' ? 'Katakana tablosu' : 'Katakana chart'}</a></p>${cta(lang, '#today')}`,
     ld: { '@type': 'WebSite', name: 'Ronin Gakuen', url: SITE + '/', inLanguage: ['tr', 'en'] }
   }), '0.9', url(other));
 
@@ -207,10 +207,10 @@ for (const lang of ['tr', 'en']) {
     // seviye özeti
     put(url(lang, L), page({
       lang, path: url(lang, L), alt: url(other, L),
-      title: lang === 'tr' ? `JLPT ${L}: ${x.vocab.length} kelime, ${x.kanji.length} kanji, ${x.gram.length} dilbilgisi konusu · Ronin Gakuen` : `JLPT ${L}: ${x.vocab.length} words, ${x.kanji.length} kanji, ${x.gram.length} grammar points · Ronin Gakuen`,
-      desc: lang === 'tr' ? `JLPT ${L} için kelime, kanji ve dilbilgisi listeleri: Türkçe anlamlar, okunuşlar ve örnek cümleler. Ücretsiz çalış.` : `JLPT ${L} vocabulary, kanji and grammar lists with readings, meanings and example sentences. Study free.`,
+      title: lang === 'tr' ? `JLPT ${L}: ${x.vocab.length} kelime, ${x.kanji.length} kanji, ${x.gram.length} dil bilgisi konusu · Ronin Gakuen` : `JLPT ${L}: ${x.vocab.length} words, ${x.kanji.length} kanji, ${x.gram.length} grammar points · Ronin Gakuen`,
+      desc: lang === 'tr' ? `JLPT ${L} için kelime, kanji ve dil bilgisi listeleri: Türkçe anlamlar, okunuşlar ve örnek cümleler. Ücretsiz çalış.` : `JLPT ${L} vocabulary, kanji and grammar lists with readings, meanings and example sentences. Study free.`,
       crumbs: crumbsL, h1: `JLPT ${L}`,
-      lead: lang === 'tr' ? `JLPT ${L}, Japonca Yeterlilik Sınavı'nın beş seviyesinin ${ord} olanıdır. Ronin Gakuen'in ${L} programında ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dilbilgisi konusu var.` : `JLPT ${L} is the ${ord} of the five levels of the Japanese-Language Proficiency Test. Ronin Gakuen's ${L} course covers ${x.vocab.length} words, ${x.kanji.length} kanji and ${x.gram.length} grammar points.`,
+      lead: lang === 'tr' ? `JLPT ${L}, Japonca Yeterlilik Sınavı'nın beş seviyesinin ${ord} olanıdır. Ronin Gakuen'in ${L} programında ${x.vocab.length} kelime, ${x.kanji.length} kanji ve ${x.gram.length} dil bilgisi konusu var.` : `JLPT ${L} is the ${ord} of the five levels of the Japanese-Language Proficiency Test. Ronin Gakuen's ${L} course covers ${x.vocab.length} words, ${x.kanji.length} kanji and ${x.gram.length} grammar points.`,
       body: `${levelNav(lang, L)}<ul class="cards"><li><a href="${url(lang, L, 'vocab')}"><b>${x.vocab.length}</b> ${t.vocabName}</a></li><li><a href="${url(lang, L, 'kanji')}"><b>${x.kanji.length}</b> ${t.kanjiName}</a></li><li><a href="${url(lang, L, 'gram')}"><b>${x.gram.length}</b> ${t.gramName}</a></li></ul>${cta(lang, x.app.vocab)}${levelFaq(lang, x)}`,
       ld: lr(`JLPT ${L}`, 'Course outline')
     }), '0.8', url(other, L));
@@ -253,7 +253,7 @@ for (const lang of ['tr', 'en']) {
       }), '0.8', url(other, L, 'kanji'));
     }
 
-    // dilbilgisi
+    // dil bilgisi
     const gItems = x.gram.filter(g => lang === 'tr' || g.en);
     if (gItems.length) {
       const items = gItems.map(g => {
@@ -262,13 +262,13 @@ for (const lang of ['tr', 'en']) {
       }).join('');
       put(url(lang, L, 'gram'), page({
         lang, path: url(lang, L, 'gram'), alt: x.gram.some(g => g.en) ? url(other, L, 'gram') : '',
-        title: lang === 'tr' ? `JLPT ${L} dilbilgisi: ${gItems.length} konu, Türkçe açıklama ve örnek · Ronin Gakuen` : `JLPT ${L} grammar: ${gItems.length} points with examples · Ronin Gakuen`,
-        desc: lang === 'tr' ? `JLPT ${L} dilbilgisi konuları Türkçe açıklama, kalıp ve örnek cümleyle: ${gItems.slice(0, 3).map(g => plain(g.tr)).join(', ')} …` : `JLPT ${L} grammar points with patterns and example sentences: ${gItems.slice(0, 3).map(g => plain(g.en)).join(', ')} …`,
-        crumbs: [...crumbsL, [lang === 'tr' ? 'Dilbilgisi' : 'Grammar', url(lang, L, 'gram')]],
-        h1: lang === 'tr' ? `JLPT ${L} dilbilgisi konuları` : `JLPT ${L} grammar points`,
-        lead: lang === 'tr' ? `Ronin Gakuen'in ${L} programındaki ${gItems.length} dilbilgisi konusu, sırasıyla. Her dersin tam anlatımı, sık yapılan hatalar ve mini sınavı uygulamada.` : `The ${gItems.length} grammar points of Ronin Gakuen's ${L} course, in order. Each lesson's full explanation, common mistakes and mini quiz are in the app.`,
+        title: lang === 'tr' ? `JLPT ${L} dil bilgisi: ${gItems.length} konu, Türkçe açıklama ve örnek · Ronin Gakuen` : `JLPT ${L} grammar: ${gItems.length} points with examples · Ronin Gakuen`,
+        desc: lang === 'tr' ? `JLPT ${L} dil bilgisi konuları Türkçe açıklama, kalıp ve örnek cümleyle: ${gItems.slice(0, 3).map(g => plain(g.tr)).join(', ')} …` : `JLPT ${L} grammar points with patterns and example sentences: ${gItems.slice(0, 3).map(g => plain(g.en)).join(', ')} …`,
+        crumbs: [...crumbsL, [lang === 'tr' ? 'Dil bilgisi' : 'Grammar', url(lang, L, 'gram')]],
+        h1: lang === 'tr' ? `JLPT ${L} dil bilgisi konuları` : `JLPT ${L} grammar points`,
+        lead: lang === 'tr' ? `Ronin Gakuen'in ${L} programındaki ${gItems.length} dil bilgisi konusu, sırasıyla. Her dersin tam anlatımı, sık yapılan hatalar ve mini sınavı uygulamada.` : `The ${gItems.length} grammar points of Ronin Gakuen's ${L} course, in order. Each lesson's full explanation, common mistakes and mini quiz are in the app.`,
         body: `${levelNav(lang, L)}<ol class="gram">${items}</ol>${cta(lang, x.app.gram)}`,
-        ld: lr(`JLPT ${L} ${lang === 'tr' ? 'dilbilgisi' : 'grammar'}`, 'Grammar reference')
+        ld: lr(`JLPT ${L} ${lang === 'tr' ? 'dil bilgisi' : 'grammar'}`, 'Grammar reference')
       }), '0.8', x.gram.some(g => g.en) ? url(other, L, 'gram') : '');
 
       // konu başına sayfa (16 Ara): "〜ようになる anlamı" gibi aramalar tek konuluk sayfa ister
@@ -293,11 +293,11 @@ for (const lang of ['tr', 'en']) {
         const firstEx = exs[0];
         put(gp, page({
           lang, path: gp, alt: hasOther ? op : '',
-          title: (x => [...x].length <= 60 ? x : (y => [...y].length <= 60 ? y : y.replace(/ · JLPT N\d (dilbilgisi|grammar)$/, ''))(x.replace(/ · Ronin Gakuen$/, '')))(isEn ? `${plain(ttl)} · JLPT ${L} grammar · Ronin Gakuen` : `${plain(ttl)} · JLPT ${L} dilbilgisi · Ronin Gakuen`),
+          title: (x => [...x].length <= 60 ? x : (y => [...y].length <= 60 ? y : y.replace(/ · JLPT N\d (dil bilgisi|grammar)$/, ''))(x.replace(/ · Ronin Gakuen$/, '')))(isEn ? `${plain(ttl)} · JLPT ${L} grammar · Ronin Gakuen` : `${plain(ttl)} · JLPT ${L} dil bilgisi · Ronin Gakuen`),
           desc: (d ? d + '. ' : '') + (firstEx ? `${plain(firstEx.jp)} = ${isEn ? firstEx.en : firstEx.tr}` : ''),
-          crumbs: [...crumbsL, [isEn ? 'Grammar' : 'Dilbilgisi', url(lang, L, 'gram')], [plain(ttl), gp]],
+          crumbs: [...crumbsL, [isEn ? 'Grammar' : 'Dil bilgisi', url(lang, L, 'gram')], [plain(ttl), gp]],
           h1: plain(ttl),
-          lead: isEn ? `A JLPT ${L} grammar point from Ronin Gakuen's ${L} course, with explanation and example sentences.` : `Ronin Gakuen'in ${L} programından bir JLPT ${L} dilbilgisi konusu: Türkçe açıklama ve örnek cümleler.`,
+          lead: isEn ? `A JLPT ${L} grammar point from Ronin Gakuen's ${L} course, with explanation and example sentences.` : `Ronin Gakuen'in ${L} programından bir JLPT ${L} dil bilgisi konusu: Türkçe açıklama ve örnek cümleler.`,
           body: b,
           ld: lr(plain(ttl), 'Grammar lesson')
         }), '0.6', hasOther ? op : '');
