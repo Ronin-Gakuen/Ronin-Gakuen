@@ -845,6 +845,113 @@ function study(d, ids, dir, daily) {
   window.scrollTo(0, 0); show();
 }
 const norm = s => String(s || '').toLocaleLowerCase('tr-TR').normalize('NFKC');
+
+/* ================= SÖZLÜK: her yerden arama (#dictionary, #dictionary-<sözcük>) — 20 Ara 2026 =================
+   Uygulamanın kendi kelime ve kanji kartları (N5–N1, Türkçe/İngilizce anlam, örnek cümle) önce, sonra genel sözlük (JMdict, 30.000).
+   Açılış yolları: üst çubuktaki 🔎, menü (Öğren → Sözlük), derste sözcük baloncuğundaki "Sözlükte aç", metin seçince çıkan çip. */
+const RECENT = 'rg-dict-recent';
+const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]').filter(x => typeof x === 'string').slice(0, 8); } catch (e) { return []; } };
+const addRecent = q => { try { localStorage.setItem(RECENT, JSON.stringify([q].concat(recent().filter(x => x !== q)).slice(0, 8))); } catch (e) { } };
+A.openDict = q => {
+  q = String(q || '').trim().slice(0, 40);
+  const h = '#dictionary' + (q ? '-' + encodeURIComponent(q) : '');
+  if (location.hash === h) A.route(); else location.hash = h;
+};
+const kanjiHref = (L, ch) => L === 'N5' ? `#n5-kanji-${encodeURIComponent(ch)}` : `#lv-${L.toLowerCase()}-kanji-${encodeURIComponent(ch)}`;
+let lvLoad = null;
+const loadAllLevels = () => lvLoad || (lvLoad = A.loadLevel ? Promise.all(['N4', 'N3', 'N2', 'N1'].map(L => A.loadLevel(L).catch(() => { }))) : Promise.resolve());
+// Uygulama kartlarında ara (deste aramasıyla aynı kurallar, tüm seviyeler)
+function appSearch(q, qk) {
+  // anlamda arama: Latin harfli sorguda sözcük başından (okul → okulda evet, "eat" → beneath hayır); Japonca sorguda içinde geçme
+  const lat = !JPRE.test(q), wre = lat ? new RegExp('(^|[^\\p{L}])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u') : null;
+  const inM = t => !!t && (wre ? wre.test(norm(t)) : norm(t).includes(q));
+  const hit = id => { const x = ITEM[id];
+    if (x.kind === 'word') { if (/^(my|jm):/.test(id)) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || inM(x.tr) || inM(x.en); }
+    if (x.kind === 'kanji') return (x.ch || '').includes(q) || inM(x.tr || x.en) || (x.on || []).concat(x.kun || []).some(r => norm(r) === q || (qk && A.toH && A.toH(r).replace(/[.-]/g, '') === qk));
+    return false; };
+  const m1 = t => norm(String(t).replace(/\s*\(.*?\)\s*/g, ' ').trim()).replace(/^to /, '');
+  const ex = id => { const f = ITEM[id]; return (norm(f.w || f.ch) === q || norm(f.r) === q || (qk && f.r === qk) || String(f.tr || '').split(/[,;]\s*/).some(t => m1(t) === q)) ? 0 : (norm(f.w || f.ch).startsWith(q) || norm(f.r).startsWith(q) ? 1 : 2); };
+  const ids = Object.keys(ITEM).filter(id => (ITEM[id].kind === 'word' || ITEM[id].kind === 'kanji') && hit(id));
+  ids.sort((a, b) => ex(a) - ex(b) || (ITEM[a].kind === 'kanji') - (ITEM[b].kind === 'kanji') || LEVELS.indexOf(lvOf(a) || 'N5') - LEVELS.indexOf(lvOf(b) || 'N5') || String(ITEM[a].w || ITEM[a].ch).length - String(ITEM[b].w || ITEM[b].ch).length);
+  return { ids: ids.slice(0, 30), exact: ids.some(id => ex(id) === 0) };
+}
+function dictCard(id) {
+  const f = info(id); if (!f) return '';
+  const L = f.lv || lvOf(id), kj = f.kind === 'kanji';
+  return `<li class="card rg-dcard"><div class="rg-dtop"><span class="jp rg-dw" lang="ja">${esc(f.jp)}</span>${f.rd && f.rd !== f.jp ? `<span class="jp muted" lang="ja">${esc(f.rd)}</span>` : ''}${L ? `<span class="pill">${esc(L)}</span>` : ''}${kindPill(f)}</div>
+    <div class="rg-dm">${esc(f.mean)}</div>
+    ${f.exr ? `<div class="rg-dex"><span class="jp" lang="ja">${A.fmt(f.exr)}</span>${f.exm ? `<span class="muted sm">${esc(f.exm)}</span>` : ''}</div>` : ''}
+    <div class="row rg-dact">${f.say && A.sayBtn ? A.sayBtn(f.say) : ''}${A.deckBtn(id)}${kj && L ? `<a class="btn sm ghost" href="${kanjiHref(L, f.jp)}">${T('Kanji sayfası', 'Kanji page')} →</a>` : ''}</div></li>`;
+}
+function jmCard(r) {
+  const id = regJm(r);
+  return dictCard(id).replace('<span class="pill">' + T('Sözlük', 'Dictionary') + '</span>', `<span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.isEn() ? 'en' : 'tr')}</span>`);
+}
+V.sozluk = {
+  html(q) {
+    return `<div class="crumbs"><a href="#learn">${T('Öğren', 'Learn')}</a></div>
+    <h2>${T('Sözlük', 'Dictionary')}</h2>
+    <p class="lead">${T('Derste ya da okurken takıldığın kelimeyi ara: Japonca, okunuş, romaji, Türkçe ya da İngilizce yazabilirsin.', 'Look up a word you got stuck on: type Japanese, kana, romaji or an English meaning.')}</p>
+    <form id="dc-f" role="search" class="rg-dform" autocomplete="off"><input type="search" id="dc-q" lang="ja" enterkeyhint="search" maxlength="40" value="${esc(q || '')}" placeholder="${esc(T('ör. 食べる, たべる, taberu, yemek', 'e.g. 食べる, たべる, taberu, eat'))}" aria-label="${esc(T('Sözlükte ara', 'Search the dictionary'))}"><button class="btn pri" type="submit">${T('Ara', 'Search')}</button></form>
+    <p class="muted sm" id="dc-msg" role="status" aria-live="polite"></p>
+    <div id="dc-res"></div>
+    <p class="muted sm rg-dsrc">${T('Kaynak: uygulamanın N5–N1 listeleri ve genel sözlük (JMdict © EDRDG, CC BY-SA 4.0). Derslerde kelimeye dokunarak ya da metni seçerek de buraya gelebilirsin.', 'Sources: the app\'s N5–N1 lists and a general dictionary (JMdict © EDRDG, CC BY-SA 4.0). In lessons you can also tap a word or select text to come here.')}</p>`;
+  },
+  bind(q0) {
+    const inp = $('#dc-q'), out = $('#dc-res'), msg = t => { const m = $('#dc-msg'); if (m) m.textContent = t || ''; };
+    let tq = 0;
+    const empty = () => {
+      const rc = recent();
+      out.innerHTML = rc.length ? `<p class="sm"><b>${T('Son aramaların', 'Recent searches')}</b></p><p class="row rg-drec">${rc.map(x => `<button type="button" class="btn sm ghost" data-rq="${esc(x)}" lang="ja">${esc(x)}</button>`).join('')}</p>` : '';
+      out.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => { inp.value = b.dataset.rq; run(true); });
+      msg(T('İpucu: romaji de yazabilirsin (ör. "taberu"). Çekimli biçim de olur: 食べました → 食べる.', 'Tip: romaji works too (e.g. "taberu"), and so do inflected forms: 食べました → 食べる.'));
+    };
+    const run = save => {
+      const raw = inp.value.trim();
+      try { history.replaceState(history.state, '', location.pathname + location.search + '#dictionary' + (raw ? '-' + encodeURIComponent(raw) : '')); } catch (e) { }
+      if (!raw) { empty(); return; }
+      const q = norm(raw), qk = /^[a-z\s'-]+$/.test(q) && A.romajiToKana ? A.romajiToKana(q, true, 'h') : null;
+      const both = (q1, qk1) => { // genel sözlükte bulunan ama uygulamada kartı olan kelime (TR arayüzde "eat" → 食べる) uygulama kartı olarak gösterilir
+        const a1 = appSearch(q1, qk1), d1 = dictSearch(q1, qk1, {}), X = index(), fromD = [], rows = [];
+        d1.rows.forEach(r => { const id = appIdFor(r, X); if (id) fromD.push(id); else rows.push(r); });
+        return { a: { ids: [...new Set(a1.exact ? a1.ids.concat(fromD) : fromD.concat(a1.ids))].slice(0, 30), exact: a1.exact || (d1.exact && fromD.length > 0) }, d: { rows, exact: d1.exact } };
+      };
+      let { a, d } = both(q, qk), via = '';
+      // çekimli biçim (食べました, 行って): sözlük biçimini bul ve onu da ara
+      if (!a.exact && !d.exact && JPRE.test(raw) && A.lookupWord) {
+        const m = raw.match(/^([一-鿿々]+)([ぁ-ゖ]*)/), hit = m ? A.lookupWord(m[1], '', m[2]) : null;
+        if (hit && hit.w && !hit.kanji && hit.w !== raw) { via = hit.w; const r2 = both(norm(hit.w), null), a2 = r2.a, d2 = r2.d; a = { ids: [...new Set(a2.ids.concat(a.ids))].slice(0, 30), exact: a2.exact }; d = { rows: d2.rows.concat(d.rows.filter(r => !d2.rows.includes(r))).slice(0, 25), exact: d2.exact }; }
+      }
+      // tam bulunamazsa tek tek kanjiler
+      const kjs = !a.exact && !d.exact && JPRE.test(raw) ? [...new Set([...raw].filter(c => /[一-鿿々]/.test(c)))].map(c => 'kj:' + c).filter(id => ITEM[id] && !a.ids.includes(id)) : [];
+      const appHtml = a.ids.concat(kjs).map(dictCard).join('');
+      const dictHtml = d.rows.map(jmCard).join('');
+      const head = t => `<h3 class="rg-dh">${t}</h3>`;
+      const blocks = [appHtml ? head(T('Uygulamanın JLPT listeleri', "The app's JLPT lists")) + `<ul class="rg-dlist">${appHtml}</ul>` : '', dictHtml ? head(T('Genel sözlük', 'General dictionary')) + `<ul class="rg-dlist">${dictHtml}</ul>` : ''];
+      if (d.exact && !a.exact) blocks.reverse();
+      out.innerHTML = (via ? `<p class="notice">${T(`"${esc(raw)}" çekimli bir biçim; sözlük biçimi: `, `"${esc(raw)}" is an inflected form; dictionary form: `)}<b class="jp" lang="ja">${esc(via)}</b></p>` : '') + blocks.join('')
+        + (!DICT ? `<p class="muted sm">${T('Genel sözlük yükleniyor…', 'Loading the general dictionary…')}</p>` : '');
+      if (A.bindSay) A.bindSay(out);
+      const n = a.ids.length + kjs.length + d.rows.length;
+      msg(n ? '' : T(`"${raw}" bulunamadı. Daha kısa yazmayı ya da sözlük biçimini (ör. 食べる) dene.`, `No results for "${raw}". Try a shorter word or the dictionary form (e.g. 食べる).`));
+      if (save && n) addRecent(raw);
+    };
+    $('#dc-f').onsubmit = e => { e.preventDefault(); clearTimeout(tq); run(true); inp.blur(); };
+    inp.oninput = () => { clearTimeout(tq); tq = setTimeout(() => run(false), 200); };
+    const again = () => { if ($('#dc-q') === inp && inp.value.trim()) run(false); };
+    if (q0) { run(true); } else { empty(); if (!matchMedia('(pointer: coarse)').matches) inp.focus(); }
+    loadAllLevels().then(again);
+    if (!DICT) loadDict().then(x => { if (x) again(); else if ($('#dc-q') === inp) msg(T('Genel sözlük (30.000 kelime) ilk kez internetle indirilir, yaklaşık 4 MB. Şu an indirilemedi; yalnız uygulamanın listelerinde arıyorum.', 'The general dictionary (30,000 words) downloads once with internet, about 4 MB. It could not be downloaded now; only the app\'s lists are searched.')); });
+  }
+};
+// üst çubukta sözlük düğmesi (her sayfadan)
+(() => {
+  const hd = document.querySelector('header'); if (!hd || document.getElementById('dictbtn')) return;
+  const b = document.createElement('a'); b.id = 'dictbtn'; b.className = 'btn sm dictbtn'; b.href = '#dictionary';
+  b.setAttribute('aria-label', T('Sözlük', 'Dictionary')); b.title = T('Sözlükte ara', 'Search the dictionary');
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="dt">${T('Sözlük', 'Dictionary')}</span>`;
+  const lv = hd.querySelector('.lvsel'); if (lv) hd.insertBefore(b, lv); else hd.appendChild(b);
+})();
 // sayfadan çıkınca açık deste unutulsun (menüden gelince liste görünsün)
 window.addEventListener('hashchange', () => { const h = A.rt ? A.rt((location.hash || '').slice(1)) : ''; if (h !== 'desteler') openDeck = null; });
 })();

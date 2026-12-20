@@ -19,6 +19,7 @@ A.route = function () {
   else if ((m = h.match(/^okuma-(r\d+)$/))) { name = 'okumaders'; arg = m[1].toUpperCase(); }
   else if ((m = h.match(/^dinleme-(d\d+)$/))) { name = 'dinlemeders'; arg = m[1].toUpperCase(); }
   else if ((m = h.match(/^hafta-(\d+)$/))) { name = 'hafta'; arg = +m[1]; }
+  else if ((m = h.match(/^sozluk-(.+)$/))) { name = 'sozluk'; try { arg = decodeURIComponent(m[1]); } catch (e) { arg = m[1]; } }
   if (!V[name]) name = 'bugun';
   const tab = { hesap: '', giris: '', ders: 'dersler', okumaders: 'okuma', dinlemeders: 'dinleme', hafta: 'sinavlar', deneme: 'sinavlar', tespit: 'kana', 'kana-tespit': 'kana', 'seviye-tespit': 'sinavlar', 'seviye-tespit-sonuc': 'sinavlar', 'kanji-okuma': 'kanji', radikal: 'kanji', rehber: '' }[name] || name;
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.h === tab));
