@@ -5,8 +5,8 @@ görünen bütün metinler toplandı, yazım denetleyicisinden geçirildi (Türk
 ve cümleler tek tek okundu. Veri dosyaları (ders, kelime, kanji, okuma) ve 427 statik JLPT sayfası da tarandı.
 Japonca içeriğin doğruluğu bu denetimin konusu değildi.
 
-Özet: **35 hata bulundu.** 29'u bu işte düzeltildi, 5'i paralel işte ("Fix known bugs in English UI and levels")
-düzeltiliyor ya da oraya iletildi, 1'i için senin kararın bekleniyor.
+Özet: **35 hata bulundu.** 30'u bu işte düzeltildi, 5'i paralel işte ("Fix known bugs in English UI and levels")
+düzeltiliyor ya da oraya iletildi.
 
 | # | Dil | Yer | Hata | Düzeltme | Durum |
 |---|-----|-----|------|----------|-------|
@@ -43,7 +43,7 @@ düzeltiliyor ya da oraya iletildi, 1'i için senin kararın bekleniyor.
 | 31 | TR | N1 kelime | "ipekböceği" (TDK: ayrı) | "ipek böceği" | ✅ Düzeltildi |
 | 32 | TR | Desteler → Doğal Japonca açıklaması | "altyazıları" (TDK: ayrı) | "alt yazıları" | ✅ Düzeltildi |
 | 33 | TR | Uygulama, statik sayfa başlıkları ve listeler, sözlük | "dilbilgisi" ve "dil bilgisi" karışık (TDK: "dil bilgisi") | Metinlerde her yerde "dil bilgisi"; sayfa adresleri (/jlpt/n5/dilbilgisi/) aynı kaldı (emir'in kararı) | ✅ Düzeltildi |
-| 34 | TR/EN | Kanji sayfaları | Türkçe arayüzde de "EN: …" satırı İngilizce anlam gösteriyor | Bilerek konmuş görünüyor; kaldırılmadı | ❓ Karar senin |
+| 34 | TR/EN | Kanji sayfaları | Türkçe arayüzde de "EN: …" satırı İngilizce anlam gösteriyor | emir kararı: her arayüz kendi dilini gösterir; Türkçe arayüzde "EN:" satırı kaldırıldı (İngilizce arayüz İngilizce anlamı göstermeye devam eder) | ✅ Düzeltildi |
 | 35 | EN | Ders oynatıcı ve soru ekranları | Ekran okuyucu etiketleri (aria-label) Türkçe | İngilizce | ✅ Düzeltildi |
 
 Doğru bulunan ve değiştirilmeyenler (örnekler): Türkçe arayüz metinleri genel olarak doğru ve tutarlı; ayarlardaki dil

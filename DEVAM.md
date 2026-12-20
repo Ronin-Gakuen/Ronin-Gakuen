@@ -12,6 +12,8 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Veri düzeltmeleri tools/metin-duzeltme.mjs listesinde (tekrar çalıştırılabilir; l10n kaynak metinleri de birlikte değişir).
   tests/metin-duzeltme.test.mjs düzeltmelerin bir birleştirmeyle geri gelmediğini denetler. Sonra `node tools/gen-static.mjs`.
 - emir'in kararı (20 Ara): metinlerde TDK yazımı "dil bilgisi"; adresler /jlpt/nX/dilbilgisi/ aynı kalır (tools/metin-duzeltme.mjs DB_RE, gen-static).
+- emir'in kararı (20 Ara): her arayüz kendi dilini gösterir. Kanji sayfasında Türkçe arayüzdeki "EN: …" satırı kaldırıldı (js/levels.js);
+  İngilizce arayüz İngilizce anlamı gösterir. N4–N1 kanji ve kelimelerin hepsinde Türkçe anlam var ("EN" etiketi yalnız eksik olursa çıkar).
 - Bu işte dokunulmadı (paralel "Fix known bugs in English UI and levels" işinde): çeviri alıştırmaları, Türk kullanıcıya özel
   İngilizce cümleler, data/i18n-ui.js, js/levels.js, js/story.js, sözlük örnek cümleleri. Oraya düşen bulgular tabloda "diğer işte".
 
