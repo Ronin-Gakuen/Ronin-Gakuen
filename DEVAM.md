@@ -3,7 +3,7 @@
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
 ## 20 Aralık: birleşik web test sürümü (claude/project-thread-i7yiym)
-- PR 73, 75, 76, 77, 78 tek dalda (ana dala alınmadı). Çakışmalar: sw.js (CACHE yeni değer, FILES birleşik), DEVAM.md (ikisi de),
+- PR 73, 75, 76, 77, 78 ve 79 (site görselleri) tek dalda (ana dala alınmadı). Çakışmalar: sw.js (CACHE yeni değer, FILES birleşik), DEVAM.md (ikisi de),
   `js/feedback.js` (76'nın "Hata bildir" simgesi + ITEM/where ile 73'ün şikâyet formu `report()` birlikte; `report()` ITEM'ı sıfırlar),
   `terms.html` (§3 73'ten şikâyet satırıyla, §4 78'den ElevenLabs satırıyla).
 - Dikkat: `node tools/gen-static.mjs` sitemap.xml'den `contact.html` satırını siliyor (PR 73 elle eklemiş); aracı düzeltmeden çalıştırırsan geri ekle.
@@ -68,6 +68,13 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - `sw.js`: CACHE artırıldı, eski kana sesleri cihaz önbelleğinden silinsin diye `stale-5`. Ses kredisi ve kullanım koşulları güncellendi.
 - Sıradaki (emir onayı bekliyor): N5 sesleri parça parça. VOICEVOX'un yanlış okuduğu 22 N5 kelimesi bulundu
   (ör. 何曜日, 丈夫, 明後日); üretimde kanji değil okunuş gönderilecek. Veri tuhaflığı: n5-vocab 伯父 r=おじさん.
+
+## 20 Aralık: Higgsfield sahneleri ve boyalı Kon (claude/project-thread-hgy3zx)
+- Görseller Higgsfield (seedream 5.5) ile özgün üretildi, küçük webp: `img/scene/` (Bugün gün doğumu/gece, Yolculuk haritası) ve `img/kon/<mood>.webp` (256 px, şeffaf).
+- Bugün: `js/hub.js` `sceneHtml` üst sahne (TR/EN karşılama + seri). Görsel CSS arka planı (`css/pages.css`), temaya ve genişliğe göre yalnız biri iner.
+- Yolculuk: `js/path.js` harita şeridi seçili seviyenin durağına kayar (N5 köy → N1 kale), "buradasın" rozeti.
+- `A.konArt(mood,size)` (`js/mascot.js`): Bugün odağı, gün sonu kartı, başarım penceresinde boyalı kırmızı kimonolu Kon; < 48 px'te SVG kalır.
+- Discord çıkartma/emoji paketi proje dosyalarında (`discord-kon-paketi/`), depoda değil.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.

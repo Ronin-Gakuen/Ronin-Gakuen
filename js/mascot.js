@@ -97,4 +97,11 @@ A.mascot = function (mood = 'happy', size = 96, opts = {}) {
   ${thinkDots}${extra}
   </g></svg>`;
 };
+// Boyalı Kon çizimleri (img/kon/<mood>.webp, 256 px, şeffaf): büyük ve sakin yerlerde (Bugün odağı, gün sonu, tebrik).
+// Kapsayıcı aria-hidden olduğu için alt boş. Küçük yerlerde (< 48 px) SVG baş kalır.
+A.konArt = function (mood = 'happy', size = 96) {
+  const m = ['happy', 'cheer', 'calm', 'think', 'sad', 'sleep'].includes(mood) ? mood : 'happy';
+  if (size < 48) return A.mascot(m, size);
+  return `<img class="mascot kon-art mascot-${m}" src="img/kon/${m}.webp" width="${size}" height="${size}" alt="" decoding="async" draggable="false">`;
+};
 })();
