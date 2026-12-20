@@ -10,6 +10,36 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - `worker/index.js` hesap e-postalarının altına gönderen satırı (Ronin Studio, destek adresi, "pazarlama e-postası göndermeyiz").
 - Açık: künyede gerçek ad/adres yok (emir'in kararı); 5651 m.3 ve 6563 m.3 tanıtıcı bilgi olarak ad/unvan + adres ister. Premium satışı açılmadan sanal ofis ya da şahıs şirketi adresi önerildi.
 
+## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
+- 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
+  geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten
+  çevrilmişti (doğru, değiştirilmedi); yalnız 2 beklenen cevap Türkçe kalmıştı: ders 2.2 "bu" → "this", ders 8.2 "su" → "water".
+  Öğrenciyi Türk sayan 3 alıştırma İngilizcede yansız cümleyle değişti (Türkçe arayüz aynı): ders 2.1 "Anna is American.",
+  ders 2.2 "I'm a student too.", okuma R1 "Ali is Turkish." (`data/l10n/en/n5.js` sondaki Object.assign bloğu).
+  `js/l10n.js` artık dizi alanını (kp) bütün olarak değiştirebilir (kaynakla yapıca aynıysa).
+  Test: `tests/en-ui.test.mjs` (veri taraması, izin listesi: Japonca + özel adlar) + `tests/smoke.mjs` 4b (İngilizce #reading-r1, #lesson-2-1
+  ekranda tarama, "I am a student" kabul edilir; Türkçe arayüzde etiket "Japonca → Türkçe" kalır).
+  Dokunulmadı (emin değilim, karar emir'in): kelime örnekleri ve okuma metinlerindeki Türk karakterler/İstanbul (içerik, 3. kişi).
+- 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
+  parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
+  sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
+- 3) "Hata bildir" simgesi (`js/feedback.js` decorate, `css/nav.css` .rgfb-i): her sınav/alıştırma sorusunun (`.sess .genko`), çeviri
+  alıştırmasının (`.card.trans`), anlama sorusunun (`.rq`), kelime kartının (`li.wc`), kelime tablosu satırının (`.vtable`, deste tablosu)
+  ve deste aramasındaki sözlük sonucunun sağ altında küçük bayrak simgesi. Mevcut `[data-feedback]` akışını açar: misafirde form
+  ("Nerede: Soru 3/25: …"), hesaplıda `js/account.js` formu ("Nerede?" alanı önceden dolu). Kayıt aynı (`reports`, `where` alanı;
+  `worker/feedback.js` artık misafirden `where` alır). Süre duvar saatine bağlı, form açıkken işlemeye devam eder; form açıkken
+  sınav kısayol tuşları soruyu cevaplamaz (`js/engine.js`). "Daha fazla" menüsündeki ve sayfa altındaki eski yer DURUYOR (emir'e soruldu).
+  Test: `tests/smoke.mjs` (simge, formdaki öğe bilgisi, N4 süreli denemede süre ilerliyor, 1 tuşu cevaplamıyor).
+- 4) Sözlük örnek cümleleri: `tools/check-dict-ex.mjs` (kuromoji ile kelime sınırı + furigana ile okunuş denetimi; kuromoji depoya
+  eklenmedi, nasıl kurulacağı dosyanın başında). `data/dict/ex.json` 913 cümleden 110 şüpheli: 88 kesin yanlış, 22 emin değilim.
+  Liste ve öneriler: `docs/denetim/ornek-cumleler.md`. VERİ DEĞİŞMEDİ, emir'in onayını bekliyor. Kök neden `tools/gen-dict-ex.mjs`
+  (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
+- 5) Kitsune'nin Yolu: hikâye metinlerine dokunulmadı (emir yeni metin verecek). Kelime kontrolü ve 1. bölüm kilidi seçenekleri:
+  `docs/denetim/kitsune-bolum1.md`. きつね/ちゃがま/ちょうちん hiçbir JLPT listesinde yok; しっぽ N2, かたな N3, さむらい N1'de.
+  emir'in kararı (20 Ara): N5 bölümleri derse bağlandı (`js/story.js` N5_LES): 1. bölüm ders 9.1, 2.–4. bölüm 10.3 / 11.3 / 12.3.
+  Önceden açılmış bölüm açık kalır; N5 geçilmişse (seviye testi, deneme, %100) hepsi açık. Duman testi 1. bölüm kilidini denetler.
+  "Daha fazla" menüsündeki eski "Hata bildir" yeri: emir "Kalsın" dedi.
+
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
   AdMob köprüsünün `addListener`'ı bu cihazda söz değil doğrudan tutamaç döndürdü; `h.then` hata attı, `resolve` hiç çağrılmadı:

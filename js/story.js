@@ -37,12 +37,14 @@ const levelPct = L => {
 };
 const levelPassed = L => placedRank() >= RANK[L] || mockOk(L) || levelPct(L) >= 100;
 const NEED = [5, 25, 50, 75];
+const N5_LES = ['9.1', '10.3', '11.3', '12.3']; // N5'in 1.–4. bölümü bu ders geçilince açılır
 const firstStep = () => !!((A.lessonPassed && A.lessonPassed('1.1')) || (A.pathStatus && (A.pathStatus('N5') || {}).done > 0) || placedRank() >= 0);
 // bölümün açılma koşulu: { ok, need, now, txt }
 const gate = c => {
   const j = CH().filter(x => x.L === c.L).indexOf(c), need = NEED[j] || 0;
   if (st()[c.id] || levelPassed(c.L)) return { ok: true };
-  if (c.L === 'N5' && j === 0) return firstStep() ? { ok: true } : { ok: false, txt: T("Yolculuk'taki ilk dersi (Hiragana ve Japonca ses sistemi) bitir.", 'Finish the first lesson on the Journey (Hiragana and the Japanese sound system).') };
+  // N5 bölümleri belirli bir derse bağlı (emir, 20 Ara): metin o derse kadar öğretilen dilbilgisiyle okunabilsin (1. bölüm て-formu ister)
+  if (c.L === 'N5' && N5_LES[j]) { const id = N5_LES[j]; return A.lessonPassed && A.lessonPassed(id) ? { ok: true } : { ok: false, txt: T(`Ders ${id} bitince açılır.`, `Opens when you finish lesson ${id}.`) }; }
   const now = levelPct(c.L);
   if (now >= need) return { ok: true };
   return { ok: false, need, now, txt: T(`${c.L} ilerlemen %${need} olunca açılır (şu an %${now}).`, `Opens when your ${c.L} progress reaches ${need}% (now ${now}%).`) };
