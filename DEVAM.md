@@ -26,6 +26,9 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   eklenmedi, nasıl kurulacağı dosyanın başında). `data/dict/ex.json` 913 cümleden 110 şüpheli: 88 kesin yanlış, 22 emin değilim.
   Liste ve öneriler: `docs/denetim/ornek-cumleler.md`. VERİ DEĞİŞMEDİ, emir'in onayını bekliyor. Kök neden `tools/gen-dict-ex.mjs`
   (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
+- 5) Kitsune'nin Yolu: hikâye metinlerine dokunulmadı (emir yeni metin verecek). Kelime kontrolü ve 1. bölüm kilidi seçenekleri:
+  `docs/denetim/kitsune-bolum1.md`. きつね/ちゃがま/ちょうちん hiçbir JLPT listesinde yok; しっぽ N2, かたな N3, さむらい N1'de.
+  1. bölüm bugün ders 1.1 geçilince açılıyor (`js/story.js` gate/firstStep) ama metin ders 9.1 düzeyinde. Karar bekliyor.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
