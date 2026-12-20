@@ -11,6 +11,13 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - `sw.js`: CACHE artırıldı, eski kana sesleri cihaz önbelleğinden silinsin diye `stale-5`. Ses kredisi ve kullanım koşulları güncellendi.
 - Sıradaki (emir onayı bekliyor): N5 sesleri parça parça. VOICEVOX'un yanlış okuduğu 22 N5 kelimesi bulundu
   (ör. 何曜日, 丈夫, 明後日); üretimde kanji değil okunuş gönderilecek. Veri tuhaflığı: n5-vocab 伯父 r=おじさん.
+- 21 Aralık, N5 dersleri 1. parça: emir onayıyla (tüm 40.000 kredi gerekli seslere) N5 ders seslerinin 794'ü Kaori v3 ile
+  yenilendi (aynı dosya adları, yuva 2). Metin kanjisiz okunuşla gönderilir (ruby okunuşu, ders sözlüğü, "X = kana" kısmı);
+  Türkçe/Latin parçalar atılır, N5 → エヌご. "ははは" gibi gülme sanılabilecek yerlere boşluk konur (はは は).
+  Kalite denetimi: sonu kesik görünen 35 ses (son 50 ms'de ses yüksek) bu parçaya alınmadı, sonuna "…。" ile yeniden üretilecek.
+  `sw.js` STALE_AUDIO artık Set, işaret `stale-6`. 22 yanlış okunan kelime sorun değil: uygulama kelimede okunuşu çalar.
+- ElevenLabs MCP'nin günlük üretim sınırı var (~800 ses/gün); kredi değil sınır bağlıyor (21 Ara 02:00'de 5.000/40.000 kredi kullanılmıştı).
+  Kalan sıra: ~560 ders sesi (+35 yeniden), sonra N5 okuma, dinleme (erkek ses Tabata yOFvKyNPC53Rtmf3k3nI, yuva 11), deneme, kelime örnekleri, kanji; sonra N4.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.

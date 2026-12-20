@@ -7,7 +7,7 @@
 'use strict';
 const A = window.APP, { esc } = A;
 const VOICES = [2, 11, 8, 10];               // 四国めたん, 玄野武宏, 春日部つむぎ, 雨晴はう
-A.AUDIO_CREDIT = 'Kana: ElevenLabs (Kaori) · VOICEVOX:四国めたん · VOICEVOX:玄野武宏 · VOICEVOX:春日部つむぎ · VOICEVOX:雨晴はう';
+A.AUDIO_CREDIT = 'ElevenLabs (Kaori) · VOICEVOX:四国めたん · VOICEVOX:玄野武宏 · VOICEVOX:春日部つむぎ · VOICEVOX:雨晴はう';
 
 const RUBY = /\{([^|{}]+)\|([^|{}]+)\}/g;
 const norm = s => String(s).replace(RUBY, '$2').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
