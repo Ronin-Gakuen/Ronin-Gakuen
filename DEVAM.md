@@ -28,8 +28,11 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
 - 5) Kitsune'nin Yolu: hikâye metinlerine dokunulmadı (emir yeni metin verecek). Kelime kontrolü ve 1. bölüm kilidi seçenekleri:
   `docs/denetim/kitsune-bolum1.md`. きつね/ちゃがま/ちょうちん hiçbir JLPT listesinde yok; しっぽ N2, かたな N3, さむらい N1'de.
-  emir'in kararı (20 Ara): N5 bölümleri derse bağlandı (`js/story.js` N5_LES): 1. bölüm ders 9.1, 2.–4. bölüm 10.3 / 11.3 / 12.3.
-  Önceden açılmış bölüm açık kalır; N5 geçilmişse (seviye testi, deneme, %100) hepsi açık. Duman testi 1. bölüm kilidini denetler.
+  emir'in kararı (20 Ara): bölümler derse bağlı. İlk sürüm (yalnız N5: 9.1/10.3/11.3/12.3) emir'in isteğiyle tüm 20 bölümü
+  kapsayan seviye denetimine göre değişti: `docs/denetim/kitsune-seviye.md` (bölüm bölüm tablo, seviye üstü yapı/kelime, TR/EN kaymaları).
+  `js/story.js` LES: N5 1–4 → ders 11.3; N4 5 → 8.1, 6–8 → 11.3; N3 9–12 → 11.4; N2 13 → 6.3, 14–16 → 10.4; N1 17–20 → 2.2
+  (N4–N1: dersten %80). Okunmuş bölüm ve seviyesi geçilmiş bölümler açık kalır. Duman testi kilit yazılarını ve N4 8.1 → 5. bölüm açılmasını denetler.
+  17. bölümde büyük ihtimalle yazım hatası: 「道をにあらず」 (emir'e bildirildi, metne dokunulmadı).
   "Daha fazla" menüsündeki eski "Hata bildir" yeri: emir "Kalsın" dedi.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)

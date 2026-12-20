@@ -37,14 +37,20 @@ const levelPct = L => {
 };
 const levelPassed = L => placedRank() >= RANK[L] || mockOk(L) || levelPct(L) >= 100;
 const NEED = [5, 25, 50, 75];
-const N5_LES = ['9.1', '10.3', '11.3', '12.3']; // N5'in 1.–4. bölümü bu ders geçilince açılır
+// Her bölüm, metnindeki dilbilgisinin öğretildiği derse bağlı (emir, 20 Ara; docs/denetim/kitsune-seviye.md).
+// Bir seviyede sonraki bölüm öncekinden erken açılmaz. [seviye ekranındaki ders no, ders kimliği (N4–N1)]
+const LES = { s01: ['11.3'], s02: ['11.3'], s03: ['11.3'], s04: ['11.3'], s05: ['8.1', 'n4g24'], s06: ['11.3', 'n4g36'], s07: ['11.3', 'n4g36'], s08: ['11.3', 'n4g36'],
+  s09: ['11.4', 'n3g32'], s10: ['11.4', 'n3g32'], s11: ['11.4', 'n3g32'], s12: ['11.4', 'n3g32'], s13: ['6.3', 'n2g16'], s14: ['10.4', 'n2g30'], s15: ['10.4', 'n2g30'], s16: ['10.4', 'n2g30'],
+  s17: ['2.2', 'n1g04'], s18: ['2.2', 'n1g04'], s19: ['2.2', 'n1g04'], s20: ['2.2', 'n1g04'] };
+const lesOk = (L, x) => L === 'N5' ? !!(A.lessonPassed && A.lessonPassed(x[0])) : !!(((lvSt(L).les || {})[x[1]] || {}).p >= 80);
 const firstStep = () => !!((A.lessonPassed && A.lessonPassed('1.1')) || (A.pathStatus && (A.pathStatus('N5') || {}).done > 0) || placedRank() >= 0);
 // bölümün açılma koşulu: { ok, need, now, txt }
 const gate = c => {
   const j = CH().filter(x => x.L === c.L).indexOf(c), need = NEED[j] || 0;
   if (st()[c.id] || levelPassed(c.L)) return { ok: true };
-  // N5 bölümleri belirli bir derse bağlı (emir, 20 Ara): metin o derse kadar öğretilen dilbilgisiyle okunabilsin (1. bölüm て-formu ister)
-  if (c.L === 'N5' && N5_LES[j]) { const id = N5_LES[j]; return A.lessonPassed && A.lessonPassed(id) ? { ok: true } : { ok: false, txt: T(`Ders ${id} bitince açılır.`, `Opens when you finish lesson ${id}.`) }; }
+  // bölüm, metnindeki dilbilgisinin öğretildiği derse bağlı: o ders geçilince açılır
+  const x = LES[c.id];
+  if (x) { const lab = c.L === 'N5' ? x[0] : `${c.L} ${x[0]}`; return lesOk(c.L, x) ? { ok: true } : { ok: false, txt: T(`Ders ${lab} bitince açılır.`, `Opens when you finish lesson ${lab}.`) }; }
   const now = levelPct(c.L);
   if (now >= need) return { ok: true };
   return { ok: false, need, now, txt: T(`${c.L} ilerlemen %${need} olunca açılır (şu an %${now}).`, `Opens when your ${c.L} progress reaches ${need}% (now ${now}%).`) };

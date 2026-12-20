@@ -90,10 +90,20 @@ try {
         const a = await pick('N1'), b = await pick('N5');
         if (a !== n1 || b !== n5) fails.push(`${tag}: seviye seçici ${r} → N1 → N5: ${a} → ${b} (beklenen ${n1} → ${n5})`);
       } }
-    // Kitsune'nin Yolu: 1. bölüm ders 9.1'e bağlı (yeni misafirde kilitli)
+    // Kitsune'nin Yolu: her bölüm metnindeki dilbilgisinin öğretildiği derse bağlı (yeni misafirde kilitli)
     await page.evaluate(() => { location.hash = '#stories'; }); await page.waitForTimeout(1500);
-    { const t = await page.evaluate(() => ((document.querySelector('#view .sbc') || {}).innerText || '').replace(/\s+/g, ' '));
-      if (!/9\.1/.test(t)) fails.push(`${tag}: hikâye 1. bölüm kilidi ders 9.1'i göstermiyor (${t.slice(0, 80)})`); }
+    { const cards = () => page.evaluate(() => [...document.querySelectorAll('#view .sbc')].map(e => ({ lock: e.classList.contains('locked'), t: e.innerText.replace(/\s+/g, ' ') })));
+      let c = await cards();
+      const want = [[0, /Ders 11\.3 |lesson 11\.3\./], [4, /N4 8\.1/], [8, /N3 11\.4/], [12, /N2 6\.3/], [13, /N2 10\.4/], [16, /N1 2\.2/]];
+      if (c.length !== 20) fails.push(`${tag}: hikâye kartı sayısı ${c.length}`);
+      for (const [i, re] of want) if (!c[i] || !c[i].lock || !re.test(c[i].t)) fails.push(`${tag}: hikâye ${i + 1}. bölüm kilidi beklenen dersi göstermiyor (${c[i] ? c[i].t.slice(0, 80) : '-'})`);
+      // N4 8.1 geçilince 5. bölüm açılır, 6. bölüm (N4 11.3) kilitli kalır
+      await page.evaluate(() => { const S = APP.S; S.lv = S.lv || {}; S.lv.N4 = S.lv.N4 || {}; S.lv.N4.les = Object.assign({}, S.lv.N4.les, { n4g24: { p: 90, d: '2026-12-20' } }); location.hash = '#today'; });
+      await page.waitForTimeout(600); await page.evaluate(() => { location.hash = '#stories'; }); await page.waitForTimeout(900);
+      c = await cards();
+      if (!c[4] || c[4].lock) fails.push(`${tag}: N4 8.1 geçildiği hâlde 5. bölüm kilitli`);
+      if (!c[5] || !c[5].lock) fails.push(`${tag}: 6. bölüm N4 11.3 geçilmeden açıldı`);
+      await page.evaluate(() => { delete APP.S.lv.N4.les.n4g24; }); }
     // Misafirde Arkadaşlar sayfası boş durum kartını göstermeli
     await page.evaluate(() => { location.hash = '#social'; }); await page.waitForTimeout(900);
     if (!(await page.evaluate(() => !!document.querySelector('#view .soc-empty')))) fails.push(`${tag}: #social misafir boş durum kartı yok`);
