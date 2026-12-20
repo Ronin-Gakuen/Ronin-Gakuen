@@ -22,6 +22,10 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   `worker/feedback.js` artık misafirden `where` alır). Süre duvar saatine bağlı, form açıkken işlemeye devam eder; form açıkken
   sınav kısayol tuşları soruyu cevaplamaz (`js/engine.js`). "Daha fazla" menüsündeki ve sayfa altındaki eski yer DURUYOR (emir'e soruldu).
   Test: `tests/smoke.mjs` (simge, formdaki öğe bilgisi, N4 süreli denemede süre ilerliyor, 1 tuşu cevaplamıyor).
+- 4) Sözlük örnek cümleleri: `tools/check-dict-ex.mjs` (kuromoji ile kelime sınırı + furigana ile okunuş denetimi; kuromoji depoya
+  eklenmedi, nasıl kurulacağı dosyanın başında). `data/dict/ex.json` 913 cümleden 110 şüpheli: 88 kesin yanlış, 22 emin değilim.
+  Liste ve öneriler: `docs/denetim/ornek-cumleler.md`. VERİ DEĞİŞMEDİ, emir'in onayını bekliyor. Kök neden `tools/gen-dict-ex.mjs`
+  (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
