@@ -15,9 +15,16 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - 1b) emir (20 Ara, başka bir dala yazdığı genel kural): her arayüz kendi diline göre yerelleştirilsin, İngilizce konuşana "Türküm"
   gibi cümleler verilmemeli. Bulunan açık hata düzeltildi: İngilizce metinde 6 yerde yanlışlıkla "Türkiye" (Türkçe yazım) kalmıştı,
   "Turkey" yapıldı (`data/l10n/en/n5.js`, `lv-n3.js`, `lv-n4.js`). `tests/en-ui.test.mjs` ALLOW listesinden "Türkiye" çıkarıldı.
-  Dokunulmayan daha büyük soru emir'e soruldu: Ali/Emine gibi Türk karakterli örnek cümleler (ör. ders 1.3, okuma R1) İngilizcede
-  başka milliyete mi değişsin? Bunu yapmak Japonca metni de değiştirmek demek (TR/EN farklı içerik görür, bazı sesler tarayıcı
-  TTS'i kullandığı için büyük risk değil ama kapsamı geniş); karar bekleniyor.
+  emir'in kararı (20 Ara, karar kartı): "başka ülkeye değiştir" — Ali/Emine/Mehmet/Ayşe ve Türkiye/İstanbul, İngilizce arayüzde
+  Pierre/Claire/Marc/Sophie ve Fransa/Nice oldu (Türkçe arayüz aynı kaldı, temel veri değişmedi). `js/l10n.js`'nin aynı yol üzerinde
+  hem Japonca metni hem çeviriyi bağımsızca değiştirebildiği doğrulandı (her ikisi de aynı yaprağın kayıtlı Türkçe/Japonca değeriyle
+  eşleşmeli); ses: VOICEVOX dosyası yoksa cihaz TTS'ine düşüyor (`js/audio.js`), kırılma yok. Kapsam: `data/n5-lessons.js`,
+  `n5-reading.js`, `n5-vocab.js`, `n5-listening.js` içinde 4 karakter + ülke/şehir geçen 145 yol, `data/l10n/en/n5.js` sonuna
+  tek Object.assign bloğu olarak eklendi (üretici betik atıldı, tekrar lazım olursa yeniden yazılır). BİLEREK DEĞİŞMEDİ: ders 1.2
+  (katakana alıştırması, トルコ/イスタンブール salt yabancı-sözcük örneği) ve vocab 738/739 ("トルコ人"/"トルコ" kelime kartlarının
+  kendisi — öğretilen kelime bu, değiştirmek yanlış olur). vocab.4 örneği ("kırmızı-beyaz Türkiye'nin renkleri") Fransa bayrağı
+  mavi-beyaz-kırmızı olduğu için yanlış olurdu; "Japonya'nın renkleri" yapıldı (gerçek ve nötr). Test: `node --test`, `tests/smoke.mjs`,
+  elle #reading-r1/r2/r6/r11 ve ders 1.3/2.1/2.2 İngilizce arayüzde kontrol edildi.
 - 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
   parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
   sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
