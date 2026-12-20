@@ -90,6 +90,10 @@ try {
         const a = await pick('N1'), b = await pick('N5');
         if (a !== n1 || b !== n5) fails.push(`${tag}: seviye seçici ${r} → N1 → N5: ${a} → ${b} (beklenen ${n1} → ${n5})`);
       } }
+    // Kitsune'nin Yolu: 1. bölüm ders 9.1'e bağlı (yeni misafirde kilitli)
+    await page.evaluate(() => { location.hash = '#stories'; }); await page.waitForTimeout(1500);
+    { const t = await page.evaluate(() => ((document.querySelector('#view .sbc') || {}).innerText || '').replace(/\s+/g, ' '));
+      if (!/9\.1/.test(t)) fails.push(`${tag}: hikâye 1. bölüm kilidi ders 9.1'i göstermiyor (${t.slice(0, 80)})`); }
     // Misafirde Arkadaşlar sayfası boş durum kartını göstermeli
     await page.evaluate(() => { location.hash = '#social'; }); await page.waitForTimeout(900);
     if (!(await page.evaluate(() => !!document.querySelector('#view .soc-empty')))) fails.push(`${tag}: #social misafir boş durum kartı yok`);
