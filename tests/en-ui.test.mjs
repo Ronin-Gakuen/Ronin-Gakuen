@@ -24,7 +24,8 @@ function load(ui) {
 }
 
 // Özel adlar ve iki dilde aynı yazılan sözcükler (yer, kişi, yemek adları); Türkçe sayılmaz.
-const ALLOW = ['Ali', 'Ayşe', 'Aişe', 'Mehmet', 'Emine', 'Yamada', 'Tanaka', 'Yuki', 'Anna', 'Tokyo', 'Osaka', 'Kyoto', 'Ankara', 'Türkiye',
+// Türkiye bilerek burada yok: İngilizcede ülke adı "Turkey" olmalı, "Türkiye" kalmışsa hata sayılır.
+const ALLOW = ['Ali', 'Ayşe', 'Aişe', 'Mehmet', 'Emine', 'Yamada', 'Tanaka', 'Yuki', 'Anna', 'Tokyo', 'Osaka', 'Kyoto', 'Ankara',
   'İstanbul', 'Istanbul', 'Kamakura', 'Okinawa', 'Hokkaido', 'Fuji', 'ramen', 'sushi', 'park', 'yen', 'nattō'];
 const allowRe = new RegExp(`\\b(${ALLOW.join('|')})\\b`, 'giu');
 // Japonca (kana, kanji, tam genişlik) ve {漢字|かな} furigana biçimi taranmaz
