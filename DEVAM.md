@@ -3,9 +3,10 @@
 Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
 ## 20 Aralık: birleşik web test sürümü (claude/project-thread-i7yiym)
-- PR 73, 75, 76, 77, 78 ve 79 (site görselleri) tek dalda (ana dala alınmadı). Çakışmalar: sw.js (CACHE yeni değer, FILES birleşik), DEVAM.md (ikisi de),
+- PR 73, 75, 76, 77, 78, 79 (site görselleri) ve 80 (sözlük) tek dalda (ana dala alınmadı). Çakışmalar: sw.js (CACHE yeni değer, FILES birleşik), DEVAM.md (ikisi de),
   `js/feedback.js` (76'nın "Hata bildir" simgesi + ITEM/where ile 73'ün şikâyet formu `report()` birlikte; `report()` ITEM'ı sıfırlar),
   `terms.html` (§3 73'ten şikâyet satırıyla, §4 78'den ElevenLabs satırıyla).
+  PR 80 ile: `js/nav.js` (sözlük menü girişi + 77.nin "The Way of the Kitsune" adı), `css/pages.css` (79 sahneleri + 80 sözlük stilleri, ikisi de).
 - Dikkat: `node tools/gen-static.mjs` sitemap.xml'den `contact.html` satırını siliyor (PR 73 elle eklemiş); aracı düzeltmeden çalıştırırsan geri ekle.
 - Önizleme: https://claude-project-thread-i7yiym-ronin-gakuen.roningakuen.workers.dev
 
@@ -75,6 +76,16 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Yolculuk: `js/path.js` harita şeridi seçili seviyenin durağına kayar (N5 köy → N1 kale), "buradasın" rozeti.
 - `A.konArt(mood,size)` (`js/mascot.js`): Bugün odağı, gün sonu kartı, başarım penceresinde boyalı kırmızı kimonolu Kon; < 48 px'te SVG kalır.
 - Discord çıkartma/emoji paketi proje dosyalarında (`discord-kon-paketi/`), depoda değil.
+
+## 20 Aralık: Sözlük her yerden, derslerde dokun-öğren (claude/project-thread-xfr5gx)
+- Yeni sayfa `#dictionary` (iç ad `sozluk`, `#dictionary-<sözcük>` doğrudan arar): `js/perks.js` V.sozluk. Önce uygulamanın N5–N1 kelime/kanji
+  kartları, sonra genel sözlük (JMdict, data/dict, ilk açılışta ~4 MB). Japonca, kana, romaji, Türkçe, İngilizce; çekimli biçim (食べました → 食べる,
+  `A.lookupWord`). TR arayüzde İngilizce arama, sözlükte eşleşen uygulama kartını gösterir (eat → 食べる). Son 8 arama `localStorage rg-dict-recent`.
+- Açılış yolları: üst çubukta 🔎 (`#dictbtn`, telefonda yalnız simge; ≤440 px aralıklar küçüldü, ≤374 px yalnız mühür), menü Öğren → Sözlük,
+  sözcük baloncuğunda "Sözlükte aç" (`A.openDict`), metin seçince çıkan "Sözlükte ara" çipi (`#selchip`, sınav/alıştırma oturumlarında yok).
+- Sözcük baloncuğu artık konu anlatım derslerinde de (N5 `#lesson-…`, N4–N1 `#lv-nX-lesson-…`): `js/readx.js` lessonTips, #view'i izler.
+  Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
+- Yalnız web; yeni Android sürümü gerekmez.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
