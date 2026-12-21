@@ -190,11 +190,44 @@ function plan(now) {
 }
 A.remindPlan = plan;
 
+/* ---------- 21 Ara: uzun aradan (30/60/100 gün) dönüş daveti ----------
+   Normal plan yalnız 7 gün ilerisini kurar ve 14+ gün sessizlikten sonra hiç bildirim göndermez (emir'in "bunaltma" kuralı).
+   Bu, çok uzun süre açılmayan birine gerçekten ulaşılamaması demek: uzak-gelecek bildirimleri son açılışta, kişinin SON
+   çalıştığı günden itibaren kurulur, böylece uygulama hiç açılmasa bile zamanı gelince kendiliğinden gelir.
+   Eski seri geri verilmez (js/comeback.js dürüst, yeni bir "Dönüş Yolu" rozetiyle karşılar); mesaj suçlamaz, ne
+   değiştiğini ve dönüşün ödülünü söyler (js/remind.js'in geneli gibi "geri dön" dili, utanç değil). */
+const WB_ID = 9150, WB_DAYS = [30, 60, 100];
+function winbackMsgs() {
+  return [
+    [T('Kon seni özledi 🦊', 'Kon misses you 🦊'), T('Yeni bölümler ve rozetler eklendi. Kaldığın yerden ya da sıfırdan; 5 dakika yeter.', 'New chapters and badges were added. Pick up where you left off, or start fresh — 5 minutes is enough.')],
+    [T('Aradan uzun zaman geçti 🦊', "It's been a while 🦊"), T('Eski serini istemene gerek yok: dönünce 9 günde 7 gün çalışırsan yeni bir rozet ve ryo seni bekliyor.', "No need to win your old streak back: study 7 of the next 9 days after you return for a new badge and ryo.")],
+    [T('Hâlâ buradayız 🦊', 'Still here 🦊'), T('İstediğin an, kaldığın yerden ya da sıfırdan devam edebilirsin.', 'Whenever you want, pick up where you left off or start over.')]
+  ];
+}
+// kişinin son çalıştığı günü bul (idleDays ile aynı mantık, 120 güne kadar ve yalnız hatırlatıcı açıldıktan sonrası)
+function lastStudyDate(now) {
+  const since = R().since, lim = since ? Math.max(0, Math.round((now - new Date(since + 'T00:00:00')) / 864e5)) : 120;
+  let d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let i = 0; i < Math.min(120, lim); i++) { if (studied(ymd(d))) return d; d.setDate(d.getDate() - 1); }
+  return null;
+}
+function winbackPlan(now) {
+  const r = R(); if (!r.on) return [];
+  const last = lastStudyDate(now); if (!last) return [];
+  const msgs = winbackMsgs(), out = [];
+  WB_DAYS.forEach((days, i) => {
+    const at = new Date(last); at.setDate(at.getDate() + days); at.setHours(11, 0, 0, 0);
+    if (at > now) { const [title, body] = msgs[i]; out.push({ id: WB_ID + i, at, title, body, kind: 'winback', go: '#today' }); }
+  });
+  return out;
+}
+A.remindWinbackPlan = winbackPlan;
+
 /* ---------- Android: telefonun kendisi zamanlar ---------- */
 let sig = '', busy = null, chan = false;
 async function syncNative(force) {
   const P = LN(); if (!P) return;
-  const list = plan(new Date());
+  const list = plan(new Date()).concat(winbackPlan(new Date()));
   const s = JSON.stringify(list.map(n => [n.id, +n.at, n.title]));
   if (!force && s === sig) return;
   if (busy) { await busy; return syncNative(force); }
