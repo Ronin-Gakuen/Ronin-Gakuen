@@ -42,6 +42,9 @@ const N5CATS_SLUG = { if: 'temel-ifadeler', ai: 'aile', in: 'insanlar', me: 'mes
 const N5CATS_EN = { if: ['Basic expressions', 'basic-expressions'], ai: ['Family', 'family'], in: ['People', 'people'], me: ['Occupations', 'occupations'], ok: ['School', 'school'], ye: ['Food and drink', 'food-and-drink'], hy: ['Animals', 'animals'], rn: ['Colors', 'colors'], sy: ['Numbers and counters', 'numbers-and-counters'], tr: ['Dates', 'dates'], st: ['Time', 'time'], ul: ['Transportation', 'transportation'], mk: ['Places', 'places'], al: ['Shopping', 'shopping'], gn: ['Daily life', 'daily-life'], fi: ['Verbs', 'verbs'], si: ['Adjectives', 'adjectives'], zm: ['Pronouns and question words', 'pronouns-and-question-words'], zr: ['Adverbs and conjunctions', 'adverbs-and-conjunctions'] };
 // Yazım ve çıktı URL'lerinde tek kanji gibi ASCII-dışı karakterler UTF-8 yüzde kodlanır (sitemap/canonical kuralı); ascii yollar değişmez.
 const enc = p => p.replace(/[^\x00-\x7F]/g, encodeURIComponent);
+const wordPath = (lang, w) => lang === 'tr' ? `/sozluk/${w}/` : `/en/dictionary/${w}/`;
+const kanjiPath = (lang, ch) => lang === 'tr' ? `/kanji/${ch}/` : `/en/kanji/${ch}/`;
+const DICT_T = { tr: { hub: '/sozluk/', name: 'Sözlük' }, en: { hub: '/en/dictionary/', name: 'Dictionary' } };
 
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'].map(L => {
   if (L === 'N5') {
@@ -202,7 +205,7 @@ for (const lang of ['tr', 'en']) {
     crumbs: [['Ronin Gakuen', '/'], ['JLPT', url(lang)]],
     h1: lang === 'tr' ? 'JLPT kelime, kanji ve dil bilgisi listeleri' : 'JLPT vocabulary, kanji and grammar lists',
     lead: lang === 'tr' ? 'JLPT (Japonca Yeterlilik Sınavı) beş seviyedir: <b>N5</b> en kolay, <b>N1</b> en zor. Aşağıdaki listeler Ronin Gakuen\'in her seviyedeki programından gelir; her öğenin okunuşu, Türkçe anlamı ve çoğunda örnek cümlesi vardır. Aynı içeriği uygulamada aralıklı tekrar, alıştırma ve deneme sınavlarıyla çalışabilirsin.' : 'The JLPT (Japanese-Language Proficiency Test) has five levels: <b>N5</b> is the easiest and <b>N1</b> the hardest. These lists come from Ronin Gakuen\'s course at each level; every item has its reading, meaning and, for most, an example sentence. You can study the same content in the app with spaced repetition, exercises and mock exams.',
-    body: `<table class="lv"><thead><tr><th>${lang === 'tr' ? 'Seviye' : 'Level'}</th><th>${t.word}</th><th>Kanji</th><th>${lang === 'tr' ? 'Dil bilgisi' : 'Grammar'}</th></tr></thead><tbody>${rows}</tbody></table><p>${lang === 'tr' ? 'Yeni başlıyorsan önce yazı sistemleri:' : 'New to Japanese? Start with the writing systems:'} <a href="${lang === 'tr' ? '/hiragana/' : '/en/hiragana/'}">${lang === 'tr' ? 'Hiragana tablosu' : 'Hiragana chart'}</a> · <a href="${lang === 'tr' ? '/katakana/' : '/en/katakana/'}">${lang === 'tr' ? 'Katakana tablosu' : 'Katakana chart'}</a></p>${cta(lang, '#today')}`,
+    body: `<table class="lv"><thead><tr><th>${lang === 'tr' ? 'Seviye' : 'Level'}</th><th>${t.word}</th><th>Kanji</th><th>${lang === 'tr' ? 'Dil bilgisi' : 'Grammar'}</th></tr></thead><tbody>${rows}</tbody></table><p>${lang === 'tr' ? 'Yeni başlıyorsan önce yazı sistemleri:' : 'New to Japanese? Start with the writing systems:'} <a href="${lang === 'tr' ? '/hiragana/' : '/en/hiragana/'}">${lang === 'tr' ? 'Hiragana tablosu' : 'Hiragana chart'}</a> · <a href="${lang === 'tr' ? '/katakana/' : '/en/katakana/'}">${lang === 'tr' ? 'Katakana tablosu' : 'Katakana chart'}</a></p><p>${lang === 'tr' ? 'Tek bir kelimeyi mi arıyorsun?' : 'Looking up a single word?'} <a href="${lang === 'tr' ? '/sozluk/' : '/en/dictionary/'}">${lang === 'tr' ? 'Japonca-Türkçe sözlük' : 'Japanese dictionary'}</a></p>${cta(lang, '#today')}`,
     ld: { '@type': 'WebSite', name: 'Ronin Gakuen', url: SITE + '/', inLanguage: ['tr', 'en'] }
   }), '0.9', url(other));
 
@@ -236,7 +239,7 @@ for (const lang of ['tr', 'en']) {
       const from = (n - 1) * PER_PAGE + 1, to = from + part.length - 1;
       const rowsV = part.map(v => {
         const m = lang === 'tr' ? v.tr : v.en, exT = lang === 'tr' ? v.extr : (v.exen || '');
-        return `<tr><td class="jp" lang="ja">${esc(v.w)}</td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}${lang === 'tr' && v.ctr ? ` <small class="muted">(${esc(v.ctr)})</small>` : ''}</td><td>${v.ex ? `<span lang="ja">${ruby(v.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}` : ''}</td></tr>`;
+        return `<tr><td class="jp" lang="ja"><a href="${enc(wordPath(lang, v.w))}">${esc(v.w)}</a></td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}${lang === 'tr' && v.ctr ? ` <small class="muted">(${esc(v.ctr)})</small>` : ''}</td><td>${v.ex ? `<span lang="ja">${ruby(v.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}` : ''}</td></tr>`;
       }).join('');
       const pTitle = pages > 1 ? ` (${from}–${to})` : '';
       put(url(lang, L, 'vocab', n), page({
@@ -323,7 +326,7 @@ for (const lang of ['tr', 'en']) {
       const tpPath = topicPath(lang, tp.slug), tpAlt = topicPath(other, lang === 'tr' ? N5CATS_EN[tp.code][1] : N5CATS_SLUG[tp.code]);
       const rowsT = tp.words.map(v => {
         const m = lang === 'tr' ? v.tr : v.en, exT = lang === 'tr' ? v.extr : (v.exen || '');
-        return `<tr><td class="jp" lang="ja">${esc(v.w)}</td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}</td><td>${v.ex ? `<span lang="ja">${ruby(v.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}` : ''}</td></tr>`;
+        return `<tr><td class="jp" lang="ja"><a href="${enc(wordPath(lang, v.w))}">${esc(v.w)}</a></td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}</td><td>${v.ex ? `<span lang="ja">${ruby(v.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}` : ''}</td></tr>`;
       }).join('');
       const nameLo = tp.name.toLowerCase();
       put(tpPath, page({
@@ -362,7 +365,7 @@ for (const lang of ['tr', 'en']) {
     const p = kp(ch), alt = lang === 'tr' ? `/en/kanji/${ch}/` : `/kanji/${ch}/`;
     const mean = (lang === 'tr' ? k.tr : k.en) || '—';
     const levelKanjiPath = url(lang, k.level, 'kanji');
-    const wordsBody = words.length ? `<h2>${lang === 'tr' ? 'Bu kanjiyi içeren kelimeler' : 'Words with this kanji'}</h2><table class="vocab"><thead><tr><th>${t.word}</th><th>${t.reading}</th><th>${t.meaning}</th></tr></thead><tbody>${words.map(w => `<tr><td class="jp" lang="ja">${esc(w.w)}</td><td lang="ja">${esc(w.r)}</td><td>${esc(lang === 'tr' ? w.tr : w.en)}</td></tr>`).join('')}</tbody></table>` : '';
+    const wordsBody = words.length ? `<h2>${lang === 'tr' ? 'Bu kanjiyi içeren kelimeler' : 'Words with this kanji'}</h2><table class="vocab"><thead><tr><th>${t.word}</th><th>${t.reading}</th><th>${t.meaning}</th></tr></thead><tbody>${words.map(w => `<tr><td class="jp" lang="ja"><a href="${enc(wordPath(lang, w.w))}">${esc(w.w)}</a></td><td lang="ja">${esc(w.r)}</td><td>${esc(lang === 'tr' ? w.tr : w.en)}</td></tr>`).join('')}</tbody></table>` : '';
     const prev = kanjiChars[i - 1], next = kanjiChars[i + 1];
     const nav = `<nav class="pager pn">${prev ? `<a href="${enc(kp(prev))}">← ${prev}</a>` : ''}<a href="${levelKanjiPath}">${lang === 'tr' ? `Tüm JLPT ${k.level} kanjileri` : `All JLPT ${k.level} kanji`}</a>${next ? `<a href="${enc(kp(next))}">${next} →</a>` : ''}</nav>`;
     put(p, page({
@@ -376,6 +379,57 @@ for (const lang of ['tr', 'en']) {
       ld: { '@type': 'DefinedTerm', name: ch, description: mean, inDefinedTermSet: SITE + levelKanjiPath, inLanguage: lang }
     }), '0.5', alt);
   });
+}
+
+/* ---------- tekil kelime (sözlük) sayfaları (21 Ara): "[kelime] ne demek" gibi aramalar ---------- */
+const LEVEL_ORDER = { N5: 0, N4: 1, N3: 2, N2: 3, N1: 4 };
+const WORDS = new Map(); // kelime → [{level, r, tr, en, ctr, ex, extr, exen}] (bir kelime birden fazla seviyede farklı okunuşla geçebilir)
+for (const x of LEVELS) for (const v of x.vocab) {
+  const arr = WORDS.get(v.w) || [];
+  arr.push({ level: x.L, r: v.r, tr: v.tr, en: v.en, ctr: v.ctr, ex: v.ex, extr: v.extr, exen: v.exen });
+  WORDS.set(v.w, arr);
+}
+const wordChars = [...WORDS.keys()].sort((a, b) => a.localeCompare(b, 'ja'));
+for (const lang of ['tr', 'en']) {
+  const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
+  wordChars.forEach((w, i) => {
+    const entries = WORDS.get(w).slice().sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+    const p = wordPath(lang, w), alt = wordPath(other, w);
+    const levels = [...new Set(entries.map(e => e.level))];
+    const mainMean = (lang === 'tr' ? entries[0].tr : entries[0].en) || '—';
+    const entriesBody = entries.map(e => {
+      const m = lang === 'tr' ? e.tr : e.en, exT = lang === 'tr' ? e.extr : (e.exen || '');
+      return `<div class="entry"><p><b lang="ja">${esc(e.r)}</b> <span class="muted">· JLPT ${e.level}</span></p><p>${esc(m)}${lang === 'tr' && e.ctr ? ` <small class="muted">(${esc(e.ctr)})</small>` : ''}</p>${e.ex ? `<p class="ex"><span lang="ja">${ruby(e.ex)}</span>${exT ? `<br><small class="muted">${esc(exT)}</small>` : ''}</p>` : ''}<p><a href="${url(lang, e.level, 'vocab')}">${lang === 'tr' ? `Tüm JLPT ${e.level} kelimeleri` : `All JLPT ${e.level} words`}</a></p></div>`;
+    }).join('');
+    const kchars = [...new Set([...w])].filter(c => KANJI.has(c));
+    const kanjiBody = kchars.length ? `<h2>${lang === 'tr' ? 'Kanji dökümü' : 'Kanji breakdown'}</h2><ul class="kbreak">${kchars.map(c => `<li><a href="${enc(kanjiPath(lang, c))}" lang="ja">${esc(c)}</a> — ${esc((lang === 'tr' ? KANJI.get(c).tr : KANJI.get(c).en) || '—')}</li>`).join('')}</ul>` : '';
+    const prev = wordChars[i - 1], next = wordChars[i + 1];
+    const nav = `<nav class="pager pn">${prev ? `<a href="${enc(wordPath(lang, prev))}" lang="ja">← ${prev}</a>` : ''}<a href="${DICT_T[lang].hub}">${DICT_T[lang].name}</a>${next ? `<a href="${enc(wordPath(lang, next))}" lang="ja">${next} →</a>` : ''}</nav>`;
+    put(p, page({
+      lang, path: p, alt,
+      title: lang === 'tr' ? `${w} ne demek? Anlamı ve okunuşu (JLPT ${levels.join('/')}) · Ronin Gakuen` : `${w} meaning in Japanese (JLPT ${levels.join('/')}) · Ronin Gakuen`,
+      desc: lang === 'tr' ? `${w} kelimesinin anlamı: ${mainMean}. Okunuşu ${entries[0].r}. JLPT ${levels.join(', ')} listesinde.` : `${w} meaning: ${mainMean}. Reading: ${entries[0].r}. Part of the JLPT ${levels.join(', ')} list.`,
+      crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, DICT_T[lang].hub], [w, p]],
+      h1: lang === 'tr' ? `${w}: ne demek?` : `${w}: meaning`,
+      lead: lang === 'tr' ? `<b class="jp" lang="ja" style="font-size:1.4em">${esc(w)}</b> JLPT ${levels.join('/')} kelime listesinde. Anlamı: <b>${esc(mainMean)}</b>.` : `<b class="jp" lang="ja" style="font-size:1.4em">${esc(w)}</b> is in the JLPT ${levels.join('/')} word list. Meaning: <b>${esc(mainMean)}</b>.`,
+      body: `${entriesBody}${kanjiBody}${cta(lang, levelApp[entries[0].level].vocab)}${nav}`,
+      ld: { '@type': 'DefinedTerm', name: w, description: mainMean, inDefinedTermSet: SITE + DICT_T[lang].hub, inLanguage: lang }
+    }), '0.5', alt);
+  });
+}
+for (const lang of ['tr', 'en']) {
+  const other = lang === 'tr' ? 'en' : 'tr', hubPath = DICT_T[lang].hub, hubAlt = DICT_T[other].hub;
+  const levelLinks = LEVELS.map(x => `<li><a href="${url(lang, x.L, 'vocab')}"><b>${x.vocab.length}</b> JLPT ${x.L}</a></li>`).join('');
+  put(hubPath, page({
+    lang, path: hubPath, alt: hubAlt,
+    title: lang === 'tr' ? `Japonca-Türkçe sözlük: ${wordChars.length} kelime · Ronin Gakuen` : `Japanese dictionary: ${wordChars.length} words · Ronin Gakuen`,
+    desc: lang === 'tr' ? `JLPT N5-N1 programındaki ${wordChars.length} Japonca kelimenin okunuşu, Türkçe anlamı ve örnek cümlesi. Ücretsiz.` : `Readings, meanings and example sentences for ${wordChars.length} Japanese words from the JLPT N5-N1 course. Free.`,
+    crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, hubPath]],
+    h1: DICT_T[lang].name,
+    lead: lang === 'tr' ? `Ronin Gakuen'in JLPT N5-N1 programındaki ${wordChars.length} kelimenin sözlüğü. Bir kelimeyi aratmak için Google'da "[kelime] roningakuen" yazabilirsin; aşağıdan seviyeye göre de göz atabilirsin.` : `A dictionary of the ${wordChars.length} words in Ronin Gakuen's JLPT N5-N1 course. Browse by level below.`,
+    body: `<ul class="cards">${levelLinks}</ul>${cta(lang, '#vocab')}`,
+    ld: { '@type': 'DefinedTermSet', name: DICT_T[lang].name, inLanguage: lang, url: SITE + hubPath }
+  }), '0.7', hubAlt);
 }
 
 /* ---------- hiragana ve katakana tabloları (16 Ara) ---------- */
@@ -428,7 +482,7 @@ const MOD = {};
 for (const [p, html] of out) MOD[p] = OLD_HTML[p] === html && OLD_MOD[p] ? OLD_MOD[p] : TODAY;
 /* ---------- yaz ---------- */
 // eski üretilmiş sayfaları temizle (yalnız bu betiğin klasörleri)
-for (const d of ['jlpt', 'en', 'hiragana', 'katakana', 'kanji']) {
+for (const d of ['jlpt', 'en', 'hiragana', 'katakana', 'kanji', 'sozluk']) {
   const dir = path.join(ROOT, d); if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir, { recursive: true })) if (f.endsWith('index.html')) fs.rmSync(path.join(dir, f));
 }

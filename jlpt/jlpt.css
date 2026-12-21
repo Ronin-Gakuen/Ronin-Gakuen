@@ -45,3 +45,9 @@ table.kana.yoon td{width:33%}
 /* 21 Ara: tema sayfaları listesi */
 .topics{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .topics a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px;min-height:36px;line-height:22px}
+/* 21 Ara: sözlük sayfası kelime girdileri ve kanji dökümü */
+.entry{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.entry p{margin:4px 0}.entry b{font-size:22px}
+.kbreak{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.kbreak li{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:15px}
+.kbreak a{font-size:20px;margin-right:6px}
