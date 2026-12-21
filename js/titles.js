@@ -57,7 +57,8 @@ function titlesHtml() {
   const u = A.unvan(), log = (A.S.tiLog || {});
   const hero = `<section class="thero t${u.idx}"><div class="thero-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
     <div class="thero-b"><small>${T('Şu anki rütben', 'Your current rank')} · ${u.idx + 1}/${U().length}</small><h2><span class="jp" lang="ja">${esc(u.jp)}</span> <i>${esc(u.ro)}</i></h2><p class="thero-n">${esc(u.name)}</p><p>${esc(u.meaning)}</p>
-     ${u.next ? `<div class="tnext"><div class="row between"><b>${T('Sonraki', 'Next')}: <span lang="ja">${esc(u.next.jp)}</span> ${esc(u.next.name)}</b><span>%${nextPct(u)}</span></div>${reqList(u.next.reqs)}</div>` : `<p><b>${T('Yolun zirvesindesin.', 'You stand at the summit.')}</b></p>`}</div></section>`;
+     ${u.next ? `<div class="tnext"><div class="row between"><b>${T('Sonraki', 'Next')}: <span lang="ja">${esc(u.next.jp)}</span> ${esc(u.next.name)}</b><span>%${nextPct(u)}</span></div>${reqList(u.next.reqs)}</div>` : `<p><b>${T('Yolun zirvesindesin.', 'You stand at the summit.')}</b></p>`}
+     ${A.storyTails && A.storyTails() > 1 ? `<a class="sm muted" href="#stories">🦊 ${T(`Kitsune'nin Yolu'nda ${A.storyTails()}/9 kuyruk kazandın`, `You've earned ${A.storyTails()}/9 tails on the Way of the Kitsune`)}</a>` : ''}</div></section>`;
   const ladder = U().map((t, i) => {
     const tt = (A.TITLE_TIERS || [])[t.tier] || {};
     const head = t.div === 0 ? `<li class="ttier t${i}"><b><span class="jp" lang="ja">${esc(tt.jp)}</span> ${esc(T(tt.tr, tt.en))}</b> <span class="muted sm">${tt.L ? tt.L + ' · ' : ''}${esc(T(...tt.m))}</span></li>` : '';

@@ -102,6 +102,7 @@ const tailsNow = () => {
   if (A.unvan) { try { return Math.max(1, Math.min(9, Math.ceil((A.unvan().idx + 1) / 2))); } catch (e) { } }
   return CH().reduce((m, c) => st()[c.id] ? Math.max(m, c.tails) : m, 1); // A.unvan henüz yoksa eski hesap (yedek)
 };
+A.storyTails = () => CH().length ? tailsNow() : 0;
 const ttl = c => en() ? c.t[1] : c.t[0];
 
 // küçük, özgün tilki çizimi (tek renk mürekkep + kırmızı)
@@ -126,7 +127,7 @@ V.hikaye = {
     return `<section class="hero storyhero"><div><div class="lvl-tag">${T('İsteğe bağlı okuma kitabı', 'Optional reading book')} · 物語</div><h2>${T("Kitsune'nin Yolu", 'The Way of the Kitsune')} <span class="jp" lang="ja">狐の道</span></h2>
       <p class="lead">${T("Tek kuyruklu genç tilki Kon, kaybolan ustası Kurogane'yi ararken kelimeleri yiyen bir mürekkep gölgesiyle karşılaşır. Hikâye N5'te kısa, sade cümlelerle başlar; sen ilerledikçe dili de büyür.", 'Kon, a young one-tailed fox, sets out to find its vanished master Kurogane and meets an ink shadow that eats words. The story starts with short, simple N5 sentences and its language grows as you do.')}</p>
       ${next ? `<div class="row" style="margin-top:12px"><a class="btn pri" href="#story-${next.id}">${st()[list[0].id] ? T('Kaldığın yerden devam et', 'Continue reading') : T('Okumaya başla', 'Start reading')}: ${esc(ttl(next))}</a></div>` : ''}</div>
-      <div class="sb-tails" aria-label="${T('Kon\'un kuyrukları', 'Kon\'s tails')}: ${tails}/9">${FOX}<span>${tails}/9 ${T('kuyruk', 'tails')}</span><div class="tailrow">${Array.from({ length: 9 }, (_, i) => `<i class="${i < tails ? 'on' : ''}"></i>`).join('')}</div></div></section>
+      <div class="sb-tails" aria-label="${T('Kon\'un kuyrukları', 'Kon\'s tails')}: ${tails}/9">${FOX}<span>${tails}/9 ${T('kuyruk', 'tails')}</span><div class="tailrow">${Array.from({ length: 9 }, (_, i) => `<i class="${i < tails ? 'on' : ''}"></i>`).join('')}</div>${A.unvan ? `<a class="sb-rank" href="#titles"><small class="muted">${T('Şu anki rütben', 'Your current rank')}: <b>${esc(A.unvan().name)}</b></small></a>` : ''}</div></section>
       <p class="muted sm">${T('Hikâye Japonca. Bölümler sen Japonca öğrendikçe açılır: her bölüm, o seviyedeki ilerlemene bağlı (Yolculuk ve dersler). Seviye tespitiyle ya da deneme sınavıyla geçtiğin seviyelerin bölümleri açıktır. Kelimeye dokununca okunuşu ve anlamı çıkar; çeviri yalnız istersen açılır.', 'The story is in Japanese. Chapters open as you learn: each one depends on your progress in that level (Journey and lessons). Chapters of levels you passed by placement or a practice exam are open. Tap a word for its reading and meaning; translations open only when you ask.')}</p>
       ${PARTS().map(([L, ja, name], pi) => `<h3 class="sb-part"><span class="pill">${L}</span> ${T(`${pi + 1}. kısım`, `Part ${pi + 1}`)} — ${esc(name)} <span class="jp muted" lang="ja">${ja}</span></h3>
       <div class="grid sbgrid">${list.map((c, i) => [c, i]).filter(([c]) => c.L === L).map(([c, i]) => {

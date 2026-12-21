@@ -161,7 +161,7 @@ function secHtml(L, i) {
       `<button class="btn ${open ? 'pri' : ''}" data-load="${L}">${open ? T('Bölümü aç', 'Open section') : T('Göz at', 'Preview')}</button>${open ? '' : test}`)}</section>`;
   }
   const d = x.s.filter(s => s === 'done').length, pct = Math.round(d / x.nodes.length * 100);
-  const body = `<div class="psec-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${d}/${x.nodes.length} ${T('adım', 'steps')} · ${x.units.length} ${T('ünite', 'units')}</span></div>${open ? '' : `<p class="muted sm">🔒 ${T('Önceki bölümü bitir ya da sınavla atla.', 'Finish the previous section or test out.')}</p>`}`;
+  const body = `<div class="psec-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>%${pct} ${T('tamamlandı', 'complete')} · ${x.units.length} ${T('ünite', 'units')}</span></div>${open ? '' : `<p class="muted sm">🔒 ${T('Önceki bölümü bitir ya da sınavla atla.', 'Finish the previous section or test out.')}</p>`}`;
   const act = `<button class="btn ${exp ? '' : 'pri'}" data-tog="${L}">${exp ? T('Kapat', 'Collapse') : (d ? T('Devam et', 'Continue') : T('Başla', 'Start'))}</button>${open ? '' : test}`;
   return `<section class="psec ${open ? '' : 'locked'} ${exp ? 'exp' : ''}" data-l="${L}">${secHead(L, i, open, body, act)}
     ${exp ? x.units.map((u, ui) => { const ns = u.nodes, ud = ns.filter(n => x.s[x.nodes.indexOf(n)] === 'done').length, full = ud === ns.length;
@@ -192,7 +192,7 @@ V.yol = {
     const map = `<div class="pmap" style="--py:${ST[0]}%" role="img" aria-label="${T(`Yolculuk haritası: ${act}, ${ST[1]}. Buradasın.`, `Journey map: ${act}, ${ST[2]}. You are here.`)}"><span class="pmap-pin" aria-hidden="true"><b>${act}</b> · ${T(ST[1], ST[2])} <i>${T('buradasın', 'you are here')}</i></span>${act === 'N1' ? '' : `<span class="pmap-end" aria-hidden="true">N1 · ${T('Kale', 'Castle')} 🏯</span>`}</div>`;
     return `${map}<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
       <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun da beş bölümden geçer: kana ile başlar, N1 ile biter. Her adım sorularla öğretir; bitirdikçe sıradaki açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections, from kana to N1. Each step teaches through questions; finish one and the next opens.')}</p></div>
-      ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
+      ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${Math.round(ps.done / ps.total * 100)}%</b><span>${T('tamamlandı', 'complete')}</span></div>` : ''}</section>
      ${ps && ps.cur ? todayCard(A.pathStatus(act) ? act : 'N5') : ''}
      <details class="plegd"><summary>${T('Simgeler ne anlama geliyor?', 'What do the symbols mean?')}</summary><ul class="plegend" aria-label="${T('Simgeler', 'Legend')}">${['ders', 'kanji', 'kelime', 'okuma', 'dinleme', 'sinav', 'deneme'].map(k => `<li><span class="pn mini t-${k}" aria-hidden="true"><span class="pn-ic" lang="ja">${ICON[k]}</span></span>${KIND()[k]}</li>`).join('')}</ul></details>
      <div id="psecs">${secOne()}</div>
