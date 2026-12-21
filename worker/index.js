@@ -146,8 +146,8 @@ function template(type, lang, link, email) {
   // Gönderen kimliği (6563 s. Kanun, e-posta iletilerinde hizmet sağlayıcının tanınabilmesi). Bu e-postalar yalnız kullanıcının isteğiyle giden
   // hesap iletileridir (pazarlama değil), bu yüzden abonelikten çıkma bağlantısı gerekmez; bunu açıkça yazıyoruz.
   const foot = lang === 'en'
-    ? 'You received this account email because it was requested for this address. We do not send marketing emails. Ronin Studio · support@roningakuen.app'
-    : 'Bu hesap e-postası, bu adres için istendiği için gönderildi. Pazarlama e-postası göndermeyiz. Ronin Studio · destek@roningakuen.app';
+    ? 'You received this account email because it was requested for this address. We do not send marketing emails. Ronin Studio · support@roningakuen.app · https://roningakuen.app/contact.html'
+    : 'Bu hesap e-postası, bu adres için istendiği için gönderildi. Pazarlama e-postası göndermeyiz. Ronin Studio · destek@roningakuen.app · https://roningakuen.app/contact.html';
   const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"></head>
 <body style="margin:0;padding:0;background:#0f141c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f141c;padding:32px 12px"><tr><td align="center">

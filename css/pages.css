@@ -373,6 +373,14 @@ a.pst{text-decoration:none;color:inherit}
 .kchip small{font-size:12px;color:var(--rg-ink-2)}
 .kchip:hover,.kchip:focus-visible{border-color:var(--rg-red)}
 
+/* uzun ders paragrafları: mobilde katlanabilir */
+.foldp{position:relative}
+.foldp:not(.open) p{max-height:5.4em;overflow:hidden;position:relative}
+.foldp:not(.open) p::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2em;background:linear-gradient(transparent,var(--rg-surface,var(--rg-paper)))}
+.foldp.open p{max-height:none}
+.foldbtn{display:inline-block;margin-top:4px;border:0;background:none;color:var(--rg-red);font:inherit;font-weight:600;cursor:pointer;padding:2px 0}
+.foldbtn:hover,.foldbtn:focus-visible{text-decoration:underline}
+
 /* ---- Higgsfield sahneleri (Ara 2026): Bugün üst sahnesi, Yolculuk haritası, boyalı Kon ----
    Görseller CSS arka planı: yalnız görünen tema/boyut iner. Metin rengi görselin kendisine göre sabit (gün doğumu: koyu mürekkep, gece: beyaz). */
 .kon-art{display:block;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(43,33,24,.18));user-select:none}
@@ -429,6 +437,8 @@ header .dictbtn svg{flex:none}
 #view ruby[data-wt]:hover,#view .kw:hover{background:color-mix(in srgb,var(--rg-indigo,#4f5bd5) 12%,transparent)}
 #view ruby.wsel,#view .kw.wsel{background:color-mix(in srgb,var(--rg-red,#c8352b) 22%,transparent)}
 #view .kw{cursor:pointer;border-radius:3px}
+/* tıklanabilir kelime/eke dokunuşu, telefonda metin seçimini (uzun basış) engellemesin: 21 Ara 2026 */
+#view ruby[data-wt],#view .kw{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #selchip{position:absolute;z-index:390;box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
 @media (min-width:900px){ header .dictbtn{min-height:36px} }
 @media (max-width:899px){

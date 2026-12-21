@@ -203,6 +203,52 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
 - Yalnız web; yeni Android sürümü gerekmez.
 
+## 20 Aralık: kana sesleri ElevenLabs ile yenilendi (claude/project-thread-pkfzw5)
+- 104 hiragana + 104 katakana sesi ve uzun ünlü/っ alıştırmasının 12 kelimesi ElevenLabs "Kaori" sesiyle, `eleven_v3`
+  modeliyle yeniden üretildi (emir dinleyip seçti; v2 Japoncada kötü, kullanılmaz). Dosya adları aynı (ses yuvası 2).
+- Hiragana ve katakana aynı sesi paylaşır; tek kana katakana gönderilir (は/へ/を edat okunmasın).
+- v3 kısa metinlerde sonu kesebiliyor: metnin sonuna "。" eklemek çözüyor (せんせい için "…"). 23 ses böyle yeniden üretildi.
+- Araç: `tools/eleven_kana.py` (`--from <klasör>` indirilmiş MCP çıktısını kodlar). Harcama ~250 kredi (40.000'den).
+- `sw.js`: CACHE artırıldı, eski kana sesleri cihaz önbelleğinden silinsin diye `stale-5`. Ses kredisi ve kullanım koşulları güncellendi.
+- Sıradaki (emir onayı bekliyor): N5 sesleri parça parça. VOICEVOX'un yanlış okuduğu 22 N5 kelimesi bulundu
+  (ör. 何曜日, 丈夫, 明後日); üretimde kanji değil okunuş gönderilecek. Veri tuhaflığı: n5-vocab 伯父 r=おじさん.
+- 21 Aralık, N5 dersleri 1. parça: emir onayıyla (tüm 40.000 kredi gerekli seslere) N5 ders seslerinin 794'ü Kaori v3 ile
+  yenilendi (aynı dosya adları, yuva 2). Metin kanjisiz okunuşla gönderilir (ruby okunuşu, ders sözlüğü, "X = kana" kısmı);
+  Türkçe/Latin parçalar atılır, N5 → エヌご. "ははは" gibi gülme sanılabilecek yerlere boşluk konur (はは は).
+  Kalite denetimi: sonu kesik görünen 35 ses (son 50 ms'de ses yüksek) bu parçaya alınmadı, sonuna "…。" ile yeniden üretilecek.
+  `sw.js` STALE_AUDIO artık Set, işaret `stale-6`. 22 yanlış okunan kelime sorun değil: uygulama kelimede okunuşu çalar.
+- ElevenLabs MCP'nin günlük üretim sınırı var (~800 ses/gün); kredi değil sınır bağlıyor (21 Ara 02:00'de 5.000/40.000 kredi kullanılmıştı).
+  Kalan sıra: ~560 ders sesi (+35 yeniden), sonra N5 okuma, dinleme (erkek ses Tabata yOFvKyNPC53Rtmf3k3nI, yuva 11), deneme, kelime örnekleri, kanji; sonra N4.
+- 21 Aralık, parça 2-7: toplam ~1.163/1.329 N5 ders cümlesi kalıcı olarak Kaori v3 ile yenilendi (PR 78). Günlük üretim sınırı
+  saatte birkaç kez açılıp kapanıyor, her açılışta birkaç node çalıştırılıp hemen tekrar bloklanıyor; kredi sorun değil
+  (40.000'in küçük bir kısmı kullanıldı). Tekrarlayan "sonu kesik" sorunu: aynı ~39-43 cümle her parçada yeniden eşleşip geri
+  alınıyor (`eltools/regen-tail.json`, 77 madde, "…。" düzeltmesiyle yeniden üretilmeyi bekliyor — henüz gönderilmedi).
+  21 Ara 09:20: main'e giren başka bir PR (#82 kombine, #76 bilinen hatalar) yüzünden PR 78 iki kez main ile birleştirildi
+  (`sw.js` STALE_AUDIO iki taraftan gelen anahtarların birleşimi; ilk birleştirmede bir satır yanlışlıkla silinip sw.js syntax
+  hatası oluşmuştu, hemen fark edilip düzeltildi, commit `53fcdf22`).
+- 21 Aralık, parça 8-11: N5 ders cümlelerinin tamamı (1.329/1.329) en az bir kez üretildi, PR 78'de. Ayrıca `eltools/regen-tail.json`
+  biriken "sonu kesik" listesinin tamamı (67 madde, dedupe edilmiş hali) "…。" eklenerek yeniden üretildi (RS00-RS03, commit
+  `2bacbb4c` + `1422e632`); 49'u düzeldi, 18'i "…。" eklemesine rağmen hâlâ sonu kesik çıkıyor (v3'ün kısa/soru cümlelerinde
+  tekrarlayan bir sınır gibi görünüyor — 「かえります」?, 「だから」?, 「まっすぐ」?, あしたくる？, こんばんは, ろっぴゃく,
+  エヌいちと エヌにの あいだ, vb.); bunlar mevcut en iyi hal olduğu için tutuldu, daha fazla deneme yapılmadı.
+  Bu parçalarda da PR 78 main ile birkaç kez daha çakıştı (main'e çok sayıda başka PR giriyor); her seferinde main birleştirilip
+  `sw.js` CACHE/STALE_AUDIO çakışması çözüldü, testler (53/53) doğrulandı. Sıradaki: N5 okuma, dinleme (erkek ses Tabata
+  `yOFvKyNPC53Rtmf3k3nI`, yuva 11), deneme sınavı, kelime örnekleri, kanji; sonra kredi kalırsa N4 → N1 (emir: tüm krediyi
+  gerekli seslere harca). Yalnızca sesi gerçekten çalınan yerler güncellenir, sesi hiç kullanılmayan kanji/radikal metinlerine
+  dokunulmaz.
+
+## 18 Aralık: yasal önlemler (claude/project-thread-yinnwd)
+- Premium ödeme ekranı (`js/premium.js`): her planda fiyat / dönem ve "kendiliğinden yenilenir" (deneme varsa deneme bitince alınacak ücret), düğmelerin altında "Otomatik yenileme" kutusu (nasıl iptal edilir, Play bağlantısı). Satın alma hâlâ KAPALI; görünüm sahte Play verisiyle test edildi.
+- Yeni `contact.html` (TR/EN): künye (Ronin Studio, destek@/support@, barındırma), yanıt süreleri, şikâyet ve içerik kaldırma süreci (24 saat, 5651), e-posta/bildirim ve abonelikten çıkma politikası, Premium iptali. Ayarlar → Hakkında, privacy, terms ve iletişim e-postalarının altından bağlantılı. sw FILES + sitemap'e eklendi.
+- Şikâyet: profilde "Bu kullanıcıyı bildir" (`js/profile.js`) → `A.feedback.report()` sade formu 'sikayet' türüyle açar; `/api/feedback` kabul eder (`worker/feedback.js` KINDS). Geliştirici paneli → Geri bildirim'de "⚑ Şikâyet / kaldırma" klasörü. Firestore kuralı değişmedi.
+- `privacy.html`: toplanmayan veriler (konum yok, mikrofon kaydı cihazda, "Ne anlaşıldı?" tanımayı tarayıcı yapar), şifre saklama (Firebase Auth, tuzlanmış scrypt özeti). `terms.html` §3 şikâyet. Giriş ekranındaki bağlantı "Aydınlatma metni ve gizlilik".
+- `worker/index.js` hesap e-postalarının altına gönderen satırı (Ronin Studio, destek adresi, "pazarlama e-postası göndermeyiz").
+- Açık: künyede gerçek ad/adres yok (emir'in kararı); 5651 m.3 ve 6563 m.3 tanıtıcı bilgi olarak ad/unvan + adres ister. Premium satışı açılmadan sanal ofis ya da şahıs şirketi adresi önerildi.
+- **21 Aralık güncelleme:** emir'in isteğiyle bu PR ikiye bölündü. Aydınlatma/bilgilendirme kısmı (premium.js, privacy.html,
+  settings/account.js etiket değişimi, worker/index.js alt yazı) ayrı dalda (`claude/project-thread-yinnwd-aydinlatma`) ve
+  ayrı PR'da (#85) `main`'e gönderildi. contact.html, "Bu kullanıcıyı bildir", şikâyet geri bildirim türü ve terms.html §3
+  BU dalda (PR #73) kalmaya devam ediyor; emir "bir gün hatırlat" dedi, acil değil.
+
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
   geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten
@@ -846,3 +892,18 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
   Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
 - "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.
+
+## İçerik doğruluğu otomatik testi (21 Ara 2026, dal claude/project-thread-skslif)
+- `tests/content-accuracy.test.mjs` eklendi, `node --test tests/*.test.mjs` ile (ve dolayısıyla `web-test.yml` CI'de)
+  otomatik çalışıyor — elle haftalık denetime ek, her PR'de otomatik koruma.
+- İki kontrol, JD verisini (N5 dersleri/okuma + N4–N1 dilbilgisi/dinleme/kelime) hem TR hem (data/l10n/en uygulanmış)
+  EN olarak tarayarak: (1) her çeviri alıştırmasının (`trans`) model cevabı (`m`) kendi anahtar noktalarını (`kp`)
+  gerçekten karşılıyor mu — js/engine.js A.checkTrans'ın birebir kopyasıyla; karşılamıyorsa kp yanlış/eksik ya da
+  ZIT ANLAMLI demektir (geçmişte böyle gerçek hatalar bulunmuştu: "vaktimiz", "can swim" vb.). (2) her çoktan
+  seçmeli soruda (`quiz`) doğru cevap seçenekler arasında tam bir kez mi geçiyor.
+- İlk çalıştırmada EN tarafında 16 gerçek hata bulundu (data/l10n/en/n5.js): kp anahtar kelimesi ile model cümlenin
+  kelime seçimi uyuşmuyordu (ör. kp "television" ama cümle "TV", kp "cigarette" ama cümle "smoking", lessons.2'de
+  kp hâlâ "ali"/"turkey" derken cümle "Pierre"/"France" olmuştu). Hepsi düzeltildi (anlam değişmedi, sadece kp
+  kelimesi cümledeki gerçek kelimeyle hizalandı). sw.js CACHE sürümü artırıldı (l10n dosyası değişti).
+- Genel yöntem (yeni içerik eklerken de geçerli): kp dizisindeki her alternatif, model cevapta birebir (alt string
+  olarak) geçmeli; geçmiyorsa testler CI'de kırmızı verir.
