@@ -1,6 +1,24 @@
 # DEVAM — Android uygulaması (yerel / Capacitor)
 
-Son güncelleme: 20 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+
+## 21 Aralık: açık PR'lar tek PR'da birleştirildi, yasal metinler (#73) dışarıda bırakıldı (PR #82, claude/project-thread-khobkp)
+- emir'in isteğiyle PR 75, 76, 77, 78, 79, 80, 81 tek bir dalda (`main`'den başlayarak sırayla merge) birleştirildi.
+  **PR 73 (künye, şikâyet süreci, aydınlatma metni) bilerek dışarıda bırakıldı** — emir bu güncellemede yasal/hukuki
+  metinlerin görünmesini istemedi ("yarın yayınlarız" dedi, bu PR o olmadan hazır). 73 ayrı açık PR olarak duruyor,
+  istediğinde ayrı ya da bir sonraki birleştirmede eklenir.
+- Çakışmalar (73 olmadan daha az ve basit): `sw.js` (CACHE her seferinde en yeniyle, sonda taze sürüme `202612210205`
+  bumplandı; FILES 79/80'in yeni dosyalarıyla birleşti — contact.html YOK, img/scene/*, img/kon/* VAR), `DEVAM.md`
+  (her bölüm korundu), `css/pages.css` + `js/nav.js` (79/80'in yeni bölümleri yan yana; hikâye başlığı PR77'nin
+  kararına göre "The Way of the Kitsune" tutuldu, 80'in eski "Kitsune's Path"i reddedildi; 80'in sözlük menü girdisi
+  korundu), `data/l10n/en/lv-n4.js` ve `data/l10n/en/n5.js` (76/77/81'in aynı anahtara dokunduğu birkaç satır:
+  77'nin yazım düzeltmeleri — "beklettim", "dilbilgisi", "matcha" — kazandı; "Turkey" (Türkiye değil) kuralı korundu).
+  `js/feedback.js` ve `terms.html` bu sefer çakışmasız birleşti (73 olmadığı için: feedback.js yalnız 76'nın simge
+  sistemini taşıyor, report()/guestForm(o) yok; terms.html'de yalnız 78'in ElevenLabs cümlesi var, şikâyet cümlesi yok).
+- `tests/en-ui.test.mjs` PR 81'in ders 33'teki üçüncü ipucu kelimesi ("vaktimiz") için eksik İngilizce çevirisini
+  yakaladı; `data/l10n/en/n5.js`'e eklendi. `node --test tests/*.test.mjs`: 50/50 geçti. CSP hash denetimi temiz.
+- PR 78 (ElevenLabs sesleri) birleştirme anında hâlâ aktif üretim alıyordu; en güncel commit (05eae3f) alındı.
+- main'e alınmadı; emir'in onayını bekliyor (büyük olasılıkla yarın).
 
 ## 20 Aralık: N5 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
 - emir'in isteğiyle N5'teki ~820 soru/alıştırmanın TR ve EN sürümleri denetlendi: Japonca
