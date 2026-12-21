@@ -165,8 +165,8 @@
   /* ───────── Premium sayfası (#premium) ─────────
      Ücretsiz sürümdeki hiçbir ders ya da özellik Premium'a kilitlenmez; Premium reklamları kaldırır ve uygulamayı destekler. */
   const PLANS = [
-    { sku: 'premium_monthly', tr: 'Aylık', en: 'Monthly' },
-    { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true },
+    { sku: 'premium_monthly', tr: 'Aylık', en: 'Monthly', per: ['ay', 'month'], per2: ['her ay', 'every month'] },
+    { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true, per: ['yıl', 'year'], per2: ['her yıl', 'every year'] },
   ];
   const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
   const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
@@ -205,7 +205,9 @@
     streak: '<path d="M12 3.5c3 3 5.5 5.6 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.5-5.2.3 1.7 1.2 2.7 2.3 3.2-.4-2.8.2-5.2.7-7.5z"/>',
     support: '<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/>',
     devices: '<rect x="3" y="5" width="13" height="10" rx="1.5"/><path d="M6.5 18.5h6"/><rect x="17" y="9" width="4.5" height="10" rx="1"/>',
-    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+    report: '<path d="M4 20h16"/><path d="M7 20v-7M12.5 20V6M18 20v-10"/>',
+    decks: '<rect x="4.5" y="10" width="13" height="9" rx="1.5"/><path d="M7.5 10V7.5A1.5 1.5 0 0 1 9 6h9a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1"/>'
   };
   const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
   // Ücretsiz / Premium karşılaştırması. 16 Ara (2): "Yakında" yazan öğrenme özellikleri yapıldı (js/perks.js);
@@ -220,25 +222,38 @@
       [T('Seri koruma', 'Streak protection'), T('Reklam ya da ryo ile', 'With an ad or ryo'), T('Otomatik', 'Automatic')],
       [a('#mock-exam', T('Deneme sınavı ayrıntılı raporu (bölüm bölüm sonuç, öneriler, gelişim)', 'Detailed mock exam report (per-part results, advice, progress)')), pre, ok],
       [a('#weak-spots', T('Zayıf noktalarından özel test (deneme yanlışları dahil)', 'Custom drills from your weak spots (incl. mock exam mistakes)')), pre, ok],
-      [a('#decks', T('Kendi kelime destelerin ve Anki\'ye aktarma', 'Your own word decks and Anki export')), ok, ok],
+      [a('#decks', T('Kendi kelime destelerin ve Anki\'ye aktarma', 'Your own word decks and Anki export')), T('5 deste', '5 decks'), T('60 deste', '60 decks')],
       [T('Kurucu öğrenci çerçevesi ve rozeti (avatar)', 'Founding learner frame and badge (avatar)'), pre, ok],
-      [T('Kitsune\'nin Yolu\'nda yeni bölümler', 'New chapters of The Way of the Kitsune'), T('Yayınlanınca', 'When released'), `<span class="pill">${T('Yakında', 'Soon')}</span>`],
+      [a('#progress', T('Ayrıntılı ilerleme raporu (haftalık trend, seviye hazırlık, 13 haftalık grafik)', 'Detailed progress report (weekly trend, level readiness, 13-week chart)')), pre, ok],
     ];
     return `<div class="card" style="margin:0 0 16px"><h3 style="margin:0 0 8px">${T('Ücretsiz ve Premium', 'Free and Premium')}</h3><div class="scroll"><table class="jtable" style="width:100%">
 <thead><tr><th></th><th>${T('Ücretsiz', 'Free')}</th><th>Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td><td style="text-align:center">${r[2]}</td></tr>`).join('')}</tbody></table></div>
 <p class="muted sm" style="margin:8px 0 0">${PREVIEW_ALL ? T('Uygulama resmî olarak çıkana kadar Premium\'un öğrenme özellikleri herkese açık: dene, beğenmediğin yeri bize yaz. Bu sürede kurucu öğrenci çerçevesi ve rozetini açanlar onları kalıcı olarak saklar.', 'Until the official launch, Premium\'s learning features are open to everyone: try them and tell us what to improve. Anyone who unlocks the founding learner frame and badge in this period keeps them for good.') : ''}</p></div>`;
+  }
+  // Tarayıcıdan gelen (uygulama içinde olmayan) kullanıcıyı Android uygulamasına yönlendiren kart. Web satışı planlanmıyor;
+  // Play'de yayına girince (PLAY_LISTED = true) görünür, o zamana kadar hiçbir şey değişmez.
+  // Önizleme (yayına girmeden denemek için), konsolda: localStorage.setItem('rg-promo-preview','1') sonra #premium'u yenile.
+  function webAppPromoHtml() {
+    let preview = false;
+    try { preview = localStorage.getItem('rg-promo-preview') === '1'; } catch (e) { }
+    if (window.RG_NATIVE || (!PLAY_LISTED && !preview)) return '';
+    const art = APP.konArt ? APP.konArt('cheer', 72) : (APP.mascot ? APP.mascot('cheer', 64) : '');
+    return `<a id="pm-promo" class="card fill row" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
+${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
+<span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span></a>`;
   }
   function premiumHtml() {
     const u = user();
     const perks = [
       ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
       ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
-      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'New lessons, audio and features are funded by your support.')],
-      ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web dahil) Premium açık olur.', 'Premium is on wherever you sign in, including the web.')],
-      ['star', T('Öğrenme araçları', 'Study tools'), T('<a href="#weak-spots">Zayıf nokta testi</a> ve ayrıntılı deneme raporu. Kendi destelerin herkese ücretsiz kalır.', '<a href="#weak-spots">Weak-spot drills</a> and detailed mock exam reports. Your own decks stay free for everyone.')],
+      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
+      ['decks', T('Sınırsız deste', 'Unlimited decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
+      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
     ];
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
+${webAppPromoHtml()}
 <div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
 ${compareHtml()}
 <div id="pm-box" class="card">`;
@@ -289,12 +304,22 @@ ${compareHtml()}
     const byId = Object.fromEntries(det.map(d => [d.itemId, d]));
     const plans = PLANS.filter(p => byId[p.sku]);
     if (!plans.length) { box.innerHTML = `<p>${T('Fiyatlar şu an yüklenemedi. Biraz sonra tekrar dene.', 'Prices could not be loaded right now. Please try again later.')}</p>`; return; }
+    // Otomatik yenileme bilgisi (Google Play abonelik politikası, 6502 s. Kanun / Mesafeli Sözleşmeler Yönetmeliği):
+    // fiyat + dönem, kendiliğinden yenilendiği, nasıl iptal edileceği ve deneme bitince ücret alınacağı düğmenin hemen yanında, açıkça yazılır.
+    const anyTrial = plans.some(p => byId[p.sku].freeTrialPeriod);
     box.innerHTML = `<div class="grid2">${plans.map(p => {
-      const d = byId[p.sku], trial = d.freeTrialPeriod ? T('Ücretsiz deneme ile başlar', 'Starts with a free trial') : '';
+      const d = byId[p.sku], pr = esc(fmtPrice(d.price, d)), per = T(p.per[0], p.per[1]);
+      const line = d.freeTrialPeriod
+        ? T(`Ücretsiz denemeyle başlar. Deneme bitince ${pr} / ${per} alınır ve ${p.per2[0]} kendiliğinden yenilenir.`, `Starts with a free trial. When it ends you are charged ${pr} / ${per}, renewing automatically ${p.per2[1]}.`)
+        : T(`${pr} / ${per}. ${p.per2[0][0].toUpperCase() + p.per2[0].slice(1)} kendiliğinden yenilenir.`, `${pr} / ${per}. Renews automatically ${p.per2[1]}.`);
       return `<div class="card" style="text-align:center">${p.best ? `<span class="pill">${T('En avantajlı', 'Best value')}</span>` : ''}
-<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${esc(fmtPrice(d.price, d))}</div>
-<p class="muted">${esc(trial)}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
+<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${pr} <span class="muted" style="font-size:14px;font-weight:400">/ ${esc(per)}</span></div>
+<p class="sm" style="margin:6px 0 10px">${line}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
     }).join('')}</div>
+<div class="card" id="pm-terms" style="margin-top:12px"><p class="sm" style="margin:0"><b>${T('Otomatik yenileme', 'Auto-renewal')}:</b> ${T(
+  'Abonelik, iptal edilmedikçe seçtiğin dönemin (ay ya da yıl) sonunda aynı fiyattan kendiliğinden yenilenir ve ücret Google Play hesabına bağlı ödeme yönteminden alınır.' + (anyTrial ? ' Ücretsiz deneme bitmeden iptal edersen hiç ücret alınmaz.' : '') + ' İstediğin zaman Google Play → Ödemeler ve abonelikler → Abonelikler bölümünden iptal edebilirsin; iptal edersen ödediğin dönemin sonuna kadar Premium sürer, sonraki dönem için ücret alınmaz. Fiyat değişirse Google Play seni önceden bilgilendirir.',
+  'Unless cancelled, the subscription renews automatically at the same price at the end of each period (month or year) and is charged to the payment method on your Google Play account.' + (anyTrial ? ' Cancel before the free trial ends and you are not charged at all.' : '') + ' Cancel any time in Google Play → Payments & subscriptions → Subscriptions; Premium lasts until the end of the period you paid for and you are not charged again. If the price changes, Google Play tells you in advance.')}
+ <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">${T('Abonelikleri yönet', 'Manage subscriptions')}</a> · <a href="terms.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Kullanım koşulları', 'Terms')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik', 'Privacy')}</a></p></div>
 <p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>`;
     box.querySelectorAll('button[data-sku]').forEach(b => b.onclick = async () => {
       box.querySelectorAll('button').forEach(x => x.disabled = true); msg(T('Google Play açılıyor…', 'Opening Google Play…'));

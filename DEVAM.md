@@ -2,6 +2,68 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: JLPT seviye düzeltmesi uygulandı — 〜ために ve 〜まま N4'ten N3'e taşındı
+- emir'in onayıyla (Bunpro ile doğrulanmış karar), `data/lv-n4-gram.js`'teki n4g21 (〜ために・〜ように) ve
+  n4g32 (〜まま) dersleri kaldırılıp `data/lv-n3-gram.js`'e yeni bir ünite (12. ünite, n3g33/n3g34) olarak
+  eklendi. EN l10n anahtarları (`data/l10n/en/lv-n4.js`, `lv-n3.js`) buna göre yeniden indekslendi/taşındı —
+  `js/l10n.js`'nin setPath mantığına göre 0 "bayat" anahtar kaldı (doğrulandı).
+  `worker/content-ids.js`, `node tools/gen-league-data.mjs` ile yeniden üretildi.
+- **Bilinen kullanıcı etkisi (emir onayladı):** bu dersleri daha önce N4'te bitirmiş gerçek kullanıcıların
+  ilerleme kaydı (`A.S.lv.N4.les.n4g21/n4g32`) öksüz kalacak, N3'te sıfırdan görünecek. Ünitedeki diğer
+  derslerin numarası da kaydı (7.1→7.1 kalıyor ama 7.2/7.3 kayıyor gibi, ünite içi index bazlı).
+  Bu, ilerleme verisi kaybı değil sadece o 2 dersin "yapılmadı" görünmesi.
+- `sw.js` CACHE sürümü artırıldı (içerik dosyaları değişti).
+- Rapor: `docs/denetim/jlpt-ders-tasima-2026-12-21.md`.
+- Bununla JLPT seviye denetim serisi (gramer + kelime + kanji, N5→N1) tamamen kapandı.
+
+## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
+- emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
+  bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
+  `js/premium.js` (ödeme ekranında otomatik yenileme açıklaması), `privacy.html` (toplamadığımız veriler + şifre
+  Firebase scrypt hash açıklaması, her iki dilde), `js/settings.js` ve `js/account.js` (gizlilik bağlantısı etiketi
+  "Aydınlatma metni ve gizlilik"/"Privacy notice" olarak değişti), `sitemap.xml` (privacy.html lastmod), `worker/index.js`
+  (hesap e-postalarına "pazarlama e-postası göndermeyiz" alt yazısı, contact.html'e link OLMADAN), `sw.js` (CACHE
+  bump, FILES değişmedi).
+  **Bilerek dışarıda bırakıldı**: `contact.html` (künye + adres + şikâyet süreci), `js/profile.js` ("Bu kullanıcıyı
+  bildir" düğmesi), `js/feedback.js` ve `worker/feedback.js` (şikâyet geri bildirim türü), `terms.html` §3 şikâyet
+  cümlesi. Bunlar PR 73'te (claude/project-thread-yinnwd, hâlâ açık) duruyor; emir "bir gün hatırlat" dedi, acil değil.
+- `node --test tests/*.test.mjs` bu dalda da çalıştırılacak, sonra push + yeni PR.
+
+## 21 Aralık: N1 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı (N5→N1 serisi tamamlandı)
+- N2'nin ardından N1 (10 ünite, 28 dilbilgisi dersi, 11 dinleme, 1 okuma, 2699 kelime, 3541 EN geçersiz
+  kılma) denetlendi — doğruluk + JLPT seviye uygunluğu birlikte. Rapor: docs/denetim/n1-soru-denetimi-2026-12-21.md.
+  Sıfır hata — kod/veri değişikliği yok.
+- Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
+  seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
+## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
+- emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
+  1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
+  da kontrol ediliyor (emir'in yeni standing kuralı, bkz. docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md).
+  Rapor: docs/denetim/n2-soru-denetimi-2026-12-21.md. Sıfır hata — kod/veri değişikliği yok.
+- Düzeltme (kendi kendine): PR #99'u incelerken N3 raporumdaki "isimli karakter = muaf" kuralının
+  yanlış uygulandığı görüldü (n3d1); doğrusu: muafiyet yalnızca TEKRARLAYAN hikâye kadrosu için
+  geçerli, tek seferlik isimli bir alıştırma karakteri için değil. PR #99 bunu doğru düzeltti;
+  bundan sonraki denetimlerde (N1 dahil) düzeltilmiş kural kullanılıyor.
+- N1 denetimine devam ediliyor.
+
+## 21 Aralık: JLPT seviye uygunluğu kontrolü (N5/N4/N3) — bulgu raporu, emir kararı bekleniyor
+- emir'in yeni standing kuralı: her Japonca denetiminde doğruluk/çeviri yanında JLPT seviye uygunluğu da
+  kontrol edilecek. N5/N4/N3'e geriye dönük kontrol yapıldı (sadece dilbilgisi; kelime listeleri bu turda
+  kontrol edilmedi — tokenizer/kuromoji kurulu değil, kapsam dışı bırakıldı).
+  Rapor: docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md.
+- Bulgu: N5'in son dersleri (9.3, 10.1, 10.3, 11.3) ve N4'ün bazı konuları (özellikle 尊敬語/謙譲語,
+  使役受身形, らしい, まま, ところだ ailesi) yaygın kaynaklarda farklı seviyeye (çoğunlukla bir seviye
+  yukarı) sayılıyor. Resmi 2010-sonrası liste yok, bu yüzden "kesin hata" değil, emir'in kararına bırakıldı:
+  olduğu gibi bırak mı, yoksa dersleri seviyeler arası taşıyacak ayrı bir PR mi planlansın.
+- N2/N1 denetimi emir'in onayı gelene kadar başlamayacak (kota nedeniyle duraklatıldı).
+
+## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
+- N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
+  Rapor: docs/denetim/n3-soru-denetimi-2026-12-21.md. Bu hafta kod değişikliği gerekmedi — içerik sağlam.
+  n3d1'deki "Ayşe Demir" karakterinin Türk kimliği N4'tekinden farklı: isimli karakter repliği olduğu
+  için (N5 hikâye karakterleri gibi) değiştirilmedi.
+- N2/N1 onay sonrası ayrı haftalık denetimler olarak yapılacak.
+
 ## 21 Aralık: N4 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
 - emir onayıyla N4'teki tüm soru/alıştırmalar (36 dilbilgisi dersi, 12 dinleme diyaloğu, 1 okuma, 668 kelime)
   TR ve EN sürümüyle denetlendi. Rapor: docs/denetim/n4-soru-denetimi-2026-12-21.md.
