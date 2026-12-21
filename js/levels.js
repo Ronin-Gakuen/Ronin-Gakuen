@@ -154,7 +154,7 @@ views.dersBind = (L, id) => {
   bindShadow($('#view'));
   $('#l-quiz').onclick = () => A.startSession(l.quiz.map((q, k) => A.qGram(`q:${id}:${k}`)), {
     title: l.title, back: `#lv-${lo(L)}-lesson-${id}`, doneLabel: T('Derse dön', 'Back to lesson'),
-    onDone: r => { const s = lvS(L); const old = s.les[id]; if (!old || r.pct >= old.p) s.les[id] = { p: r.pct, d: today() }; A.save(); return { pass: r.pct >= 80, html: `<p class="lead c">${r.pct >= 80 ? T('Ders tamamlandı.', 'Lesson complete.') : T('%80 hedefi için açıklamaları okuyup tekrar dene.', 'Read the explanations and try again for 80%.')}</p>` }; }
+    onDone: r => { const s = lvS(L); const old = s.les[id]; const wasPass = !!(old && old.p >= 80); if (!old || r.pct >= old.p) s.les[id] = { p: r.pct, d: today() }; A.save(); const pass = r.pct >= 80; if (pass && !wasPass && A.metricLesson) A.metricLesson('les', L, id); return { pass, html: `<p class="lead c">${pass ? T('Ders tamamlandı.', 'Lesson complete.') : T('%80 hedefi için açıklamaları okuyup tekrar dene.', 'Read the explanations and try again for 80%.')}</p>` }; }
   });
 };
 
