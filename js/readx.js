@@ -184,12 +184,13 @@ function dicts() {
   for (const L in (JD.lv || {})) if (JD.lv[L].vocab) out.push(JD.lv[L].vocab);
   return out;
 }
-let IDX = null, IDXn = -1;
+let IDX = null, IDXn = -1, IDXLVL = new WeakMap();
+// seviye sırası (N5 en sık/temel → N1 en nadir): çekim çakışmalarında (もって → もる/もつ) daha temel sözcüğü seç
 function index() {
   const ds = dicts(), n = ds.reduce((a, d) => a + d.length, 0);
   if (IDX && IDXn === n) return IDX;
-  IDX = new Map(); IDXn = n;
-  ds.forEach(d => d.forEach(v => { if (!v || !v.w) return; for (const w of String(v.w).split(/[;；・、]/)) { const k = w.trim(); if (!k) continue; if (!IDX.has(k)) IDX.set(k, []); IDX.get(k).push(v); } }));
+  IDX = new Map(); IDXn = n; IDXLVL = new WeakMap();
+  ds.forEach((d, lvl) => d.forEach(v => { if (!v || !v.w) return; IDXLVL.set(v, lvl); for (const w of String(v.w).split(/[;；・、]/)) { const k = w.trim(); if (!k) continue; if (!IDX.has(k)) IDX.set(k, []); IDX.get(k).push(v); } }));
   return IDX;
 }
 const toH = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -315,7 +316,11 @@ function tokens(run, afterRuby) {
       if (/^[てでただ]/.test(rest) && n >= 1) { // te/ta biçimi: のっ+て → のる, よん+で → よむ, かい+て → かく
         const st = s.slice(0, -1), e = s.slice(-1);
         const c = e === 'っ' ? ['る', 'う', 'つ', 'く'] : e === 'ん' ? ['む', 'ぶ', 'ぬ'] : e === 'い' ? ['く', 'ぐ'] : [];
-        const v = c.map(x => K.get(st + x)).find(Boolean) || K.get(s + 'る') || (e === 'し' && K.get(st + 'す'));
+        const isVerb = x => x && (x.c === 'fi' || x.c === 'fiil'); // sözlük biçimiyle aynı okunuşlu ama fiil olmayan sözcükleri ele (もう=zarf, もつ=fiil değil)
+        const cands = c.map(x => K.get(st + x)).filter(isVerb);
+        if (!cands.length) { const extra = K.get(s + 'る') || (e === 'し' && K.get(st + 'す')); if (isVerb(extra)) cands.push(extra); }
+        // birden fazla fiil aynı çekime düşüyorsa (もって → もる/もつ gibi) daha temel (düşük JLPT) seviyeli olanı seç
+        const v = cands.length ? cands.reduce((a, b) => (IDXLVL.get(b) ?? 99) < (IDXLVL.get(a) ?? 99) ? b : a) : null;
         if (v && s.length >= 2) { best = { s, v }; break; }
       }
       if (n >= 2 && K.has(s)) { best = { s, v: K.get(s) }; break; }
