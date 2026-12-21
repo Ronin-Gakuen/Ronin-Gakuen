@@ -187,7 +187,10 @@ V.yol = {
     const act = A.activeLevel ? A.activeLevel() : 'N5';
     expanded = act; // Yolculuk yalnız seçili seviyeyi gösterir (seviye üstteki seçiciden değişir)
     const ps = A.pathStatus(act) || A.pathStatus('N5');
-    return `<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
+    // Yolculuk haritası: köyden (N5) kaleye (N1); şerit, seçili seviyenin durağına kayar
+    const ST = { N5: [86, 'Köy', 'Village'], N4: [66, 'Pirinç tarlaları', 'Rice terraces'], N3: [46, 'Tapınak', 'Temple'], N2: [29, 'Dağ geçidi', 'Mountain pass'], N1: [2, 'Kale', 'Castle'] }[act] || [86, 'Köy', 'Village'];
+    const map = `<div class="pmap" style="--py:${ST[0]}%" role="img" aria-label="${T(`Yolculuk haritası: ${act}, ${ST[1]}. Buradasın.`, `Journey map: ${act}, ${ST[2]}. You are here.`)}"><span class="pmap-pin" aria-hidden="true"><b>${act}</b> · ${T(ST[1], ST[2])} <i>${T('buradasın', 'you are here')}</i></span>${act === 'N1' ? '' : `<span class="pmap-end" aria-hidden="true">N1 · ${T('Kale', 'Castle')} 🏯</span>`}</div>`;
+    return `${map}<section class="hero phero"><div><div class="lvl-tag"><span lang="ja">武者修行</span> · musha shugyō</div><h2>${T('Ronin’in yolculuğu', 'The ronin’s journey')}</h2>
       <p class="lead">${T('Ronin, ustasını kaybedip talim için yola düşen samuraydı. Senin yolun da beş bölümden geçer: kana ile başlar, N1 ile biter. Her adım sorularla öğretir; bitirdikçe sıradaki açılır.', 'A ronin was a masterless samurai who took to the road to train. Your road has five sections, from kana to N1. Each step teaches through questions; finish one and the next opens.')}</p></div>
       ${ps ? `<div class="ring" style="--p:${Math.round(ps.done / ps.total * 100)}"><b>${ps.done}</b><span>/${ps.total} ${T('adım', 'steps')}</span></div>` : ''}</section>
      ${ps && ps.cur ? todayCard(A.pathStatus(act) ? act : 'N5') : ''}

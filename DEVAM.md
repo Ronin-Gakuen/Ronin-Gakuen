@@ -77,6 +77,12 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   `sw.js` STALE_AUDIO artık Set, işaret `stale-6`. 22 yanlış okunan kelime sorun değil: uygulama kelimede okunuşu çalar.
 - ElevenLabs MCP'nin günlük üretim sınırı var (~800 ses/gün); kredi değil sınır bağlıyor (21 Ara 02:00'de 5.000/40.000 kredi kullanılmıştı).
   Kalan sıra: ~560 ders sesi (+35 yeniden), sonra N5 okuma, dinleme (erkek ses Tabata yOFvKyNPC53Rtmf3k3nI, yuva 11), deneme, kelime örnekleri, kanji; sonra N4.
+## 20 Aralık: Higgsfield sahneleri ve boyalı Kon (claude/project-thread-hgy3zx)
+- Görseller Higgsfield (seedream 5.5) ile özgün üretildi, küçük webp: `img/scene/` (Bugün gün doğumu/gece, Yolculuk haritası) ve `img/kon/<mood>.webp` (256 px, şeffaf).
+- Bugün: `js/hub.js` `sceneHtml` üst sahne (TR/EN karşılama + seri). Görsel CSS arka planı (`css/pages.css`), temaya ve genişliğe göre yalnız biri iner.
+- Yolculuk: `js/path.js` harita şeridi seçili seviyenin durağına kayar (N5 köy → N1 kale), "buradasın" rozeti.
+- `A.konArt(mood,size)` (`js/mascot.js`): Bugün odağı, gün sonu kartı, başarım penceresinde boyalı kırmızı kimonolu Kon; < 48 px'te SVG kalır.
+- Discord çıkartma/emoji paketi proje dosyalarında (`discord-kon-paketi/`), depoda değil.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
