@@ -96,7 +96,12 @@ const needLevels = () => LEVELS.slice(1).filter(L => (A.S.lv && A.S.lv[L] && Obj
 const loadLevels = () => Promise.all(needLevels().map(L => A.loadLevel ? A.loadLevel(L).catch(() => null) : null));
 const chars = c => c.s.reduce((a, s) => a + plain(s[1]).length, 0);
 const mins = c => Math.max(3, Math.round(chars(c) / CPM[c.L] + c.q.length * 0.7));
-const tailsNow = () => CH().reduce((m, c) => st()[c.id] ? Math.max(m, c.tails) : m, 1);
+// 21 Ara: kuyruk sayısı artık rütbeye bağlı (tek omurga, js/titles.js), kendi %5/25/50/75 eşiğini tutmaz.
+// 18 rütbe / 2 = 9 kuyruk. Bölümlerin açılma şartı (gate/LES, altta) değişmedi; yalnız GÖSTERİLEN sayaç buradan gelir.
+const tailsNow = () => {
+  if (A.unvan) { try { return Math.max(1, Math.min(9, Math.ceil((A.unvan().idx + 1) / 2))); } catch (e) { } }
+  return CH().reduce((m, c) => st()[c.id] ? Math.max(m, c.tails) : m, 1); // A.unvan henüz yoksa eski hesap (yedek)
+};
 A.storyTails = () => CH().length ? tailsNow() : 0;
 const ttl = c => en() ? c.t[1] : c.t[0];
 

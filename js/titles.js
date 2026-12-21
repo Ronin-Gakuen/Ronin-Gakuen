@@ -96,16 +96,22 @@ function checkNew() {
   const u = A.unvan(); S.tiLog = S.tiLog || {};
   if (S.tiSeen == null) { S.tiSeen = u.idx; for (let i = 0; i <= u.idx; i++) S.tiLog[i] = S.tiLog[i] || ''; A.save(); return; }
   if (u.idx <= S.tiSeen) return;
+  const tailsBefore = tailsFor(S.tiSeen), tailsAfter = tailsFor(u.idx);
   for (let i = S.tiSeen + 1; i <= u.idx; i++) S.tiLog[i] = A.today ? A.today() : '';
   S.tiSeen = u.idx; A.save();
-  if (S.settings && S.settings.celebrate === false) { A.toast && A.toast(T(`Yeni rütbe: ${u.name}`, `New rank: ${u.name}`)); return; }
-  showEarn(u);
+  const tailGrown = tailsAfter > tailsBefore ? tailsAfter : null;
+  if (S.settings && S.settings.celebrate === false) { A.toast && A.toast(T(`Yeni rütbe: ${u.name}`, `New rank: ${u.name}`) + (tailGrown ? ' 🦊 ' + T(`+${tailGrown}. kuyruk`, `+tail ${tailGrown}`) : '')); return; }
+  showEarn(u, tailGrown);
 }
-function showEarn(u) {
+// Kuyruk sayısı (Kitsune'nin Yolu, js/story.js) artık rütbe kademesine bağlıdır, tek omurga: 18 rütbe / 2 = 9 kuyruk.
+// Bölümlerin açılma şartı (ders/seviye ilerlemesi) değişmez; yalnız GÖSTERİLEN kuyruk sayacı buradan gelir.
+const tailsFor = i => Math.max(1, Math.min(9, Math.ceil((i + 1) / 2)));
+function showEarn(u, tailGrown) {
   const old = $('#tearn'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'tearn'; d.className = 'tearn t' + u.idx; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'tearn-h');
   d.innerHTML = `<div class="tearn-box"><div class="tearn-rays" aria-hidden="true"></div><div class="tearn-crest">${A.titleCrest(u.idx, { size: 120, label: u.name })}</div>
     <small>${T('Yeni rütbe', 'New rank')}</small><h2 id="tearn-h"><span class="jp" lang="ja">${esc(u.jp)}</span></h2><p class="tearn-n">${esc(u.name)} <i>· ${esc(u.ro)}</i></p><p>${esc(u.meaning)}</p>
+    ${tailGrown ? `<p class="sm tearn-tail">🦊 ${esc(T(`Kon'un ${tailGrown}. kuyruğu çıktı!`, `Kon grew tail number ${tailGrown}!`))}</p>` : ''}
     ${u.next ? `<p class="sm muted">${T('Sonraki', 'Next')}: ${esc(u.next.name)} — ${u.next.reqs.map(q => esc(q.label)).join(' · ')}</p>` : ''}
     <div class="row center"><button class="btn pri" data-x>${T('Devam', 'Continue')}</button><a class="btn" href="#titles" data-x>${T('Unvanlar', 'Titles')}</a></div></div>`;
   document.body.appendChild(d);
@@ -119,4 +125,24 @@ function showEarn(u) {
 A.showTitleEarn = i => showEarn({ ...A.unvan(), ...U()[i], idx: i, name: T(U()[i].tr, U()[i].en), meaning: T(...U()[i].m), next: null });
 window.addEventListener('hashchange', () => setTimeout(() => { try { checkNew(); } catch (e) { } }, 700));
 setTimeout(() => { try { checkNew(); } catch (e) { } }, 2500);
+
+/* ---------- rütbe atlayışını Başarımlar'a bağla (21 Ara, tek omurga): her rütbe kazanınca otomatik, dürüst bir rozet
+   ve js/motivation.js'in genel kuralıyla (worker/economy.js bdg: once → +3 ryo) ryo. Başarım listesi A.unvan'dan hesaplanır,
+   ayrı bir koşul tutulmaz. ---------- */
+const TIER_ICON = ['🌱', '🪨', '⚔️', '🚩', '🏯', '👑'];
+if (A.badges) {
+  const b0 = A.badges;
+  A.badges = function () {
+    const l = b0.apply(this, arguments);
+    try {
+      const cur = A.unvan().idx;
+      return l.concat(U().map((t, i) => ({ key: 'rk' + i, fam: 'rk' + t.tier, ti: t.div, icon: TIER_ICON[t.tier] || '🎖',
+        name: `${T('Rütbe', 'Rank')}: ${T(t.tr, t.en)}`, desc: T(...t.m), ok: i <= cur })));
+    } catch (e) { return l; }
+  };
+}
+if (A.badgeCat) {
+  const bc0 = A.badgeCat;
+  A.badgeCat = b => /^rk\d+$/.test(b.key || '') ? 'jlpt' : bc0(b);
+}
 })();

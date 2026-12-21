@@ -2,6 +2,17 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: N4 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
+- emir onayıyla N4'teki tüm soru/alıştırmalar (36 dilbilgisi dersi, 12 dinleme diyaloğu, 1 okuma, 668 kelime)
+  TR ve EN sürümüyle denetlendi. Rapor: docs/denetim/n4-soru-denetimi-2026-12-21.md.
+- Dilbilgisi ve cevap anahtarlarında sıfır hata bulundu (N4 içeriği çok sağlam). Tek düzeltme: n4g26 (謙譲語)
+  örneğindeki "Türkiye'den geldim / I came from Turkey" → "Osaka'dan geldim / I came from Osaka" (emir'in
+  yerelleştirme kuralı: İngilizce okuyucu Türk varsayılmasın; bu bir karakter repliği değil, genel örnekti).
+  data/lv-n4-gram.js + data/l10n/en/lv-n4.js, 2 satır.
+- data/lv-n4-words.js'ye dokunulmadı (açık PR #83, #92 orada çalışıyor); zaten 668 kelimenin tamamında sorun
+  yoktu.
+- N3/N2/N1 onay sonrası ayrı haftalık PR'lar olarak yapılacak.
+
 ## 21 Aralık: açık PR'lar tek PR'da birleştirildi, yasal metinler (#73) dışarıda bırakıldı (PR #82, claude/project-thread-khobkp)
 - emir'in isteğiyle PR 75, 76, 77, 78, 79, 80, 81 tek bir dalda (`main`'den başlayarak sırayla merge) birleştirildi.
   **PR 73 (künye, şikâyet süreci, aydınlatma metni) bilerek dışarıda bırakıldı** — emir bu güncellemede yasal/hukuki
@@ -129,6 +140,52 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Sözcük baloncuğu artık konu anlatım derslerinde de (N5 `#lesson-…`, N4–N1 `#lv-nX-lesson-…`): `js/readx.js` lessonTips, #view'i izler.
   Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
 - Yalnız web; yeni Android sürümü gerekmez.
+
+## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
+- 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
+  geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten
+  çevrilmişti (doğru, değiştirilmedi); yalnız 2 beklenen cevap Türkçe kalmıştı: ders 2.2 "bu" → "this", ders 8.2 "su" → "water".
+  Öğrenciyi Türk sayan 3 alıştırma İngilizcede yansız cümleyle değişti (Türkçe arayüz aynı): ders 2.1 "Anna is American.",
+  ders 2.2 "I'm a student too.", okuma R1 "Ali is Turkish." (`data/l10n/en/n5.js` sondaki Object.assign bloğu).
+  `js/l10n.js` artık dizi alanını (kp) bütün olarak değiştirebilir (kaynakla yapıca aynıysa).
+  Test: `tests/en-ui.test.mjs` (veri taraması, izin listesi: Japonca + özel adlar) + `tests/smoke.mjs` 4b (İngilizce #reading-r1, #lesson-2-1
+  ekranda tarama, "I am a student" kabul edilir; Türkçe arayüzde etiket "Japonca → Türkçe" kalır).
+  Dokunulmadı (emin değilim, karar emir'in): kelime örnekleri ve okuma metinlerindeki Türk karakterler/İstanbul (içerik, 3. kişi).
+- 1b) emir (20 Ara, başka bir dala yazdığı genel kural): her arayüz kendi diline göre yerelleştirilsin, İngilizce konuşana "Türküm"
+  gibi cümleler verilmemeli. Bulunan açık hata düzeltildi: İngilizce metinde 6 yerde yanlışlıkla "Türkiye" (Türkçe yazım) kalmıştı,
+  "Turkey" yapıldı (`data/l10n/en/n5.js`, `lv-n3.js`, `lv-n4.js`). `tests/en-ui.test.mjs` ALLOW listesinden "Türkiye" çıkarıldı.
+  emir'in kararı (20 Ara, karar kartı): "başka ülkeye değiştir" — Ali/Emine/Mehmet/Ayşe ve Türkiye/İstanbul, İngilizce arayüzde
+  Pierre/Claire/Marc/Sophie ve Fransa/Nice oldu (Türkçe arayüz aynı kaldı, temel veri değişmedi). `js/l10n.js`'nin aynı yol üzerinde
+  hem Japonca metni hem çeviriyi bağımsızca değiştirebildiği doğrulandı (her ikisi de aynı yaprağın kayıtlı Türkçe/Japonca değeriyle
+  eşleşmeli); ses: VOICEVOX dosyası yoksa cihaz TTS'ine düşüyor (`js/audio.js`), kırılma yok. Kapsam: `data/n5-lessons.js`,
+  `n5-reading.js`, `n5-vocab.js`, `n5-listening.js` içinde 4 karakter + ülke/şehir geçen 145 yol, `data/l10n/en/n5.js` sonuna
+  tek Object.assign bloğu olarak eklendi (üretici betik atıldı, tekrar lazım olursa yeniden yazılır). BİLEREK DEĞİŞMEDİ: ders 1.2
+  (katakana alıştırması, トルコ/イスタンブール salt yabancı-sözcük örneği) ve vocab 738/739 ("トルコ人"/"トルコ" kelime kartlarının
+  kendisi — öğretilen kelime bu, değiştirmek yanlış olur). vocab.4 örneği ("kırmızı-beyaz Türkiye'nin renkleri") Fransa bayrağı
+  mavi-beyaz-kırmızı olduğu için yanlış olurdu; "Japonya'nın renkleri" yapıldı (gerçek ve nötr). Test: `node --test`, `tests/smoke.mjs`,
+  elle #reading-r1/r2/r6/r11 ve ders 1.3/2.1/2.2 İngilizce arayüzde kontrol edildi.
+- 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
+  parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
+  sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
+- 3) "Hata bildir" simgesi (`js/feedback.js` decorate, `css/nav.css` .rgfb-i): her sınav/alıştırma sorusunun (`.sess .genko`), çeviri
+  alıştırmasının (`.card.trans`), anlama sorusunun (`.rq`), kelime kartının (`li.wc`), kelime tablosu satırının (`.vtable`, deste tablosu)
+  ve deste aramasındaki sözlük sonucunun sağ altında küçük bayrak simgesi. Mevcut `[data-feedback]` akışını açar: misafirde form
+  ("Nerede: Soru 3/25: …"), hesaplıda `js/account.js` formu ("Nerede?" alanı önceden dolu). Kayıt aynı (`reports`, `where` alanı;
+  `worker/feedback.js` artık misafirden `where` alır). Süre duvar saatine bağlı, form açıkken işlemeye devam eder; form açıkken
+  sınav kısayol tuşları soruyu cevaplamaz (`js/engine.js`). "Daha fazla" menüsündeki ve sayfa altındaki eski yer DURUYOR (emir'e soruldu).
+  Test: `tests/smoke.mjs` (simge, formdaki öğe bilgisi, N4 süreli denemede süre ilerliyor, 1 tuşu cevaplamıyor).
+- 4) Sözlük örnek cümleleri: `tools/check-dict-ex.mjs` (kuromoji ile kelime sınırı + furigana ile okunuş denetimi; kuromoji depoya
+  eklenmedi, nasıl kurulacağı dosyanın başında). `data/dict/ex.json` 913 cümleden 110 şüpheli: 88 kesin yanlış, 22 emin değilim.
+  Liste ve öneriler: `docs/denetim/ornek-cumleler.md`. VERİ DEĞİŞMEDİ, emir'in onayını bekliyor. Kök neden `tools/gen-dict-ex.mjs`
+  (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
+- 5) Kitsune'nin Yolu: hikâye metinlerine dokunulmadı (emir yeni metin verecek). Kelime kontrolü ve 1. bölüm kilidi seçenekleri:
+  `docs/denetim/kitsune-bolum1.md`. きつね/ちゃがま/ちょうちん hiçbir JLPT listesinde yok; しっぽ N2, かたな N3, さむらい N1'de.
+  emir'in kararı (20 Ara): bölümler derse bağlı. İlk sürüm (yalnız N5: 9.1/10.3/11.3/12.3) emir'in isteğiyle tüm 20 bölümü
+  kapsayan seviye denetimine göre değişti: `docs/denetim/kitsune-seviye.md` (bölüm bölüm tablo, seviye üstü yapı/kelime, TR/EN kaymaları).
+  `js/story.js` LES: N5 1–4 → ders 11.3; N4 5 → 8.1, 6–8 → 11.3; N3 9–12 → 11.4; N2 13 → 6.3, 14–16 → 10.4; N1 17–20 → 2.2
+  (N4–N1: dersten %80). Okunmuş bölüm ve seviyesi geçilmiş bölümler açık kalır. Duman testi kilit yazılarını ve N4 8.1 → 5. bölüm açılmasını denetler.
+  17. bölümde büyük ihtimalle yazım hatası: 「道をにあらず」 (emir'e bildirildi, metne dokunulmadı).
+  "Daha fazla" menüsündeki eski "Hata bildir" yeri: emir "Kalsın" dedi.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
