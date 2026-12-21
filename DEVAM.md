@@ -2,6 +2,23 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: çevrimdışı inceleme — ders/kelime/kanji içeriği zaten anında yükleniyor, bir gecikme düzeltildi (sw.js)
+- emir'in sorusu üzerine incelendi: dersler, kelime, kanji, dilbilgisi (`data/*.js`) zaten `sw.js`'te önbellekten
+  (cache-first) anında yükleniyor, internetsiz de çalışıyor. İlerleme önce bu cihaza (localStorage) anında yazılıyor,
+  buluta (Firestore) yazma arka planda, en fazla ~2 dk'da bir, arayüzü bekletmiyor. Giriş durumu (Firebase Auth)
+  yerel (IndexedDB) önbellekten geldiği için internetsiz de hızlı geliyor; 6 sn'lik bekleme yalnız yedek.
+- Bulunan gerçek gecikme: `sw.js`'teki `.json` kuralı sözlük (`data/dict/*.json`, ~4 MB JMdict), ses dizini
+  (`audio/index.json`) ve `data/audiolab.json`'u da **her istekte önce ağa** soruyordu — önbellekte olsalar bile.
+  İnternetsiz/yavaş bağlantıda sözlük her açılışta yeniden boşa ağ denemesi yapıyordu.
+- Düzeltme: bu içerik JSON'ları artık "önce önbellek, arkada ağdan tazele" (stale-while-revalidate) — önbellekte
+  varsa anında döner, ağdan güncellemesi arka planda sürer, bir sonraki açılışta günceli gösterir. `app-version.json`
+  (güncelleme kontrolü) hâlâ her zaman canlı sunucuya soruluyor, değişmedi. `CACHE` sürümü `202612211310`'a bumplandı.
+  Güvenlik: değişiklik yalnız önbellek sırasını değiştiriyor; ilerleme/Premium/puan hâlâ sunucu (Firestore kuralları,
+  Worker `/api/lg/*`) tarafından doğrulanıyor, istemci önbelleği hiçbir yetkiyi kendi başına veremiyor.
+- Node ile `sw.js`'in fetch mantığı sahte önbellek/ağ ile doğrulandı (önbellekte olan anında dönüyor, ağa da tek
+  istek gidiyor; app-version.json hâlâ doğrudan ağa gidiyor). `node --test tests/*.test.mjs`: 50/50 geçti.
+- emir'in onayı bekleniyor (PR, main'e alınmadı). Ayrıca düşünüldü ama uygulanmadı: "seviyeyi indir" gibi açık bir
+  çevrimdışı düğmesi — zaten tüm N5 ve açık seviyeler önbellekte olduğundan ayrı bir özelliğe gerek görülmedi.
 ## 21 Aralık: markaya özel bildirim/UI sesleri eklendi (PR, dal claude/project-thread-ix999v)
 - emir'in bugün seçtiği ElevenLabs sesleri (A2 başarım, B1 doğru cevap/ders tamam, C3 nazik hatırlatma) gerçek
   dosya olarak eklendi: `audio/sfx/achieve.mp3`, `correct.mp3`, `reminder.mp3`. D (seri koruma uyarısı) hiçbir emir

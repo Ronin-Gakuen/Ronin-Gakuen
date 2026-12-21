@@ -3,7 +3,7 @@
    yoksa ağdan alınıp saklanır. Yeni yayında CACHE adı değişir: yeni sw.js arka planda tüm dosyaları indirir, bir sonraki
    açılışta yeni sürüm gelir (sürümler hiç karışmaz). JSON dosyaları önce ağdan (ör. audio/index.json sürümsüz güncellenir).
    Ses dosyaları ve seviye verileri: önce önbellek (bir kez inen ses internetsiz çalar). */
-const CACHE = 'ronin-gakuen-202612211811';
+const CACHE = 'ronin-gakuen-202612211812';
 const AUDIO = 'rg-audio-v1';
 // Sözlük verisi (data/dict/*.json, ~4 MB) sürümsüz ayrı önbellekte: her yayında silinmesin, internetsiz de çalışsın
 const DICT = 'rg-dict-v1';
@@ -41,8 +41,24 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(h => h ? unredirect(h) : fromNet(e, url)).catch(() => fromNet(e, url)));
     return;
   }
+  // 21 Ara 2026: sözlük (data/dict/*.json, ~4 MB), ses dizini (audio/index.json) ve audiolab.json gibi içerik verisi
+  // önbellekte varsa internet yokken/yavaşken beklemeden anında verilir; ağdan tazelemesi arkada sürer, bir dahaki
+  // açılışta günceli gösterir. app-version.json hariç: güncelleme kontrolü her zaman canlı sunucuya sorulmalı.
+  if (url.pathname !== '/app-version.json') {
+    e.respondWith(staleWhileRevalidate(e, url));
+    return;
+  }
   e.respondWith(fromNet(e, url));
 });
+// Önce önbellek (varsa anında döner), ardından ağdan tazelenip bir sonraki istek için saklanır. Önbellekte yoksa ağ beklenir.
+function staleWhileRevalidate(e, url) {
+  const store = url.pathname.startsWith('/data/dict/') ? DICT : CACHE;
+  return caches.open(store).then(c => c.match(e.request, { ignoreSearch: true }).then(cached => {
+    const net = fetch(new Request(e.request, { cache: 'no-cache' })).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+    if (cached) { net.catch(() => { }); return unredirect(cached); }
+    return net.then(r => r || Response.error());
+  }));
+}
 function fromNet(e, url) {
   // tarayıcı önbelleğini atla, sunucuya sor (ETag ile; değişmediyse küçük 304)
   const net = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(new Request(e.request, { cache: 'no-cache' }));
