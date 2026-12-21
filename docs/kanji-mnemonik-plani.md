@@ -47,14 +47,22 @@ buradan yapılır.
 yukarıdaki kadroyla `"mn"` eklendi. Format N5 ile birebir aynı: tek cümle, radikal parantez içinde, sonda
 kanjinin anlamı.
 
+### İki seçenek: sade ve hikâyeli (emir'in isteği, 21 Ara)
+emir sade mi hikâyeli mi diye seçmek yerine öğrencinin ikisi arasında **dokunarak geçiş yapabilmesini**
+istedi. Bu yüzden ikinci bir alan eklendi: `"mns"` (mnemonic story) — aynı radikal kadrosunu kullanan, 2-3
+cümlelik küçük bir sahne (`"mn"` tek cümlelik sade hali, `"mns"` aynı imgelerin hikâyeleştirilmiş hali).
+Hikâye karakterleri (Kon vb.) yine karışmıyor — kanon riski aynı sebeple geçerli, bkz. yukarı.
+
+Kanji detay sayfası (`js/levels.js`): `mn` varsa 🧠 ile sade metin gösterilir; `mns` da varsa yanına
+"Hikâyeli gör" düğmesi eklenir, basınca 📖 ile hikâyeli metne geçilir (JS toggle, sayfa yenilenmez). `mns`
+yoksa düğme hiç basılmaz, eski davranış aynen kalır (N5 kanjileri gibi).
+
 ## Sonraki adımlar (emir onayıyla, haftalık)
-1. emir pilot üslubunu onaylar/düzeltir.
-2. Kalan 163 N4 kanjisi aynı kadroyla tamamlanır (1 PR).
+1. emir pilot üslubunu (hem sade hem hikâyeli) onaylar/düzeltir.
+2. Kalan 163 N4 kanjisi aynı kadro + iki katmanla (`mn` + `mns`) tamamlanır (1 PR).
 3. N3 (394), sonra N2 (398), sonra N1 (1328) — her biri ayrı hafta/PR, `n5-question-audit.md`'deki haftalık
    onay deseniyle aynı (N4'e başlamadan N3'e geçilmez).
-4. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
+4. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
+   sade `"mn"` var, toggle düğmesi `mns` yoksa görünmüyor).
+5. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
    (kx.rad ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı.
-5. İsteğe bağlı 2. katman (emir "belki de kanjileri hikâyeleştirelim" dedi, karara bağlanmadı): birden çok
-   radikali olan kanjilerde radikal imgelerini tek bir mini-sahneye bağlamak (bu pilotta zaten yapıldı, örn.
-   同 → "aynı çerçeve içinde aynı ağızdan tek söz çıkar"). Büyük ölçekte tam hikâye zinciri (radikaller arası
-   sürekli kahramanlar) için ayrı onay gerekir; kapsam büyük ve KARAKTERLER.md ile çakışma riski taşır.
