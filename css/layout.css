@@ -412,9 +412,10 @@ body.pg-sess .sess .s-nextrow.live{position:sticky;bottom:calc(var(--rg-banner-h
   body.pg-sess .sess .shead{background:var(--rg-surface);border-radius:var(--rg-r-xl) var(--rg-r-xl) 0 0;padding-top:16px}
   body.pg-sess .sess .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
-/* sonuç ekranı: telefonda "Devam / Yanlışları tekrar çalış" düğmeleri uzun yanlış listesinin altında kaybolmasın */
+/* sonuç ekranı: telefonda "Devam / Yanlışları tekrar çalış" düğmeleri uzun yanlış listesinin altında kaybolmasın;
+   bottom reklam banner'ının (--rg-banner-h) yüksekliği kadar yukarı alınır, yoksa buton banner'ın arkasında kalır */
 @media (max-width:760px){
-  body.pg-sess .sess:has(#e-done)>.row.c:last-child{position:sticky;bottom:0;z-index:4;margin:12px -14px 0!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--rg-line)}
+  body.pg-sess .sess:has(#e-done)>.row.c:last-child{position:sticky;bottom:calc(var(--rg-banner-h,0px) + env(safe-area-inset-bottom));z-index:4;margin:12px -14px 0!important;padding:10px 14px 10px;background:color-mix(in srgb,var(--rg-bg) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--rg-line)}
   body.pg-sess .sess:has(#e-done)>.row.c:last-child .btn{width:100%}
 }
 
