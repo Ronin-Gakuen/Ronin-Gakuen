@@ -194,7 +194,9 @@ const uprofNew = {
         ${self ? '' : `<div class="pst"><b>👥 ${both}</b><span>${T('son 30 günde birlikte çalıştığınız gün', 'days you both studied, last 30')}</span></div>`}
        </div>
        <section class="card"><h3>${T('Çalışma takvimi', 'Study calendar')}</h3>${heatDays(days, 9)}<p class="sm muted">${T('Son çalışma günleri (en fazla 60 gün gösterilir).', 'Recent study days (up to 60 days shown).')}</p></section>
-       <p class="sm muted">🔒 ${T('Burada yalnız kullanıcı adı, avatar, seri ve çalışma günleri görünür. E-posta ve ayrıntılı ilerleme görünmez.', 'Only username, avatar, streak and study days are shown here. Email and detailed progress stay private.')}</p>`}`;
+       <p class="sm muted">🔒 ${T('Burada yalnız kullanıcı adı, avatar, seri ve çalışma günleri görünür. E-posta ve ayrıntılı ilerleme görünmez.', 'Only username, avatar, streak and study days are shown here. Email and detailed progress stay private.')}</p>`}
+       ${self ? '' : `<p class="sm muted"><button type="button" class="btn sm ghost" id="up-rep">⚑ ${T('Bu kullanıcıyı bildir', 'Report this user')}</button> ${T('Uygunsuz kullanıcı adı ya da avatar için.', 'For an inappropriate username or avatar.')}</p>`}`;
+      const rep = $('#up-rep'); if (rep) rep.onclick = () => A.feedback && A.feedback.report ? A.feedback.report('@' + P.u + ': ') : (location.hash = '#report');
       const act = (sel, fn, msg) => { const b = $(sel); if (b) b.onclick = async () => { b.disabled = true; try { await fn(uid); A.toast(msg); A.route(); } catch (e) { b.disabled = false; A.toast(T('İşlem yapılamadı; bağlantını kontrol et.', "Couldn't do that; check your connection.")); } }; };
       act('#up-fol', So.follow, T('Takip edildi', 'Following')); act('#up-unf', So.unfollow, T('Takip bırakıldı', 'Unfollowed')); act('#up-rmf', So.removeFollower, T('Takipçi kaldırıldı', 'Follower removed'));
     } catch (e) { z.innerHTML = `<div class="card"><p class="fb show">${T('Profil yüklenemedi; bağlantını kontrol et.', "Couldn't load the profile; check your connection.")}</p></div>`; }

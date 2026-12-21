@@ -203,6 +203,18 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
 - Yalnız web; yeni Android sürümü gerekmez.
 
+## 18 Aralık: yasal önlemler (claude/project-thread-yinnwd)
+- Premium ödeme ekranı (`js/premium.js`): her planda fiyat / dönem ve "kendiliğinden yenilenir" (deneme varsa deneme bitince alınacak ücret), düğmelerin altında "Otomatik yenileme" kutusu (nasıl iptal edilir, Play bağlantısı). Satın alma hâlâ KAPALI; görünüm sahte Play verisiyle test edildi.
+- Yeni `contact.html` (TR/EN): künye (Ronin Studio, destek@/support@, barındırma), yanıt süreleri, şikâyet ve içerik kaldırma süreci (24 saat, 5651), e-posta/bildirim ve abonelikten çıkma politikası, Premium iptali. Ayarlar → Hakkında, privacy, terms ve iletişim e-postalarının altından bağlantılı. sw FILES + sitemap'e eklendi.
+- Şikâyet: profilde "Bu kullanıcıyı bildir" (`js/profile.js`) → `A.feedback.report()` sade formu 'sikayet' türüyle açar; `/api/feedback` kabul eder (`worker/feedback.js` KINDS). Geliştirici paneli → Geri bildirim'de "⚑ Şikâyet / kaldırma" klasörü. Firestore kuralı değişmedi.
+- `privacy.html`: toplanmayan veriler (konum yok, mikrofon kaydı cihazda, "Ne anlaşıldı?" tanımayı tarayıcı yapar), şifre saklama (Firebase Auth, tuzlanmış scrypt özeti). `terms.html` §3 şikâyet. Giriş ekranındaki bağlantı "Aydınlatma metni ve gizlilik".
+- `worker/index.js` hesap e-postalarının altına gönderen satırı (Ronin Studio, destek adresi, "pazarlama e-postası göndermeyiz").
+- Açık: künyede gerçek ad/adres yok (emir'in kararı); 5651 m.3 ve 6563 m.3 tanıtıcı bilgi olarak ad/unvan + adres ister. Premium satışı açılmadan sanal ofis ya da şahıs şirketi adresi önerildi.
+- **21 Aralık güncelleme:** emir'in isteğiyle bu PR ikiye bölündü. Aydınlatma/bilgilendirme kısmı (premium.js, privacy.html,
+  settings/account.js etiket değişimi, worker/index.js alt yazı) ayrı dalda (`claude/project-thread-yinnwd-aydinlatma`) ve
+  ayrı PR'da (#85) `main`'e gönderildi. contact.html, "Bu kullanıcıyı bildir", şikâyet geri bildirim türü ve terms.html §3
+  BU dalda (PR #73) kalmaya devam ediyor; emir "bir gün hatırlat" dedi, acil değil.
+
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
   geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten

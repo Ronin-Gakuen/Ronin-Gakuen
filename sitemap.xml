@@ -5233,5 +5233,6 @@
   <url><loc>https://roningakuen.app/en/hiragana/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority><xhtml:link rel="alternate" hreflang="en" href="https://roningakuen.app/en/hiragana/"/><xhtml:link rel="alternate" hreflang="tr" href="https://roningakuen.app/hiragana/"/></url>
   <url><loc>https://roningakuen.app/en/katakana/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority><xhtml:link rel="alternate" hreflang="en" href="https://roningakuen.app/en/katakana/"/><xhtml:link rel="alternate" hreflang="tr" href="https://roningakuen.app/katakana/"/></url>
   <url><loc>https://roningakuen.app/privacy.html</loc><lastmod>2026-12-18</lastmod><priority>0.3</priority></url>
-  <url><loc>https://roningakuen.app/terms.html</loc><lastmod>2026-12-16</lastmod><priority>0.3</priority></url>
+  <url><loc>https://roningakuen.app/terms.html</loc><lastmod>2026-12-18</lastmod><priority>0.3</priority></url>
+  <url><loc>https://roningakuen.app/contact.html</loc><lastmod>2026-12-18</lastmod><priority>0.3</priority></url>
 </urlset>
