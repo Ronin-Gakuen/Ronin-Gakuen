@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ana ekran widget'larının renkleri, açık tema (sitenin css/ds.css light-dark() değerleriyle eşleşir). Koyu tema
+     karşılıkları values-night/colors_widget.xml içinde: Android gece moduna geçince widget da otomatik değişir. -->
+<resources>
+    <color name="rg_w_bg">#F2FFFFFF</color>
+    <color name="rg_w_border">#E5E2DB</color>
+    <color name="rg_w_ink">#1B1C21</color>
+    <color name="rg_w_mute">#62656F</color>
+    <color name="rg_w_warn">#9A6412</color>
+    <color name="rg_w_indigo">#283C73</color>
+    <color name="rg_w_indigo_bg">#F7F6F3</color>
+    <color name="rg_w_red">#D23A2B</color>
+    <color name="rg_w_ink2">#4A4D57</color>
+    <color name="rg_w_ok">#1F7A4D</color>
+    <color name="rg_w_sunk">#EFEDE8</color>
+    <!-- Düğme zemini: css rg-red-fill, her iki temada da beyaz yazıyla AA kontrastı geçer (~4.6:1) -->
+    <color name="rg_w_btn_bg">#D23A2B</color>
+</resources>

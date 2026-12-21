@@ -21,7 +21,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="#ECEFF5"
+            android:textColor="@color/rg_w_ink"
             android:textSize="54sp" />
 
         <TextView
@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="#99A2B4"
+            android:textColor="@color/rg_w_mute"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="#FF6A58"
+            android:textColor="@color/rg_w_red"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -56,7 +56,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#ECEFF5"
+            android:textColor="@color/rg_w_ink"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#C9CFDB"
+            android:textColor="@color/rg_w_ink2"
             android:textSize="12sp" />
 
         <TextView
@@ -76,7 +76,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#C9CFDB"
+            android:textColor="@color/rg_w_ink2"
             android:textSize="12sp" />
 
         <TextView
@@ -86,7 +86,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#8FA7FF"
+            android:textColor="@color/rg_w_indigo"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>
