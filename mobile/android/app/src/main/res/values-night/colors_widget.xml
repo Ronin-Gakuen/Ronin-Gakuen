@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Koyu tema: önceki sabit widget renkleriyle aynı (görünüm değişmiyor). -->
+<resources>
+    <color name="rg_w_bg">#F2141A2B</color>
+    <color name="rg_w_border">#29324A</color>
+    <color name="rg_w_ink">#ECEFF5</color>
+    <color name="rg_w_mute">#99A2B4</color>
+    <color name="rg_w_warn">#F0B65A</color>
+    <color name="rg_w_indigo">#8FA7FF</color>
+    <color name="rg_w_indigo_bg">#182033</color>
+    <color name="rg_w_red">#FF6A58</color>
+    <color name="rg_w_ink2">#C9CFDB</color>
+    <color name="rg_w_ok">#5FD49A</color>
+    <color name="rg_w_sunk">#0C101C</color>
+    <color name="rg_w_btn_bg">#D23A2B</color>
+</resources>
