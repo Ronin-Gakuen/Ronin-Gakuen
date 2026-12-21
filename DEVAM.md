@@ -2,6 +2,35 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: N1 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı (N5→N1 serisi tamamlandı)
+- N2'nin ardından N1 (10 ünite, 28 dilbilgisi dersi, 11 dinleme, 1 okuma, 2699 kelime, 3541 EN geçersiz
+  kılma) denetlendi — doğruluk + JLPT seviye uygunluğu birlikte. Rapor: docs/denetim/n1-soru-denetimi-2026-12-21.md.
+  Sıfır hata — kod/veri değişikliği yok.
+- Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
+  seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
+
+## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
+- emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
+  1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
+  da kontrol ediliyor (emir'in yeni standing kuralı, bkz. docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md).
+  Rapor: docs/denetim/n2-soru-denetimi-2026-12-21.md. Sıfır hata — kod/veri değişikliği yok.
+- Düzeltme (kendi kendine): PR #99'u incelerken N3 raporumdaki "isimli karakter = muaf" kuralının
+  yanlış uygulandığı görüldü (n3d1); doğrusu: muafiyet yalnızca TEKRARLAYAN hikâye kadrosu için
+  geçerli, tek seferlik isimli bir alıştırma karakteri için değil. PR #99 bunu doğru düzeltti;
+  bundan sonraki denetimlerde (N1 dahil) düzeltilmiş kural kullanılıyor.
+- N1 denetimine devam ediliyor.
+
+## 21 Aralık: JLPT seviye uygunluğu kontrolü (N5/N4/N3) — bulgu raporu, emir kararı bekleniyor
+- emir'in yeni standing kuralı: her Japonca denetiminde doğruluk/çeviri yanında JLPT seviye uygunluğu da
+  kontrol edilecek. N5/N4/N3'e geriye dönük kontrol yapıldı (sadece dilbilgisi; kelime listeleri bu turda
+  kontrol edilmedi — tokenizer/kuromoji kurulu değil, kapsam dışı bırakıldı).
+  Rapor: docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md.
+- Bulgu: N5'in son dersleri (9.3, 10.1, 10.3, 11.3) ve N4'ün bazı konuları (özellikle 尊敬語/謙譲語,
+  使役受身形, らしい, まま, ところだ ailesi) yaygın kaynaklarda farklı seviyeye (çoğunlukla bir seviye
+  yukarı) sayılıyor. Resmi 2010-sonrası liste yok, bu yüzden "kesin hata" değil, emir'in kararına bırakıldı:
+  olduğu gibi bırak mı, yoksa dersleri seviyeler arası taşıyacak ayrı bir PR mi planlansın.
+- N2/N1 denetimi emir'in onayı gelene kadar başlamayacak (kota nedeniyle duraklatıldı).
+
 ## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
 - N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
   Rapor: docs/denetim/n3-soru-denetimi-2026-12-21.md. Bu hafta kod değişikliği gerekmedi — içerik sağlam.
