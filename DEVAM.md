@@ -2,13 +2,39 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: JLPT seviye düzeltmesi uygulandı — 〜ために ve 〜まま N4'ten N3'e taşındı
+- emir'in onayıyla (Bunpro ile doğrulanmış karar), `data/lv-n4-gram.js`'teki n4g21 (〜ために・〜ように) ve
+  n4g32 (〜まま) dersleri kaldırılıp `data/lv-n3-gram.js`'e yeni bir ünite (12. ünite, n3g33/n3g34) olarak
+  eklendi. EN l10n anahtarları (`data/l10n/en/lv-n4.js`, `lv-n3.js`) buna göre yeniden indekslendi/taşındı —
+  `js/l10n.js`'nin setPath mantığına göre 0 "bayat" anahtar kaldı (doğrulandı).
+  `worker/content-ids.js`, `node tools/gen-league-data.mjs` ile yeniden üretildi.
+- **Bilinen kullanıcı etkisi (emir onayladı):** bu dersleri daha önce N4'te bitirmiş gerçek kullanıcıların
+  ilerleme kaydı (`A.S.lv.N4.les.n4g21/n4g32`) öksüz kalacak, N3'te sıfırdan görünecek. Ünitedeki diğer
+  derslerin numarası da kaydı (7.1→7.1 kalıyor ama 7.2/7.3 kayıyor gibi, ünite içi index bazlı).
+  Bu, ilerleme verisi kaybı değil sadece o 2 dersin "yapılmadı" görünmesi.
+- `sw.js` CACHE sürümü artırıldı (içerik dosyaları değişti).
+- Rapor: `docs/denetim/jlpt-ders-tasima-2026-12-21.md`.
+- Bununla JLPT seviye denetim serisi (gramer + kelime + kanji, N5→N1) tamamen kapandı.
+
+## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
+- emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
+  bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
+  `js/premium.js` (ödeme ekranında otomatik yenileme açıklaması), `privacy.html` (toplamadığımız veriler + şifre
+  Firebase scrypt hash açıklaması, her iki dilde), `js/settings.js` ve `js/account.js` (gizlilik bağlantısı etiketi
+  "Aydınlatma metni ve gizlilik"/"Privacy notice" olarak değişti), `sitemap.xml` (privacy.html lastmod), `worker/index.js`
+  (hesap e-postalarına "pazarlama e-postası göndermeyiz" alt yazısı, contact.html'e link OLMADAN), `sw.js` (CACHE
+  bump, FILES değişmedi).
+  **Bilerek dışarıda bırakıldı**: `contact.html` (künye + adres + şikâyet süreci), `js/profile.js` ("Bu kullanıcıyı
+  bildir" düğmesi), `js/feedback.js` ve `worker/feedback.js` (şikâyet geri bildirim türü), `terms.html` §3 şikâyet
+  cümlesi. Bunlar PR 73'te (claude/project-thread-yinnwd, hâlâ açık) duruyor; emir "bir gün hatırlat" dedi, acil değil.
+- `node --test tests/*.test.mjs` bu dalda da çalıştırılacak, sonra push + yeni PR.
+
 ## 21 Aralık: N1 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı (N5→N1 serisi tamamlandı)
 - N2'nin ardından N1 (10 ünite, 28 dilbilgisi dersi, 11 dinleme, 1 okuma, 2699 kelime, 3541 EN geçersiz
   kılma) denetlendi — doğruluk + JLPT seviye uygunluğu birlikte. Rapor: docs/denetim/n1-soru-denetimi-2026-12-21.md.
   Sıfır hata — kod/veri değişikliği yok.
 - Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
   seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
-
 ## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
 - emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
   1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
