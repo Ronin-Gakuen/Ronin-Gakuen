@@ -20,6 +20,10 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+# Güncel AGP sade 'proguard-android.txt'yi desteklemiyor (bkz. app/build.gradle); optimizasyonu
+# burada kapatıp yalnız küçültme+gizleme (Play'in istediği) bırakıyoruz, riskli R8 optimizasyonu yok.
+-dontoptimize
+
 # Capacitor eklentileri adlarıyla (yansıma ile) bulunur; küçültmede adları korunmalı
 -keep @com.getcapacitor.annotation.CapacitorPlugin public class * { *; }
 -keep class com.getcapacitor.** { *; }

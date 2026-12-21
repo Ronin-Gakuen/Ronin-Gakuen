@@ -31,12 +31,13 @@ android {
             // Play Console "DEX kod optimizasyonu" uyarısı (gizleme %7, eşik %25) için küçültme+gizleme açıldı.
             // 2.0.0'da WorkManager/Room sınıfları R8 tarafından silinip açılışta çökmeye sebep olmuştu; bu sefer
             // proguard-rules.pro'ya bu sınıflar + AndroidX Startup (yansımayla kurulan bileşenler) için keep
-            // kuralları eklendi, ve riskli bayt kodu optimizasyonlarını kapatan 'proguard-android.txt' kullanılıyor
-            // (yalnız küçültme+gizleme, agresif R8 optimize modu değil). android-test.yml üç emülatörde açılışı
+            // kuralları eklendi. Güncel AGP 'proguard-android.txt'yi (sade, -dontoptimize) artık desteklemiyor;
+            // onun yerine -dontoptimize kuralı doğrudan proguard-rules.pro'ya eklendi (küçültme+gizleme var,
+            // agresif R8 bayt kodu optimizasyonu yok). android-test.yml dört emülatörde (26/30/34/35) açılışı
             // doğruluyor; yine de ilk Play yüklemesi öncesi gerçek cihaz/kapalı test ile ayrıca doğrulanmalı.
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
