@@ -41,6 +41,14 @@ document.addEventListener('click', e => {
   else if (act === 'reload') location.reload();
   else if (act === 'closemodal') { const m = document.getElementById('modal'); if (m) m.hidden = true; }
   else if (act === 'back' && history.length > 1) { e.preventDefault(); history.back(); }
+  else if (act === 'lsecmore') {
+    const p = el.previousElementSibling;
+    if (p && p.classList.contains('lsec-txt')) {
+      const open = p.classList.toggle('open');
+      el.setAttribute('aria-expanded', String(open));
+      el.textContent = open ? (A.isEn() ? 'Show less' : 'Daha az göster') : (A.isEn() ? 'Show more' : 'Devamını göster');
+    }
+  }
 });
 const CFG = window.RG_FIREBASE || {};
 A.accountsOn = !!(CFG.apiKey && CFG.projectId && !window.claude); // web sitesinde hesap sistemi (Firebase) yapılandırıldıysa
@@ -69,6 +77,13 @@ A.fmt = s => esc(String(s))
   .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
   .replace(/__(.+?)__/g, '<u>$1</u>')
   .replace(/\n/g, '<br>');
+// Uzun ders paragrafı: mobilde duvar gibi durmaması için katlanabilir yapı (kısaysa düz <p>, uzunsa "devamını göster" düğmeli).
+// Kısaltma ham metin uzunluğuna bakar, A.fmt()'in ürettiği HTML'i (ruby/kalın etiketlerini) asla kesmez.
+A.fmtClamp = (s, lim) => {
+  const raw = String(s || ''), plain = A.plain(raw).replace(/\s+/g, ' ').trim();
+  if (plain.length <= (lim || 260)) return `<p>${A.fmt(raw)}</p>`;
+  return `<p class="lsec-txt clamp">${A.fmt(raw)}</p><button type="button" class="lsec-more" data-act="lsecmore" aria-expanded="false">${A.isEn() ? 'Show more' : 'Devamını göster'}</button>`;
+};
 
 /* ---------- kana verisi ---------- */
 const HROWS = [['a', 'あいうえお', 'a i u e o'], ['ka', 'かきくけこ', 'ka ki ku ke ko'], ['sa', 'さしすせそ', 'sa shi su se so'], ['ta', 'たちつてと', 'ta chi tsu te to'], ['na', 'なにぬねの', 'na ni nu ne no'], ['ha', 'はひふへほ', 'ha hi fu he ho'], ['ma', 'まみむめも', 'ma mi mu me mo'], ['ya', 'や_ゆ_よ', 'ya _ yu _ yo'], ['ra', 'らりるれろ', 'ra ri ru re ro'], ['wa', 'わ___を', 'wa _ _ _ o|wo'], ['n', 'ん____', 'n|nn _ _ _ _']];

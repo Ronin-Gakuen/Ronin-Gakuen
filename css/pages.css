@@ -430,6 +430,16 @@ header .dictbtn svg{flex:none}
 #view ruby.wsel,#view .kw.wsel{background:color-mix(in srgb,var(--rg-red,#c8352b) 22%,transparent)}
 #view .kw{cursor:pointer;border-radius:3px}
 #selchip{position:absolute;z-index:390;box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
+
+/* ============ uzun ders paragrafı: mobilde "devamını göster" (telefonda yoğunluğu azaltır) ============ */
+.lsec-more{display:none;align-items:center;gap:6px;margin:2px 0 8px;padding:6px 0;min-height:var(--rg-tap-sm,36px);background:none;border:0;color:var(--rg-red,#c8352b);font:inherit;font-weight:600;font-size:var(--rg-fs-sm,14px);cursor:pointer}
+.lsec-more::after{content:'▾';font-size:.8em;transition:transform var(--rg-t-fast,.15s) var(--rg-ease,ease)}
+.lsec-more[aria-expanded=true]::after{transform:rotate(180deg)}
+@media (max-width:760px){
+  .lsec-txt.clamp:not(.open){max-height:4.6em;overflow:hidden;position:relative}
+  .lsec-txt.clamp:not(.open)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2.2em;background:linear-gradient(to bottom,transparent,var(--bg))}
+  .lsec-more{display:inline-flex}
+}
 @media (min-width:900px){ header .dictbtn{min-height:36px} }
 @media (max-width:899px){
   header .btn.dictbtn{order:3;margin-left:0;min-width:38px;min-height:40px;padding:0 8px;gap:0;justify-content:center;flex:none}
