@@ -444,10 +444,15 @@ const POS_T = { n: ['isim', 'noun'], v: ['fiil', 'verb'], adj: ['sıfat', 'adjec
 // js/perks.js'teki RUDE/RUDE_JP ile aynı: kaba/argo/aşağılayıcı etiketli kelimeler herkese açık sayfaya hiç girmesin.
 const RUDE_JP = new Set(['くそ', '糞', 'クソ', 'ちくしょう', '畜生', 'おっぱい', '変態', 'エロ', '淫乱', 'レズ', 'ホモ', 'ちんちん', 'まんこ', 'ちんぽ']);
 const RUDE = /\((?:[^)]*\b)?(kaba|argo|aşağılayıcı|ayrımcı|hakaret|küfür|müstehcen)|\b(seks|penis|vajina|genelev|fahişe|cinsel|bok|kahretsin|sapık|erotik|lezbiyen)/i;
+// Cloudflare Workers Paid planı tek yayında en fazla 100.000 dosyaya izin veriyor (bkz. wrangler.jsonc üstü); ses dosyaları
+// (~39.000) ve mevcut JLPT sayfaları (~21.000) zaten bu sınıra yaklaştığından, tüm 23.350 kelime yerine en sık kullanılan
+// 12.000'i (frekans sırasına göre, en değerlisi) sayfalandırılır. Kalan alan başka ihtiyaçlara (yeni ses, yeni özellik) kalsın.
+const NAT_CAP = 12000;
 const NAT = NAT_RAW
   .filter(e => !WORDS.has(e[0]) && !RUDE_JP.has(e[0]) && !BAD.test(e[3]) && !RUDE.test(NAT_TR[e[6]] || ''))
   .map(e => ({ w: e[0], r: e[2], en: e[3], pos: e[4], rank: e[5], seq: e[6], tr: NAT_TR[e[6]] || '' }))
-  .sort((a, b) => a.rank - b.rank);
+  .sort((a, b) => a.rank - b.rank)
+  .slice(0, NAT_CAP);
 const NAT_PP = 250, NAT_PAGES = Math.ceil(NAT.length / NAT_PP);
 const natPath = (lang, n) => (lang === 'tr' ? '/sozluk/sik-kullanilan/' : '/en/dictionary/common/') + (n > 1 ? n + '/' : '');
 const natPager = (lang, n) => {
