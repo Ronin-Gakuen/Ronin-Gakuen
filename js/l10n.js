@@ -21,7 +21,9 @@
     const ks = path.split('.'); let o = root;
     for (let i = 0; i < ks.length - 1; i++) { if (o == null) return false; o = o[ks[i]]; }
     const last = ks[ks.length - 1];
-    if (o == null || o[last] !== src) return false;
+    // dizi/nesne alanı (ör. beklenen cevaplar kp) bütün olarak değiştirilebilir: kaynakla yapıca aynıysa
+    if (o == null) return false;
+    if (o[last] !== src && !(src && typeof src === 'object' && JSON.stringify(o[last]) === JSON.stringify(src))) return false;
     o[last] = val; return true;
   }
   L.apply = function (key, root) {

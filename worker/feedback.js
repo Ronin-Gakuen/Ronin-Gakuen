@@ -1,5 +1,5 @@
 /* Ronin Gakuen — misafir geri bildirimi (2026-12-15 talimatı, bölüm 3).
-   POST /api/feedback  { kind, text, page, title, ui, hp }
+   POST /api/feedback  { kind, text, page, title, where, ui, hp }   (where: soru/alıştırma/sözlük kaydı simgesinden gelince öğe bilgisi)
    Giriş yapmış kullanıcılar bildirimi doğrudan Firestore'a yazar (js/account.js, kurallar: reports/{uid}_{dilim}).
    Misafirin Firebase oturumu olmadığından o yol kapalı; Firestore kurallarını gevşetmek yerine misafir bildirimi
    bu Worker'dan, hizmet hesabıyla aynı reports koleksiyonuna yazılır. Belge adı: g_{20 sn dilimi}_{rastgele}; uid "guest".
@@ -42,7 +42,7 @@ export async function handleFeedback(req, env) {
     page: str(b.page, 120), title: str(b.title, 150),
     ui: b.ui === 'en' ? 'en' : 'tr',
     ua: str(req.headers.get('User-Agent'), 300),
-    t, err: '', st: 'new', where: '', el: ''
+    t, err: '', st: 'new', where: str(b.where, 200), el: ''
   };
   const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, '0')).join('');
   try {
