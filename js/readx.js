@@ -230,18 +230,24 @@ function closeTip() { const t = document.getElementById('wtip'); if (t) t.remove
 function openTip(rb, hit) {
   rb.classList.add('wsel');
   const t = document.createElement('div'); t.id = 'wtip'; t.setAttribute('role', 'tooltip');
-  t.innerHTML = `<div class="wt-w"><span class="jp" lang="ja">${esc(hit.w)}</span>${hit.r && hit.r !== hit.w ? ` <span class="wt-r jp" lang="ja">${esc(hit.r)}</span>` : ''}</div><div class="wt-m">${esc(hit.m)}</div>${hit.suf ? `<div class="wt-s"><span class="jp" lang="ja">+ ${esc(hit.suf[0])}</span>: ${esc(hit.suf[1])}</div>` : ''}${hit.none || hit.kanji || hit.gram ? '' : `<div class="wt-a">${inReview(hit.w) ? `<span class="muted sm">✓ ${T('tekrar listende', 'in your reviews')}</span>` : `<button type="button" class="btn sm" id="wt-add">＋ ${T('Tekrar listesine ekle', 'Add to reviews')}</button>`}</div>`}`;
+  t.innerHTML = `<div class="wt-w"><span class="jp" lang="ja">${esc(hit.w)}</span>${hit.r && hit.r !== hit.w ? ` <span class="wt-r jp" lang="ja">${esc(hit.r)}</span>` : ''}</div><div class="wt-m">${esc(hit.m)}</div>${hit.suf ? `<div class="wt-s"><span class="jp" lang="ja">+ ${esc(hit.suf[0])}</span>: ${esc(hit.suf[1])}</div>` : ''}${(() => { const add = hit.none || hit.kanji || hit.gram ? '' : (inReview(hit.w) ? `<span class="muted sm">✓ ${T('tekrar listende', 'in your reviews')}</span>` : `<button type="button" class="btn sm" id="wt-add">＋ ${T('Tekrar listesine ekle', 'Add to reviews')}</button>`);
+    const dq = hit.gram ? '' : String(hit.w || '').replace(/〜/g, '').trim(), dic = dq && A.openDict ? `<button type="button" class="btn sm ghost" id="wt-dict">🔎 ${T('Sözlükte aç', 'Open in dictionary')}</button>` : '';
+    return add || dic ? `<div class="wt-a">${add}${dic}</div>` : ''; })()}`;
   document.body.appendChild(t);
   const r = rb.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight;
   let x = r.left + r.width / 2 - tw / 2 + window.scrollX; x = Math.max(8 + window.scrollX, Math.min(x, window.scrollX + document.documentElement.clientWidth - tw - 8));
   let y = r.top + window.scrollY - th - 10; if (r.top < th + 70) { y = r.bottom + window.scrollY + 10; t.classList.add('below'); }
   t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.setProperty('--ax', (r.left + r.width / 2 + window.scrollX - x) + 'px');
+  const dk = t.querySelector('#wt-dict'); if (dk) dk.onclick = e => { e.stopPropagation(); closeTip(); A.openDict(String(hit.w).replace(/〜/g, '').trim()); };
   const ad = t.querySelector('#wt-add'); if (ad) ad.onclick = e => { e.stopPropagation(); const res = A.addToReview(hit.w, hit.r, hit.m); ad.outerHTML = `<span class="muted sm">✓ ${res.already ? T('zaten listede', 'already in list') : T('eklendi', 'added')}</span>`; };
 }
 A.openWordTip = openTip;
-A.bindWordTips = function (root, gl) {
-  (root || document).querySelectorAll('.paper ruby').forEach(rb => {
-    if (rb.dataset.wt) return; rb.dataset.wt = '1'; rb.tabIndex = 0; rb.setAttribute('role', 'button');
+// o: { sel: dokunulacak ruby seçicisi, box: kana sözcükleri aranacak kapsayıcı seçicisi, skip: dokunulmayacak bölgeler (alıştırma, sınav) }
+A.bindWordTips = function (root, gl, o) {
+  o = o || {};
+  const sel = o.sel || '.paper ruby', skip = o.skip || null;
+  (root || document).querySelectorAll(sel).forEach(rb => {
+    if (rb.dataset.wt || (skip && rb.closest(skip))) return; rb.dataset.wt = '1'; rb.tabIndex = 0; rb.setAttribute('role', 'button');
     const show = ev => {
       ev.preventDefault(); ev.stopPropagation(); closeTip();
       // yan yana ruby'leri tek sözcük olarak dene ({一|いち}{日|にち} → 一日)
@@ -263,7 +269,7 @@ A.bindWordTips = function (root, gl) {
     rb.addEventListener('click', show);
     rb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') show(e); });
   });
-  kanaTips(root);
+  kanaTips(root, o.box, skip);
 };
 // kanjili sözcüğün ardındaki ek (帰りました → ました): okurigana'yı atlayıp ilk ek eşleşmesi
 function sufAfter(txt) {
@@ -321,11 +327,12 @@ function tokens(run, afterRuby) {
   if (plain) out.push({ s: plain });
   return out;
 }
-function kanaTips(root) {
-  const R = root || document, papers = [...R.querySelectorAll('.paper')];
-  if (R.matches && R.matches('.paper')) papers.push(R);
+function kanaTips(root, box, skip) {
+  const R = root || document, bs = box || '.paper', papers = [...R.querySelectorAll(bs)].filter(x => !(skip && x.closest(skip)) && !x.dataset.kt);
+  if (R.matches && R.matches(bs) && !R.dataset.kt) papers.push(R);
   papers.forEach(pp => {
-    const walk = document.createTreeWalker(pp, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('rt, rp, .gw, .kw, .rxtr, .who, .paper-h, button, .rxact, ruby') ? NodeFilter.FILTER_REJECT : (/[ぁ-ゖァ-ヺ]/.test(n.textContent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    if (box) pp.dataset.kt = '1'; // ders sayfası her değişimde yeniden taranır: aynı kutuya ikinci kez dokunma
+    const walk = document.createTreeWalker(pp, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('rt, rp, .gw, .kw, .rxtr, .who, .paper-h, button, .rxact, ruby, a, input, textarea, select' + (skip ? ', ' + skip : '')) ? NodeFilter.FILTER_REJECT : (/[ぁ-ゖァ-ヺ]/.test(n.textContent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
     const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
     nodes.forEach(n => {
       const txt = n.textContent, frag = document.createDocumentFragment(), re = /[ぁ-ゖァ-ヺー]+/g;
@@ -350,6 +357,49 @@ function kanaTips(root) {
     });
   });
 }
+
+// ---- konu anlatım derslerinde de sözcük baloncuğu (20 Ara 2026) ----
+// N5 dersleri (#lesson-1-2) ve N4–N1 dersleri (#lv-n4-lesson-…): kanjili sözcüğe ve tanınan kana sözcüğe dokununca okunuş + anlam
+// + "Sözlükte aç". Alıştırma, mini sınav, çeviri ve okuma soruları hariç: cevabı ele vermesin.
+const LESSON_SKIP = '.rq, .opts, .fb, .trans, .trhid, .hero, .crumbs, .toc, .kcard, .shadow, #fsteps, .saygrp, .pg-hero, .notice';
+const LESSON_BOX = '.lsec p, .lsec li, .jtable td, .exlist .jp, .formbox, .text.jp, .vtable td';
+const curRoute = () => { try { return decodeURIComponent(A.rt((location.hash || '').slice(1))); } catch (e) { return ''; } };
+const isLesson = () => /^(ders-\d|lv-n[1-4]-ders-)/.test(curRoute());
+let lt = 0;
+function lessonTips() {
+  if (A.sess || !isLesson() || !A.bindWordTips) return;
+  const v = document.getElementById('view'); if (!v) return;
+  A.bindWordTips(v, [], { sel: 'ruby', box: LESSON_BOX, skip: LESSON_SKIP });
+}
+(() => { const v = document.getElementById('view'); if (v && window.MutationObserver) new MutationObserver(() => { clearTimeout(lt); lt = setTimeout(lessonTips, 150); }).observe(v, { childList: true, subtree: true }); })();
+
+// ---- metin seçince "Sözlükte ara" çipi: dersler, okuma, kelime sayfaları… (sınav ve alıştırma oturumlarında yok) ----
+const NO_SEL = /^(deneme|hafta-|seviye-tespit|tespit|kana-tespit|lv-n[1-4]-sinav|sozluk|giris|hesap)/;
+const JP = /[ぁ-ゖァ-ヺ一-鿿々]/;
+let selT = 0;
+function selChip() {
+  const old = document.getElementById('selchip');
+  const sel = window.getSelection && window.getSelection();
+  const txt = sel && !sel.isCollapsed ? String(sel).replace(/\s+/g, '').replace(/[。、！？「」『』（）()・.,!?]+$/g, '').replace(/^[。、！？「」『』（）()・.,!?]+/g, '') : '';
+  const node = sel && sel.anchorNode, el = node && (node.nodeType === 1 ? node : node.parentElement);
+  const ok = txt && [...txt].length <= 20 && JP.test(txt) && el && el.closest('#view') && !el.closest('input, textarea, select, .rq, .opts, .fb, .trans, .trhid, #fsteps') && !A.sess && !NO_SEL.test(curRoute()) && A.openDict;
+  if (!ok) { if (old) old.remove(); return; }
+  const r = sel.getRangeAt(0).getBoundingClientRect(); if (!r.width && !r.height) { if (old) old.remove(); return; }
+  const c = old || document.createElement('button');
+  if (!old) {
+    c.id = 'selchip'; c.type = 'button'; c.className = 'btn sm pri';
+    c.addEventListener('mousedown', e => e.preventDefault()); // seçim kaybolmasın
+    c.addEventListener('click', e => { e.stopPropagation(); const q = c.dataset.q; c.remove(); closeTip(); if (window.getSelection) window.getSelection().removeAllRanges(); A.openDict(q); });
+    document.body.appendChild(c);
+  }
+  c.dataset.q = txt; c.textContent = `🔎 ${T('Sözlükte ara', 'Look up')}: ${txt.length > 8 ? txt.slice(0, 8) + '…' : txt}`;
+  const cw = c.offsetWidth, vw = document.documentElement.clientWidth;
+  // telefonda sistemin kopyala/paylaş menüsü seçimin üstünde çıkar: çip altta durur
+  c.style.left = Math.max(8, Math.min(r.left + r.width / 2 - cw / 2, vw - cw - 8)) + window.scrollX + 'px';
+  c.style.top = r.bottom + window.scrollY + 10 + 'px';
+}
+document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(selChip, 250); });
+window.addEventListener('hashchange', () => { const c = document.getElementById('selchip'); if (c) c.remove(); });
 
 document.addEventListener('click', e => { const t = document.getElementById('wtip'); if (t && !t.contains(e.target)) closeTip(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });

@@ -32,7 +32,7 @@ function pickHtml() {
     return `<button type="button" class="pav-ch ${on ? 'on' : ''} ${ok ? '' : 'lock'}" ${ok ? `data-${key}="${x[0]}"` : 'disabled'} role="radio" aria-checked="${on}" title="${esc(h)}">${show(x)}<span>${ok ? esc(T(x[2], x[3])) : '🔒 ' + esc(h)}</span></button>`;
   }).join('')}</div>`;
   return `<div class="pav-prev">${A.avatarHtml('big')}<div><b>${T('Avatarını düzenle', 'Edit your avatar')}</b><p class="sm muted">${T('Karakterini seç, çerçeve ve rozetle süsle.', 'Pick a character and decorate it with a frame and badge.')}</p></div></div>
-    ${A.CHARS ? `<b>${T("Kitsune'nin Yolu karakterleri", "Characters of Kitsune's Path")}</b><p class="sm muted">${T('Hikâyede tanıştığın karakterler, bölümlerini okudukça açılır.', 'Characters unlock as you read their chapters.')}</p>${cgrid(story)}
+    ${A.CHARS ? `<b>${T("Kitsune'nin Yolu karakterleri", "Characters from The Way of the Kitsune")}</b><p class="sm muted">${T('Hikâyede tanıştığın karakterler, bölümlerini okudukça açılır.', 'Characters unlock as you read their chapters.')}</p>${cgrid(story)}
     ${extra.length ? `<b>${T('Yolculuk arkadaşları', 'Travel companions')}</b><p class="sm muted">${T('Seri ve seviye hedeflerinle açılır; bir kez açılan kalır.', 'Unlock with streak and level goals; once unlocked they stay.')}</p>${cgrid(extra)}` : ''}` : ''}
     <b>${T('Çerçeve', 'Frame')}</b>${chips(A.AV_FRAMES || [], 'avf', p.avf, x => `<i class="pav-dot" style="--fr:${x[1] || 'transparent'}"></i>`)}
     <b>${T('Rozet', 'Badge')}</b>${chips(A.AV_BADGES || [], 'avb', p.avb, x => `<i class="pav-emo" aria-hidden="true">${x[1] || '∅'}</i>`)}
