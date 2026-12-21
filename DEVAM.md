@@ -24,6 +24,20 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - `node --test tests/*.test.mjs` 50/50, `node tests/smoke.mjs` geçti (JS hatası yok, 2 ekran boyutu × 14 sayfa).
 - Açık kalanlar: emir'in E/F (şamisen/kağıt yelpaze) arasında kendi seçimi henüz yok — şamisen varsayılan olarak
   kullanıldı, isterse değiştirilir. iOS yok (uygulama yalnız web+Android).
+- 21 Aralık 13:xx güncelleme: emir ilk başarım sesini "kulak tırmalayıcı" buldu. 3 yeni aday üretildi (parlak
+  sıçramalı çan ×4 varyant, temple bell+power-up, ksilofon/marimba fanfarı); emir marimba fanfarını seçti.
+  `audio/sfx/achieve.mp3` o sesle değiştirildi, sw.js CACHE tekrar bumplandı (aynı dosya adı farklı içerik).
+
+## 21 Aralık: JLPT seviye uygunluğu kontrolü (N5/N4/N3) — bulgu raporu, emir kararı bekleniyor
+- emir'in yeni standing kuralı: her Japonca denetiminde doğruluk/çeviri yanında JLPT seviye uygunluğu da
+  kontrol edilecek. N5/N4/N3'e geriye dönük kontrol yapıldı (sadece dilbilgisi; kelime listeleri bu turda
+  kontrol edilmedi — tokenizer/kuromoji kurulu değil, kapsam dışı bırakıldı).
+  Rapor: docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md.
+- Bulgu: N5'in son dersleri (9.3, 10.1, 10.3, 11.3) ve N4'ün bazı konuları (özellikle 尊敬語/謙譲語,
+  使役受身形, らしい, まま, ところだ ailesi) yaygın kaynaklarda farklı seviyeye (çoğunlukla bir seviye
+  yukarı) sayılıyor. Resmi 2010-sonrası liste yok, bu yüzden "kesin hata" değil, emir'in kararına bırakıldı:
+  olduğu gibi bırak mı, yoksa dersleri seviyeler arası taşıyacak ayrı bir PR mi planlansın.
+- N2/N1 denetimi emir'in onayı gelene kadar başlamayacak (kota nedeniyle duraklatıldı).
 
 ## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
 - N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
