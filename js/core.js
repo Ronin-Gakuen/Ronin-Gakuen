@@ -12,9 +12,9 @@ const RT_FULL = [['bugun', 'today'], ['yol', 'journey'], ['dersler', 'lessons'],
   ['gelistirici', 'developer'], ['sifre-yenile', 'reset-password'], ['seviyeler', 'levels'], ['seviye-tespit-sonuc', 'placement-result'],
   ['seviye-tespit', 'placement'], ['kana-tespit', 'kana-test'], ['tespit', 'kana-check'], ['kanji-okuma', 'kanji-readings'],
   ['hata-bildir', 'bug-report'], ['bildir', 'report'], ['n5-kelime', 'n5-vocab'], ['n5-okuma', 'n5-reading'], ['n5-dinleme', 'n5-listening'],
-  ['zayif', 'weak-spots'], ['desteler', 'decks']];
+  ['zayif', 'weak-spots'], ['desteler', 'decks'], ['sozluk', 'dictionary']];
 const RT_PRE = [['ders-', 'lesson-'], ['okux-x', 'reading-x'], ['okuma-', 'reading-'], ['dinleme-', 'listening-'], ['hafta-', 'week-'],
-  ['sosyal-', 'social-'], ['hikaye-', 'story-'], ['radikal-', 'radical-'], ['yaz-', 'write-']];
+  ['sosyal-', 'social-'], ['hikaye-', 'story-'], ['radikal-', 'radical-'], ['yaz-', 'write-'], ['sozluk-', 'dictionary-']];
 const RT_LV = [['ders', 'lesson'], ['kelime', 'vocab'], ['dinle', 'listening'], ['oku', 'reading'], ['sinav', 'exam'], ['bugun', 'today']];
 // d = 0: Türkçe → İngilizce, d = 1: İngilizce → Türkçe. '#' ile ya da '#' olmadan verilebilir; tanınmayan adres aynen döner.
 const rtConv = (h, d) => {

@@ -83,6 +83,15 @@ Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Yolculuk: `js/path.js` harita şeridi seçili seviyenin durağına kayar (N5 köy → N1 kale), "buradasın" rozeti.
 - `A.konArt(mood,size)` (`js/mascot.js`): Bugün odağı, gün sonu kartı, başarım penceresinde boyalı kırmızı kimonolu Kon; < 48 px'te SVG kalır.
 - Discord çıkartma/emoji paketi proje dosyalarında (`discord-kon-paketi/`), depoda değil.
+## 20 Aralık: Sözlük her yerden, derslerde dokun-öğren (claude/project-thread-xfr5gx)
+- Yeni sayfa `#dictionary` (iç ad `sozluk`, `#dictionary-<sözcük>` doğrudan arar): `js/perks.js` V.sozluk. Önce uygulamanın N5–N1 kelime/kanji
+  kartları, sonra genel sözlük (JMdict, data/dict, ilk açılışta ~4 MB). Japonca, kana, romaji, Türkçe, İngilizce; çekimli biçim (食べました → 食べる,
+  `A.lookupWord`). TR arayüzde İngilizce arama, sözlükte eşleşen uygulama kartını gösterir (eat → 食べる). Son 8 arama `localStorage rg-dict-recent`.
+- Açılış yolları: üst çubukta 🔎 (`#dictbtn`, telefonda yalnız simge; ≤440 px aralıklar küçüldü, ≤374 px yalnız mühür), menü Öğren → Sözlük,
+  sözcük baloncuğunda "Sözlükte aç" (`A.openDict`), metin seçince çıkan "Sözlükte ara" çipi (`#selchip`, sınav/alıştırma oturumlarında yok).
+- Sözcük baloncuğu artık konu anlatım derslerinde de (N5 `#lesson-…`, N4–N1 `#lv-nX-lesson-…`): `js/readx.js` lessonTips, #view'i izler.
+  Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
+- Yalnız web; yeni Android sürümü gerekmez.
 
 ## 18 Aralık: ödüllü reklam sonrası takılma düzeltildi (claude/project-thread-nrw1hf)
 - Otomatik hata (Android, #today, 18 Ara 16:57): `TypeError: h.then is not a function` → `js/ads.js` ödüllü reklam `finish`.
