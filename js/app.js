@@ -299,8 +299,13 @@ V.okumaders = {
       bindRead(sec.querySelector('.rqwrap'), { q: t.q }, `${R.id}:${i}`);
     });
     A.bindTrans($('#view'), A._tasks, (key, r) => { const [, i, k] = key.split(':'); st.tr[`${i}:${k}`] = Math.round(r.score * 100); check(); });
-    // metindeki kanjili sözcüğe dokununca anlam baloncuğu (sözlükçe metni: "kelime: anlam · …")
-    if (A.bindWordTips) $$('.rtext').forEach((sec, i) => A.bindWordTips(sec, String(R.texts[i].gl || '').split(/\s*·\s*/).map(x => x.split(/:\s*/)).filter(x => x.length > 1).map(([w, m]) => [w.trim(), '', m.trim()])));
+    // metindeki kanjili sözcüğe dokununca anlam baloncuğu: sözlükçe metni (data/n5-reading.js "gl" alanı) yalnız Türkçedir;
+    // İngilizce arayüzde önce uygulamanın iki dilli kelime dizinini (A.lookupWord) dene, bulunamazsa Türkçe metne düş
+    if (A.bindWordTips) $$('.rtext').forEach((sec, i) => A.bindWordTips(sec, String(R.texts[i].gl || '').split(/\s*·\s*/).map(x => x.split(/:\s*/)).filter(x => x.length > 1).map(([w, m]) => {
+      w = w.trim(); m = m.trim();
+      if (A.isEn && A.isEn() && A.lookupWord) { const hit = A.lookupWord(w, '', '', []); if (hit && !hit.none && hit.m) m = hit.m; }
+      return [w, '', m];
+    })));
   }
 };
 

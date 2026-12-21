@@ -70,9 +70,11 @@ const OK = {
       const L = $('#ok-lv').value, pool = JD.onkun.filter(x => upTo(L).includes(x.lv));
       const byT = t => shuffle(pool.filter(x => x.t === t));
       const pick = shuffle([...byT('on').slice(0, 6), ...byT('kun').slice(0, 6), ...byT('mix').slice(0, 3)]);
-      const LAB = { on: "On'yomi (Çince kökenli)", kun: "Kun'yomi (öz Japonca)", mix: 'Karışık (on + kun)' };
+      const LAB = { on: T("On'yomi (Çince kökenli)", "On'yomi (Chinese-derived)"), kun: T("Kun'yomi (öz Japonca)", "Kun'yomi (native Japanese)"), mix: T('Karışık (on + kun)', 'Mixed (on + kun)') };
+      // data/onkun.js'de yalnız Türkçe anlam (x.tr) var; İngilizce arayüzde önce uygulamanın iki dilli kelime dizinini dene, bulunamazsa Türkçe metne düş
+      const wordMean = x => { if (A.isEn && A.isEn() && A.lookupWord) { const hit = A.lookupWord(x.w, x.r, '', []); if (hit && !hit.none && hit.m) return hit.m; } return x.tr || ''; };
       const qs = pick.map(x => ({ id: null, area: 'k', glyph: esc(x.w), cls: x.w.length > 3 ? 'long' : 'mid', prompt: T('Bu kelime hangi okunuşla okunur?', 'Which reading type?'), opts: [LAB.on, LAB.kun, LAB.mix], ans: LAB[x.t], say: x.r, sayAfter: true,
-        after: `<div class="jp" style="font-size:24px">${A.fmt(`{${x.w}|${x.r}}`)}</div><div class="muted">${esc(x.tr || '')}</div><div class="segs">${x.seg.map(([c, r, t]) => `<span class="seg ${t}"><b class="jp">${esc(c)}</b> <span class="jp">${esc(r)}</span> <small>${t === 'on' ? 'on' : 'kun'}</small></span>`).join(' + ')}${x.ok ? ` + <span class="seg"><span class="jp">${esc(x.ok)}</span> <small>okurigana</small></span>` : ''}</div>` }));
+        after: `<div class="jp" style="font-size:24px">${A.fmt(`{${x.w}|${x.r}}`)}</div><div class="muted">${esc(wordMean(x))}</div><div class="segs">${x.seg.map(([c, r, t]) => `<span class="seg ${t}"><b class="jp">${esc(c)}</b> <span class="jp">${esc(r)}</span> <small>${t === 'on' ? 'on' : 'kun'}</small></span>`).join(' + ')}${x.ok ? ` + <span class="seg"><span class="jp">${esc(x.ok)}</span> <small>okurigana</small></span>` : ''}</div>` }));
       A.startSession(qs, { title: T('On / kun alıştırması', 'On/kun practice'), back: '#kanji-readings', srs: false });
     };
   }
