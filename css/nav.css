@@ -139,6 +139,15 @@ html.rg-newnav nav#nav{display:none!important}
   body.pg-sess .rgfb-foot,body.authscreen .rgfb-foot,body.djon .rgfb-foot{display:none}
 }
 .rgfb-foot button:focus-visible,.fb-k input:focus-visible+span{outline:3px solid var(--indigo,#3b4cca);outline-offset:2px}
+/* soru, alıştırma ve sözlük kaydının sağ altındaki küçük "hata bildir" simgesi */
+.rgfb-host{position:relative}
+.rgfb-i{position:absolute;right:4px;bottom:4px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mute);cursor:pointer;opacity:.8}
+.rgfb-i:hover{opacity:1;color:var(--ink)}
+.rgfb-i:focus-visible{outline:3px solid var(--indigo,#3b4cca);outline-offset:2px;opacity:1}
+.card.trans.rgfb-host,.rq.rgfb-host{padding-bottom:36px}
+#dk-res li.rgfb-host,td.rgfb-host{padding-right:38px}
+li.wc.rgfb-host{padding-bottom:30px}
+body.rp-picking .rgfb-i{pointer-events:none}
 .fb-form{display:flex;flex-direction:column;gap:8px}
 .fb-h{margin:0 32px 0 0}
 .fb-src{margin:0}
