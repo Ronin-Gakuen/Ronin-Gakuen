@@ -226,6 +226,16 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   21 Ara 09:20: main'e giren başka bir PR (#82 kombine, #76 bilinen hatalar) yüzünden PR 78 iki kez main ile birleştirildi
   (`sw.js` STALE_AUDIO iki taraftan gelen anahtarların birleşimi; ilk birleştirmede bir satır yanlışlıkla silinip sw.js syntax
   hatası oluşmuştu, hemen fark edilip düzeltildi, commit `53fcdf22`).
+- 21 Aralık, parça 8-11: N5 ders cümlelerinin tamamı (1.329/1.329) en az bir kez üretildi, PR 78'de. Ayrıca `eltools/regen-tail.json`
+  biriken "sonu kesik" listesinin tamamı (67 madde, dedupe edilmiş hali) "…。" eklenerek yeniden üretildi (RS00-RS03, commit
+  `2bacbb4c` + `1422e632`); 49'u düzeldi, 18'i "…。" eklemesine rağmen hâlâ sonu kesik çıkıyor (v3'ün kısa/soru cümlelerinde
+  tekrarlayan bir sınır gibi görünüyor — 「かえります」?, 「だから」?, 「まっすぐ」?, あしたくる？, こんばんは, ろっぴゃく,
+  エヌいちと エヌにの あいだ, vb.); bunlar mevcut en iyi hal olduğu için tutuldu, daha fazla deneme yapılmadı.
+  Bu parçalarda da PR 78 main ile birkaç kez daha çakıştı (main'e çok sayıda başka PR giriyor); her seferinde main birleştirilip
+  `sw.js` CACHE/STALE_AUDIO çakışması çözüldü, testler (53/53) doğrulandı. Sıradaki: N5 okuma, dinleme (erkek ses Tabata
+  `yOFvKyNPC53Rtmf3k3nI`, yuva 11), deneme sınavı, kelime örnekleri, kanji; sonra kredi kalırsa N4 → N1 (emir: tüm krediyi
+  gerekli seslere harca). Yalnızca sesi gerçekten çalınan yerler güncellenir, sesi hiç kullanılmayan kanji/radikal metinlerine
+  dokunulmaz.
 
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
