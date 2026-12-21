@@ -129,8 +129,8 @@ const R = {
   sosyal: K => (K.some(n => is(n, '.hero, .pg-skip')) ? null : { cls: 'pg-social', k: T('仲間 · Arkadaşlar', '仲間 · Friends'), lead: T('Arkadaşlarınla birlikte çalış, serilerinizi ve sıralamayı gör.', 'Study with friends and see your streaks and the leaderboard.'), head: [pick(K, 'h2')], tail: [pick(K, '.cm-card')] }),
   // PREMIUM: avantajlar solda, abonelik kutusu yanda.
   premium: K => {
-    const h2 = pick(K, 'h2'), p = K[0] && is(K[0], 'p') ? take(K, K[0]) : null, last = K.slice().reverse().find(n => is(n, 'p.muted'));
-    return { cls: 'pg-prem', k: 'プレミアム · Premium', head: [h2, p], side: [pick(K, '#pm-box'), last ? take(K, last) : null] };
+    const h2 = pick(K, 'h2'), p = K[0] && is(K[0], 'p') ? take(K, K[0]) : null, promo = pick(K, '#pm-promo'), last = K.slice().reverse().find(n => is(n, 'p.muted'));
+    return { cls: 'pg-prem', k: 'プレミアム · Premium', head: [h2, p, promo], side: [pick(K, '#pm-box'), last ? take(K, last) : null] };
   },
   // SINAV GİRİŞ EKRANLARI ve DERS İÇİ OKUMA/DİNLEME: odaklı, dar okuma sütunu.
   hafta: K => ({ cls: 'pg-focus pg-examstart', k: '試験 · ' + T('Haftalık sınav', 'Weekly exam'), head: [pick(K, '.crumbs'), pick(K, 'h2'), K[0] && is(K[0], 'p') ? take(K, K[0]) : null] }),
