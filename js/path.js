@@ -200,6 +200,9 @@ V.yol = {
      <p class="muted sm">${T('Kanji ve kelime talimleri, seviyenin en sık kullanılan kanjilerinden ve onları içeren kelimelerden seçilir; seviyenin tam listeleri Kanji ve Kelime sayfalarındadır.', 'Kanji and word drills use the most frequent kanji of the level and words containing them; the full lists are on the Kanji and Words pages.')}</p>`;
   },
   bind() {
+    // Keşif oranı: #journey'e ilk kez gelince işaretlenir (nav rozetini kapatır) ve bir kez sayaç olayı gönderilir.
+    if (!A.S.jSeen) { A.S.jSeen = today(); A.save(); }
+    try { A.metric && A.metric('journey'); } catch (e) { }
     try { sessionStorage.removeItem('rgPath'); } catch (e) { }
     const re = () => { $('#psecs').innerHTML = secOne(); wire(); };
     const pk = document.querySelector('[data-pick]'); if (pk) pk.onclick = () => A.openLevelPicker && A.openLevelPicker();

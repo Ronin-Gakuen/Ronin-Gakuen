@@ -257,7 +257,8 @@
     ['step1', T('İlk adım (あ satırı)', 'First step (あ row)')], ['les1', T('Ders 1.1 geçti', 'Passed lesson 1.1')], ['study', T('Çalıştı', 'Studied')],
     ['ret1', T('Ertesi gün döndü', 'Back next day')], ['ret7', T('7. gün döndü', 'Back day 7–13')], ['ret30', T('30. gün döndü', 'Back day 30–59')],
     ['mock', T('Deneme bitirdi', 'Finished mock')], ['signup', T('Hesap açtı/girdi (ilk kez)', 'Signed in (first time)')], ['remind', T('Hatırlatma açtı', 'Turned on reminders')],
-    ['notif', T('Bildirimden açtı', 'Opened from notification')], ['rate_ask', T('Puan isteği', 'Rating prompt')], ['share', T('Paylaştı', 'Shared')]];
+    ['notif', T('Bildirimden açtı', 'Opened from notification')], ['rate_ask', T('Puan isteği', 'Rating prompt')], ['share', T('Paylaştı', 'Shared')],
+    ['journey', T('Yolculuğu açtı (ilk kez)', 'Opened Journey (first time)')]];
   async function usageTab(pane, force) {
     pane.innerHTML = `<p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p>`;
     const u = A.account && A.account.user;
@@ -286,7 +287,7 @@
      <details><summary><h4 style="display:inline">${T('📋 Ayrıntılı günlük veri', '📋 Detailed daily data')}</h4></summary>
       <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
       <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
-       ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
+       ${['new', 'tour', 'step1', 'les1', 'journey', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
       <p class="muted sm">${T('Oranlar kaba: son günlerde gelenlerin "geri gelme" günü henüz gelmemiş olabilir.', 'Rough ratios: the most recent newcomers may not have reached their return day yet.')}</p>
       ${sourcesHtml(d)}
       <h4>${T('Gün gün', 'Day by day')}</h4>
