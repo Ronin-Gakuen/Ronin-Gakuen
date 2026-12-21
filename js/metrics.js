@@ -11,7 +11,7 @@
   'use strict';
   const A = window.APP; if (!A) return;
   const KEY = 'rg-m', FIRST = 'rg-m-first';
-  const ONCE = ['new', 'ret1', 'ret7', 'ret30', 'tour', 'step1', 'les1', 'signup']; // ömür boyu bir kez
+  const ONCE = ['new', 'ret1', 'ret7', 'ret30', 'tour', 'step1', 'les1', 'signup', 'journey']; // ömür boyu bir kez
   const utcDay = t => new Date(t).toISOString().slice(0, 10);
   const off = () => !!(A.S && A.S.settings && A.S.settings.noStats);
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };

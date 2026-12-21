@@ -33,6 +33,11 @@ const P = {
   fb: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'
 };
 const ic = k => `<svg class="rg-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</svg>`;
+// Yolculuk ilk haftada gizli kalıyordu (emir, 21 Ara): kayıttan sonraki 7 gün, #journey hiç açılmadıysa
+// menüdeki simgesinde küçük bir "yeni" rozeti çıkar; A.S.jSeen yazılınca (js/path.js) kalıcı olarak söner.
+const jNew = () => { try { if (!A.S || A.S.jSeen) return false; const t = Date.parse(A.S.created || ''); return !isNaN(t) && (Date.now() - t) / 864e5 <= 7; } catch (e) { return false; } };
+const icw = k => `<span class="rg-icw">${ic(k)}${k === 'yol' && jNew() ? '<i class="rg-dot" aria-hidden="true"></i>' : ''}</span>`;
+const label = (id, t) => esc(t) + (id === 'yol' && jNew() ? `<span class="sr-only"> (${T('yeni', 'new')})</span>` : '');
 
 // ---- yapı ----
 // Unvanlar (#titles) ve Sıralama (#leaderboard) sayfaları ayrı bir güncellemeyle (js/titles.js, js/league.js) gelir;
@@ -87,7 +92,7 @@ function sideHtml() {
   const grp = g => {
     const on = w.g === g.id, open = on && g.kids;
     const kids = g.kids ? `<ul class="rg-kids" id="rgk-${g.id}" ${open ? '' : 'hidden'}>${g.kids.map(([k, href, t]) => `<li><a href="${href}" data-k="${k}" class="${on && w.k === k ? 'on' : ''}" ${on && w.k === k ? 'aria-current="page"' : ''}>${esc(t)}</a></li>`).join('')}</ul>` : '';
-    return `<li class="rg-g ${on ? 'on' : ''}" data-g="${g.id}"><div class="rg-row"><a class="rg-a" href="${g.href}" data-g="${g.id}" ${on && (!g.kids || w.k === g.kids[0][0]) ? 'aria-current="page"' : ''} title="${esc(g.t)}">${ic(g.id)}<span class="nl">${esc(g.t)}</span></a>${g.kids ? `<button type="button" class="rg-x" aria-expanded="${open ? 'true' : 'false'}" aria-controls="rgk-${g.id}" aria-label="${esc(T(g.t + ' alt sayfaları', g.t + ' pages'))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}</div>${kids}</li>`;
+    return `<li class="rg-g ${on ? 'on' : ''}" data-g="${g.id}"><div class="rg-row"><a class="rg-a" href="${g.href}" data-g="${g.id}" ${on && (!g.kids || w.k === g.kids[0][0]) ? 'aria-current="page"' : ''} title="${esc(g.t)}">${icw(g.id)}<span class="nl">${label(g.id, g.t)}</span></a>${g.kids ? `<button type="button" class="rg-x" aria-expanded="${open ? 'true' : 'false'}" aria-controls="rgk-${g.id}" aria-label="${esc(T(g.t + ' alt sayfaları', g.t + ' pages'))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}</div>${kids}</li>`;
   };
   return `<ul class="rg-list">${G().map(grp).join('')}</ul>
    <ul class="rg-list rg-foot">${EXTRA().map(([k, href, t]) => `<li class="rg-g ${w.k === k ? 'on' : ''}"><div class="rg-row"><a class="rg-a" href="${href}" title="${esc(t)}" ${w.k === k ? 'aria-current="page"' : ''}>${ic(k)}<span class="nl">${esc(t)}</span></a></div></li>`).join('')}
@@ -96,7 +101,7 @@ function sideHtml() {
 }
 function barHtml() {
   const w = where(), g = G(), pick = ['bugun', 'yol', 'ogren', 'sinav'];
-  const item = x => `<a href="${x.href}" class="rg-b ${w.g === x.id ? 'on' : ''}" ${w.g === x.id ? 'aria-current="page"' : ''}>${ic(x.id)}<span>${esc(x.t)}</span></a>`;
+  const item = x => `<a href="${x.href}" class="rg-b ${w.g === x.id ? 'on' : ''}" ${w.g === x.id ? 'aria-current="page"' : ''}>${icw(x.id)}<span>${label(x.id, x.t)}</span></a>`;
   const moreOn = !pick.includes(w.g) && w.g !== '';
   return pick.map(id => item(g.find(x => x.id === id))).join('') + `<button type="button" class="rg-b ${moreOn ? 'on' : ''}" id="rg-more" aria-haspopup="dialog" aria-expanded="false">${ic('more')}<span>${esc(T('Daha fazla', 'More'))}</span></button>`;
 }
