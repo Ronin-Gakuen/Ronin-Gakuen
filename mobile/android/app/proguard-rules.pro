@@ -24,3 +24,38 @@
 -keep @com.getcapacitor.annotation.CapacitorPlugin public class * { *; }
 -keep class com.getcapacitor.** { *; }
 -keep class app.roningakuen.twa.** { *; }
+
+# WebView JS köprüsü: @JavascriptInterface metodları adlarıyla JS'ten çağrılır
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# AndroidX Startup: bileşenler AndroidManifest meta-data'sındaki sınıf adıyla yansımayla kurulur
+# (2.0.0'da R8 bunu kırıp açılışta çökmeye sebep olmuştu — WorkManager/Room da bu yolla kurulur)
+-keep class androidx.startup.** { *; }
+-keep class * extends androidx.startup.Initializer { <init>(); }
+
+# WorkManager: Worker/ListenableWorker alt sınıfları Context+WorkerParameters ile adlarıyla oluşturulur
+-keep class androidx.work.** { *; }
+-keep public class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# Room: üretilen *_Impl sınıfları adlarıyla bulunur
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class * { *; }
+-dontwarn androidx.room.**
+
+# Google Play Core (uygulama içi güncelleme/değerlendirme) ve Mobile Ads (AdMob)
+-keep class com.google.android.play.core.** { *; }
+-keep class com.google.android.gms.ads.** { *; }
+-dontwarn com.google.android.play.core.**
+-dontwarn com.google.android.gms.ads.**
+
+# Firebase (google-services.json yalnız yayın derlemesinde CI secret'ından eklenir)
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
+-dontwarn org.jetbrains.annotations.**

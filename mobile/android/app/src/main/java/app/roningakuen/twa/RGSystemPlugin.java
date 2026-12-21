@@ -1,7 +1,6 @@
 package app.roningakuen.twa;
 
 import android.graphics.Color;
-import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
@@ -38,11 +37,9 @@ public class RGSystemPlugin extends Plugin {
             if (getBridge() != null && getBridge().getWebView() != null) {
                 getBridge().getWebView().setBackgroundColor(color);
             }
-            if (Build.VERSION.SDK_INT < 35) {
-                // Android 14 ve öncesi: çubuk renkleri doğrudan verilir (15+ her zaman kenardan kenara, zemin görünür)
-                window.setStatusBarColor(Color.TRANSPARENT);
-                window.setNavigationBarColor(Color.TRANSPARENT);
-            }
+            // Window.setStatusBarColor/setNavigationBarColor Android 15'te kullanımdan kaldırıldı ve
+            // no-op oldu; MainActivity'de EdgeToEdge.enable() zaten tüm sürümlerde çubukları şeffaf yapıyor,
+            // zemin rengi yukarıdaki decor.setBackgroundColor ile görünüyor.
             WindowInsetsControllerCompat c = WindowCompat.getInsetsController(window, decor);
             c.setAppearanceLightStatusBars(!dark);
             c.setAppearanceLightNavigationBars(!dark);
