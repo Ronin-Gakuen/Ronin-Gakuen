@@ -20,13 +20,25 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - emir'in onayı bekleniyor (PR, main'e alınmadı). Ayrıca düşünüldü ama uygulanmadı: "seviyeyi indir" gibi açık bir
   çevrimdışı düğmesi — zaten tüm N5 ve açık seviyeler önbellekte olduğundan ayrı bir özelliğe gerek görülmedi.
 
+## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
+- emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
+  bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
+  `js/premium.js` (ödeme ekranında otomatik yenileme açıklaması), `privacy.html` (toplamadığımız veriler + şifre
+  Firebase scrypt hash açıklaması, her iki dilde), `js/settings.js` ve `js/account.js` (gizlilik bağlantısı etiketi
+  "Aydınlatma metni ve gizlilik"/"Privacy notice" olarak değişti), `sitemap.xml` (privacy.html lastmod), `worker/index.js`
+  (hesap e-postalarına "pazarlama e-postası göndermeyiz" alt yazısı, contact.html'e link OLMADAN), `sw.js` (CACHE
+  bump, FILES değişmedi).
+  **Bilerek dışarıda bırakıldı**: `contact.html` (künye + adres + şikâyet süreci), `js/profile.js` ("Bu kullanıcıyı
+  bildir" düğmesi), `js/feedback.js` ve `worker/feedback.js` (şikâyet geri bildirim türü), `terms.html` §3 şikâyet
+  cümlesi. Bunlar PR 73'te (claude/project-thread-yinnwd, hâlâ açık) duruyor; emir "bir gün hatırlat" dedi, acil değil.
+- `node --test tests/*.test.mjs` bu dalda da çalıştırılacak, sonra push + yeni PR.
+
 ## 21 Aralık: N1 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı (N5→N1 serisi tamamlandı)
 - N2'nin ardından N1 (10 ünite, 28 dilbilgisi dersi, 11 dinleme, 1 okuma, 2699 kelime, 3541 EN geçersiz
   kılma) denetlendi — doğruluk + JLPT seviye uygunluğu birlikte. Rapor: docs/denetim/n1-soru-denetimi-2026-12-21.md.
   Sıfır hata — kod/veri değişikliği yok.
 - Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
   seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
-
 ## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
 - emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
   1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
