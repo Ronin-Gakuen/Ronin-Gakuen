@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget'taki "Devam et" düğmesi: hanko kırmızısı (koyu tema rg-red) -->
+<!-- Widget'taki "Devam et" düğmesi: hanko kırmızısı (css rg-red-fill, her iki temada da aynı) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#E0533D" />
+    <solid android:color="@color/rg_w_btn_bg" />
     <corners android:radius="999dp" />
 </shape>
