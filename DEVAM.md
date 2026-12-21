@@ -2,6 +2,13 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: N1 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı (N5→N1 serisi tamamlandı)
+- N2'nin ardından N1 (10 ünite, 28 dilbilgisi dersi, 11 dinleme, 1 okuma, 2699 kelime, 3541 EN geçersiz
+  kılma) denetlendi — doğruluk + JLPT seviye uygunluğu birlikte. Rapor: docs/denetim/n1-soru-denetimi-2026-12-21.md.
+  Sıfır hata — kod/veri değişikliği yok.
+- Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
+  seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
+
 ## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
 - N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
   Rapor: docs/denetim/n3-soru-denetimi-2026-12-21.md. Bu hafta kod değişikliği gerekmedi — içerik sağlam.
