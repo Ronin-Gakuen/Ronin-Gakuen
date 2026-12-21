@@ -118,7 +118,7 @@ V.ders = {
     <nav class="toc">${['Konu', 'Kelimeler', 'Kanji', 'Örnekler', 'Okuma', 'Çeviri', 'Mini sınav'].map((t, k) => `<a href="#lesson-${L.id.replace('.', '-')}-s${k + 1}">${k + 1}. ${t}</a>`).join('')}</nav>
     ${L.id === '1.1' && !st.pass ? firstStepsHtml(L, st) : ''}
     <div class="card fill"><b>Bu dersin sonunda:</b><ul>${L.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
-    <section id="s1"><h3>1. Konu anlatımı</h3>${L.sec.map(s => `<div class="lsec"><h4>${esc(s.h)}</h4><p>${A.fmt(s.t)}</p>${s.tb ? `<div class="scroll"><table class="jtable">${s.tb.map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th>${A.fmt(c)}</th>` : `<td>${A.fmt(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div>`).join('')}
+    <section id="s1"><h3>1. Konu anlatımı</h3>${L.sec.map(s => `<div class="lsec"><h4>${esc(s.h)}</h4>${A.foldHtml(A.fmt(s.t))}${s.tb ? `<div class="scroll"><table class="jtable">${s.tb.map((r, ri) => `<tr>${r.map(c => ri === 0 ? `<th>${A.fmt(c)}</th>` : `<td>${A.fmt(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div>`).join('')}
      ${L.drill ? `<div class="row"><a class="btn ind" href="#kana">Kana pratiğine git</a></div>` : ''}</section>
     <section id="s2"><h3>2. Yeni kelimeler (${words.length})</h3>
      <div class="row"><button class="btn pri" id="l-voc">Bu kelimeleri çalış</button></div>
@@ -299,8 +299,13 @@ V.okumaders = {
       bindRead(sec.querySelector('.rqwrap'), { q: t.q }, `${R.id}:${i}`);
     });
     A.bindTrans($('#view'), A._tasks, (key, r) => { const [, i, k] = key.split(':'); st.tr[`${i}:${k}`] = Math.round(r.score * 100); check(); });
-    // metindeki kanjili sözcüğe dokununca anlam baloncuğu (sözlükçe metni: "kelime: anlam · …")
-    if (A.bindWordTips) $$('.rtext').forEach((sec, i) => A.bindWordTips(sec, String(R.texts[i].gl || '').split(/\s*·\s*/).map(x => x.split(/:\s*/)).filter(x => x.length > 1).map(([w, m]) => [w.trim(), '', m.trim()])));
+    // metindeki kanjili sözcüğe dokununca anlam baloncuğu: sözlükçe metni (data/n5-reading.js "gl" alanı) yalnız Türkçedir;
+    // İngilizce arayüzde önce uygulamanın iki dilli kelime dizinini (A.lookupWord) dene, bulunamazsa Türkçe metne düş
+    if (A.bindWordTips) $$('.rtext').forEach((sec, i) => A.bindWordTips(sec, String(R.texts[i].gl || '').split(/\s*·\s*/).map(x => x.split(/:\s*/)).filter(x => x.length > 1).map(([w, m]) => {
+      w = w.trim(); m = m.trim();
+      if (A.isEn && A.isEn() && A.lookupWord) { const hit = A.lookupWord(w, '', '', []); if (hit && !hit.none && hit.m) m = hit.m; }
+      return [w, '', m];
+    })));
   }
 };
 

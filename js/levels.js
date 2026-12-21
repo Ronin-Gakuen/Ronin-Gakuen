@@ -137,7 +137,7 @@ views.ders = (L, id) => {
   ${sec(1, esc(l.title), `<p class="muted">${T('Ünite', 'Unit')} ${l.unit} · ${T('tahmini süre', 'est. time')} ~${l.mins} ${T('dk', 'min')}${r ? ` · ${T('en iyi sonuç', 'best')} %${r.p}` : ''}</p>`)}
   ${sec(2, T('Hedef', 'Goal'), `<p>${esc(l.goal || '')}</p>`)}
   ${sec(3, T('Kalıp', 'Pattern'), `<div class="formbox jp">${A.fmt(l.form || '')}</div>`)}
-  ${sec(4, T('Açıklama', 'Explanation'), `<p>${A.fmt(l.exp || '')}</p>`)}
+  ${sec(4, T('Açıklama', 'Explanation'), A.foldHtml(A.fmt(l.exp || '')))}
   ${sec(5, T('Örnek cümleler', 'Examples'), `<ul class="exlist">${exs.map(e => `<li><span class="kind" title="${esc(e.k)}">${KIND[e.k] || '・'}</span><div><div class="jp">${A.fmt(e.jp)}</div><div class="muted sm">${esc(e.tr)} <i>(${esc(e.k)})</i></div></div>${A.sayBtn(e.jp)}</li>`).join('')}</ul>`)}
   ${sec(6, T('Hepsini dinle', 'Listen to all'), A.playerHtml('l-player'))}
   ${sec(7, T('Gölgeleme (shadowing)', 'Shadowing'), `<p class="sm muted">${T('Cümleyi dinle, hemen ardından sesli tekrarla. İstersen kaydedip modelle karşılaştır. Uygulama telaffuz puanı vermez.', 'Listen, repeat aloud, optionally record and compare. No pronunciation score is given.')}</p>${exs.slice(0, 3).map((e, k) => shadowRow(e.jp, 'lx' + k)).join('')}`)}
@@ -405,7 +405,7 @@ views.kanjiDetail = (L, ch) => {
     <p><b>${esc(k.tr || k.en)}</b>${k.trTR === undefined && k.trMissing ? ' <span class="pill">EN</span>' : ''}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
     <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || k.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr>${k.l ? `<tr><th>${T('Ders', 'Lesson')}</th><td><a href="#lesson-${k.l.replace('.', '-')}">${esc(k.l)}</a>${k.lv === 'ek' ? ` <span class="muted sm">${T('(N5 kelimelerinde geçen ek kanji)', '(extra kanji used in N5 words)')}</span>` : ''}</td></tr>` : ''}</table>
-    ${k.mn ? `<p class="sm mn">🧠 ${esc(k.mn)}</p>` : ''}
+    ${k.mn ? `<p class="sm mn" id="mn-plain">🧠 ${esc(k.mn)}</p>${k.mns ? `<p class="sm mn" id="mn-story" style="display:none">📖 ${esc(k.mns)}</p><button class="btn sm" id="mn-toggle">${T('Hikâyeli gör', 'See as a story')}</button>` : ''}` : ''}
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-readings">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>
     <div class="sm">${T('Ustalık', 'Mastery')}: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="kd-unl">${T('Öğrenildi işaretini kaldır', 'Unmark learned')}</button>` : ''}</div></div>
   <div id="kan-here"></div>
@@ -418,6 +418,13 @@ views.kanjiDetailBind = (L, ch) => {
   if (A.fillKanjiParts) A.fillKanjiParts($('#kan-here'), ch);
   const u = $('#kd-unl'); if (u) u.onclick = () => { A.unlearn(['kj:' + ch]); A.toast(T('İşaret kaldırıldı; bu kanji yeniden sorulacak', 'Unmarked')); A.route(); };
   rb.onclick = () => { const s = $('#kd-svg svg'); if (s) s.replaceWith(s.cloneNode(true)); };
+  const mnBtn = $('#mn-toggle');
+  if (mnBtn) mnBtn.onclick = () => {
+    const plain = $('#mn-plain'), story = $('#mn-story'), showStory = story.style.display === 'none';
+    story.style.display = showStory ? '' : 'none';
+    plain.style.display = showStory ? 'none' : '';
+    mnBtn.textContent = showStory ? T('Sade gör', 'See plain') : T('Hikâyeli gör', 'See as a story');
+  };
 };
 
 /* ================= YAZMA ALIŞTIRMASI ================= */

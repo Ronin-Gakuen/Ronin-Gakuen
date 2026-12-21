@@ -38,7 +38,8 @@ export const EVENTS = [
   'rate_ask', // Play puan penceresi istendi
   'share',    // paylaş düğmesine bastı
   'guest',    // o gün hesapsız (misafir) kullandı
-  'acct'      // o gün hesapla giriş yapmış olarak kullandı
+  'acct',     // o gün hesapla giriş yapmış olarak kullandı
+  'journey'   // Yolculuk (#journey) sayfasını ilk kez açtı (keşif oranı, 21 Ara)
 ];
 // Geliş kaynakları (js/metrics.js aynı adları üretir). 'jlpt' = sitedeki /jlpt/ tanıtım sayfalarından (çoğu aramadan) geçip gelen.
 export const SOURCES = ['direct', 'android', 'jlpt', 'google', 'bing', 'yandex', 'duckduckgo', 'yahoo', 'ecosia', 'brave', 'chatgpt',

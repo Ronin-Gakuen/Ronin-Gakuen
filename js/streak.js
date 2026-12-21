@@ -104,6 +104,7 @@ body.rg-adbreak #rg-streak{visibility:hidden}`;
     return `<p class="sm muted">🪙 ${T(`Ryo ile korumak için ${cost} ryo gerekir, sende ${have} var. Ryo; yeni dersleri, okumaları ve sınavları ilk kez bitirince ve günlük hedefte kazanılır.`, `Keeping it with ryo costs ${cost}; you have ${have}. Ryo come from first-time lessons, readings, tests and your daily goal.`)}</p>`;
   }
   function show(day, n, ad) {
+    if (A.sfx) A.sfx('streak');
     const d = document.createElement('div');
     d.id = 'rg-streak';
     d.setAttribute('role', 'dialog');

@@ -33,6 +33,11 @@ const P = {
   fb: '<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'
 };
 const ic = k => `<svg class="rg-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</svg>`;
+// Yolculuk ilk haftada gizli kalıyordu (emir, 21 Ara): kayıttan sonraki 7 gün, #journey hiç açılmadıysa
+// menüdeki simgesinde küçük bir "yeni" rozeti çıkar; A.S.jSeen yazılınca (js/path.js) kalıcı olarak söner.
+const jNew = () => { try { if (!A.S || A.S.jSeen) return false; const t = Date.parse(A.S.created || ''); return !isNaN(t) && (Date.now() - t) / 864e5 <= 7; } catch (e) { return false; } };
+const icw = k => `<span class="rg-icw">${ic(k)}${k === 'yol' && jNew() ? '<i class="rg-dot" aria-hidden="true"></i>' : ''}</span>`;
+const label = (id, t) => esc(t) + (id === 'yol' && jNew() ? `<span class="sr-only"> (${T('yeni', 'new')})</span>` : '');
 
 // ---- yapı ----
 // Unvanlar (#titles) ve Sıralama (#leaderboard) sayfaları ayrı bir güncellemeyle (js/titles.js, js/league.js) gelir;
@@ -42,7 +47,7 @@ const G = () => G0().map(g => g.kids ? Object.assign(g, { kids: g.kids.filter(([
 const G0 = () => [
   { id: 'bugun', href: '#today', t: T('Bugün', 'Today') },
   { id: 'yol', href: '#journey', t: T('Yolculuk', 'Journey'), kids: [['yol', '#journey', T('Öğrenme yolu', 'Learning path')], ['hikaye', '#stories', T("Kitsune'nin Yolu", "The Way of the Kitsune")]] },
-  { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')], ['desteler', '#decks', T('Destelerim', 'My decks')], ['sozluk', '#dictionary', T('Sözlük', 'Dictionary')]] },
+  { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')], ['desteler', '#decks', T('Destelerim', 'My decks')], ['dogal', '#natural', T('Doğal Japonca', 'Natural Japanese')], ['sozluk', '#dictionary', T('Sözlük', 'Dictionary')]] },
   { id: 'sinav', href: '#exams', t: T('Sınavlar', 'Exams'), kids: [['sinavlar', '#exams', T('Sınavlar', 'Exams')], ['deneme', '#mock-exam', T('Deneme sınavı', 'Mock exam')], ['seviye-tespit', '#placement', T('Seviye tespiti', 'Placement')], ['zayif', '#weak-spots', T('Zayıf noktalar', 'Weak spots')]] },
   { id: 'topluluk', href: '#social', t: T('Topluluk', 'Community'), kids: [['sosyal', '#social', T('Arkadaşlar', 'Friends')], ['leaderboard', '#leaderboard', T('Sıralama', 'Leaderboard')], ['community', '#community', 'Discord']] },
   { id: 'profil', href: '#profile', t: T('Profil', 'Profile'), kids: [['profil', '#profile', T('Profil', 'Profile')], ['ilerleme', '#progress', T('İlerleme', 'Progress')], ['titles', '#titles', T('Unvanlar', 'Titles')], ['achievements', '#achievements', T('Başarımlar', 'Achievements')]] },
@@ -69,7 +74,7 @@ function where() {
     [/^learn$/, 'ogren', 'learn'], [/^program/, 'ogren', 'program'], [/^(dersler|ders-)/, 'ogren', 'dersler'],
     [/^(kana|tespit)/, 'ogren', 'kana'], [/^(kanji|radikal|yaz-|n5-kanji)/, 'ogren', 'kanji'], [/^(kelime|n5-kelime)/, 'ogren', 'kelime'],
     [/^(okuma|okux|n5-okuma)/, 'ogren', 'okuma'], [/^(dinleme|n5-dinleme|ses-lab)/, 'ogren', 'dinleme'],
-    [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'], [/^zayif/, 'sinav', 'zayif'], [/^desteler/, 'ogren', 'desteler'], [/^sozluk/, 'ogren', 'sozluk'],
+    [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'], [/^zayif/, 'sinav', 'zayif'], [/^desteler/, 'ogren', 'desteler'], [/^dogal/, 'ogren', 'dogal'], [/^sozluk/, 'ogren', 'sozluk'],
     [/^(sosyal|u-)/, 'topluluk', 'sosyal'], [/^leaderboard/, 'topluluk', 'leaderboard'], [/^community/, 'topluluk', 'community'],
     [/^(profil|hesap|account)$/, 'profil', 'profil'], [/^ilerleme/, 'profil', 'ilerleme'], [/^(titles|ryo)/, 'profil', 'titles'], [/^achievements/, 'profil', 'achievements'],
     [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir'], [/^gelistirici/, 'more', 'dev']
@@ -87,7 +92,7 @@ function sideHtml() {
   const grp = g => {
     const on = w.g === g.id, open = on && g.kids;
     const kids = g.kids ? `<ul class="rg-kids" id="rgk-${g.id}" ${open ? '' : 'hidden'}>${g.kids.map(([k, href, t]) => `<li><a href="${href}" data-k="${k}" class="${on && w.k === k ? 'on' : ''}" ${on && w.k === k ? 'aria-current="page"' : ''}>${esc(t)}</a></li>`).join('')}</ul>` : '';
-    return `<li class="rg-g ${on ? 'on' : ''}" data-g="${g.id}"><div class="rg-row"><a class="rg-a" href="${g.href}" data-g="${g.id}" ${on && (!g.kids || w.k === g.kids[0][0]) ? 'aria-current="page"' : ''} title="${esc(g.t)}">${ic(g.id)}<span class="nl">${esc(g.t)}</span></a>${g.kids ? `<button type="button" class="rg-x" aria-expanded="${open ? 'true' : 'false'}" aria-controls="rgk-${g.id}" aria-label="${esc(T(g.t + ' alt sayfaları', g.t + ' pages'))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}</div>${kids}</li>`;
+    return `<li class="rg-g ${on ? 'on' : ''}" data-g="${g.id}"><div class="rg-row"><a class="rg-a" href="${g.href}" data-g="${g.id}" ${on && (!g.kids || w.k === g.kids[0][0]) ? 'aria-current="page"' : ''} title="${esc(g.t)}">${icw(g.id)}<span class="nl">${label(g.id, g.t)}</span></a>${g.kids ? `<button type="button" class="rg-x" aria-expanded="${open ? 'true' : 'false'}" aria-controls="rgk-${g.id}" aria-label="${esc(T(g.t + ' alt sayfaları', g.t + ' pages'))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}</div>${kids}</li>`;
   };
   return `<ul class="rg-list">${G().map(grp).join('')}</ul>
    <ul class="rg-list rg-foot">${EXTRA().map(([k, href, t]) => `<li class="rg-g ${w.k === k ? 'on' : ''}"><div class="rg-row"><a class="rg-a" href="${href}" title="${esc(t)}" ${w.k === k ? 'aria-current="page"' : ''}>${ic(k)}<span class="nl">${esc(t)}</span></a></div></li>`).join('')}
@@ -96,7 +101,7 @@ function sideHtml() {
 }
 function barHtml() {
   const w = where(), g = G(), pick = ['bugun', 'yol', 'ogren', 'sinav'];
-  const item = x => `<a href="${x.href}" class="rg-b ${w.g === x.id ? 'on' : ''}" ${w.g === x.id ? 'aria-current="page"' : ''}>${ic(x.id)}<span>${esc(x.t)}</span></a>`;
+  const item = x => `<a href="${x.href}" class="rg-b ${w.g === x.id ? 'on' : ''}" ${w.g === x.id ? 'aria-current="page"' : ''}>${icw(x.id)}<span>${label(x.id, x.t)}</span></a>`;
   const moreOn = !pick.includes(w.g) && w.g !== '';
   return pick.map(id => item(g.find(x => x.id === id))).join('') + `<button type="button" class="rg-b ${moreOn ? 'on' : ''}" id="rg-more" aria-haspopup="dialog" aria-expanded="false">${ic('more')}<span>${esc(T('Daha fazla', 'More'))}</span></button>`;
 }
@@ -181,7 +186,9 @@ const TOOLS = () => [
   ['kanji', '#kanji', '字', 'Kanji', T('Çizgi sırası, okunuşlar ve tekrar.', 'Stroke order, readings and review.')],
   ['kelime', '#vocab', '語', T('Kelime', 'Vocabulary'), T('Kartlarla yeni kelime, aralıklı tekrar.', 'New words with cards and spaced review.')],
   ['okuma', '#reading', '読', T('Okuma', 'Reading'), T('Kısa metinler, çeviri ve sorular.', 'Short texts with translation and questions.')],
-  ['dinleme', '#listening', '聴', T('Dinleme', 'Listening'), T('Dikte, anlama ve gölge okuma.', 'Dictation, comprehension and shadowing.')]
+  ['dinleme', '#listening', '聴', T('Dinleme', 'Listening'), T('Dikte, anlama ve gölge okuma.', 'Dictation, comprehension and shadowing.')],
+  ['dogal', '#natural', '生', T('Doğal Japonca', 'Natural Japanese'), T('Sınavdan bağımsız, gerçek kullanımda en sık geçen kelimeler.', 'Exam-independent: the most common words in real-world use.')],
+  ['desteler', '#decks', '束', T('Destelerim', 'My decks'), T('Kendi destelerin ve hazır kütüphaneden kelime/kanji setleri.', 'Your own decks and ready-made word/kanji sets.')]
 ];
 function learnStats(L) {
   const N5 = window.N5 || A.N5;
@@ -192,12 +199,15 @@ function learnStats(L) {
     return {
       program: [dd, total], dersler: [p.lessons.done, p.lessons.total], kana: [A.learned ? A.learned(kana) : 0, kana.length],
       kanji: [p.kanji.done, p.kanji.total], kelime: [p.vocab.done, p.vocab.total],
-      okuma: [R.filter(r => A.readingDone && A.readingDone(r.id)).length, R.length], dinleme: [D.filter(d => A.listenDone && A.listenDone(d.id)).length, D.length]
+      okuma: [R.filter(r => A.readingDone && A.readingDone(r.id)).length, R.length], dinleme: [D.filter(d => A.listenDone && A.listenDone(d.id)).length, D.length],
+      dogal: natStat()
     };
   }
   const q = A.levelProgress && A.levelProgress(L); if (!q) return null;
-  return { dersler: [q.lesDone, q.lesN], kanji: [q.kl, q.kanji], kelime: [q.wl, q.words], okuma: [q.rd, q.rdN], dinleme: [q.ls, q.lsN] };
+  return { dersler: [q.lesDone, q.lesN], kanji: [q.kl, q.kanji], kelime: [q.wl, q.words], okuma: [q.rd, q.rdN], dinleme: [q.ls, q.lsN], dogal: natStat() };
 }
+// Doğal Japonca kutucuğu için seviye çubuğu: bir sonraki NLV eşiğine kalan kelime (js/perks.js)
+function natStat() { try { if (!A.natLevel) return null; const v = A.natLevel(); return [v.n, v.next ? v.next[0] : v.n]; } catch (e) { return null; } }
 V.learn = {
   html() {
     const L = A.activeLevel ? A.activeLevel() : 'N5', st = learnStats(L), due = A.dueIds ? A.dueIds().length : 0;

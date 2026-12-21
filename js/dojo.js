@@ -66,7 +66,10 @@ function wordQ(id, mode, ctx, isNew) {
     return Object.assign(base, { t: 'spell', tag: T('Dinle ve yaz', 'Listen and spell'), prompt: T('Duyduğun kelimeyi hecelerle kur', 'Build the word you hear'), audio: r, tiles: shuffle([...kana, ...pick(pool2, 3)]), ans: kana.join('') });
   }
   // mean (varsayılan): yeni kelimede ipucu anlamı verir
-  return Object.assign(base, { tag: isNew ? T('Yeni kelime', 'New word') : '', prompt: T('Bu kelime ne demek?', 'What does this word mean?'), glyph: `<span class="dj-g jp ${clean(v.w).length > 5 ? 'mid' : ''}" lang="ja">${fmt(ruby(v))}</span>`, audio: isNew ? clean(v.r) : '', hint: isNew ? `${T('Okunuşu', 'Reading')}: <span class="jp" lang="ja">${esc(clean(v.r))}</span>${kanjiChips(v.w)}` : '', opts: mOpts(v.tr, others(id, x => x.tr, 3, ctx)), ans: v.tr });
+  // kanjisiz kelimede yazılış = okunuş olduğundan "Okunuşu: <aynı kelime>" hiçbir şey öğretmez; yalnız kanjili kelimede okunuş ipucu verilir
+  const readHint = hasK(v.w) ? `${T('Okunuşu', 'Reading')}: <span class="jp" lang="ja">${esc(clean(v.r))}</span>` : '';
+  const hint = isNew ? `${readHint}${kanjiChips(v.w)}` || (v.ex ? `${T('Örnek', 'Example')}: <span class="jp" lang="ja">${fmt(v.ex)}</span>` : '') : '';
+  return Object.assign(base, { tag: isNew ? T('Yeni kelime', 'New word') : '', prompt: T('Bu kelime ne demek?', 'What does this word mean?'), glyph: `<span class="dj-g jp ${clean(v.w).length > 5 ? 'mid' : ''}" lang="ja">${fmt(ruby(v))}</span>`, audio: isNew ? clean(v.r) : '', hint, opts: mOpts(v.tr, others(id, x => x.tr, 3, ctx)), ans: v.tr });
 }
 function kanjiQ(id, mode, ctx, isNew) {
   const k = ITEM()[id]; if (!k) return null;
