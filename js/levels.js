@@ -402,7 +402,7 @@ views.kanjiDetail = (L, ch) => {
   return `${head(L, ch, 'kanji')}
   <div class="kdetail"><div class="kleft"><div id="kd-svg">${A.strokeSvg(ch)}</div><div class="row c"><button class="btn sm" id="kd-replay">${T('Çizgi sırasını oynat', 'Replay strokes')}</button><a class="btn sm ind" href="#write-${encodeURIComponent(ch)}-${lo(L)}">✍ ${T('Yaz', 'Write')}</a>${A.deckBtn ? A.deckBtn('kj:' + ch) : ''}</div></div>
    <div class="kright"><div class="jp" style="font-size:64px;line-height:1">${esc(ch)}</div>
-    <p><b>${esc(k.tr || k.en)}</b>${k.trTR !== undefined ? '' : k.trMissing ? ' <span class="pill">EN</span>' : `<br><span class="muted sm">EN: ${esc(k.en)}</span>`}</p>
+    <p><b>${esc(k.tr || k.en)}</b>${k.trTR === undefined && k.trMissing ? ' <span class="pill">EN</span>' : ''}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
     <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || k.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr>${k.l ? `<tr><th>${T('Ders', 'Lesson')}</th><td><a href="#lesson-${k.l.replace('.', '-')}">${esc(k.l)}</a>${k.lv === 'ek' ? ` <span class="muted sm">${T('(N5 kelimelerinde geçen ek kanji)', '(extra kanji used in N5 words)')}</span>` : ''}</td></tr>` : ''}</table>
     ${k.mn ? `<p class="sm mn">🧠 ${esc(k.mn)}</p>` : ''}
@@ -683,6 +683,9 @@ function mountLevelSelect() {
     let m = h.match(/^lv-n[1-4](?:-(ders|kelime|kanji|dinle|oku|sinav|bugun|program))?(?:-|$)/), sec = null;
     if (m) sec = m[1] || 'hub';
     else if ((m = h.match(/^n5-(\w+)$/))) sec = { kanji: 'kanji', kelime: 'kelime', okuma: 'oku', dinleme: 'dinle' }[m[1]] || null;
+    // N5 ayrıntı sayfaları (#lesson-1-1, #reading-r1, #listening-d1, #week-3, #write-字, #n5-kanji-字, ek okuma): adresin ilk
+    // parçası bölümü söyler; seviye değişince yeni seviyenin o bölümdeki liste sayfasına gidilir (yoksa sayfa N5'te kalıyordu)
+    else if ((m = h.match(/^(ders|okuma|okux|dinleme|hafta|yaz|n5-kanji)-/))) sec = { ders: 'ders', okuma: 'oku', okux: 'oku', dinleme: 'dinle', hafta: 'sinav', yaz: 'kanji', 'n5-kanji': 'kanji' }[m[1]];
     A.setLevel(v); if (A.sess) A.sess = null;
     if (sec) {
       const tabOf = { kelime: 'kelime', kanji: 'kanji', dinle: 'dinleme', oku: 'okuma', ders: 'dersler', sinav: 'sinavlar', bugun: 'bugun', hub: 'dersler', program: 'program' };

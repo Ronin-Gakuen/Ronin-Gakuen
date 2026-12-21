@@ -65,7 +65,7 @@
     if (old && !native()) {
       const p = document.createElement('p');
       p.className = 'muted sm rg-jlpt';
-      p.innerHTML = `<a href="${en ? 'en/jlpt/' : 'jlpt/'}">${T('JLPT N5–N1 kelime, kanji ve dilbilgisi listeleri', 'JLPT N5–N1 vocabulary, kanji and grammar lists')}</a>`;
+      p.innerHTML = `<a href="${en ? 'en/jlpt/' : 'jlpt/'}">${T('JLPT N5–N1 kelime, kanji ve dil bilgisi listeleri', 'JLPT N5–N1 vocabulary, kanji and grammar lists')}</a>`;
       old.appendChild(p);
     }
   }
