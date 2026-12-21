@@ -8,6 +8,9 @@
    - Geri çekilme (görmezden gelinince azalır): son çalışılan günden bu yana 0–2 gün → her gün; 3–6 gün → iki günde bir;
      7–13 gün → üç günde bir; 14+ gün → hiç. Ara verince mesaj "geri dön" diline geçer (suçlamaz, kaldığın yeri söyler).
      Ayrıca bildirimler en fazla 7 gün ilerisi için kurulur ve uygulama her açıldığında yenilenir: bir hafta açmazsan kendiliğinden durur.
+   - Arkadaş başarımı (21 Ara, emir): bir arkadaşın (yalnız karşılıklı/mutual) serisi nadir bir eşiğe (7/30/100/365 gün)
+     ulaşınca, akşamın TEK seri bildirimi zaten gidecekse teşvik edici bir satır olarak eklenir (js/friends.js
+     A.remindHooks.achieve). Ayrı bildirim açmaz; akşam uyarısı o gün hiç gitmeyecekse başarım satırı da gitmez.
    - Toplam sınır (16 Ara, emir: "ortalama 2, en fazla 3"): telefonun/tarayıcının yerel saatine göre günde en fazla 3 bildirim.
      1) seçilen saatte günlük hatırlatma; 2) o gün hâlâ çalışılmadıysa ~4 saat sonra kısa bir "hâlâ vaktin var" hatırlatması
      (yalnız dün ya da bugün çalışan, yani aktif kişiye; en geç 19:30, akşam uyarısından en az 1 saat önce);
@@ -158,11 +161,26 @@ function friendsAt(day, k) {
   for (const f of A.remindHooks.evening || []) { try { const x = f(day, k); if (x && x.n > 0) { n += x.n; names.push(...(x.names || [])); } } catch (e) { } }
   return { n, names };
 }
-function streakMsg(n, fr) {
+/* Arkadaş başarımı (21 Ara, emir): akşamın TEK seri bildirimi zaten tetiklenecekse (kendi serin ya da dostluk serin
+   bitiyorsa), en fazla bir tanesi teşvik edici bir satır olarak eklenir. Ayrı bildirim açmaz, günlük tavanı (en fazla
+   3, bkz. dosya başı) artırmaz: akşam uyarısı zaten göndermeyecekse başarım satırı da gönderilmez. */
+function friendAch() {
+  const out = [];
+  for (const f of (A.remindHooks.achieve || [])) { try { out.push(...(f() || [])); } catch (e) { } }
+  return out;
+}
+function achieveLine(ach) {
+  if (!ach || !ach.length) return '';
+  const a = ach[0], more = ach.length - 1;
+  const who = more > 0 ? T(`${a.u} ve ${more} arkadaşın daha`, `${a.u} and ${more} more friends`) : a.u;
+  return ' ' + T(`🎉 ${who} ${a.st} günlük seriye ulaştı, ona ayak uydurmaya ne dersin?`, `🎉 ${who} reached a ${a.st}-day streak — keep pace with them?`);
+}
+function streakMsg(n, fr, ach) {
   const more = fr.n - Math.min(fr.n, 2), who = fr.names.slice(0, 2).join(', ') + (more > 0 ? T(` ve ${more} kişi daha`, ` and ${more} more`) : '');
-  if (n >= STREAK_MIN && fr.n) return [T(`🔥 ${n} günlük serin ve ${fr.n} dostluk serin bitiyor`, `🔥 Your ${n}-day streak and ${fr.n} friend streaks are ending`), T(`${who}. Tek bir kısa tekrarla hepsini yenile.`, `${who}. Renew them all with one short review.`)];
-  if (fr.n) return [T(`🤝 ${fr.n} dostluk serin bitiyor`, `🤝 ${fr.n} friend streaks are ending`), T(`${who}. Bugün kısa bir tekrarla yenile.`, `${who}. Renew them with a short review today.`)];
-  return [T(`🔥 ${n} günlük serin bitiyor`, `🔥 Your ${n}-day streak is ending`), T('Bugün henüz çalışmadın. Gece yarısından önce kısa bir tekrarla seriyi yenile.', 'You have not studied today. Renew your streak with a short review before midnight.')];
+  const extra = achieveLine(ach);
+  if (n >= STREAK_MIN && fr.n) return [T(`🔥 ${n} günlük serin ve ${fr.n} dostluk serin bitiyor`, `🔥 Your ${n}-day streak and ${fr.n} friend streaks are ending`), T(`${who}. Tek bir kısa tekrarla hepsini yenile.`, `${who}. Renew them all with one short review.`) + extra];
+  if (fr.n) return [T(`🤝 ${fr.n} dostluk serin bitiyor`, `🤝 ${fr.n} friend streaks are ending`), T(`${who}. Bugün kısa bir tekrarla yenile.`, `${who}. Renew them with a short review today.`) + extra];
+  return [T(`🔥 ${n} günlük serin bitiyor`, `🔥 Your ${n}-day streak is ending`), T('Bugün henüz çalışmadın. Gece yarısından önce kısa bir tekrarla seriyi yenile.', 'You have not studied today. Renew your streak with a short review before midnight.') + extra];
 }
 // ikinci hatırlatma: günlük saatten 4 saat sonra; en geç 19:30 ve akşam seri uyarısından en az 1 saat önce, yoksa gönderilmez
 function nudgeTime(t, s) {
@@ -204,7 +222,7 @@ function plan(now) {
     // 3) akşam seri uyarısı (günün tek üçüncü bildirimi). Yalnız bugün (çalışmadıysa) ve yarın (bugün çalıştıysa seri sürecek) için; sonrası belirsiz
     if (r.stk && s && (k === 0 || (k === 1 && didToday))) {
       const own = st, fr = friendsAt(day, k);
-      if (own >= STREAK_MIN || fr.n) { const b = at(s); if (b > now) { const [title, body] = streakMsg(own >= STREAK_MIN ? own : 0, fr); out.push({ id: ID0 + k * PER_DAY + 2, at: b, title, body, kind: 'streak', day, go: '#today' }); } }
+      if (own >= STREAK_MIN || fr.n) { const b = at(s); if (b > now) { const [title, body] = streakMsg(own >= STREAK_MIN ? own : 0, fr, friendAch()); out.push({ id: ID0 + k * PER_DAY + 2, at: b, title, body, kind: 'streak', day, go: '#today' }); } }
     }
   }
   return out;
@@ -291,7 +309,7 @@ function tickWeb() {
   // ikinci hatırlatma (plan() ile aynı kural): günlük gittiyse, aktifse, saat geldiyse; seri saatine girdiysek atlanır
   const nt = nudgeTime(r.time, r.stk ? s : null);
   if (nt && t >= nt && (!s || t < s) && r.sentD === day && r.lastN !== day && nudgeOk(idle)) { r.lastN = day; A.save(); const [a, b, go] = nudgeMsg(day); show(a, b, 'rg-nudge', go); return; }
-  if (r.stk && s && t >= s && r.lastS !== day && (st >= STREAK_MIN || fr.n)) { r.lastS = day; A.save(); const [a, b] = streakMsg(st >= STREAK_MIN ? st : 0, fr); show(a, b, 'rg-streak'); }
+  if (r.stk && s && t >= s && r.lastS !== day && (st >= STREAK_MIN || fr.n)) { r.lastS = day; A.save(); const [a, b] = streakMsg(st >= STREAK_MIN ? st : 0, fr, friendAch()); show(a, b, 'rg-streak'); }
 }
 
 /* ---------- dışarıya açılanlar ---------- */
