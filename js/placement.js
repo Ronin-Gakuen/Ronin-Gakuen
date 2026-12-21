@@ -79,10 +79,11 @@ function kanjiQs(L, n, used) {
 const stepQs = (st, n, used) => st.kind === 'kana' ? kanaQs(st.key, n, used) : st.kind === 'lang' ? langQs(st.L, n, used) : kanjiQs(st.L, n, used);
 
 let run = null;
-function start() {
-  run = { si: 0, answers: [], qs: [], i: 0, extra: false, used: new Set(), steps: [], t0: Date.now() };
+function start(si) {
+  run = { si: si || 0, answers: [], qs: [], i: 0, extra: false, used: new Set(), steps: [], t0: Date.now() };
   nextStep();
 }
+A.placementStart = start; // dışarıdan (ör. onboard-fork.js) basamak atlayarak başlatmak için: start(2) kana basamaklarını atlar
 async function nextStep() {
   const st = STEPS[run.si];
   if (!st) return finish();

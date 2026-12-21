@@ -8,6 +8,9 @@
    - Geri çekilme (görmezden gelinince azalır): son çalışılan günden bu yana 0–2 gün → her gün; 3–6 gün → iki günde bir;
      7–13 gün → üç günde bir; 14+ gün → hiç. Ara verince mesaj "geri dön" diline geçer (suçlamaz, kaldığın yeri söyler).
      Ayrıca bildirimler en fazla 7 gün ilerisi için kurulur ve uygulama her açıldığında yenilenir: bir hafta açmazsan kendiliğinden durur.
+   - Arkadaş başarımı (21 Ara, emir): bir arkadaşın (yalnız karşılıklı/mutual) serisi nadir bir eşiğe (7/30/100/365 gün)
+     ulaşınca, akşamın TEK seri bildirimi zaten gidecekse teşvik edici bir satır olarak eklenir (js/friends.js
+     A.remindHooks.achieve). Ayrı bildirim açmaz; akşam uyarısı o gün hiç gitmeyecekse başarım satırı da gitmez.
    - Toplam sınır (16 Ara, emir: "ortalama 2, en fazla 3"): telefonun/tarayıcının yerel saatine göre günde en fazla 3 bildirim.
      1) seçilen saatte günlük hatırlatma; 2) o gün hâlâ çalışılmadıysa ~4 saat sonra kısa bir "hâlâ vaktin var" hatırlatması
      (yalnız dün ya da bugün çalışan, yani aktif kişiye; en geç 19:30, akşam uyarısından en az 1 saat önce);
@@ -103,6 +106,26 @@ function nextLesson() {
 
 /* ---------- mesajlar ---------- */
 // Kısa, suçlamayan, somut: ne kadar süreceğini ve neden işe yaradığını söyler.
+// Kitsune'nin Yolu'nu haftada bir, mevcut günlük hatırlatma yuvasının İÇİNDE tanıtır (yeni bildirim eklemez, 3/gün sınırını bozmaz).
+// Haftanın hangi günü olduğu, seçilen günler içinde o haftanın İLK hatırlatma günüdür: durum tutmadan (stateless), her hesapta aynı sonucu verir.
+const STORY = () => [
+  [T('🦊 Kon bu hafta ne öğrendi?', '🦊 What has Kon learned this week?'), T("Kon seni Kitsune'nin Yolu'nda bekliyor. Birkaç cümle okumak bile hikâyeyi ilerletir.", "Kon is waiting for you on the Way of the Kitsune. Even a few sentences move the story forward.")],
+  [T('📖 Hikâyede yeni bir kapı aralandı mı?', '📖 Did a new door open in the story?'), T("Japonca öğrendikçe Kitsune'nin Yolu'nun yeni bölümleri açılır. Bir göz at.", "New chapters of the Way of the Kitsune open as you learn Japanese. Take a look.")],
+  [T('🦊 Kon mürekkep gölgesine yaklaşıyor', '🦊 Kon is getting closer to the ink shadow'), T('Bu hafta birkaç ders daha bitirirsen, hikâyede bir adım daha ilerlersin.', 'Finish a few more lessons this week and the story moves one step further.')],
+  [T('🦊 Bir kuyruk daha mı?', '🦊 One more tail?'), T("Kon'un kuyrukları senin ilerlemenle çıkar. Kaç tanesi senin yüzünden çıktı, bir bak.", "Kon's tails grow with your progress. Go see how many are thanks to you.")],
+  [T('📚 Hikâye okumaya ara mı verdin?', '📚 Taking a break from the story?'), T("Kitsune'nin Yolu kaldığın yerde seni bekliyor.", 'The Way of the Kitsune is waiting right where you left it.')],
+  [T('🦊 Kon bugün meraklı bakıyor', "🦊 Kon looks curious today"), T('Belki de bu hafta hikâyede neler olduğunu merak ediyordur. Bir bölüm oku.', 'Maybe it is wondering what happens in the story this week. Read a chapter.')],
+  [T('狐の道 Bu hafta bir bölüm ister misin?', '狐の道 A chapter this week?'), T("Kısa bir bölüm oku, birkaç kelime öğren, Kon'un yolculuğuna devam et.", "Read a short chapter, learn a few words, and keep Kon's journey going.")]
+];
+const storyEngaged = () => Object.keys((A.S.story || {})).length >= 5; // hikâyeyi zaten epey okumuşsa tanıtım yapma
+function weekMonday(day) { const d = new Date(day + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function isoWeek(day) { const d = weekMonday(day); return Math.floor(d.getTime() / 864e5 / 7); }
+// o haftanın seçili günler içindeki ilk günü mü? (durumsuz: aynı girdiyle her zaman aynı sonuç)
+function isStoryDay(day, days) {
+  const mon = weekMonday(day);
+  for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); if (days.includes(KEYS[d.getDay()])) return ymd(d) === day; }
+  return false;
+}
 const DAILY = () => [
   [T('Bugünün Japoncası hazır 🌸', 'Today\'s Japanese is ready 🌸'), T('Kısa bir ders ya da 5 dakikalık tekrar yeter. Her gün biraz, haftada bir çok çalışmaktan iyidir.', 'A short lesson or 5 minutes of review is enough. A little every day beats a lot once a week.')],
   [T('Kitsu seni bekliyor 🦊', 'Kitsu is waiting 🦊'), T('Günün planı hazır. İlk görev yaklaşık 5 dakika.', 'Today\'s plan is ready. The first task takes about 5 minutes.')],
@@ -125,6 +148,7 @@ function dailyMsg(day, k, idle, nth) {
     const min = Math.max(2, Math.ceil(due * 8 / 60));
     return [T(`🔁 ${due} tekrar hazır`, `🔁 ${due} reviews ready`), T(`Bu kartları unutmak üzeresin; şimdi hatırlamak onları uzun süre kalıcı yapar. Yaklaşık ${min} dakika.`, `You are about to forget these cards; recalling them now makes them stick for much longer. About ${min} minutes.`), '#today'];
   }
+  if (isStoryDay(day, r.days) && !storyEngaged()) { const sv = STORY(); return [...sv[Math.abs(isoWeek(day)) % sv.length], '#stories']; }
   if (nx && (k % 2 === 0 || !ever)) return [T('📖 Bugünün dersi hazır', '📖 Today\'s lesson is ready'), T(`${lesTxt}. Yaklaşık 8 dakika; sonunda kısa bir test var.`, `${lesTxt}. About 8 minutes, with a short quiz at the end.`), nx.go];
   const L = DAILY(); return L[(seed >> 1) % L.length];
 }
@@ -137,11 +161,26 @@ function friendsAt(day, k) {
   for (const f of A.remindHooks.evening || []) { try { const x = f(day, k); if (x && x.n > 0) { n += x.n; names.push(...(x.names || [])); } } catch (e) { } }
   return { n, names };
 }
-function streakMsg(n, fr) {
+/* Arkadaş başarımı (21 Ara, emir): akşamın TEK seri bildirimi zaten tetiklenecekse (kendi serin ya da dostluk serin
+   bitiyorsa), en fazla bir tanesi teşvik edici bir satır olarak eklenir. Ayrı bildirim açmaz, günlük tavanı (en fazla
+   3, bkz. dosya başı) artırmaz: akşam uyarısı zaten göndermeyecekse başarım satırı da gönderilmez. */
+function friendAch() {
+  const out = [];
+  for (const f of (A.remindHooks.achieve || [])) { try { out.push(...(f() || [])); } catch (e) { } }
+  return out;
+}
+function achieveLine(ach) {
+  if (!ach || !ach.length) return '';
+  const a = ach[0], more = ach.length - 1;
+  const who = more > 0 ? T(`${a.u} ve ${more} arkadaşın daha`, `${a.u} and ${more} more friends`) : a.u;
+  return ' ' + T(`🎉 ${who} ${a.st} günlük seriye ulaştı, ona ayak uydurmaya ne dersin?`, `🎉 ${who} reached a ${a.st}-day streak — keep pace with them?`);
+}
+function streakMsg(n, fr, ach) {
   const more = fr.n - Math.min(fr.n, 2), who = fr.names.slice(0, 2).join(', ') + (more > 0 ? T(` ve ${more} kişi daha`, ` and ${more} more`) : '');
-  if (n >= STREAK_MIN && fr.n) return [T(`🔥 ${n} günlük serin ve ${fr.n} dostluk serin bitiyor`, `🔥 Your ${n}-day streak and ${fr.n} friend streaks are ending`), T(`${who}. Tek bir kısa tekrarla hepsini yenile.`, `${who}. Renew them all with one short review.`)];
-  if (fr.n) return [T(`🤝 ${fr.n} dostluk serin bitiyor`, `🤝 ${fr.n} friend streaks are ending`), T(`${who}. Bugün kısa bir tekrarla yenile.`, `${who}. Renew them with a short review today.`)];
-  return [T(`🔥 ${n} günlük serin bitiyor`, `🔥 Your ${n}-day streak is ending`), T('Bugün henüz çalışmadın. Gece yarısından önce kısa bir tekrarla seriyi yenile.', 'You have not studied today. Renew your streak with a short review before midnight.')];
+  const extra = achieveLine(ach);
+  if (n >= STREAK_MIN && fr.n) return [T(`🔥 ${n} günlük serin ve ${fr.n} dostluk serin bitiyor`, `🔥 Your ${n}-day streak and ${fr.n} friend streaks are ending`), T(`${who}. Tek bir kısa tekrarla hepsini yenile.`, `${who}. Renew them all with one short review.`) + extra];
+  if (fr.n) return [T(`🤝 ${fr.n} dostluk serin bitiyor`, `🤝 ${fr.n} friend streaks are ending`), T(`${who}. Bugün kısa bir tekrarla yenile.`, `${who}. Renew them with a short review today.`) + extra];
+  return [T(`🔥 ${n} günlük serin bitiyor`, `🔥 Your ${n}-day streak is ending`), T('Bugün henüz çalışmadın. Gece yarısından önce kısa bir tekrarla seriyi yenile.', 'You have not studied today. Renew your streak with a short review before midnight.') + extra];
 }
 // ikinci hatırlatma: günlük saatten 4 saat sonra; en geç 19:30 ve akşam seri uyarısından en az 1 saat önce, yoksa gönderilmez
 function nudgeTime(t, s) {
@@ -183,7 +222,7 @@ function plan(now) {
     // 3) akşam seri uyarısı (günün tek üçüncü bildirimi). Yalnız bugün (çalışmadıysa) ve yarın (bugün çalıştıysa seri sürecek) için; sonrası belirsiz
     if (r.stk && s && (k === 0 || (k === 1 && didToday))) {
       const own = st, fr = friendsAt(day, k);
-      if (own >= STREAK_MIN || fr.n) { const b = at(s); if (b > now) { const [title, body] = streakMsg(own >= STREAK_MIN ? own : 0, fr); out.push({ id: ID0 + k * PER_DAY + 2, at: b, title, body, kind: 'streak', day, go: '#today' }); } }
+      if (own >= STREAK_MIN || fr.n) { const b = at(s); if (b > now) { const [title, body] = streakMsg(own >= STREAK_MIN ? own : 0, fr, friendAch()); out.push({ id: ID0 + k * PER_DAY + 2, at: b, title, body, kind: 'streak', day, go: '#today' }); } }
     }
   }
   return out;
@@ -271,7 +310,7 @@ function tickWeb() {
   // ikinci hatırlatma (plan() ile aynı kural): günlük gittiyse, aktifse, saat geldiyse; seri saatine girdiysek atlanır
   const nt = nudgeTime(r.time, r.stk ? s : null);
   if (nt && t >= nt && (!s || t < s) && r.sentD === day && r.lastN !== day && nudgeOk(idle)) { r.lastN = day; A.save(); const [a, b, go] = nudgeMsg(day); show(a, b, 'rg-nudge', go); return; }
-  if (r.stk && s && t >= s && r.lastS !== day && (st >= STREAK_MIN || fr.n)) { r.lastS = day; A.save(); const [a, b] = streakMsg(st >= STREAK_MIN ? st : 0, fr); show(a, b, 'rg-streak'); }
+  if (r.stk && s && t >= s && r.lastS !== day && (st >= STREAK_MIN || fr.n)) { r.lastS = day; A.save(); const [a, b] = streakMsg(st >= STREAK_MIN ? st : 0, fr, friendAch()); show(a, b, 'rg-streak'); }
 }
 
 /* ---------- dışarıya açılanlar ---------- */
