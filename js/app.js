@@ -146,8 +146,9 @@ V.ders = {
     $('#l-quiz').onclick = () => A.startSession(A.lessonQuiz(L), { title: `Ders ${L.id} mini sınavı`, mode: 'quiz', back, doneLabel: 'Derse dön', onDone: r => {
       const lv = A.lv(), st = lv.les[L.id] || (lv.les[L.id] = { att: 0, best: 0 });
       st.att++; st.best = Math.max(st.best, r.pct); st.last = r.pct; st.date = today();
-      const pass = r.pct >= A.LESSON_PASS; if (pass) st.pass = true;
+      const pass = r.pct >= A.LESSON_PASS, wasPass = st.pass; if (pass) st.pass = true;
       if (pass && L.id === '1.1' && A.metric) A.metric('les1');
+      if (pass && !wasPass && A.metricLesson) A.metricLesson('les', 'N5', L.id);
       const i = PLAN.findIndex(p => p.type === 'ders' && p.ref === L.id); if (i >= 0) { if (pass) A.markBlock(i, 'main'); }
       A.save();
       return { pass, html: `<p class="lead c">${pass ? `Ders geçildi (eşik %${A.LESSON_PASS}).` : `Eşik %${A.LESSON_PASS}. Konu anlatımını ve yanlışların açıklamalarını gözden geçirip tekrar dene.`}</p>` };

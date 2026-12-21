@@ -19,9 +19,17 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/__clock') { let b = ''; for await (const c of req) b += c; clockOffset += JSON.parse(b || '{}').ms || 0; return send(200, { clockOffset }); }
   if (url.pathname === '/api/m') { // kimliksiz sayaçlar (worker/metrics.js); GET için "Bearer test:<ADMIN_UID>"
     const now = Date.now() + clockOffset;
-    if (req.method === 'POST') { let b = ''; for await (const c of req) b += c; let body = null; try { body = JSON.parse(b || 'null'); } catch { } if (body && body.live === 1) await M.recordLive(store, body, now); else await M.record(store, body, now); return send(200, { ok: true }); }
+    if (req.method === 'POST') {
+      let b = ''; for await (const c of req) b += c; let body = null; try { body = JSON.parse(b || 'null'); } catch { }
+      if (body && body.live === 1) await M.recordLive(store, body, now);
+      else { await M.record(store, body, now); if (body && body.lid) await M.recordLesson(store, body); }
+      return send(200, { ok: true });
+    }
     if ((req.headers.authorization || '') !== 'Bearer test:' + M.ADMIN_UID) return send(403, { error: 'forbidden' });
     if (url.searchParams.get('live')) return send(200, { live: await M.liveSummary(store, now), now });
+    if (url.searchParams.get('funnel')) return send(200, await M.funnelSummary(store));
+    if (url.searchParams.get('hours')) return send(200, { h: await M.hourSummary(store) });
+    if (url.searchParams.get('active')) return send(200, await M.activeAccounts(store, now));
     return send(200, await M.summary(store, url.searchParams.get('n'), now));
   }
   if (url.pathname.startsWith('/api/lg/')) {
