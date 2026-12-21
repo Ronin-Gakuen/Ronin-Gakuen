@@ -63,12 +63,20 @@ Bu onayla N4'ün **183 kanjisinin tamamına** `mn` (sade) + `mns` (hikâyeli) ek
 tamamlandı. Her kanjide radikal (`kx.rad`) kontrol edilip mnemonik ona göre kuruldu; radikali olmayan kanjiler
 (ör. 目, 手, 力, 犬, 魚, 鳥) piktografik/görsel bir anlatımla ele alındı. Testler: 50/50 geçti.
 
-## Sonraki adımlar (emir onayıyla)
+## Sonuç (21 Ara, tamamlandı)
 1. ✅ N4'ün tamamı (183 kanji) tamamlandı, PR #92 main'e birleşti.
-2. ✅ N3'ün tamamı (394 kanji) tamamlandı (bu dal, `claude/project-thread-sl25r3`, PR açılacak).
-3. N2 (398), sonra N1 (1328) — emir'in 21 Aralık onayıyla ("N3, N2 ve N1'e devam edebilirsin") sırayla devam
-   ediliyor.
-4. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
-   sade `"mn"` var, toggle düğmesi `mns` yoksa görünmüyor).
-5. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
-   (kx.rad ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı.
+2. ✅ N3'ün tamamı (394 kanji) tamamlandı.
+3. ✅ N2'nin tamamı (398 kanji) tamamlandı.
+4. ✅ N1'in tamamı (1328 kanji) tamamlandı.
+
+N5 (127, zaten vardı) + N4 + N3 + N2 + N1 = **uygulamadaki tüm 2430 kanji kaydında** hem sade (`mn`) hem
+hikâyeli (`mns`) mnemonik var. N3+N2+N1 çalışması `claude/project-thread-sl25r3` dalında, PR #119'da
+(emir'in GitHub üzerinden birleştirmesi bekleniyor — auto mode bu oturumun API ile merge yapmasına izin
+vermiyor).
+
+Açık kalan tek madde: N5'in 127 kanjisine de toggle için `"mns"` (hikâyeli) eklenip eklenmeyeceği — şu an
+N5'te yalnız sade `"mn"` var, toggle düğmesi `mns` yoksa görünmüyor. Ayrı bir karar olarak bekliyor.
+
+Her partide japonca-icerik-denetimi skill'inin denetim listesi uygulandı: radikal gerçekten o kanjide var mı
+(`kx.rad` ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı. Her partiden
+sonra `node --test tests/*.test.mjs` ile regresyon kontrolü yapıldı (hep 53/53 geçti).
