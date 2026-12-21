@@ -858,3 +858,18 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
   Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
 - "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.
+
+## İçerik doğruluğu otomatik testi (21 Ara 2026, dal claude/project-thread-skslif)
+- `tests/content-accuracy.test.mjs` eklendi, `node --test tests/*.test.mjs` ile (ve dolayısıyla `web-test.yml` CI'de)
+  otomatik çalışıyor — elle haftalık denetime ek, her PR'de otomatik koruma.
+- İki kontrol, JD verisini (N5 dersleri/okuma + N4–N1 dilbilgisi/dinleme/kelime) hem TR hem (data/l10n/en uygulanmış)
+  EN olarak tarayarak: (1) her çeviri alıştırmasının (`trans`) model cevabı (`m`) kendi anahtar noktalarını (`kp`)
+  gerçekten karşılıyor mu — js/engine.js A.checkTrans'ın birebir kopyasıyla; karşılamıyorsa kp yanlış/eksik ya da
+  ZIT ANLAMLI demektir (geçmişte böyle gerçek hatalar bulunmuştu: "vaktimiz", "can swim" vb.). (2) her çoktan
+  seçmeli soruda (`quiz`) doğru cevap seçenekler arasında tam bir kez mi geçiyor.
+- İlk çalıştırmada EN tarafında 16 gerçek hata bulundu (data/l10n/en/n5.js): kp anahtar kelimesi ile model cümlenin
+  kelime seçimi uyuşmuyordu (ör. kp "television" ama cümle "TV", kp "cigarette" ama cümle "smoking", lessons.2'de
+  kp hâlâ "ali"/"turkey" derken cümle "Pierre"/"France" olmuştu). Hepsi düzeltildi (anlam değişmedi, sadece kp
+  kelimesi cümledeki gerçek kelimeyle hizalandı). sw.js CACHE sürümü artırıldı (l10n dosyası değişti).
+- Genel yöntem (yeni içerik eklerken de geçerli): kp dizisindeki her alternatif, model cevapta birebir (alt string
+  olarak) geçmeli; geçmiyorsa testler CI'de kırmızı verir.
