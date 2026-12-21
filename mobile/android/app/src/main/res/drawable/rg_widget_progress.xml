@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Günlük hedef çubuğu: zemin rg-sunk, dolgu rg-ok (koyu tema) -->
+<!-- Günlük hedef çubuğu: zemin rg-sunk, dolgu rg-ok -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
-        <shape><solid android:color="#0C101C" /><corners android:radius="99dp" /></shape>
+        <shape><solid android:color="@color/rg_w_sunk" /><corners android:radius="99dp" /></shape>
     </item>
     <item android:id="@android:id/progress">
-        <clip><shape><solid android:color="#5FD49A" /><corners android:radius="99dp" /></shape></clip>
+        <clip><shape><solid android:color="@color/rg_w_ok" /><corners android:radius="99dp" /></shape></clip>
     </item>
 </layer-list>
