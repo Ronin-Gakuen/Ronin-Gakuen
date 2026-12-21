@@ -32,6 +32,8 @@ async function route(req, env, url) {
   const p = url.pathname;
   if (p === '/api/play/verify' && req.method === 'POST') return playVerify(req, env);
   if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
+  if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
+  if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -242,6 +244,22 @@ async function playRtdn(req, env, url) {
   const ent = sub ? playEntitlement(env, sub) : { active: false, until: new Date(), product: owner.product || '' };
   await writePremium(env, owner.uid, ent, hash);
   return new Response(null, { status: 204 });
+}
+
+/* ───────────── Premium bekleme listesi ("çıkınca haberdar et") ─────────────
+   Satın alma açılana kadar sayfa tam satış sayfası yerine tek bir "haberdar et" düğmesi gösterir (js/premium.js).
+   waitlist/{uid} = { at }. Hesaba bağlı olduğu için aynı kullanıcı hangi cihazdan bakarsa baksın (web ya da
+   Android uygulaması) kayıt durumu aynıdır. Tarayıcı Firestore'u hiç doğrudan okumaz/yazmaz: bu uç nokta
+   üzerinden hizmet hesabıyla okunur/yazılır, bu yüzden kural yayını gerekmez. */
+async function waitlistJoin(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  await fsSet(env, 'waitlist/' + uid, { at: new Date() }, true); // onlyIfNew: zaten kayıtlıysa tarihi değiştirme
+  return json({ joined: true });
+}
+async function waitlistStatus(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  const cur = await fsGet(env, 'waitlist/' + uid);
+  return json({ joined: !!cur });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır

@@ -106,6 +106,26 @@ function nextLesson() {
 
 /* ---------- mesajlar ---------- */
 // Kısa, suçlamayan, somut: ne kadar süreceğini ve neden işe yaradığını söyler.
+// Kitsune'nin Yolu'nu haftada bir, mevcut günlük hatırlatma yuvasının İÇİNDE tanıtır (yeni bildirim eklemez, 3/gün sınırını bozmaz).
+// Haftanın hangi günü olduğu, seçilen günler içinde o haftanın İLK hatırlatma günüdür: durum tutmadan (stateless), her hesapta aynı sonucu verir.
+const STORY = () => [
+  [T('🦊 Kon bu hafta ne öğrendi?', '🦊 What has Kon learned this week?'), T("Kon seni Kitsune'nin Yolu'nda bekliyor. Birkaç cümle okumak bile hikâyeyi ilerletir.", "Kon is waiting for you on the Way of the Kitsune. Even a few sentences move the story forward.")],
+  [T('📖 Hikâyede yeni bir kapı aralandı mı?', '📖 Did a new door open in the story?'), T("Japonca öğrendikçe Kitsune'nin Yolu'nun yeni bölümleri açılır. Bir göz at.", "New chapters of the Way of the Kitsune open as you learn Japanese. Take a look.")],
+  [T('🦊 Kon mürekkep gölgesine yaklaşıyor', '🦊 Kon is getting closer to the ink shadow'), T('Bu hafta birkaç ders daha bitirirsen, hikâyede bir adım daha ilerlersin.', 'Finish a few more lessons this week and the story moves one step further.')],
+  [T('🦊 Bir kuyruk daha mı?', '🦊 One more tail?'), T("Kon'un kuyrukları senin ilerlemenle çıkar. Kaç tanesi senin yüzünden çıktı, bir bak.", "Kon's tails grow with your progress. Go see how many are thanks to you.")],
+  [T('📚 Hikâye okumaya ara mı verdin?', '📚 Taking a break from the story?'), T("Kitsune'nin Yolu kaldığın yerde seni bekliyor.", 'The Way of the Kitsune is waiting right where you left it.')],
+  [T('🦊 Kon bugün meraklı bakıyor', "🦊 Kon looks curious today"), T('Belki de bu hafta hikâyede neler olduğunu merak ediyordur. Bir bölüm oku.', 'Maybe it is wondering what happens in the story this week. Read a chapter.')],
+  [T('狐の道 Bu hafta bir bölüm ister misin?', '狐の道 A chapter this week?'), T("Kısa bir bölüm oku, birkaç kelime öğren, Kon'un yolculuğuna devam et.", "Read a short chapter, learn a few words, and keep Kon's journey going.")]
+];
+const storyEngaged = () => Object.keys((A.S.story || {})).length >= 5; // hikâyeyi zaten epey okumuşsa tanıtım yapma
+function weekMonday(day) { const d = new Date(day + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function isoWeek(day) { const d = weekMonday(day); return Math.floor(d.getTime() / 864e5 / 7); }
+// o haftanın seçili günler içindeki ilk günü mü? (durumsuz: aynı girdiyle her zaman aynı sonuç)
+function isStoryDay(day, days) {
+  const mon = weekMonday(day);
+  for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); if (days.includes(KEYS[d.getDay()])) return ymd(d) === day; }
+  return false;
+}
 const DAILY = () => [
   [T('Bugünün Japoncası hazır 🌸', 'Today\'s Japanese is ready 🌸'), T('Kısa bir ders ya da 5 dakikalık tekrar yeter. Her gün biraz, haftada bir çok çalışmaktan iyidir.', 'A short lesson or 5 minutes of review is enough. A little every day beats a lot once a week.')],
   [T('Kitsu seni bekliyor 🦊', 'Kitsu is waiting 🦊'), T('Günün planı hazır. İlk görev yaklaşık 5 dakika.', 'Today\'s plan is ready. The first task takes about 5 minutes.')],
@@ -128,6 +148,7 @@ function dailyMsg(day, k, idle, nth) {
     const min = Math.max(2, Math.ceil(due * 8 / 60));
     return [T(`🔁 ${due} tekrar hazır`, `🔁 ${due} reviews ready`), T(`Bu kartları unutmak üzeresin; şimdi hatırlamak onları uzun süre kalıcı yapar. Yaklaşık ${min} dakika.`, `You are about to forget these cards; recalling them now makes them stick for much longer. About ${min} minutes.`), '#today'];
   }
+  if (isStoryDay(day, r.days) && !storyEngaged()) { const sv = STORY(); return [...sv[Math.abs(isoWeek(day)) % sv.length], '#stories']; }
   if (nx && (k % 2 === 0 || !ever)) return [T('📖 Bugünün dersi hazır', '📖 Today\'s lesson is ready'), T(`${lesTxt}. Yaklaşık 8 dakika; sonunda kısa bir test var.`, `${lesTxt}. About 8 minutes, with a short quiz at the end.`), nx.go];
   const L = DAILY(); return L[(seed >> 1) % L.length];
 }
@@ -255,8 +276,8 @@ async function syncNative(force) {
       const old = (pend.notifications || []).filter(n => n.id >= ID0 && n.id <= ID1).map(n => ({ id: n.id }));
       if (old.length) await P.cancel({ notifications: old });
       if (list.length && await permission(false)) {
-        if (!chan) { await P.createChannel({ id: 'study', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1 }).catch(() => { }); chan = true; }
-        await P.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, channelId: 'study', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', autoCancel: true, isExactNotification: false, extra: { rg: 1, go: n.go || '#today', kind: n.kind } })) });
+        if (!chan) { await P.createChannel({ id: 'study2', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1, sound: 'rg_reminder.wav' }).catch(() => { }); if (P.deleteChannel) P.deleteChannel({ id: 'study' }).catch(() => { }); chan = true; }
+        await P.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, channelId: 'study2', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', autoCancel: true, isExactNotification: false, extra: { rg: 1, go: n.go || '#today', kind: n.kind } })) });
       }
       sig = s;
     } catch (e) { console.warn('[remind]', e && (e.message || e)); sig = ''; }
@@ -273,6 +294,7 @@ async function syncNative(force) {
 /* ---------- Web: sekme açıkken ---------- */
 function show(title, body, tag, go) {
   go = go || '#today';
+  if (A.sfx) A.sfx('remind');
   const opt = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag, data: { go } };
   (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(g => g.showNotification(title, opt)) : Promise.reject())
     .catch(() => { try { const n = new Notification(title, opt); n.onclick = () => { window.focus(); location.hash = go; n.close(); if (A.metric) A.metric('notif'); }; } catch (e) { } });
@@ -325,7 +347,12 @@ window.addEventListener('rg-sess-end', e => { if (e.detail && !e.detail.aborted)
 A.remindState = R;
 A.remindTest = async () => {
   const P = LN();
-  if (P) { if (!(await permission(true))) return false; await P.schedule({ notifications: [{ id: ID1, title: T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), body: T('Bildirimler çalışıyor. Seçtiğin saatte böyle görünecek.', 'Notifications work. This is how they will look at your chosen time.'), schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'study', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', isExactNotification: false, extra: { rg: 1, go: '#today' } }] }).catch(() => { }); return true; }
+  if (P) {
+    if (!(await permission(true))) return false;
+    if (!chan) { await P.createChannel({ id: 'study2', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1, sound: 'rg_reminder.wav' }).catch(() => { }); chan = true; }
+    await P.schedule({ notifications: [{ id: ID1, title: T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), body: T('Bildirimler çalışıyor. Seçtiğin saatte böyle görünecek.', 'Notifications work. This is how they will look at your chosen time.'), schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'study2', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', isExactNotification: false, extra: { rg: 1, go: '#today' } }] }).catch(() => { });
+    return true;
+  }
   if (mode() === 'web' && await permission(true)) { show(T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), T('Bildirimler çalışıyor. Bu sekme açıkken seçtiğin saatte böyle görünecek.', 'Notifications work. While this tab is open they will look like this at your chosen time.'), 'rg-test'); return true; }
   return false;
 };
