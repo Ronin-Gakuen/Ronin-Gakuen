@@ -773,3 +773,18 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
   Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
 - "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.
+
+## Japonca içerik: TR/EN yerelleştirme + N3 soru denetimi (21 Ara 2026)
+- `japonca-icerik-denetimi` becerisiyle N3 tam denetlendi (32 dilbilgisi dersi, 12 dinleme
+  diyaloğu, 2140 kelimenin tamamında kültürel tarama + %30'u elle okundu, mockpool N3 bölümü):
+  dilbilgisinde 0 hata; 2 yerelleştirme bulgusu düzeltildi — `n3d1` dinleme diyaloğundaki
+  jenerik iş görüşmesi senaryosu (adayın Türkiye kökenli olup Türkçe/Japonca ile "iki ülke
+  arasında köprü olmak" istemesi → nötr/yurt dışı hâle getirildi) ve mockpool'daki bir cümle
+  kalıbı sorusu (トルコ語 öğretme/öğrenme örneği → 英語).
+- N2/N1: tüm dosyalarda (gram+listen+words+strokes+l10n) kültürel/milliyet taraflılığı regex
+  taraması yapıldı (0 gerçek isabet), 15 dilbilgisi dersi + birkaç dinleme diyaloğu elle
+  örneklendi (0 hata). Tam derinlemesine N2/N1 denetimi henüz yapılmadı — öneri: önümüzdeki
+  haftalarda ayrı PR'larla (önce N2, sonra N1).
+- Detaylı rapor: `docs/denetim/japonca-yerellestirme-denetimi-2026-12-21.md`.
+- N4'ün soru tipi/kalıp denetimi eşzamanlı başka bir oturumda PR #97 ile yapıldı (bu PR'dan
+  bağımsız, dosya çakışması yok).
