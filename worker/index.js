@@ -143,6 +143,11 @@ function template(type, lang, link, email) {
   const t = T[type][lang];
   const p = esc(t.p).replace('{email}', '<b>' + esc(email) + '</b>');
   const alt = lang === 'en' ? 'If the button does not work, copy this link into your browser:' : 'Düğme çalışmazsa bu bağlantıyı tarayıcına yapıştır:';
+  // Gönderen kimliği (6563 s. Kanun, e-posta iletilerinde hizmet sağlayıcının tanınabilmesi). Bu e-postalar yalnız kullanıcının isteğiyle giden
+  // hesap iletileridir (pazarlama değil), bu yüzden abonelikten çıkma bağlantısı gerekmez; bunu açıkça yazıyoruz.
+  const foot = lang === 'en'
+    ? 'You received this account email because it was requested for this address. We do not send marketing emails. Ronin Studio · support@roningakuen.app · https://roningakuen.app/contact.html'
+    : 'Bu hesap e-postası, bu adres için istendiği için gönderildi. Pazarlama e-postası göndermeyiz. Ronin Studio · destek@roningakuen.app · https://roningakuen.app/contact.html';
   const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"></head>
 <body style="margin:0;padding:0;background:#0f141c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f141c;padding:32px 12px"><tr><td align="center">
@@ -159,8 +164,9 @@ function template(type, lang, link, email) {
  <p style="margin:0;font-size:13px;line-height:1.55;color:#8b93a1">${esc(t.n)}</p>
 </td></tr>
 <tr><td style="padding:18px 6px 0;font-size:12px;line-height:1.5;color:#6b7384">${esc(alt)}<br><a href="${esc(link)}" style="color:#e25b45;word-break:break-all">${esc(link)}</a></td></tr>
+<tr><td style="padding:14px 6px 0;font-size:11px;line-height:1.5;color:#5b6272">${esc(foot)}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\nRonin Gakuen · 浪人学園`;
+  const text = `${t.h}\n\n${t.p.replace('{email}', email)}\n\n${link}\n\n${t.n}\n\nRonin Gakuen · 浪人学園\n${foot}`;
   return { subject: t.subject, html, text };
 }
 

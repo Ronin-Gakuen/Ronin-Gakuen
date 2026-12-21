@@ -8,7 +8,7 @@
 import { fsSet } from './premium.js';
 import { appCheckGate } from './appcheck.js';
 
-const KINDS = ['hata', 'oneri', 'ceviri', 'icerik', 'hesap', 'diger'];
+const KINDS = ['hata', 'oneri', 'ceviri', 'icerik', 'hesap', 'sikayet', 'diger']; // sikayet: kullanıcı adı/avatar/içerik şikâyeti ve kaldırma talebi (contact.html)
 const H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
 const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
