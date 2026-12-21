@@ -19,6 +19,7 @@
    Olay listesi aşağıda (EVENTS); bilinmeyen olay sessizce atlanır. Yeni olay eklerken js/metrics.js ile birlikte güncelle. */
 import { HttpError, verifyFirebaseUser } from './premium.js';
 import { fsStore } from './fsrest.js';
+import { CONTENT } from './content-ids.js';
 
 export const EVENTS = [
   'open',     // uygulamayı/siteyi açtı (günlük aktif cihaz)
@@ -81,6 +82,32 @@ export function campCounters(body) {
   return inc;
 }
 
+/* ---------- Ders tamamlama hunisi (21 Ara, emir: "birinci bölümü yaptı, ikinci bölümü yaptı… yüzdelik görmek istiyorum")
+   Kişi/cihaz kimliği YOK: yalnız "bu dersi ilk kez geçen cihaz sayısı", ömür boyu toplam (günlük değil).
+     POST /api/m { lid: { t: 'les', lv: 'N5', id: '1.1' }, p: 'a'|'w' }
+     lf/{tür}-{seviye}  { c_<ders kimliği>: 12, … }  (yalnız içerikte GERÇEKTEN var olan kimlikler sayılır) */
+const safeField = id => 'c_' + String(id).replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40);
+export function validLesson(lid) {
+  if (!lid || typeof lid !== 'object') return null;
+  const t = lid.t, lv = lid.lv, id = lid.id;
+  const list = CONTENT && CONTENT[t] && CONTENT[t][lv];
+  if (!Array.isArray(list) || !list.includes(id)) return null;
+  return { path: 'lf/' + t + '-' + lv, field: safeField(id) };
+}
+export async function recordLesson(store, body) {
+  const v = validLesson(body && body.lid);
+  if (!v) return false;
+  await store.commit([{ path: v.path, data: {}, mask: [], inc: { [v.field]: 1 } }]);
+  return true;
+}
+export async function funnelSummary(store) {
+  const levels = Object.keys(CONTENT.les || {});
+  const got = await store.getMany(levels.map(lv => 'lf/les-' + lv));
+  const out = {};
+  for (const lv of levels) out[lv] = (got.get('lf/les-' + lv) || {}).data || {};
+  return { lv: out, order: CONTENT.les };
+}
+
 export async function record(store, body, now) {
   const inc = counters(body);
   if (!Object.keys(inc).length) return false;
@@ -109,8 +136,26 @@ export function liveCounters(body) {
 export async function recordLive(store, body, now) {
   const inc = liveCounters(body);
   if (!inc.n) return false;
-  await store.commit([{ path: 'ml/' + slotKey(now), data: {}, mask: [], inc }]);
+  const h = 'h_' + String(new Date(now).getUTCHours()).padStart(2, '0'); // saatlik aktiflik: ömür boyu toplam, UTC saati (panelde yerel saate çevrilir)
+  await store.commit([
+    { path: 'ml/' + slotKey(now), data: {}, mask: [], inc },
+    { path: 'mh/all', data: {}, mask: [], inc: { [h]: 1 } }
+  ]);
   return true;
+}
+export async function hourSummary(store) {
+  const d = await store.get('mh/all');
+  return (d && d.data) || {};
+}
+
+/* ---------- Genel aktiflik (hesaplı kullanıcılar), yalnız SAYI — tek tek kişi listesi yok (21 Ara, emir: KVKK/mahremiyet
+   endişesiyle "kaç dakika girmiş" ya da kişi bazlı "son görülme" istemiyoruz; yalnız "kaç hesap aktif" toplamı). */
+export async function activeAccounts(store, now) {
+  const [d7, d30] = await Promise.all([
+    store.count({ col: 'seen', where: [['t', '>', now - 7 * 864e5]] }),
+    store.count({ col: 'seen', where: [['t', '>', now - 30 * 864e5]] })
+  ]);
+  return { d7, d30 };
 }
 // son 1 saat (12 dilim), yeniden eskiye; ilki şu anki (dolmakta olan) dilim
 export async function liveSummary(store, now) {
@@ -140,13 +185,17 @@ export async function handleMetrics(req, env, url) {
       const ip = req.headers.get('CF-Connecting-IP') || '';
       if (env.RL_LG && !(await env.RL_LG.limit({ key: 'm:' + ip })).success) return json({ error: 'too-many' }, 429);
       const body = await req.json().catch(() => null);
-      if (body && body.live === 1) await recordLive(store, body, now); else await record(store, body, now);
+      if (body && body.live === 1) await recordLive(store, body, now);
+      else { await record(store, body, now); if (body && body.lid) await recordLesson(store, body); }
       return json({ ok: true });
     }
     if (req.method === 'GET') {
       const uid = await verifyFirebaseUser(req, env);
       if (uid !== (env.ADMIN_UID || ADMIN_UID)) return json({ error: 'forbidden' }, 403);
       if (url.searchParams.get('live')) return json({ live: await liveSummary(store, now), now });
+      if (url.searchParams.get('funnel')) return json(await funnelSummary(store));
+      if (url.searchParams.get('hours')) return json({ h: await hourSummary(store) });
+      if (url.searchParams.get('active')) return json(await activeAccounts(store, now));
       return json(await summary(store, url.searchParams.get('n'), now));
     }
     return json({ error: 'method' }, 405);
