@@ -1,4 +1,4 @@
-/* Okuma metinlerinde ekler ve dilbilgisi parçaları için kısa açıklamalar.
+/* Okuma metinlerinde ekler ve dil bilgisi parçaları için kısa açıklamalar.
    Kana sözcükler, parçacıklar ve fiil/sıfat ekleri dokununca Türkçe (veya İngilizce) açıklanır.
    Anahtar: metinde geçtiği biçim · değer: [Türkçe, İngilizce]. En uzun eşleşme kazanır. */
 (function () {
