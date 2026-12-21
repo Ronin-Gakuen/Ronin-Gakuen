@@ -1,0 +1,60 @@
+# Kanji mnemonik katmanı: plan ve pilot (2026-12-21)
+
+## Durum
+- `data/n5-kanji.js` (127 N5 kanjisi) her kanjide `"mn"` alanıyla kısa, görsel bir ezber ipucu taşıyor
+  (örnek: 一 → "Tek bir yatay çizgi: bir parmak yatay tutulmuş.").
+- N4–N1 kanjilerinde (`data/lv-n4-words.js`, `lv-n3-words.js`, `lv-n2-words.js`, `lv-n1-words.js` içindeki
+  `kanji` dizileri) `"mn"` alanı hiç yok. Kanji sayıları: N4 183, N3 394, N2 398, N1 1328 (toplam 2303 kayıt,
+  bazı kanjiler birden fazla listede tekrar edebilir).
+- Ara bileşen/radikal verisi (`data/n5-kx.js`, `lv-nX-strokes.js` içindeki `JD.kx`) her kanji için `rad`
+  (KanjiVG'ye göre görsel bileşen) ve `sim` (benzer kanjiler) taşıyor ama mnemonik yok.
+- Arayüz zaten hazır: `js/levels.js:408` → `k.mn` varsa `🧠` ikonuyla gösteriyor, yoksa hiçbir şey basmıyor.
+  Yani eklenen her `mn` otomatik olarak kanji detay sayfasında görünür, kod değişikliği gerekmez.
+
+## Sistem: "radikal kadrosu"
+Hikâye karakterleri (Kon, Kurogane vb., bkz. `KARAKTERLER.md`) yalnız `data/story.js`'teki bölümlerde
+tanımlı; onları kanji mnemoniklerine karıştırmak kanona aykırı ve tutarsızlık riski taşır. Onun yerine
+**radikal kadrosu**: sık geçen ~50 radikale, hikâyeden bağımsız, sabit bir görsel kimlik veriyoruz. Aynı
+radikal her göründüğünde aynı tek cümlelik imge kullanılır; tekrar ezberi güçlendirir. N5'teki mevcut üslupla
+aynı: gerçek etimoloji iddiası değil, hayal edilebilir bir görsel bağlantı (örn. mevcut 六 → "Şapkalı (亠) bir
+kişi iki bacağıyla (八) duruyor: altı.").
+
+Pilot kadro (ilk 20 kanjide kullanılanlar):
+
+| Radikal | İmge |
+|---|---|
+| 人/亻 | yürüyen/duran bir insan |
+| 口 | açık bir ağız / kutu |
+| 土 | toprak yığını |
+| 日 | güneş / pencereden gün ışığı |
+| 木 | dallı bir ağaç |
+| 門 | iki kanatlı kapı |
+| 冂 | üç kenarlı çerçeve, açık kutu |
+| 亅 | aşağı inen kanca |
+| 礻 | sunak, adak taşı |
+| 癶 | ayrılmış iki ayak |
+| 耂 | bastonlu yaşlı başı |
+| 丶 | düşen bir damla/nokta |
+| 斤 | saplı balta |
+
+Tam kadro (~50 radikal, N3–N1'de sık geçenler dahil) ve format kuralları ayrı bir referans dosyasında
+tutulacak (`docs/kanji-radikal-kadrosu.md`, bu PR'dan sonra genişletilecek) ki her mnemonik yazımında aynı
+imgeye bakılsın — skill'in 6. maddesi ("ezber ipucu yanlış etimoloji öğretiyor mu?") için tutarlılık denetimi
+buradan yapılır.
+
+## Pilot (bu PR)
+`data/lv-n4-words.js` içindeki ilk 20 N4 kanjisine (会 同 事 自 社 発 者 地 業 方 新 場 員 立 開 手 力 問 代 明)
+yukarıdaki kadroyla `"mn"` eklendi. Format N5 ile birebir aynı: tek cümle, radikal parantez içinde, sonda
+kanjinin anlamı.
+
+## Sonraki adımlar (emir onayıyla, haftalık)
+1. emir pilot üslubunu onaylar/düzeltir.
+2. Kalan 163 N4 kanjisi aynı kadroyla tamamlanır (1 PR).
+3. N3 (394), sonra N2 (398), sonra N1 (1328) — her biri ayrı hafta/PR, `n5-question-audit.md`'deki haftalık
+   onay deseniyle aynı (N4'e başlamadan N3'e geçilmez).
+4. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
+   (kx.rad ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı.
+5. İsteğe bağlı 2. katman (emir "belki de kanjileri hikâyeleştirelim" dedi, karara bağlanmadı): birden çok
+   radikali olan kanjilerde radikal imgelerini tek bir mini-sahneye bağlamak (bu pilotta zaten yapıldı, örn.
+   同 → "aynı çerçeve içinde aynı ağızdan tek söz çıkar"). Büyük ölçekte tam hikâye zinciri (radikaller arası
+   sürekli kahramanlar) için ayrı onay gerekir; kapsam büyük ve KARAKTERLER.md ile çakışma riski taşır.
