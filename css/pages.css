@@ -429,6 +429,8 @@ header .dictbtn svg{flex:none}
 #view ruby[data-wt]:hover,#view .kw:hover{background:color-mix(in srgb,var(--rg-indigo,#4f5bd5) 12%,transparent)}
 #view ruby.wsel,#view .kw.wsel{background:color-mix(in srgb,var(--rg-red,#c8352b) 22%,transparent)}
 #view .kw{cursor:pointer;border-radius:3px}
+/* tıklanabilir kelime/eke dokunuşu, telefonda metin seçimini (uzun basış) engellemesin: 21 Ara 2026 */
+#view ruby[data-wt],#view .kw{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #selchip{position:absolute;z-index:390;box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
 
 /* ============ uzun ders paragrafı: mobilde "devamını göster" (telefonda yoğunluğu azaltır) ============ */
