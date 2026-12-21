@@ -7,7 +7,10 @@ const A = window.APP, { $, $$, esc, ITEM, today } = A, V = A.V;
 const T = (a, b) => (A.T ? A.T(a, b) : a);
 const LV = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
-/* ---------- ses efektleri ---------- */
+/* ---------- ses efektleri ----------
+   21 Ara 2026: başarım/doğru cevap/ders tamam/hatırlatma/seri-uyarısı artık ElevenLabs ile üretilmiş,
+   markaya özel kayıtlı sesler (audio/sfx/*.mp3) çalar; yanlış cevap hâlâ Web Audio ile üretiliyor
+   (dosya/lisans gerekmez, ayrı bir ses üretilmedi). */
 let ctx = null;
 function tone(freq, t0, dur, type, vol) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -17,9 +20,19 @@ function tone(freq, t0, dur, type, vol) {
   g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
   o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + dur + 0.02);
 }
+const SFX_FILES = { badge: 'audio/sfx/achieve.mp3', ok: 'audio/sfx/correct.mp3', win: 'audio/sfx/correct.mp3', done: 'audio/sfx/correct.mp3', remind: 'audio/sfx/reminder.mp3', streak: 'audio/sfx/streak.mp3' };
+const sfxEl = {};
+function playFile(kind) {
+  const src = SFX_FILES[kind]; if (!src) return false;
+  let el = sfxEl[kind]; if (!el) { el = sfxEl[kind] = new Audio(src); el.preload = 'auto'; el.volume = 0.6; }
+  el.currentTime = 0;
+  const p = el.play(); if (p && p.catch) p.catch(() => { });
+  return true;
+}
 A.sfx = function (kind) {
   if (A.S.settings.sfx === false) return;
   try {
+    if (playFile(kind)) return;
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
     if (kind === 'ok') { tone(784, 0, 0.12, 'triangle'); tone(1175, 0.09, 0.18, 'triangle'); }

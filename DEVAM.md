@@ -2,6 +2,32 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: markaya özel bildirim/UI sesleri eklendi (PR, dal claude/project-thread-ix999v)
+- emir'in bugün seçtiği ElevenLabs sesleri (A2 başarım, B1 doğru cevap/ders tamam, C3 nazik hatırlatma) gerçek
+  dosya olarak eklendi: `audio/sfx/achieve.mp3`, `correct.mp3`, `reminder.mp3`. D (seri koruma uyarısı) hiçbir emir
+  seçimi tutmamıştı; onun yerine iki yeni doku üretildi (sıcak şamisen pençe vuruşu / kağıt yelpaze+çan), şamisen
+  seçilip `streak.mp3` yapıldı — emir isterse diğerini (kağıt yelpaze) ya da tamamen başka bir doku isteyebilir.
+  Orijinal flow YkXZecuboPFqLymrjOgf'ün eski imzalı linkleri süresi dolmuş olabileceğinden, aynı promptlarla
+  (A/B/C) ve iki yeni promptla (D adayları) node'lar yeniden çalıştırıldı — ses üsluplarının aynısı, tek tek
+  dosyalar birebir aynı olmayabilir.
+- `js/motivation.js` A.sfx(kind): artık `badge`→achieve, `ok`/`win`/`done`→correct, yeni `remind`→reminder, yeni
+  `streak`→streak.mp3 çalar (Web Audio ile sentezlenen eski ton önce denenmeden, dosya varsa o çalınır); `bad`
+  (yanlış cevap) hâlâ sentezlenmiş ton, yeni ses üretilmedi. Ayarlar → ses efekti anahtarına (`A.S.settings.sfx`)
+  uyar.
+- `js/streak.js`: seri tehlikede modalı (`show()`) açılırken `A.sfx('streak')` çalar.
+- `js/remind.js`: web'de sekme açıkken gösterilen hatırlatma bildirimi (`show()`) artık `A.sfx('remind')` çalar.
+  Android yerel bildirim kanalı `study` → `study2` olarak yeniden oluşturuldu (kanal sesi oluşturulduktan sonra
+  değiştirilemediği için) ve `sound: 'rg_reminder.wav'` eklendi (`mobile/android/app/src/main/res/raw/rg_reminder.wav`,
+  C sesinden ffmpeg ile wav'a çevrildi); eski `study` kanalı `deleteChannel` ile temizleniyor. Bunun için yeni bir
+  AAB gerekir — `mobile/android/app/build.gradle` versionCode 9→10, versionName 2.2.1→2.2.2.
+- `sw.js`: CACHE `202612211300`'e bumplandı, 4 yeni ses dosyası FILES'a eklendi (çevrimdışı önbellek/açılış).
+- `node --test tests/*.test.mjs` 50/50, `node tests/smoke.mjs` geçti (JS hatası yok, 2 ekran boyutu × 14 sayfa).
+- Açık kalanlar: emir'in E/F (şamisen/kağıt yelpaze) arasında kendi seçimi henüz yok — şamisen varsayılan olarak
+  kullanıldı, isterse değiştirilir. iOS yok (uygulama yalnız web+Android).
+- 21 Aralık 13:xx güncelleme: emir ilk başarım sesini "kulak tırmalayıcı" buldu. 3 yeni aday üretildi (parlak
+  sıçramalı çan ×4 varyant, temple bell+power-up, ksilofon/marimba fanfarı); emir marimba fanfarını seçti.
+  `audio/sfx/achieve.mp3` o sesle değiştirildi, sw.js CACHE tekrar bumplandı (aynı dosya adı farklı içerik).
+
 ## 21 Aralık: JLPT seviye düzeltmesi uygulandı — 〜ために ve 〜まま N4'ten N3'e taşındı
 - emir'in onayıyla (Bunpro ile doğrulanmış karar), `data/lv-n4-gram.js`'teki n4g21 (〜ために・〜ように) ve
   n4g32 (〜まま) dersleri kaldırılıp `data/lv-n3-gram.js`'e yeni bir ünite (12. ünite, n3g33/n3g34) olarak
@@ -35,6 +61,7 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   Sıfır hata — kod/veri değişikliği yok.
 - Bununla N5→N4→N3→N2→N1 soru denetim serisi tamamlandı. Açık kalan tek karar: N5/N4'teki birkaç dersin
   seviye etiketi (docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md) — emir'in kararı bekleniyor.
+
 ## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
 - emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
   1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
