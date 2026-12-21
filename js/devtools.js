@@ -262,28 +262,94 @@
     pane.innerHTML = `<p class="muted sm">${T('Yükleniyor…', 'Loading…')}</p>`;
     const u = A.account && A.account.user;
     if (!u || u.isAnonymous) { pane.innerHTML = `<p>${T('Giriş yapmalısın.', 'Sign in first.')}</p>`; return; }
-    let d, lv = null;
+    let d, lv = null, fn = null, hrs = null, act = null;
     try {
       const H = { Authorization: 'Bearer ' + await u.getIdToken() };
-      const [r, rl] = await Promise.all([fetch('/api/m?n=30', { headers: H }), fetch('/api/m?live=1', { headers: H }).catch(() => null)]);
+      const [r, rl, rf, rh, ra] = await Promise.all([
+        fetch('/api/m?n=30', { headers: H }), fetch('/api/m?live=1', { headers: H }).catch(() => null),
+        fetch('/api/m?funnel=1', { headers: H }).catch(() => null), fetch('/api/m?hours=1', { headers: H }).catch(() => null),
+        fetch('/api/m?active=1', { headers: H }).catch(() => null)
+      ]);
       if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).error || ''));
       d = await r.json();
       if (rl && rl.ok) lv = await rl.json().catch(() => null);
+      if (rf && rf.ok) fn = await rf.json().catch(() => null);
+      if (rh && rh.ok) hrs = await rh.json().catch(() => null);
+      if (ra && ra.ok) act = await ra.json().catch(() => null);
     } catch (e) { pane.innerHTML = `<p>${T('Sayaçlar okunamadı', 'Could not read counters')}: ${esc(e.message || e)}</p>`; return; }
     const v = (c, k) => (c[k + '_w'] || 0) + (c[k + '_a'] || 0);
     const tot = k => d.days.reduce((x, y) => x + v(y.c, k), 0);
     const n = tot('new');
-    pane.innerHTML = liveHtml(lv) + `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
-     <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
-     <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
-      ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
-     <p class="muted sm">${T('Oranlar kaba: son günlerde gelenlerin "geri gelme" günü henüz gelmemiş olabilir.', 'Rough ratios: the most recent newcomers may not have reached their return day yet.')}</p>
-     ${sourcesHtml(d)}
-     <h4>${T('Gün gün', 'Day by day')}</h4>
-     <div class="scroll"><table class="atable"><thead><tr><th>${T('Gün', 'Day')}</th>${EV().map(([k, l]) => `<th class="num" title="${esc(l)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
-      ${d.days.map(x => `<tr><td>${esc(x.d.slice(5))}</td>${EV().map(([k]) => `<td class="num" title="W ${x.c[k + '_w'] || 0} · A ${x.c[k + '_a'] || 0}">${v(x.c, k) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-     <details><summary>${T('Sütunlar', 'Columns')}</summary><ul class="sm">${EV().map(([k, l]) => `<li><code>${k}</code>: ${esc(l)}</li>`).join('')}</ul></details>`;
+    pane.innerHTML = liveHtml(lv) + overviewHtml(d, act, tot, n) + `<p class="muted sm">${T('Kimliksiz günlük sayaçlar (UTC günleri). Her sayı "o gün bunu yapan cihaz"; kişi ya da cihaz kimliği yok. W = web, A = Android.', 'Anonymous daily counters (UTC days). Each number is "devices that did this that day"; no person or device ID. W = web, A = Android.')}</p>
+     <details><summary><h4 style="display:inline">${T('📉 Ders tamamlama hunisi (nerede bırakıyorlar?)', '📉 Lesson completion funnel (where do they drop off?)')}</h4></summary>${funnelHtml(fn)}</details>
+     <details><summary><h4 style="display:inline">${T('🕒 Saatlik aktiflik (son zamanlar, yerel saatin)', '🕒 Activity by hour (recent, your local time)')}</h4></summary>${hoursHtml(hrs)}</details>
+     <details><summary><h4 style="display:inline">${T('📋 Ayrıntılı günlük veri', '📋 Detailed daily data')}</h4></summary>
+      <h4>${T('Son 30 gün: yeni gelenler nerede bırakıyor?', 'Last 30 days: where do newcomers drop off?')}</h4>
+      <table class="atable"><thead><tr><th>${T('Adım', 'Step')}</th><th class="num">${T('Cihaz', 'Devices')}</th><th class="num">${T('Yenilere oranı', 'Of new')}</th></tr></thead><tbody>
+       ${['new', 'tour', 'step1', 'les1', 'ret1', 'ret7'].map(k => `<tr><td>${esc((EV().find(x => x[0] === k) || [k, k])[1])}</td><td class="num">${tot(k)}</td><td class="num">${pct(tot(k), n)}</td></tr>`).join('')}</tbody></table>
+      <p class="muted sm">${T('Oranlar kaba: son günlerde gelenlerin "geri gelme" günü henüz gelmemiş olabilir.', 'Rough ratios: the most recent newcomers may not have reached their return day yet.')}</p>
+      ${sourcesHtml(d)}
+      <h4>${T('Gün gün', 'Day by day')}</h4>
+      <div class="scroll"><table class="atable"><thead><tr><th>${T('Gün', 'Day')}</th>${EV().map(([k, l]) => `<th class="num" title="${esc(l)}">${esc(k)}</th>`).join('')}</tr></thead><tbody>
+       ${d.days.map(x => `<tr><td>${esc(x.d.slice(5))}</td>${EV().map(([k]) => `<td class="num" title="W ${x.c[k + '_w'] || 0} · A ${x.c[k + '_a'] || 0}">${v(x.c, k) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <details><summary>${T('Sütunlar', 'Columns')}</summary><ul class="sm">${EV().map(([k, l]) => `<li><code>${k}</code>: ${esc(l)}</li>`).join('')}</ul></details>
+     </details>`;
     const rb = pane.querySelector('#dv-live-r'); if (rb) rb.onclick = () => usageTab(pane, true);
+  }
+
+  /* ───────────── Genel özet (üstte her zaman görünen birkaç sayı) ───────────── */
+  function overviewHtml(d, act, tot, n) {
+    const open30 = tot('open'), study30 = tot('study');
+    const stat = (big, small, title) => `<div title="${esc(title || '')}"><b>${big}</b><small>${esc(small)}</small></div>`;
+    return `<div class="grid soc-stats" style="margin-bottom:10px">
+      ${stat(act ? act.d7 : '–', T('hesap · 7 gün aktif', 'accounts · active 7d'))}
+      ${stat(act ? act.d30 : '–', T('hesap · 30 gün aktif', 'accounts · active 30d'))}
+      ${stat(open30, T('cihaz-gün · 30g açılış', 'device-days · 30d opens'))}
+      ${stat(study30, T('cihaz-gün · 30g çalıştı', 'device-days · 30d studied'))}
+      ${stat(n, T('yeni cihaz · 30g', 'new devices · 30d'))}
+     </div>
+     <p class="muted sm">${T('"Aktif hesap" yalnız toplam sayıdır; kimin aktif olduğu burada görünmez (bkz. aşağıdaki not).', '"Active accounts" is a total only; who is active is not shown here (see note below).')}</p>`;
+  }
+
+  /* ───────────── Ders tamamlama hunisi (worker/metrics.js funnelSummary) ───────────── */
+  const LVL_NAME = { N5: 'N5', N4: 'N4', N3: 'N3', N2: 'N2', N1: 'N1' };
+  function funnelHtml(fn) {
+    if (!fn || !fn.order) return `<p class="muted sm">${T('Veri okunamadı.', 'Could not read data.')}</p>`;
+    const levels = Object.keys(fn.order).filter(lv => (fn.order[lv] || []).length);
+    if (!levels.length) return `<p class="muted sm">${T('Henüz veri yok.', 'No data yet.')}</p>`;
+    const rows = (ids, vals, base) => ids.map((id, i) => `<tr><td><code>${esc(id)}</code></td><td class="num">${vals[i]}</td><td class="num">${pct(vals[i], base)}</td><td style="width:40%"><div style="background:var(--rg-red);opacity:.75;border-radius:3px;height:10px;width:${base ? Math.max(2, Math.round(vals[i] / base * 100)) : 0}%"></div></td></tr>`).join('');
+    const out = levels.map(lv => {
+      const ids = fn.order[lv], c = (fn.lv && fn.lv[lv]) || {};
+      const vals = ids.map(id => c['c_' + String(id).replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40)] || 0);
+      const base = vals[0] || Math.max(1, ...vals);
+      if (!vals.some(x => x)) return '';
+      // basit varsayılan: düşüşün olduğu yere kadar + bir ders fazlası göster; gerisi "tümünü göster" ile açılır
+      let cut = vals.length; for (let i = vals.length - 1; i >= 0; i--) if (vals[i]) { cut = Math.min(vals.length, i + 2); break; }
+      const head = `<table class="atable"><thead><tr><th>${T('Ders', 'Lesson')}</th><th class="num">${T('Tamamlayan cihaz', 'Devices completed')}</th><th class="num">${T('1. derse oranı', 'Of lesson 1')}</th><th></th></tr></thead><tbody>`;
+      return `<h4 style="margin-bottom:4px">${esc(LVL_NAME[lv] || lv)}</h4>
+       <div class="scroll">${head}${rows(ids.slice(0, cut), vals.slice(0, cut), base)}</tbody></table></div>
+       ${cut < ids.length ? `<details><summary class="sm">${T('Tümünü göster', 'Show all')} (${ids.length} ${T('ders', 'lessons')})</summary><div class="scroll">${head}${rows(ids, vals, base)}</tbody></table></div></details>` : ''}`;
+    }).join('');
+    if (!out.trim()) return `<p class="muted sm">${T('Henüz veri yok (bu özellik yeni; ders geçildikçe dolar).', 'No data yet (this feature is new; fills in as lessons are passed).')}</p>`;
+    return out + `<p class="muted sm">${T('Bir dersi İLK kez geçen cihaz sayısı, ömür boyu toplam (günlük değil). Kişi/cihaz kimliği tutulmaz; aynı kişi iki cihazdan geçerse iki kez sayılır.', 'Devices that passed a lesson for the FIRST time, lifetime total (not daily). No person/device ID is kept; the same person on two devices counts twice.')}</p>`;
+  }
+
+  /* ───────────── Saatlik aktiflik (worker/metrics.js hourSummary, ömür boyu toplam, mh/all) ───────────── */
+  function hoursHtml(hrs) {
+    const h = (hrs && hrs.h) || {};
+    const offMin = -new Date().getTimezoneOffset(); // bu cihazın yerel saat farkı (dk); yalnız grafiği kaydırmak için
+    const vals = Array.from({ length: 24 }, (_, localH) => {
+      const utcH = ((localH - Math.round(offMin / 60)) % 24 + 24) % 24;
+      return h['h_' + String(utcH).padStart(2, '0')] || 0;
+    });
+    const tot = vals.reduce((a, b) => a + b, 0);
+    if (!tot) return `<p class="muted sm">${T('Henüz veri yok (bu özellik yeni).', 'No data yet (this feature is new).')}</p>`;
+    const mx = Math.max(1, ...vals);
+    return `<div title="${T('Saat başına "buradayım" sinyali sayısı, ömür boyu toplam', 'Count of "I\'m here" signals per hour, lifetime total')}" style="display:flex;align-items:flex-end;gap:3px;height:70px;margin:6px 0">
+      ${vals.map((x, hh) => `<span title="${hh}:00 · ${x}" style="flex:1;background:var(--rg-red);opacity:.75;border-radius:2px;height:${Math.max(2, Math.round(x / mx * 70))}px"></span>`).join('')}
+     </div>
+     <div style="display:flex;gap:3px"><span style="flex:1;text-align:center" class="muted sm">0</span><span style="flex:1;text-align:center" class="muted sm">6</span><span style="flex:1;text-align:center" class="muted sm">12</span><span style="flex:1;text-align:center" class="muted sm">18</span><span style="flex:1;text-align:center" class="muted sm">23</span></div>
+     <p class="muted sm">${T('Her sütun bir saat dilimi (senin cihazının yerel saatine çevrilmiş). Kimlik yok; yalnız o saatte aktif olan cihaz sayısı, ömür boyu toplam.', 'Each bar is an hour (converted to your device\'s local time). No identity; only the count of devices active in that hour, lifetime total.')}</p>`;
   }
 
   const SRCL = () => ({ direct: T('Doğrudan (adres, yer imi, ana ekran)', 'Direct (typed, bookmark, home screen)'), android: T('Android uygulaması', 'Android app'),
@@ -339,7 +405,7 @@
       ${ck.map(k => `<tr><td><code>${esc(k)}</code></td><td class="num">${camp[k].n || 0}</td><td class="num">${camp[k].o || 0}</td></tr>`).join('')}</tbody></table>` : ''}`;
   }
 
-  reg({ id: 'kullanim', label: () => '📈 ' + T('Kullanım', 'Usage'), run: usageTab });
+  reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });
   reg({ id: 'hata-ayiklama', label: () => '🐞 ' + T('Hata ayıklama', 'Debugging'), run: debugTab });
   reg({ id: 'guvenlik', label: () => '🛡 ' + T('Güvenlik', 'Security'), run: securityTab });
 })();
