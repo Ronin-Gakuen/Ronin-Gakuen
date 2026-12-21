@@ -145,6 +145,21 @@
     }
     return refresh();
   }
+  // Premium bekleme listesi: hesaba bağlı olduğu için her cihazda (web, Android uygulaması) aynı durumu gösterir
+  async function waitlistJoin() {
+    const u = user();
+    if (!u) throw Object.assign(new Error('login'), { code: 'login' });
+    const r = await fetch('/api/premium/waitlist', { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+    if (!r.ok) throw new Error('server');
+    return r.json();
+  }
+  async function waitlistStatus() {
+    const u = user();
+    if (!u) return { joined: false };
+    const r = await fetch('/api/premium/waitlist', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+    if (!r.ok) return { joined: false };
+    return r.json();
+  }
   // Satın alımları geri yükle: başka cihazda/hesapta alınmışsa ya da doğrulama yarıda kaldıysa
   async function restore() {
     const s = await playService();
@@ -170,6 +185,10 @@
   ];
   const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
   const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
+  // Satış sayfası altyapısı (5. aşama, 21 Ara): satın alma açılana kadar #premium tam satış sayfası yerine tek bir
+  // "çıkınca haberdar et" kaydı gösterir. TEK ANAHTAR: resmî çıkışta bunu true yap, PURCHASES_OPEN'ı da aç — sayfa
+  // o anda aşağıdaki tam Premium içeriğine (karşılaştırma, planlar, satın alma) döner, başka değişiklik gerekmez.
+  const SALES_PAGE_OPEN = false;
   // Yeni Premium satın alma geçici olarak kapalı (abonelikler Play'de henüz hazır değil). Mevcut Premium hakları etkilenmez:
   // Premium durumu Firestore'dan okunmaya, reklamlar Premium'da gizlenmeye ve "Satın alımları geri yükle" çalışmaya devam eder.
   const PURCHASES_OPEN = false;
@@ -230,6 +249,47 @@
 <thead><tr><th></th><th>${T('Ücretsiz', 'Free')}</th><th>Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td><td style="text-align:center">${r[2]}</td></tr>`).join('')}</tbody></table></div>
 <p class="muted sm" style="margin:8px 0 0">${PREVIEW_ALL ? T('Uygulama resmî olarak çıkana kadar Premium\'un öğrenme özellikleri herkese açık: dene, beğenmediğin yeri bize yaz. Bu sürede kurucu öğrenci çerçevesi ve rozetini açanlar onları kalıcı olarak saklar.', 'Until the official launch, Premium\'s learning features are open to everyone: try them and tell us what to improve. Anyone who unlocks the founding learner frame and badge in this period keeps them for good.') : ''}</p></div>`;
   }
+  // Satış sayfası henüz kapalıyken (SALES_PAGE_OPEN = false): kısa tanıtım + "çıkınca haberdar et" kaydı.
+  // Öğrenme özellikleri zaten herkese açık olduğu için (PREVIEW_ALL) burada satış baskısı yapılmaz.
+  function waitlistHtml() {
+    const u = user();
+    const perks = [
+      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
+      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur.', 'Miss a day and your streak is kept automatically.')],
+      ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web ve Android) aynı durum geçerli olur.', 'Works wherever you sign in, web and Android alike, with the same account.')],
+    ];
+    let h = `<h2>Ronin Gakuen Premium</h2>
+<p>${T('Premium çok yakında geliyor: reklamsız öğrenme, otomatik seri koruma ve uygulamaya destek. Şu an için <b>öğrenme özellikleri zaten herkese ücretsiz açık</b> (<a href="#weak-spots">zayıf nokta testi</a>, deneme sınavı raporu, kendi desten) — dene, görüşünü <a href="#feedback">bize yaz</a>.', 'Premium is coming very soon: ad-free learning, automatic streak protection and support for the app. For now, <b>the learning features are already free for everyone</b> (<a href="#weak-spots">weak-spot drills</a>, mock exam reports, your own decks) — try them and <a href="#feedback">tell us what you think</a>.')}</p>
+<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+<div id="pm-box" class="card">`;
+    if (!u) {
+      h += `<p>${T('Premium hesabına bağlanır. Çıkınca haberdar olmak için önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first to get notified at launch.')}</p>
+<a class="btn pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`;
+    } else {
+      h += `<div id="pm-wl"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
+    }
+    h += `<p id="pm-msg" class="muted" role="status" style="margin-top:10px"></p></div>`;
+    return h;
+  }
+  async function waitlistBind() {
+    const box = document.getElementById('pm-wl');
+    if (!box) return;
+    const msg = t => { const m = document.getElementById('pm-msg'); if (m) m.textContent = t || ''; };
+    const render = joined => {
+      box.innerHTML = joined
+        ? `<p><b>✓ ${T('Kaydedildin', "You're on the list")}</b><br><span class="muted">${T('Premium açılınca bu hesaba bildirim göndereceğiz.', "We'll notify this account when Premium launches.")}</span></p>`
+        : `<button class="btn pri" id="pm-wl-btn">${T('Çıkınca haberdar et', 'Notify me at launch')}</button>`;
+      const b = document.getElementById('pm-wl-btn');
+      if (b) b.onclick = async () => {
+        b.disabled = true; msg(T('Kaydediliyor…', 'Saving…'));
+        try { await waitlistJoin(); render(true); msg(''); if (APP.toast) APP.toast(T('Kaydoldun, teşekkürler! 🦊', "You're on the list, thanks! 🦊")); }
+        catch (e) { msg(T('Bir sorun oldu, tekrar dene.', 'Something went wrong, try again.')); b.disabled = false; }
+      };
+    };
+    render(false);
+    try { const s = await waitlistStatus(); render(!!s.joined); } catch (e) { }
+  }
+
   // Tarayıcıdan gelen (uygulama içinde olmayan) kullanıcıyı Android uygulamasına yönlendiren kart. Web satışı planlanmıyor;
   // Play'de yayına girince (PLAY_LISTED = true) görünür, o zamana kadar hiçbir şey değişmez.
   // Önizleme (yayına girmeden denemek için), konsolda: localStorage.setItem('rg-promo-preview','1') sonra #premium'u yenile.
@@ -242,7 +302,7 @@
 ${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
 <span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span></a>`;
   }
-  function premiumHtml() {
+  function fullPremiumHtml() {
     const u = user();
     const perks = [
       ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
@@ -272,13 +332,22 @@ ${compareHtml()}
  <a href="terms.html">${T('Kullanım koşulları', 'Terms')}</a> · <a href="privacy.html">${T('Gizlilik', 'Privacy')}</a></p>`;
     return h;
   }
+  function premiumHtml() { return SALES_PAGE_OPEN ? fullPremiumHtml() : waitlistHtml(); }
 
-  async function premiumBind() {
+  async function fullPremiumBind() {
     const box = document.getElementById('pm-plans');
     if (!box) return;
     if (!PURCHASES_OPEN) {
-      box.innerHTML = `<p>${T('Premium satın alma şu an geçici olarak kapalı, çok yakında açılacak. Bu sürede tüm dersler ücretsiz olarak açık. Daha önce Premium aldıysan hakkın aynen geçerli.', 'Buying Premium is temporarily unavailable and will open soon. All lessons stay free in the meantime. If you already have Premium, it stays active.')}</p>`
+      const notifyOn = !!(APP.S && APP.S.settings && APP.S.settings.pmNotify);
+      box.innerHTML = `<p>${T('Premium satın alma şu an geçici olarak kapalı, çok yakında açılacak. Bu sürede tüm dersler ücretsiz olarak açık. Daha önce Premium aldıysan hakkın aynen geçerli.', 'Buying Premium is temporarily unavailable and will open soon. All lessons stay free in the meantime. If you already have Premium, it stays active.')}</p>
+<p style="margin-top:10px"><button class="btn sm ${notifyOn ? '' : 'pri'}" id="pm-notify">${notifyOn ? T('✓ Satışa açılınca haber verilecek', '✓ We will let you know when it opens') : T('🔔 Satışa açılınca haber ver', '🔔 Notify me when it opens')}</button></p>`
         + (window.RG_NATIVE ? `<p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>` : '');
+      const nb = document.getElementById('pm-notify');
+      if (nb) nb.onclick = () => {
+        const s = APP.S.settings; s.pmNotify = !s.pmNotify; if (APP.save) APP.save();
+        if (APP.toast) APP.toast(s.pmNotify ? T('Tamam, satışa açılınca haber vereceğiz.', "Done, we'll let you know when it opens.") : T('Kaldırıldı.', 'Removed.'));
+        premiumBind();
+      };
       const r = document.getElementById('pm-restore');
       if (r) r.onclick = async e => {
         const m = document.getElementById('pm-msg');
@@ -333,6 +402,7 @@ ${compareHtml()}
       e.target.disabled = false;
     };
   }
+  function premiumBind() { return SALES_PAGE_OPEN ? fullPremiumBind() : waitlistBind(); }
 
   if (APP.V) {
     APP.V.premium = { html: premiumHtml, bind: () => { premiumBind(); } };
@@ -369,5 +439,12 @@ ${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active'
     }, 0);
   });
   window.addEventListener('rg-auth-ready', () => { if (!user()) refresh(); });
+  // Premium satın alma açılınca, "haber ver" diyen kişiye bir kez bildir
+  setTimeout(() => {
+    try {
+      const s = APP.S && APP.S.settings;
+      if (PURCHASES_OPEN && s && s.pmNotify) { s.pmNotify = false; if (APP.save) APP.save(); if (APP.toast) APP.toast(T('🎉 Premium satın alma artık açık!', '🎉 Buying Premium is now open!')); }
+    } catch (e) { }
+  }, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user() && st.loaded && Date.now() - st.at > 600000) refresh(); }); // en sık 10 dk'da bir
 })();
