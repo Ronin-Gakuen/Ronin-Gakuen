@@ -90,6 +90,22 @@
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && q.length) { clearTimeout(timer); flush(); } });
 
+  /* A.metricLesson(tür, seviye, id): bir dersi/okumayı/dinlemeyi İLK kez geçtiğinde, bu cihazdan ömür boyu bir kez gider.
+     Gönderilen: yalnız tür+seviye+ders kimliği (ör. les/N4/n4g03); kullanıcı ya da cihaz kimliği yok.
+     Sunucu (worker/metrics.js) bunu geçerli bir içerik kimliğiyse lf/{tür}-{seviye} belgesinde toplu sayaca ekler
+     (geliştirici panelindeki "hangi derste bırakıyorlar" hunisi için). */
+  const LF_KEY = 'rg-m-lf';
+  A.metricLesson = function (t, lv, id) {
+    if (off() || !t || !lv || !id) return;
+    let seen; try { seen = JSON.parse(localStorage.getItem(LF_KEY) || '[]'); } catch (e) { seen = []; }
+    const key = t + ':' + lv + ':' + id;
+    if (seen.includes(key)) return;
+    seen.push(key); if (seen.length > 400) seen = seen.slice(-400);
+    try { localStorage.setItem(LF_KEY, JSON.stringify(seen)); } catch (e) { }
+    const body = JSON.stringify({ p: window.RG_NATIVE ? 'a' : 'w', lid: { t, lv, id } });
+    try { fetch('/api/m', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
+  };
+
   // Açılış: günlük aktif + ilk açılış + geri gelme (1., 7–13., 30–59. gün)
   async function boot() {
     let first = +localStorage.getItem(FIRST) || 0;

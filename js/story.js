@@ -37,12 +37,20 @@ const levelPct = L => {
 };
 const levelPassed = L => placedRank() >= RANK[L] || mockOk(L) || levelPct(L) >= 100;
 const NEED = [5, 25, 50, 75];
+// Her bölüm, metnindeki dilbilgisinin öğretildiği derse bağlı (emir, 20 Ara; docs/denetim/kitsune-seviye.md).
+// Bir seviyede sonraki bölüm öncekinden erken açılmaz. [seviye ekranındaki ders no, ders kimliği (N4–N1)]
+const LES = { s01: ['11.3'], s02: ['11.3'], s03: ['11.3'], s04: ['11.3'], s05: ['8.1', 'n4g24'], s06: ['11.3', 'n4g36'], s07: ['11.3', 'n4g36'], s08: ['11.3', 'n4g36'],
+  s09: ['11.4', 'n3g32'], s10: ['11.4', 'n3g32'], s11: ['11.4', 'n3g32'], s12: ['11.4', 'n3g32'], s13: ['6.3', 'n2g16'], s14: ['10.4', 'n2g30'], s15: ['10.4', 'n2g30'], s16: ['10.4', 'n2g30'],
+  s17: ['2.2', 'n1g04'], s18: ['2.2', 'n1g04'], s19: ['2.2', 'n1g04'], s20: ['2.2', 'n1g04'] };
+const lesOk = (L, x) => L === 'N5' ? !!(A.lessonPassed && A.lessonPassed(x[0])) : !!(((lvSt(L).les || {})[x[1]] || {}).p >= 80);
 const firstStep = () => !!((A.lessonPassed && A.lessonPassed('1.1')) || (A.pathStatus && (A.pathStatus('N5') || {}).done > 0) || placedRank() >= 0);
 // bölümün açılma koşulu: { ok, need, now, txt }
 const gate = c => {
   const j = CH().filter(x => x.L === c.L).indexOf(c), need = NEED[j] || 0;
   if (st()[c.id] || levelPassed(c.L)) return { ok: true };
-  if (c.L === 'N5' && j === 0) return firstStep() ? { ok: true } : { ok: false, txt: T("Yolculuk'taki ilk dersi (Hiragana ve Japonca ses sistemi) bitir.", 'Finish the first lesson on the Journey (Hiragana and the Japanese sound system).') };
+  // bölüm, metnindeki dilbilgisinin öğretildiği derse bağlı: o ders geçilince açılır
+  const x = LES[c.id];
+  if (x) { const lab = c.L === 'N5' ? x[0] : `${c.L} ${x[0]}`; return lesOk(c.L, x) ? { ok: true } : { ok: false, txt: T(`Ders ${lab} bitince açılır.`, `Opens when you finish lesson ${lab}.`) }; }
   const now = levelPct(c.L);
   if (now >= need) return { ok: true };
   return { ok: false, need, now, txt: T(`${c.L} ilerlemen %${need} olunca açılır (şu an %${now}).`, `Opens when your ${c.L} progress reaches ${need}% (now ${now}%).`) };
@@ -88,7 +96,12 @@ const needLevels = () => LEVELS.slice(1).filter(L => (A.S.lv && A.S.lv[L] && Obj
 const loadLevels = () => Promise.all(needLevels().map(L => A.loadLevel ? A.loadLevel(L).catch(() => null) : null));
 const chars = c => c.s.reduce((a, s) => a + plain(s[1]).length, 0);
 const mins = c => Math.max(3, Math.round(chars(c) / CPM[c.L] + c.q.length * 0.7));
-const tailsNow = () => CH().reduce((m, c) => st()[c.id] ? Math.max(m, c.tails) : m, 1);
+// 21 Ara: kuyruk sayısı artık rütbeye bağlı (tek omurga, js/titles.js), kendi %5/25/50/75 eşiğini tutmaz.
+// 18 rütbe / 2 = 9 kuyruk. Bölümlerin açılma şartı (gate/LES, altta) değişmedi; yalnız GÖSTERİLEN sayaç buradan gelir.
+const tailsNow = () => {
+  if (A.unvan) { try { return Math.max(1, Math.min(9, Math.ceil((A.unvan().idx + 1) / 2))); } catch (e) { } }
+  return CH().reduce((m, c) => st()[c.id] ? Math.max(m, c.tails) : m, 1); // A.unvan henüz yoksa eski hesap (yedek)
+};
 const ttl = c => en() ? c.t[1] : c.t[0];
 
 // küçük, özgün tilki çizimi (tek renk mürekkep + kırmızı)

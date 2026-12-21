@@ -241,7 +241,8 @@ function draw() {
    Deste = kart kimlikleri listesi: uygulama kelimeleri (v12, n4v0…), kanjiler (kj:字) ve öğrencinin kendi yazdığı kartlar
    (my:…, A.S.myWords; okuma kütüphanesinin "tekrar listesine ekle" özelliğiyle aynı kayıt). Kart eklemenin dört yolu var:
    uygulamanın her yerindeki "＋ Deste" düğmesi, deste sayfasında arama, kendin yaz, toplu yapıştır (Anki/Excel'den de). */
-const DECK_MAX = 60, DECK_CARDS = 5000;
+const DECK_MAX_FREE = 5, DECK_MAX_PREMIUM = 60, DECK_CARDS = 5000; // js/premium.js'teki metinlerle aynı tut
+const deckMax = () => perk() ? DECK_MAX_PREMIUM : DECK_MAX_FREE;
 // Kendi kartları (my:) ITEM'e her erişimde kaydedilir: hesaba giriş ya da buluttan yükleme A.S'yi sonradan değiştirir
 const decks = () => { syncMy(); return Array.isArray(A.S.decks) ? A.S.decks : (A.S.decks = []); };
 const deckById = id => decks().find(d => d.id === id);
@@ -281,7 +282,11 @@ const ensureDeck = d => ensureLevels(d.w).then(() => d.w.some(id => id.startsWit
 function addTo(d, id) { if (d.w.includes(id)) return false; if (d.w.length >= DECK_CARDS) { A.toast(T(`Bir destede en fazla ${DECK_CARDS} kart`, `At most ${DECK_CARDS} cards per deck`)); return false; } d.w.push(id); A.S.deckLast = d.id; return true; }
 function newDeck(name) {
   name = clean1(name, 40); if (!name) return null;
-  if (decks().length >= DECK_MAX) { A.toast(T(`En fazla ${DECK_MAX} deste`, `At most ${DECK_MAX} decks`)); return null; }
+  if (decks().length >= deckMax()) {
+    if (perk()) A.toast(T(`En fazla ${DECK_MAX_PREMIUM} deste`, `At most ${DECK_MAX_PREMIUM} decks`));
+    else A.modal(`<h3 style="margin-top:0">${T('Ücretsiz deste sınırına ulaştın', "You've reached the free deck limit")}</h3><p>${T(`Ücretsiz hesapta en fazla ${DECK_MAX_FREE} deste kurabilirsin. Premium ile sınırsıza yakın (${DECK_MAX_PREMIUM}) deste kurabilirsin.`, `Free accounts can have up to ${DECK_MAX_FREE} decks. Premium gives you up to ${DECK_MAX_PREMIUM} decks.`)}</p><a class="btn pri" href="#premium">Premium</a>`);
+    return null;
+  }
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, w: [], c: today() }; decks().push(d); return d;
 }
 // yazılış/okunuş → kelime kimlikleri dizini (yeni seviye yüklenince yeniden kurulur)
@@ -360,6 +365,7 @@ function drawList() {
       <form class="card" id="dk-new"><label><b>${T('Kendi desteni kur', 'Build your own deck')}</b><input type="text" id="dk-name" maxlength="40" required style="width:100%;margin-top:6px" placeholder="${esc(T('ör. Sınav listem, Anime kelimeleri', 'e.g. My exam list, Anime words'))}"></label><button class="btn pri" type="submit" style="margin-top:8px">${T('Oluştur', 'Create')}</button></form>
     </div>
     ${D.length ? `<h3>${T('Destelerim', 'My decks')}${dueAll ? ` <span class="pill red">${T(`bugün ${dueAll} tekrar`, `${dueAll} due today`)}</span>` : ''}</h3>
+    ${!perk() ? `<p class="muted sm">${T(`${D.length}/${DECK_MAX_FREE} ücretsiz deste kullanıldı.`, `${D.length}/${DECK_MAX_FREE} free decks used.`)} <a href="#premium">${T(`Premium ile ${DECK_MAX_PREMIUM}'a kadar`, `Up to ${DECK_MAX_PREMIUM} with Premium`)}</a></p>` : ''}
     <div class="grid2">${D.map(d => { const st = deckStats(d), todo = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="card rg-deck" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.mature} oturmuş`, `${st.mature} mature`)}${st.avg != null ? ' · ' + T(`hatırlama %${st.avg}`, `recall ${st.avg}%`) : ''}</span>${todo ? `<span class="sm"><b>${T(`Bugün: ${st.due} tekrar, ${Math.min(st.newLeft, st.fresh)} yeni`, `Today: ${st.due} due, ${Math.min(st.newLeft, st.fresh)} new`)}</b></span>` : `<span class="sm muted">${T('Bugünlük bitti ✓', 'Done for today ✓')}</span>`}</button>`; }).join('')}</div>` : ''}
     ${weakW.length || favs.length ? `<p class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">${weakW.length ? `<button type="button" class="btn ghost" id="dk-fromweak">${T('Zorlandıklarımdan deste', 'Deck from what I struggle with')} (${Math.min(weakW.length, 100)})</button>` : ''}${favs.length ? `<button type="button" class="btn ghost" id="dk-fromfav">${T('Favorilerimden deste', 'Deck from my favourites')} (${favs.length})</button>` : ''}</p>` : ''}
     <details class="card rg-how"><summary><b>${T('Nasıl çalışır?', 'How does it work?')}</b></summary>
@@ -478,6 +484,7 @@ function libSets(L, k) {
     }
     const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');
     for (const [a, b] of [[1, 500], [501, 1000], [1001, 2000], [2001, 3000], [3001, 5000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
+    for (const [a, b] of [[5001, 6000], [6001, 7000], [7001, 8000], [8001, 9000], [9001, 10000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
     const beyond = F.filter(x => !x.app && x.r[5] <= 5000).map(x => x.id);
     for (let i = 0; i < beyond.length; i += 500) add(`bj:${i}`, T(`JLPT listelerinde olmayan sık kelimeler ${i + 1}–${Math.min(i + 500, beyond.length)}`, `Common words beyond the JLPT lists ${i + 1}–${Math.min(i + 500, beyond.length)}`), beyond.slice(i, i + 500), T('JLPT dışı', 'Beyond JLPT'));
     const top = F.slice(0, 8000);
@@ -510,7 +517,7 @@ function drawLib() {
   $('#dk-box').innerHTML = `<p><button type="button" class="btn sm ghost" id="lb-back">← ${T('Destelerim', 'My decks')}</button></p>
     <h3 style="margin:0 0 6px">📚 ${T('Hazır kütüphane', 'Ready-made library')}</h3>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ${L === 'NAT' ? 'pri' : ''}" data-lbl="NAT" aria-pressed="${L === 'NAT'}">🌸 ${T('Doğal Japonca', 'Natural Japanese')}</button>${LEVELS.map(x => `<button type="button" class="btn sm ${x === L ? 'pri' : ''}" data-lbl="${x}" aria-pressed="${x === L}">${x}</button>`).join('')}</div>
-    ${L === 'NAT' ? natBar() : ''}${L === 'NAT' ? `<p class="muted sm" style="margin:8px 0 0">${T('Sınavdan bağımsız: Japonların gerçekte en sık kullandığı kelimeler (film ve dizi altyazıları, web yazıları, örnek cümleler). Uygulamada olan kelimeler Türkçe ve örnek cümleleriyle gelir.', 'Exam-independent: the words Japanese people actually use most (subtitles, web text, example sentences).')}</p>` : ''}
+    ${L === 'NAT' ? natBar() : ''}${L === 'NAT' ? `<p class="muted sm" style="margin:8px 0 0">${T('Sınavdan bağımsız: Japonların gerçekte en sık kullandığı kelimeler (film ve dizi alt yazıları, web yazıları, örnek cümleler). Uygulamada olan kelimeler Türkçe ve örnek cümleleriyle gelir.', 'Exam-independent: the words Japanese people actually use most (subtitles, web text, example sentences).')}</p>` : ''}
     <div class="rg-tabs" role="tablist" style="margin-top:8px" ${L === 'NAT' ? 'hidden' : ''}>${[['word', T('Kelime', 'Words')], ['kanji', 'Kanji']].map(([x, t]) => `<button type="button" role="tab" class="rg-tab ${x === k ? 'on' : ''}" aria-selected="${x === k}" data-lbk="${x}">${t}</button>`).join('')}</div>
     <div id="lb-list"><p class="muted">${T('Yükleniyor…', 'Loading…')}</p></div>`;
   $('#lb-back').onclick = () => { drawList(); window.scrollTo(0, 0); };
@@ -845,6 +852,155 @@ function study(d, ids, dir, daily) {
   window.scrollTo(0, 0); show();
 }
 const norm = s => String(s || '').toLocaleLowerCase('tr-TR').normalize('NFKC');
+
+/* ================= SÖZLÜK: her yerden arama (#dictionary, #dictionary-<sözcük>) — 20 Ara 2026 =================
+   Uygulamanın kendi kelime ve kanji kartları (N5–N1, Türkçe/İngilizce anlam, örnek cümle) önce, sonra genel sözlük (JMdict, 30.000).
+   Açılış yolları: üst çubuktaki 🔎, menü (Öğren → Sözlük), derste sözcük baloncuğundaki "Sözlükte aç", metin seçince çıkan çip. */
+const RECENT = 'rg-dict-recent';
+const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || '[]').filter(x => typeof x === 'string').slice(0, 8); } catch (e) { return []; } };
+const addRecent = q => { try { localStorage.setItem(RECENT, JSON.stringify([q].concat(recent().filter(x => x !== q)).slice(0, 8))); } catch (e) { } };
+A.openDict = q => {
+  q = String(q || '').trim().slice(0, 40);
+  const h = '#dictionary' + (q ? '-' + encodeURIComponent(q) : '');
+  if (location.hash === h) A.route(); else location.hash = h;
+};
+const kanjiHref = (L, ch) => L === 'N5' ? `#n5-kanji-${encodeURIComponent(ch)}` : `#lv-${L.toLowerCase()}-kanji-${encodeURIComponent(ch)}`;
+let lvLoad = null;
+const loadAllLevels = () => lvLoad || (lvLoad = A.loadLevel ? Promise.all(['N4', 'N3', 'N2', 'N1'].map(L => A.loadLevel(L).catch(() => { }))) : Promise.resolve());
+// Uygulama kartlarında ara (deste aramasıyla aynı kurallar, tüm seviyeler)
+function appSearch(q, qk) {
+  // anlamda arama: Latin harfli sorguda sözcük başından (okul → okulda evet, "eat" → beneath hayır); Japonca sorguda içinde geçme
+  const lat = !JPRE.test(q), wre = lat ? new RegExp('(^|[^\\p{L}])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u') : null;
+  const inM = t => !!t && (wre ? wre.test(norm(t)) : norm(t).includes(q));
+  const hit = id => { const x = ITEM[id];
+    if (x.kind === 'word') { if (/^(my|jm):/.test(id)) return false; return norm(x.w).includes(q) || norm(x.r).includes(q) || (qk && x.r.includes(qk)) || inM(x.tr) || inM(x.en); }
+    if (x.kind === 'kanji') return (x.ch || '').includes(q) || inM(x.tr || x.en) || (x.on || []).concat(x.kun || []).some(r => norm(r) === q || (qk && A.toH && A.toH(r).replace(/[.-]/g, '') === qk));
+    return false; };
+  const m1 = t => norm(String(t).replace(/\s*\(.*?\)\s*/g, ' ').trim()).replace(/^to /, '');
+  const ex = id => { const f = ITEM[id]; return (norm(f.w || f.ch) === q || norm(f.r) === q || (qk && f.r === qk) || String(f.tr || '').split(/[,;]\s*/).some(t => m1(t) === q)) ? 0 : (norm(f.w || f.ch).startsWith(q) || norm(f.r).startsWith(q) ? 1 : 2); };
+  const ids = Object.keys(ITEM).filter(id => (ITEM[id].kind === 'word' || ITEM[id].kind === 'kanji') && hit(id));
+  ids.sort((a, b) => ex(a) - ex(b) || (ITEM[a].kind === 'kanji') - (ITEM[b].kind === 'kanji') || LEVELS.indexOf(lvOf(a) || 'N5') - LEVELS.indexOf(lvOf(b) || 'N5') || String(ITEM[a].w || ITEM[a].ch).length - String(ITEM[b].w || ITEM[b].ch).length);
+  return { ids: ids.slice(0, 30), exact: ids.some(id => ex(id) === 0) };
+}
+function dictCard(id) {
+  const f = info(id); if (!f) return '';
+  const L = f.lv || lvOf(id), kj = f.kind === 'kanji';
+  return `<li class="card rg-dcard"><div class="rg-dtop"><span class="jp rg-dw" lang="ja">${esc(f.jp)}</span>${f.rd && f.rd !== f.jp ? `<span class="jp muted" lang="ja">${esc(f.rd)}</span>` : ''}${L ? `<span class="pill">${esc(L)}</span>` : ''}${kindPill(f)}</div>
+    <div class="rg-dm">${esc(f.mean)}</div>
+    ${f.exr ? `<div class="rg-dex"><span class="jp" lang="ja">${A.fmt(f.exr)}</span>${f.exm ? `<span class="muted sm">${esc(f.exm)}</span>` : ''}</div>` : ''}
+    <div class="row rg-dact">${f.say && A.sayBtn ? A.sayBtn(f.say) : ''}${A.deckBtn(id)}${kj && L ? `<a class="btn sm ghost" href="${kanjiHref(L, f.jp)}">${T('Kanji sayfası', 'Kanji page')} →</a>` : ''}</div></li>`;
+}
+function jmCard(r) {
+  const id = regJm(r);
+  return dictCard(id).replace('<span class="pill">' + T('Sözlük', 'Dictionary') + '</span>', `<span class="pill" title="${esc(T('Gerçek kullanımda sıklık sırası', 'Frequency rank in real use'))}">${T('Sözlük', 'Dictionary')} · #${r[5].toLocaleString(A.isEn() ? 'en' : 'tr')}</span>`);
+}
+V.sozluk = {
+  html(q) {
+    return `<div class="crumbs"><a href="#learn">${T('Öğren', 'Learn')}</a></div>
+    <h2>${T('Sözlük', 'Dictionary')}</h2>
+    <p class="lead">${T('Derste ya da okurken takıldığın kelimeyi ara: Japonca, okunuş, romaji, Türkçe ya da İngilizce yazabilirsin.', 'Look up a word you got stuck on: type Japanese, kana, romaji or an English meaning.')}</p>
+    <form id="dc-f" role="search" class="rg-dform" autocomplete="off"><input type="search" id="dc-q" lang="ja" enterkeyhint="search" maxlength="40" value="${esc(q || '')}" placeholder="${esc(T('ör. 食べる, たべる, taberu, yemek', 'e.g. 食べる, たべる, taberu, eat'))}" aria-label="${esc(T('Sözlükte ara', 'Search the dictionary'))}"><button class="btn pri" type="submit">${T('Ara', 'Search')}</button></form>
+    <p class="muted sm" id="dc-msg" role="status" aria-live="polite"></p>
+    <div id="dc-res"></div>
+    <p class="muted sm rg-dsrc">${T('Kaynak: uygulamanın N5–N1 listeleri ve genel sözlük (JMdict © EDRDG, CC BY-SA 4.0). Derslerde kelimeye dokunarak ya da metni seçerek de buraya gelebilirsin.', 'Sources: the app\'s N5–N1 lists and a general dictionary (JMdict © EDRDG, CC BY-SA 4.0). In lessons you can also tap a word or select text to come here.')}</p>`;
+  },
+  bind(q0) {
+    const inp = $('#dc-q'), out = $('#dc-res'), msg = t => { const m = $('#dc-msg'); if (m) m.textContent = t || ''; };
+    let tq = 0;
+    const empty = () => {
+      const rc = recent();
+      out.innerHTML = rc.length ? `<p class="sm"><b>${T('Son aramaların', 'Recent searches')}</b></p><p class="row rg-drec">${rc.map(x => `<button type="button" class="btn sm ghost" data-rq="${esc(x)}" lang="ja">${esc(x)}</button>`).join('')}</p>` : '';
+      out.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => { inp.value = b.dataset.rq; run(true); });
+      msg(T('İpucu: romaji de yazabilirsin (ör. "taberu"). Çekimli biçim de olur: 食べました → 食べる.', 'Tip: romaji works too (e.g. "taberu"), and so do inflected forms: 食べました → 食べる.'));
+    };
+    const run = save => {
+      const raw = inp.value.trim();
+      try { history.replaceState(history.state, '', location.pathname + location.search + '#dictionary' + (raw ? '-' + encodeURIComponent(raw) : '')); } catch (e) { }
+      if (!raw) { empty(); return; }
+      const q = norm(raw), qk = /^[a-z\s'-]+$/.test(q) && A.romajiToKana ? A.romajiToKana(q, true, 'h') : null;
+      const both = (q1, qk1) => { // genel sözlükte bulunan ama uygulamada kartı olan kelime (TR arayüzde "eat" → 食べる) uygulama kartı olarak gösterilir
+        const a1 = appSearch(q1, qk1), d1 = dictSearch(q1, qk1, {}), X = index(), fromD = [], rows = [];
+        d1.rows.forEach(r => { const id = appIdFor(r, X); if (id) fromD.push(id); else rows.push(r); });
+        return { a: { ids: [...new Set(a1.exact ? a1.ids.concat(fromD) : fromD.concat(a1.ids))].slice(0, 30), exact: a1.exact || (d1.exact && fromD.length > 0) }, d: { rows, exact: d1.exact } };
+      };
+      let { a, d } = both(q, qk), via = '';
+      // çekimli biçim (食べました, 行って): sözlük biçimini bul ve onu da ara
+      if (!a.exact && !d.exact && JPRE.test(raw) && A.lookupWord) {
+        const m = raw.match(/^([一-鿿々]+)([ぁ-ゖ]*)/), hit = m ? A.lookupWord(m[1], '', m[2]) : null;
+        if (hit && hit.w && !hit.kanji && hit.w !== raw) { via = hit.w; const r2 = both(norm(hit.w), null), a2 = r2.a, d2 = r2.d; a = { ids: [...new Set(a2.ids.concat(a.ids))].slice(0, 30), exact: a2.exact }; d = { rows: d2.rows.concat(d.rows.filter(r => !d2.rows.includes(r))).slice(0, 25), exact: d2.exact }; }
+      }
+      // tam bulunamazsa tek tek kanjiler
+      const kjs = !a.exact && !d.exact && JPRE.test(raw) ? [...new Set([...raw].filter(c => /[一-鿿々]/.test(c)))].map(c => 'kj:' + c).filter(id => ITEM[id] && !a.ids.includes(id)) : [];
+      const appHtml = a.ids.concat(kjs).map(dictCard).join('');
+      const dictHtml = d.rows.map(jmCard).join('');
+      const head = t => `<h3 class="rg-dh">${t}</h3>`;
+      const blocks = [appHtml ? head(T('Uygulamanın JLPT listeleri', "The app's JLPT lists")) + `<ul class="rg-dlist">${appHtml}</ul>` : '', dictHtml ? head(T('Genel sözlük', 'General dictionary')) + `<ul class="rg-dlist">${dictHtml}</ul>` : ''];
+      if (d.exact && !a.exact) blocks.reverse();
+      out.innerHTML = (via ? `<p class="notice">${T(`"${esc(raw)}" çekimli bir biçim; sözlük biçimi: `, `"${esc(raw)}" is an inflected form; dictionary form: `)}<b class="jp" lang="ja">${esc(via)}</b></p>` : '') + blocks.join('')
+        + (!DICT ? `<p class="muted sm">${T('Genel sözlük yükleniyor…', 'Loading the general dictionary…')}</p>` : '');
+      if (A.bindSay) A.bindSay(out);
+      const n = a.ids.length + kjs.length + d.rows.length;
+      msg(n ? '' : T(`"${raw}" bulunamadı. Daha kısa yazmayı ya da sözlük biçimini (ör. 食べる) dene.`, `No results for "${raw}". Try a shorter word or the dictionary form (e.g. 食べる).`));
+      if (save && n) addRecent(raw);
+    };
+    $('#dc-f').onsubmit = e => { e.preventDefault(); clearTimeout(tq); run(true); inp.blur(); };
+    inp.oninput = () => { clearTimeout(tq); tq = setTimeout(() => run(false), 200); };
+    const again = () => { if ($('#dc-q') === inp && inp.value.trim()) run(false); };
+    if (q0) { run(true); } else { empty(); if (!matchMedia('(pointer: coarse)').matches) inp.focus(); }
+    loadAllLevels().then(again);
+    if (!DICT) loadDict().then(x => { if (x) again(); else if ($('#dc-q') === inp) msg(T('Genel sözlük (30.000 kelime) ilk kez internetle indirilir, yaklaşık 4 MB. Şu an indirilemedi; yalnız uygulamanın listelerinde arıyorum.', 'The general dictionary (30,000 words) downloads once with internet, about 4 MB. It could not be downloaded now; only the app\'s lists are searched.')); });
+  }
+};
+// üst çubukta sözlük düğmesi (her sayfadan)
+(() => {
+  const hd = document.querySelector('header'); if (!hd || document.getElementById('dictbtn')) return;
+  const b = document.createElement('a'); b.id = 'dictbtn'; b.className = 'btn sm dictbtn'; b.href = '#dictionary';
+  b.setAttribute('aria-label', T('Sözlük', 'Dictionary')); b.title = T('Sözlükte ara', 'Search the dictionary');
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="dt">${T('Sözlük', 'Dictionary')}</span>`;
+  const lv = hd.querySelector('.lvsel'); if (lv) hd.insertBefore(b, lv); else hd.appendChild(b);
+})();
 // sayfadan çıkınca açık deste unutulsun (menüden gelince liste görünsün)
 window.addEventListener('hashchange', () => { const h = A.rt ? A.rt((location.hash || '').slice(1)) : ''; if (h !== 'desteler') openDeck = null; });
+
+/* ================= Premium ilerleme raporu (#progress'e eklenir) =================
+   js/motivation.js'in ücretsiz özetine (bu hafta/son 30 gün, tüm seviyeler tablosu) ek olarak:
+   haftalık karşılaştırma (geçen haftaya göre değişim), 13 haftalık çalışma grafiği ve
+   BÜTÜN JLPT seviyelerinde (yalnız aktif seviyede değil) hazırlık yüzdesi/eksikleri. */
+function periodStats(offsetDays, days) {
+  let r = 0, c = 0, s = 0;
+  for (let i = 0; i < days; i++) { const L = A.S.log[A.addDays(today(), -(offsetDays + i))]; if (L) { r += L.r || 0; c += L.c || 0; s += L.s || 0; } }
+  return { r, c, min: Math.round(s / 60), pct: r ? Math.round(c / r * 100) : null };
+}
+const trendTxt = (now, prev, unit) => {
+  if (now == null || prev == null) return '';
+  const d = now - prev;
+  return `<span class="sm muted">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? T('değişim yok', 'no change') : Math.abs(d) + (unit || '')}</span>`;
+};
+function progressReportHtml() {
+  if (!perk()) return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${T('Ayrıntılı ilerleme raporu', 'Detailed progress report')}</h3>${tag()}</div>
+    <p>${T('Geçen haftaya göre değişim, 13 haftalık çalışma grafiği ve bütün JLPT seviyelerinde hazırlık durumun.', 'Week-over-week change, a 13-week study chart and your readiness across every JLPT level.')}</p>
+    <a class="btn pri" href="#premium">Premium</a></div>`;
+  const tw = periodStats(0, 7), lw = periodStats(7, 7);
+  const weekly = [...Array(13)].map((_, w) => periodStats(w * 7, 7).min).reverse();
+  const mxW = Math.max(10, ...weekly);
+  const LEVELS5 = ['N5', 'N4', 'N3', 'N2', 'N1'];
+  const rds = LEVELS5.map(L => { try { return { L, r: A.readiness(L) }; } catch (e) { return { L, r: null }; } }).filter(x => x.r);
+  return `<div class="card rg-report" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${T('Ayrıntılı ilerleme raporu', 'Detailed progress report')}</h3>${tag()}</div>
+   <h4>${T('Bu hafta / geçen hafta', 'This week / last week')}</h4>
+   <table class="atable"><thead><tr><th></th><th class="num">${T('Bu hafta', 'This week')}</th><th class="num">${T('Geçen hafta', 'Last week')}</th><th class="num">${T('Değişim', 'Change')}</th></tr></thead><tbody>
+   <tr><td>${T('Çalışma', 'Study')}</td><td class="num">${tw.min} ${T('dk', 'min')}</td><td class="num">${lw.min} ${T('dk', 'min')}</td><td class="num">${trendTxt(tw.min, lw.min, ' ' + T('dk', 'min'))}</td></tr>
+   <tr><td>${T('Soru', 'Answers')}</td><td class="num">${tw.r}</td><td class="num">${lw.r}</td><td class="num">${trendTxt(tw.r, lw.r)}</td></tr>
+   <tr><td>${T('Doğruluk', 'Accuracy')}</td><td class="num">${tw.pct == null ? '—' : '%' + tw.pct}</td><td class="num">${lw.pct == null ? '—' : '%' + lw.pct}</td><td class="num">${trendTxt(tw.pct, lw.pct, '%')}</td></tr>
+   </tbody></table>
+   <h4>${T('13 haftalık çalışma', '13-week study')}</h4>
+   <div class="chart">${weekly.map(m => `<div title="${m} ${T('dk', 'min')}"><span>${m || ''}</span><i style="height:${Math.max(2, m / mxW * 100)}%"></i></div>`).join('')}</div>
+   <h4>${T('Seviye hazırlığı (bütün seviyeler)', 'Level readiness (all levels)')}</h4>
+   <table class="atable"><thead><tr><th>JLPT</th><th class="num">%</th><th>${T('Eksik alanlar', 'Gaps')}</th></tr></thead><tbody>
+   ${rds.map(x => `<tr><td><a href="#readiness">${x.L}</a>${A.levelPassed && A.levelPassed(x.L) ? ' ✓' : ''}</td><td class="num">%${x.r.pct}</td><td class="sm muted">${x.r.passed ? '—' : (x.r.weak.slice(0, 2).map(w => esc(w.label)).join(', ') || '—')}</td></tr>`).join('')}
+   </tbody></table></div>`;
+}
+if (V.ilerleme) {
+  const ih2 = V.ilerleme.html;
+  V.ilerleme.html = function (a) { return ih2.call(this, a) + progressReportHtml(); };
+}
 })();
