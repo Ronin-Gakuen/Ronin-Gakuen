@@ -42,7 +42,7 @@ const G = () => G0().map(g => g.kids ? Object.assign(g, { kids: g.kids.filter(([
 const G0 = () => [
   { id: 'bugun', href: '#today', t: T('Bugün', 'Today') },
   { id: 'yol', href: '#journey', t: T('Yolculuk', 'Journey'), kids: [['yol', '#journey', T('Öğrenme yolu', 'Learning path')], ['hikaye', '#stories', T("Kitsune'nin Yolu", "The Way of the Kitsune")]] },
-  { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')], ['desteler', '#decks', T('Destelerim', 'My decks')], ['sozluk', '#dictionary', T('Sözlük', 'Dictionary')]] },
+  { id: 'ogren', href: '#learn', t: T('Öğren', 'Learn'), kids: [['learn', '#learn', T('Genel bakış', 'Overview')], ['program', '#program', T('Program', 'Plan')], ['dersler', '#lessons', T('Dersler', 'Lessons')], ['kana', '#kana', 'Kana'], ['kanji', '#kanji', 'Kanji'], ['kelime', '#vocab', T('Kelime', 'Vocabulary')], ['okuma', '#reading', T('Okuma', 'Reading')], ['dinleme', '#listening', T('Dinleme', 'Listening')], ['desteler', '#decks', T('Destelerim', 'My decks')], ['dogal', '#natural', T('Doğal Japonca', 'Natural Japanese')], ['sozluk', '#dictionary', T('Sözlük', 'Dictionary')]] },
   { id: 'sinav', href: '#exams', t: T('Sınavlar', 'Exams'), kids: [['sinavlar', '#exams', T('Sınavlar', 'Exams')], ['deneme', '#mock-exam', T('Deneme sınavı', 'Mock exam')], ['seviye-tespit', '#placement', T('Seviye tespiti', 'Placement')], ['zayif', '#weak-spots', T('Zayıf noktalar', 'Weak spots')]] },
   { id: 'topluluk', href: '#social', t: T('Topluluk', 'Community'), kids: [['sosyal', '#social', T('Arkadaşlar', 'Friends')], ['leaderboard', '#leaderboard', T('Sıralama', 'Leaderboard')], ['community', '#community', 'Discord']] },
   { id: 'profil', href: '#profile', t: T('Profil', 'Profile'), kids: [['profil', '#profile', T('Profil', 'Profile')], ['ilerleme', '#progress', T('İlerleme', 'Progress')], ['titles', '#titles', T('Unvanlar', 'Titles')], ['achievements', '#achievements', T('Başarımlar', 'Achievements')]] },
@@ -69,7 +69,7 @@ function where() {
     [/^learn$/, 'ogren', 'learn'], [/^program/, 'ogren', 'program'], [/^(dersler|ders-)/, 'ogren', 'dersler'],
     [/^(kana|tespit)/, 'ogren', 'kana'], [/^(kanji|radikal|yaz-|n5-kanji)/, 'ogren', 'kanji'], [/^(kelime|n5-kelime)/, 'ogren', 'kelime'],
     [/^(okuma|okux|n5-okuma)/, 'ogren', 'okuma'], [/^(dinleme|n5-dinleme|ses-lab)/, 'ogren', 'dinleme'],
-    [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'], [/^zayif/, 'sinav', 'zayif'], [/^desteler/, 'ogren', 'desteler'], [/^sozluk/, 'ogren', 'sozluk'],
+    [/^(sinavlar|hafta-)/, 'sinav', 'sinavlar'], [/^deneme/, 'sinav', 'deneme'], [/^seviye-tespit/, 'sinav', 'seviye-tespit'], [/^zayif/, 'sinav', 'zayif'], [/^desteler/, 'ogren', 'desteler'], [/^dogal/, 'ogren', 'dogal'], [/^sozluk/, 'ogren', 'sozluk'],
     [/^(sosyal|u-)/, 'topluluk', 'sosyal'], [/^leaderboard/, 'topluluk', 'leaderboard'], [/^community/, 'topluluk', 'community'],
     [/^(profil|hesap|account)$/, 'profil', 'profil'], [/^ilerleme/, 'profil', 'ilerleme'], [/^(titles|ryo)/, 'profil', 'titles'], [/^achievements/, 'profil', 'achievements'],
     [/^ayarlar/, 'ayarlar', 'ayarlar'], [/^rehber/, 'more', 'rehber'], [/^premium/, 'more', 'premium'], [/^(bildir|hata-bildir)$/, 'more', 'bildir'], [/^gelistirici/, 'more', 'dev']
@@ -181,7 +181,9 @@ const TOOLS = () => [
   ['kanji', '#kanji', '字', 'Kanji', T('Çizgi sırası, okunuşlar ve tekrar.', 'Stroke order, readings and review.')],
   ['kelime', '#vocab', '語', T('Kelime', 'Vocabulary'), T('Kartlarla yeni kelime, aralıklı tekrar.', 'New words with cards and spaced review.')],
   ['okuma', '#reading', '読', T('Okuma', 'Reading'), T('Kısa metinler, çeviri ve sorular.', 'Short texts with translation and questions.')],
-  ['dinleme', '#listening', '聴', T('Dinleme', 'Listening'), T('Dikte, anlama ve gölge okuma.', 'Dictation, comprehension and shadowing.')]
+  ['dinleme', '#listening', '聴', T('Dinleme', 'Listening'), T('Dikte, anlama ve gölge okuma.', 'Dictation, comprehension and shadowing.')],
+  ['dogal', '#natural', '生', T('Doğal Japonca', 'Natural Japanese'), T('Sınavdan bağımsız, gerçek kullanımda en sık geçen kelimeler.', 'Exam-independent: the most common words in real-world use.')],
+  ['desteler', '#decks', '束', T('Destelerim', 'My decks'), T('Kendi destelerin ve hazır kütüphaneden kelime/kanji setleri.', 'Your own decks and ready-made word/kanji sets.')]
 ];
 function learnStats(L) {
   const N5 = window.N5 || A.N5;
@@ -192,12 +194,15 @@ function learnStats(L) {
     return {
       program: [dd, total], dersler: [p.lessons.done, p.lessons.total], kana: [A.learned ? A.learned(kana) : 0, kana.length],
       kanji: [p.kanji.done, p.kanji.total], kelime: [p.vocab.done, p.vocab.total],
-      okuma: [R.filter(r => A.readingDone && A.readingDone(r.id)).length, R.length], dinleme: [D.filter(d => A.listenDone && A.listenDone(d.id)).length, D.length]
+      okuma: [R.filter(r => A.readingDone && A.readingDone(r.id)).length, R.length], dinleme: [D.filter(d => A.listenDone && A.listenDone(d.id)).length, D.length],
+      dogal: natStat()
     };
   }
   const q = A.levelProgress && A.levelProgress(L); if (!q) return null;
-  return { dersler: [q.lesDone, q.lesN], kanji: [q.kl, q.kanji], kelime: [q.wl, q.words], okuma: [q.rd, q.rdN], dinleme: [q.ls, q.lsN] };
+  return { dersler: [q.lesDone, q.lesN], kanji: [q.kl, q.kanji], kelime: [q.wl, q.words], okuma: [q.rd, q.rdN], dinleme: [q.ls, q.lsN], dogal: natStat() };
 }
+// Doğal Japonca kutucuğu için seviye çubuğu: bir sonraki NLV eşiğine kalan kelime (js/perks.js)
+function natStat() { try { if (!A.natLevel) return null; const v = A.natLevel(); return [v.n, v.next ? v.next[0] : v.n]; } catch (e) { return null; } }
 V.learn = {
   html() {
     const L = A.activeLevel ? A.activeLevel() : 'N5', st = learnStats(L), due = A.dueIds ? A.dueIds().length : 0;

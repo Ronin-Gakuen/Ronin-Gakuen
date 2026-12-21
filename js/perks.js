@@ -353,6 +353,13 @@ V.desteler = {
     if (d) ensureDeck(d).then(() => { if ($('#dk-box')) drawDeck(d); }); else { drawList(); if (!DICT && decks().some(x => x.w.some(id => id.startsWith('jm:')))) loadDict().then(() => { if ($('#dk-box') && !openDeck && !libView) drawList(); }); }
   }
 };
+// #natural: Öğren menüsünün kendi girişi, doğrudan Doğal Japonca kütüphanesini açar (aynı deste sayfası, farklı başlangıç durumu)
+V.dogal = {
+  html: () => `<div class="crumbs"><a href="#decks">${T('Destelerim', 'My decks')}</a></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🌸 ${T('Doğal Japonca', 'Natural Japanese')}</h2></div>
+    <div id="dk-box"><p class="muted">${T('Hazırlanıyor…', 'Preparing…')}</p></div>`,
+  bind() { openDeck = null; libView = { L: 'NAT', k: 'word' }; pendingLib = null; drawLib(); }
+};
 // Silinen son deste bu oturum boyunca geri alınabilir (kart ilerlemesi zaten silinmez, yalnız liste)
 let lastDel = null;
 function drawList() {
@@ -426,11 +433,11 @@ function natBar() {
     <p class="sm muted" style="margin:4px 0 0">${v.next ? T(`${nlName(v.next)} seviyesine ${f(v.next[0] - v.n)} kelime kaldı`, `${f(v.next[0] - v.n)} words to ${nlName(v.next)}`) : T('En üst seviyedesin. Tebrikler!', 'Top level reached. Well done!')}</p><details class="rg-nlv-how sm muted"><summary>${T('Nasıl sayılır?', 'How is it counted?')}</summary>${T('Bir kelime, tekrarlarda en az 7 gün aklında kalınca ya da ustalığı %100 olunca kalıcı sayılır. Derslerdeki JLPT kelimeleri de, destelerindeki sözlük kelimeleri de sayılır. Seviyeler: Başlangıç 500, Temel 1.000, Orta 2.000, İleri 5.000, Akıcı 10.000 kelime.', 'A word counts once it stays in memory 7+ days or reaches 100% mastery. Lesson (JLPT) words and dictionary words in your decks both count. Levels: Beginner 500, Basic 1,000, Intermediate 2,000, Advanced 5,000, Fluent 10,000.')}</details></div>`;
 }
 if (A.badges) { const b0 = A.badges; A.badges = function () { const l = b0.apply(this, arguments); try { const n = A.natKnown(); return l.concat(NLV.map(x => ({ key: 'nat' + x[0], icon: x[3], name: T(`Doğal Japonca: ${x[1]}`, `Natural Japanese: ${x[2]}`), desc: T(`${x[0].toLocaleString('tr')} kelimeyi kalıcı öğren`, `Learn ${x[0]} words for good`), ok: n >= x[0] }))); } catch (e) { return l; } }; }
-const firstLessonDone = () => Object.values(A.S.lv || {}).some(l => Object.values((l && l.les) || {}).some(x => x && (x.pass || x.p >= 80)));
 function natCard() {
-  // Karar 8: yeni gelen Bugün'de tek ana düğme görsün. Hedef sorusu ilk ders geçilene kadar ve turun görüldüğü gün çıkmaz
-  // (turu atlayana aynı gün ikinci kez sorulmasın).
-  if (!asked() && A.S.tourSeen) return (firstLessonDone() && A.S.onb !== today()) ? goalCard() : '';
+  // Karar 8 (2026-12-21 güncellendi): yeni gelen Bugün'de tek ana düğme görsün, bu yüzden hedef sorusu turun
+  // görüldüğü gün değil ertesi oturumda çıkar. Önceden ilk ders geçilene kadar da beklerdi; bu, sınavsız
+  // Japonca için gelen kullanıcıyı ilk oturumda JLPT dersiyle karşılaştırıyordu, artık ders beklenmiyor.
+  if (!asked() && A.S.tourSeen) return A.S.onb !== today() ? goalCard() : '';
   if (goal() === 'jlpt') return '';
   const nd = decks().filter(d => d.w.some(id => id.startsWith('jm:')) || /^(Doğal|Natural) · /.test(d.name));
   let body;
