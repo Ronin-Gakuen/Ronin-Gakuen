@@ -300,7 +300,7 @@ function tokens(run, afterRuby) {
     plain = run.slice(0, j); i = j;
   }
   const U = { い: 'う', き: 'く', し: 'す', ち: 'つ', に: 'ぬ', み: 'む', び: 'ぶ', ぎ: 'ぐ', り: 'る' };
-  const STEM = /^(ます|ました|ません|ませんでした|ましょう|たい|たく|たかった|ながら|なさい)/;
+  const STEM = /^(ます|ました|ません|ませんでした|ましょう|まして|たい|たく|たかった|ながら|なさい)/;
   let prevOk = afterRuby; // önceki parça tanındı mı (tek harfli ekler yalnız tanınan sözcükten sonra)
   while (i < run.length) {
     let best = null;
@@ -308,9 +308,9 @@ function tokens(run, afterRuby) {
       const s = run.slice(i, i + n), rest = run.slice(i + n);
       if (A.gramTip && A.gramTip(s)) { if (n > 1 || prevOk || !rest) { best = { s, g: 1 }; break; } continue; }
       if (!prevOk && i > 0) continue; // tanınmayan harften sonra sözcük tahmin etme (とうきょう → きょう değil)
-      if (STEM.test(rest)) { // fiil kökü + ek: いき+たい → いく, たべ+ます → たべる
+      if (STEM.test(rest)) { // fiil kökü + ek: いき+たい → いく, たべ+ます → たべる (tek heceli kök çok belirsiz: いたします → し → 知る gibi yanlış eşleşmeyi önle)
         const d1 = U[s.slice(-1)] ? s.slice(0, -1) + U[s.slice(-1)] : null, d2 = s + 'る';
-        const v = (d1 && K.get(d1)) || K.get(d2); if (v) { best = { s, v }; break; }
+        const v = (d1 && K.get(d1)) || K.get(d2); if (v && s.length >= 2) { best = { s, v }; break; }
       }
       if (/^[てでただ]/.test(rest) && n >= 1) { // te/ta biçimi: のっ+て → のる, よん+で → よむ, かい+て → かく
         const st = s.slice(0, -1), e = s.slice(-1);
