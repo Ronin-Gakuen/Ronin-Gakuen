@@ -3,7 +3,7 @@
    yoksa ağdan alınıp saklanır. Yeni yayında CACHE adı değişir: yeni sw.js arka planda tüm dosyaları indirir, bir sonraki
    açılışta yeni sürüm gelir (sürümler hiç karışmaz). JSON dosyaları önce ağdan (ör. audio/index.json sürümsüz güncellenir).
    Ses dosyaları ve seviye verileri: önce önbellek (bir kez inen ses internetsiz çalar). */
-const CACHE = 'ronin-gakuen-202612211215';
+const CACHE = 'ronin-gakuen-202612211424';
 const AUDIO = 'rg-audio-v1';
 // Sözlük verisi (data/dict/*.json, ~4 MB) sürümsüz ayrı önbellekte: her yayında silinmesin, internetsiz de çalışsın
 const DICT = 'rg-dict-v1';
