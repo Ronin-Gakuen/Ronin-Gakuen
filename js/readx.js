@@ -388,7 +388,9 @@ function selChip() {
   const c = old || document.createElement('button');
   if (!old) {
     c.id = 'selchip'; c.type = 'button'; c.className = 'btn sm pri';
-    c.addEventListener('mousedown', e => e.preventDefault()); // seçim kaybolmasın
+    const keepSel = e => e.preventDefault(); // seçim kaybolmasın (masaüstünde mousedown, telefonda touchstart)
+    c.addEventListener('mousedown', keepSel);
+    c.addEventListener('touchstart', keepSel, { passive: false });
     c.addEventListener('click', e => { e.stopPropagation(); const q = c.dataset.q; c.remove(); closeTip(); if (window.getSelection) window.getSelection().removeAllRanges(); A.openDict(q); });
     document.body.appendChild(c);
   }
