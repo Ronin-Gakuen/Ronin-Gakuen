@@ -2,6 +2,17 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: N4 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
+- emir onayıyla N4'teki tüm soru/alıştırmalar (36 dilbilgisi dersi, 12 dinleme diyaloğu, 1 okuma, 668 kelime)
+  TR ve EN sürümüyle denetlendi. Rapor: docs/denetim/n4-soru-denetimi-2026-12-21.md.
+- Dilbilgisi ve cevap anahtarlarında sıfır hata bulundu (N4 içeriği çok sağlam). Tek düzeltme: n4g26 (謙譲語)
+  örneğindeki "Türkiye'den geldim / I came from Turkey" → "Osaka'dan geldim / I came from Osaka" (emir'in
+  yerelleştirme kuralı: İngilizce okuyucu Türk varsayılmasın; bu bir karakter repliği değil, genel örnekti).
+  data/lv-n4-gram.js + data/l10n/en/lv-n4.js, 2 satır.
+- data/lv-n4-words.js'ye dokunulmadı (açık PR #83, #92 orada çalışıyor); zaten 668 kelimenin tamamında sorun
+  yoktu.
+- N3/N2/N1 onay sonrası ayrı haftalık PR'lar olarak yapılacak.
+
 ## 21 Aralık: açık PR'lar tek PR'da birleştirildi, yasal metinler (#73) dışarıda bırakıldı (PR #82, claude/project-thread-khobkp)
 - emir'in isteğiyle PR 75, 76, 77, 78, 79, 80, 81 tek bir dalda (`main`'den başlayarak sırayla merge) birleştirildi.
   **PR 73 (künye, şikâyet süreci, aydınlatma metni) bilerek dışarıda bırakıldı** — emir bu güncellemede yasal/hukuki

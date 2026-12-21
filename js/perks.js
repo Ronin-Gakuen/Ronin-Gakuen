@@ -241,7 +241,8 @@ function draw() {
    Deste = kart kimlikleri listesi: uygulama kelimeleri (v12, n4v0…), kanjiler (kj:字) ve öğrencinin kendi yazdığı kartlar
    (my:…, A.S.myWords; okuma kütüphanesinin "tekrar listesine ekle" özelliğiyle aynı kayıt). Kart eklemenin dört yolu var:
    uygulamanın her yerindeki "＋ Deste" düğmesi, deste sayfasında arama, kendin yaz, toplu yapıştır (Anki/Excel'den de). */
-const DECK_MAX = 60, DECK_CARDS = 5000;
+const DECK_MAX_FREE = 5, DECK_MAX_PREMIUM = 60, DECK_CARDS = 5000; // js/premium.js'teki metinlerle aynı tut
+const deckMax = () => perk() ? DECK_MAX_PREMIUM : DECK_MAX_FREE;
 // Kendi kartları (my:) ITEM'e her erişimde kaydedilir: hesaba giriş ya da buluttan yükleme A.S'yi sonradan değiştirir
 const decks = () => { syncMy(); return Array.isArray(A.S.decks) ? A.S.decks : (A.S.decks = []); };
 const deckById = id => decks().find(d => d.id === id);
@@ -281,7 +282,11 @@ const ensureDeck = d => ensureLevels(d.w).then(() => d.w.some(id => id.startsWit
 function addTo(d, id) { if (d.w.includes(id)) return false; if (d.w.length >= DECK_CARDS) { A.toast(T(`Bir destede en fazla ${DECK_CARDS} kart`, `At most ${DECK_CARDS} cards per deck`)); return false; } d.w.push(id); A.S.deckLast = d.id; return true; }
 function newDeck(name) {
   name = clean1(name, 40); if (!name) return null;
-  if (decks().length >= DECK_MAX) { A.toast(T(`En fazla ${DECK_MAX} deste`, `At most ${DECK_MAX} decks`)); return null; }
+  if (decks().length >= deckMax()) {
+    if (perk()) A.toast(T(`En fazla ${DECK_MAX_PREMIUM} deste`, `At most ${DECK_MAX_PREMIUM} decks`));
+    else A.modal(`<h3 style="margin-top:0">${T('Ücretsiz deste sınırına ulaştın', "You've reached the free deck limit")}</h3><p>${T(`Ücretsiz hesapta en fazla ${DECK_MAX_FREE} deste kurabilirsin. Premium ile sınırsıza yakın (${DECK_MAX_PREMIUM}) deste kurabilirsin.`, `Free accounts can have up to ${DECK_MAX_FREE} decks. Premium gives you up to ${DECK_MAX_PREMIUM} decks.`)}</p><a class="btn pri" href="#premium">Premium</a>`);
+    return null;
+  }
   const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, w: [], c: today() }; decks().push(d); return d;
 }
 // yazılış/okunuş → kelime kimlikleri dizini (yeni seviye yüklenince yeniden kurulur)
@@ -360,6 +365,7 @@ function drawList() {
       <form class="card" id="dk-new"><label><b>${T('Kendi desteni kur', 'Build your own deck')}</b><input type="text" id="dk-name" maxlength="40" required style="width:100%;margin-top:6px" placeholder="${esc(T('ör. Sınav listem, Anime kelimeleri', 'e.g. My exam list, Anime words'))}"></label><button class="btn pri" type="submit" style="margin-top:8px">${T('Oluştur', 'Create')}</button></form>
     </div>
     ${D.length ? `<h3>${T('Destelerim', 'My decks')}${dueAll ? ` <span class="pill red">${T(`bugün ${dueAll} tekrar`, `${dueAll} due today`)}</span>` : ''}</h3>
+    ${!perk() ? `<p class="muted sm">${T(`${D.length}/${DECK_MAX_FREE} ücretsiz deste kullanıldı.`, `${D.length}/${DECK_MAX_FREE} free decks used.`)} <a href="#premium">${T(`Premium ile ${DECK_MAX_PREMIUM}'a kadar`, `Up to ${DECK_MAX_PREMIUM} with Premium`)}</a></p>` : ''}
     <div class="grid2">${D.map(d => { const st = deckStats(d), todo = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="card rg-deck" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.mature} oturmuş`, `${st.mature} mature`)}${st.avg != null ? ' · ' + T(`hatırlama %${st.avg}`, `recall ${st.avg}%`) : ''}</span>${todo ? `<span class="sm"><b>${T(`Bugün: ${st.due} tekrar, ${Math.min(st.newLeft, st.fresh)} yeni`, `Today: ${st.due} due, ${Math.min(st.newLeft, st.fresh)} new`)}</b></span>` : `<span class="sm muted">${T('Bugünlük bitti ✓', 'Done for today ✓')}</span>`}</button>`; }).join('')}</div>` : ''}
     ${weakW.length || favs.length ? `<p class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">${weakW.length ? `<button type="button" class="btn ghost" id="dk-fromweak">${T('Zorlandıklarımdan deste', 'Deck from what I struggle with')} (${Math.min(weakW.length, 100)})</button>` : ''}${favs.length ? `<button type="button" class="btn ghost" id="dk-fromfav">${T('Favorilerimden deste', 'Deck from my favourites')} (${favs.length})</button>` : ''}</p>` : ''}
     <details class="card rg-how"><summary><b>${T('Nasıl çalışır?', 'How does it work?')}</b></summary>
@@ -478,6 +484,7 @@ function libSets(L, k) {
     }
     const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');
     for (const [a, b] of [[1, 500], [501, 1000], [1001, 2000], [2001, 3000], [3001, 5000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
+    for (const [a, b] of [[5001, 6000], [6001, 7000], [7001, 8000], [8001, 9000], [9001, 10000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
     const beyond = F.filter(x => !x.app && x.r[5] <= 5000).map(x => x.id);
     for (let i = 0; i < beyond.length; i += 500) add(`bj:${i}`, T(`JLPT listelerinde olmayan sık kelimeler ${i + 1}–${Math.min(i + 500, beyond.length)}`, `Common words beyond the JLPT lists ${i + 1}–${Math.min(i + 500, beyond.length)}`), beyond.slice(i, i + 500), T('JLPT dışı', 'Beyond JLPT'));
     const top = F.slice(0, 8000);
@@ -954,4 +961,46 @@ V.sozluk = {
 })();
 // sayfadan çıkınca açık deste unutulsun (menüden gelince liste görünsün)
 window.addEventListener('hashchange', () => { const h = A.rt ? A.rt((location.hash || '').slice(1)) : ''; if (h !== 'desteler') openDeck = null; });
+
+/* ================= Premium ilerleme raporu (#progress'e eklenir) =================
+   js/motivation.js'in ücretsiz özetine (bu hafta/son 30 gün, tüm seviyeler tablosu) ek olarak:
+   haftalık karşılaştırma (geçen haftaya göre değişim), 13 haftalık çalışma grafiği ve
+   BÜTÜN JLPT seviyelerinde (yalnız aktif seviyede değil) hazırlık yüzdesi/eksikleri. */
+function periodStats(offsetDays, days) {
+  let r = 0, c = 0, s = 0;
+  for (let i = 0; i < days; i++) { const L = A.S.log[A.addDays(today(), -(offsetDays + i))]; if (L) { r += L.r || 0; c += L.c || 0; s += L.s || 0; } }
+  return { r, c, min: Math.round(s / 60), pct: r ? Math.round(c / r * 100) : null };
+}
+const trendTxt = (now, prev, unit) => {
+  if (now == null || prev == null) return '';
+  const d = now - prev;
+  return `<span class="sm muted">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? T('değişim yok', 'no change') : Math.abs(d) + (unit || '')}</span>`;
+};
+function progressReportHtml() {
+  if (!perk()) return `<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${T('Ayrıntılı ilerleme raporu', 'Detailed progress report')}</h3>${tag()}</div>
+    <p>${T('Geçen haftaya göre değişim, 13 haftalık çalışma grafiği ve bütün JLPT seviyelerinde hazırlık durumun.', 'Week-over-week change, a 13-week study chart and your readiness across every JLPT level.')}</p>
+    <a class="btn pri" href="#premium">Premium</a></div>`;
+  const tw = periodStats(0, 7), lw = periodStats(7, 7);
+  const weekly = [...Array(13)].map((_, w) => periodStats(w * 7, 7).min).reverse();
+  const mxW = Math.max(10, ...weekly);
+  const LEVELS5 = ['N5', 'N4', 'N3', 'N2', 'N1'];
+  const rds = LEVELS5.map(L => { try { return { L, r: A.readiness(L) }; } catch (e) { return { L, r: null }; } }).filter(x => x.r);
+  return `<div class="card rg-report" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${T('Ayrıntılı ilerleme raporu', 'Detailed progress report')}</h3>${tag()}</div>
+   <h4>${T('Bu hafta / geçen hafta', 'This week / last week')}</h4>
+   <table class="atable"><thead><tr><th></th><th class="num">${T('Bu hafta', 'This week')}</th><th class="num">${T('Geçen hafta', 'Last week')}</th><th class="num">${T('Değişim', 'Change')}</th></tr></thead><tbody>
+   <tr><td>${T('Çalışma', 'Study')}</td><td class="num">${tw.min} ${T('dk', 'min')}</td><td class="num">${lw.min} ${T('dk', 'min')}</td><td class="num">${trendTxt(tw.min, lw.min, ' ' + T('dk', 'min'))}</td></tr>
+   <tr><td>${T('Soru', 'Answers')}</td><td class="num">${tw.r}</td><td class="num">${lw.r}</td><td class="num">${trendTxt(tw.r, lw.r)}</td></tr>
+   <tr><td>${T('Doğruluk', 'Accuracy')}</td><td class="num">${tw.pct == null ? '—' : '%' + tw.pct}</td><td class="num">${lw.pct == null ? '—' : '%' + lw.pct}</td><td class="num">${trendTxt(tw.pct, lw.pct, '%')}</td></tr>
+   </tbody></table>
+   <h4>${T('13 haftalık çalışma', '13-week study')}</h4>
+   <div class="chart">${weekly.map(m => `<div title="${m} ${T('dk', 'min')}"><span>${m || ''}</span><i style="height:${Math.max(2, m / mxW * 100)}%"></i></div>`).join('')}</div>
+   <h4>${T('Seviye hazırlığı (bütün seviyeler)', 'Level readiness (all levels)')}</h4>
+   <table class="atable"><thead><tr><th>JLPT</th><th class="num">%</th><th>${T('Eksik alanlar', 'Gaps')}</th></tr></thead><tbody>
+   ${rds.map(x => `<tr><td><a href="#readiness">${x.L}</a>${A.levelPassed && A.levelPassed(x.L) ? ' ✓' : ''}</td><td class="num">%${x.r.pct}</td><td class="sm muted">${x.r.passed ? '—' : (x.r.weak.slice(0, 2).map(w => esc(w.label)).join(', ') || '—')}</td></tr>`).join('')}
+   </tbody></table></div>`;
+}
+if (V.ilerleme) {
+  const ih2 = V.ilerleme.html;
+  V.ilerleme.html = function (a) { return ih2.call(this, a) + progressReportHtml(); };
+}
 })();
