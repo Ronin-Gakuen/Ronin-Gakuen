@@ -261,11 +261,19 @@ function focusHtml(m, c, rw) {
   }
   const prog = m.progress ? `<div class="hf-prog"><div class="bar"><i style="width:${pc(m.progress.n, m.progress.of)}%"></i></div><span>${m.progress.n}/${m.progress.of} ${esc(m.progress.lab)}</span></div>` : '';
   return `<section class="hub-focus ${m.done ? 'is-done' : ''} ${rw ? 'is-reward' : ''}" aria-labelledby="hf-t">
-    ${mood && A.mascot ? `<div class="hf-mascot" aria-hidden="true">${A.mascot(mood, 84)}</div>` : ''}
+    ${mood && A.mascot ? `<div class="hf-mascot" aria-hidden="true">${A.konArt ? A.konArt(mood, 92) : A.mascot(mood, 84)}</div>` : ''}
     <div class="hf-body"><span class="hf-kick">${kick || esc(m.kick || '')}</span>
     <h2 class="hf-title" id="hf-t">${esc(m.title)}</h2>
     ${m.why ? `<p class="hf-why">${esc(m.why)}</p>` : ''}${prog}
     <div class="hf-acts">${act}${!m.done && m.min ? `<span class="hf-min">⏱ ~${dk(m.min)}${m.meta ? ' · ' + esc(m.meta) : ''}</span>` : ''}${m.done && c.P && c.P.next ? `<span class="hf-min">${T('Yarın', 'Tomorrow')}: ${esc(c.P.next.title)}</span>` : ''}</div></div></section>`;
+}
+// Bugün'ün üst sahnesi: Kon tepede parşömen okuyor (açık temada gün doğumu, koyuda fenerli gece; görsel CSS'te temaya göre seçilir)
+function sceneHtml(c) {
+  const st = A.streak ? A.streak() : 0, fresh = c.fresh;
+  const kick = fresh ? '<span lang="ja">ようこそ</span> · yōkoso' : '<span lang="ja">おかえり</span> · okaeri';
+  const title = fresh ? T('Hoş geldin, çırak!', 'Welcome, apprentice!') : T('Tekrar hoş geldin, çırak!', 'Welcome back, apprentice!');
+  const sub = st > 0 ? T(`🔥 ${st} günlük seri. Bugün de bir adım at.`, `🔥 ${st}-day streak. Take one more step today.`) : T('Kon bugünün parşömenini hazırladı.', "Kon has today's scroll ready.");
+  return `<section class="hub-scene" aria-label="${T('Karşılama', 'Welcome')}"><div class="hs-txt"><span class="hs-kick">${kick}</span><b class="hs-title">${title}</b><span class="hs-sub">${sub}</span></div></section>`;
 }
 function progHtml(c, rw) {
   const { prog } = c, from = rw ? Math.min(rw.fromPct, prog.pct) : prog.pct, st = A.streak();
@@ -339,6 +347,7 @@ function render(L) {
   const P = c.P, migr = A.S.migratedFrom === 1 && !A.S.migNote ? `<div class="notice">✓ ${T('Önceki sürümdeki ilerlemen (kana kutuları, kelimeler, sınavlar, günlük kayıtlar) bu sürüme aktarıldı.', 'Your progress from the previous version was carried over.')} <button class="btn sm" id="mig-ok">${T('Tamam', 'OK')}</button></div>` : '';
   const guest = !(A.account && A.account.user);
   return `<div class="hub" id="hub">
+    ${sceneHtml(c)}
     <div class="hub-main">${focusHtml(m, c, rw)}${planHtml(c, m, rw)}</div>
     <div class="hub-side">${progHtml(c, rw)}${suggHtml(sg)}${statHtml(c)}</div>
     ${migr || (guest && A.backupNote ? A.backupNote() : '') ? `<div class="hub-notes">${migr}${guest && A.backupNote ? A.backupNote() : ''}</div>` : ''}

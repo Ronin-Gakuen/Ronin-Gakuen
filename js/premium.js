@@ -222,7 +222,7 @@
       [a('#weak-spots', T('Zayıf noktalarından özel test (deneme yanlışları dahil)', 'Custom drills from your weak spots (incl. mock exam mistakes)')), pre, ok],
       [a('#decks', T('Kendi kelime destelerin ve Anki\'ye aktarma', 'Your own word decks and Anki export')), ok, ok],
       [T('Kurucu öğrenci çerçevesi ve rozeti (avatar)', 'Founding learner frame and badge (avatar)'), pre, ok],
-      [T('Kitsune\'nin Yolu\'nda yeni bölümler', 'New Kitsune\'s Path chapters'), T('Yayınlanınca', 'When released'), `<span class="pill">${T('Yakında', 'Soon')}</span>`],
+      [T('Kitsune\'nin Yolu\'nda yeni bölümler', 'New chapters of The Way of the Kitsune'), T('Yayınlanınca', 'When released'), `<span class="pill">${T('Yakında', 'Soon')}</span>`],
     ];
     return `<div class="card" style="margin:0 0 16px"><h3 style="margin:0 0 8px">${T('Ücretsiz ve Premium', 'Free and Premium')}</h3><div class="scroll"><table class="jtable" style="width:100%">
 <thead><tr><th></th><th>${T('Ücretsiz', 'Free')}</th><th>Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td><td style="text-align:center">${r[2]}</td></tr>`).join('')}</tbody></table></div>
