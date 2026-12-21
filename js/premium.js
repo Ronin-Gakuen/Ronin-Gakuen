@@ -165,8 +165,8 @@
   /* ───────── Premium sayfası (#premium) ─────────
      Ücretsiz sürümdeki hiçbir ders ya da özellik Premium'a kilitlenmez; Premium reklamları kaldırır ve uygulamayı destekler. */
   const PLANS = [
-    { sku: 'premium_monthly', tr: 'Aylık', en: 'Monthly' },
-    { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true },
+    { sku: 'premium_monthly', tr: 'Aylık', en: 'Monthly', per: ['ay', 'month'], per2: ['her ay', 'every month'] },
+    { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true, per: ['yıl', 'year'], per2: ['her yıl', 'every year'] },
   ];
   const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
   const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
@@ -312,12 +312,22 @@ ${compareHtml()}
     const byId = Object.fromEntries(det.map(d => [d.itemId, d]));
     const plans = PLANS.filter(p => byId[p.sku]);
     if (!plans.length) { box.innerHTML = `<p>${T('Fiyatlar şu an yüklenemedi. Biraz sonra tekrar dene.', 'Prices could not be loaded right now. Please try again later.')}</p>`; return; }
+    // Otomatik yenileme bilgisi (Google Play abonelik politikası, 6502 s. Kanun / Mesafeli Sözleşmeler Yönetmeliği):
+    // fiyat + dönem, kendiliğinden yenilendiği, nasıl iptal edileceği ve deneme bitince ücret alınacağı düğmenin hemen yanında, açıkça yazılır.
+    const anyTrial = plans.some(p => byId[p.sku].freeTrialPeriod);
     box.innerHTML = `<div class="grid2">${plans.map(p => {
-      const d = byId[p.sku], trial = d.freeTrialPeriod ? T('Ücretsiz deneme ile başlar', 'Starts with a free trial') : '';
+      const d = byId[p.sku], pr = esc(fmtPrice(d.price, d)), per = T(p.per[0], p.per[1]);
+      const line = d.freeTrialPeriod
+        ? T(`Ücretsiz denemeyle başlar. Deneme bitince ${pr} / ${per} alınır ve ${p.per2[0]} kendiliğinden yenilenir.`, `Starts with a free trial. When it ends you are charged ${pr} / ${per}, renewing automatically ${p.per2[1]}.`)
+        : T(`${pr} / ${per}. ${p.per2[0][0].toUpperCase() + p.per2[0].slice(1)} kendiliğinden yenilenir.`, `${pr} / ${per}. Renews automatically ${p.per2[1]}.`);
       return `<div class="card" style="text-align:center">${p.best ? `<span class="pill">${T('En avantajlı', 'Best value')}</span>` : ''}
-<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${esc(fmtPrice(d.price, d))}</div>
-<p class="muted">${esc(trial)}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
+<h3 style="margin:8px 0 4px">${T(p.tr, p.en)}</h3><div style="font-size:24px;font-weight:700">${pr} <span class="muted" style="font-size:14px;font-weight:400">/ ${esc(per)}</span></div>
+<p class="sm" style="margin:6px 0 10px">${line}</p><button class="btn pri" data-sku="${esc(p.sku)}">${T('Abone ol', 'Subscribe')}</button></div>`;
     }).join('')}</div>
+<div class="card" id="pm-terms" style="margin-top:12px"><p class="sm" style="margin:0"><b>${T('Otomatik yenileme', 'Auto-renewal')}:</b> ${T(
+  'Abonelik, iptal edilmedikçe seçtiğin dönemin (ay ya da yıl) sonunda aynı fiyattan kendiliğinden yenilenir ve ücret Google Play hesabına bağlı ödeme yönteminden alınır.' + (anyTrial ? ' Ücretsiz deneme bitmeden iptal edersen hiç ücret alınmaz.' : '') + ' İstediğin zaman Google Play → Ödemeler ve abonelikler → Abonelikler bölümünden iptal edebilirsin; iptal edersen ödediğin dönemin sonuna kadar Premium sürer, sonraki dönem için ücret alınmaz. Fiyat değişirse Google Play seni önceden bilgilendirir.',
+  'Unless cancelled, the subscription renews automatically at the same price at the end of each period (month or year) and is charged to the payment method on your Google Play account.' + (anyTrial ? ' Cancel before the free trial ends and you are not charged at all.' : '') + ' Cancel any time in Google Play → Payments & subscriptions → Subscriptions; Premium lasts until the end of the period you paid for and you are not charged again. If the price changes, Google Play tells you in advance.')}
+ <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">${T('Abonelikleri yönet', 'Manage subscriptions')}</a> · <a href="terms.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Kullanım koşulları', 'Terms')}</a> · <a href="privacy.html#${T('tr', 'en')}" target="_blank" rel="noopener">${T('Gizlilik', 'Privacy')}</a></p></div>
 <p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>`;
     box.querySelectorAll('button[data-sku]').forEach(b => b.onclick = async () => {
       box.querySelectorAll('button').forEach(x => x.disabled = true); msg(T('Google Play açılıyor…', 'Opening Google Play…'));

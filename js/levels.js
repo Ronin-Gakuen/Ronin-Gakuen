@@ -405,7 +405,7 @@ views.kanjiDetail = (L, ch) => {
     <p><b>${esc(k.tr || k.en)}</b>${k.trTR === undefined && k.trMissing ? ' <span class="pill">EN</span>' : ''}</p>
     <table class="ktab"><tr><th>${T('On okunuş', 'On')}</th><td class="jp">${esc((k.on || []).join('・') || '—')}</td></tr><tr><th>${T('Kun okunuş', 'Kun')}</th><td class="jp">${esc((k.kun || []).join('・') || '—')}</td></tr>
     <tr><th>${T('Çizgi', 'Strokes')}</th><td>${k.st}</td></tr><tr><th>${T('Bileşen/radikal', 'Radical')}</th><td class="jp">${esc(kx.rad || k.rad || '—')}</td></tr><tr><th>${T('Sıklık', 'Frequency')}</th><td>${k.freq && k.freq < 9999 ? '#' + k.freq : '—'}</td></tr>${k.l ? `<tr><th>${T('Ders', 'Lesson')}</th><td><a href="#lesson-${k.l.replace('.', '-')}">${esc(k.l)}</a>${k.lv === 'ek' ? ` <span class="muted sm">${T('(N5 kelimelerinde geçen ek kanji)', '(extra kanji used in N5 words)')}</span>` : ''}</td></tr>` : ''}</table>
-    ${k.mn ? `<p class="sm mn">🧠 ${esc(k.mn)}</p>` : ''}
+    ${k.mn ? `<p class="sm mn" id="mn-plain">🧠 ${esc(k.mn)}</p>${k.mns ? `<p class="sm mn" id="mn-story" style="display:none">📖 ${esc(k.mns)}</p><button class="btn sm" id="mn-toggle">${T('Hikâyeli gör', 'See as a story')}</button>` : ''}` : ''}
     <p class="muted sm">${T('Kun okunuşta nokta, kanjiden sonra gelen hiraganayı (okurigana) ayırır: あ.う → 会う.', 'A dot in kun readings marks okurigana: あ.う → 会う.')} <a href="#kanji-readings">${T('On/kun ne zaman okunur?', 'When on/kun?')}</a></p>
     <div class="sm">${T('Ustalık', 'Mastery')}: %${A.mastery('kj:' + ch)}</div>${A.masteryBar('kj:' + ch)}${A.isLearned('kj:' + ch) ? `<button class="btn sm" id="kd-unl">${T('Öğrenildi işaretini kaldır', 'Unmark learned')}</button>` : ''}</div></div>
   <div id="kan-here"></div>
@@ -418,6 +418,13 @@ views.kanjiDetailBind = (L, ch) => {
   if (A.fillKanjiParts) A.fillKanjiParts($('#kan-here'), ch);
   const u = $('#kd-unl'); if (u) u.onclick = () => { A.unlearn(['kj:' + ch]); A.toast(T('İşaret kaldırıldı; bu kanji yeniden sorulacak', 'Unmarked')); A.route(); };
   rb.onclick = () => { const s = $('#kd-svg svg'); if (s) s.replaceWith(s.cloneNode(true)); };
+  const mnBtn = $('#mn-toggle');
+  if (mnBtn) mnBtn.onclick = () => {
+    const plain = $('#mn-plain'), story = $('#mn-story'), showStory = story.style.display === 'none';
+    story.style.display = showStory ? '' : 'none';
+    plain.style.display = showStory ? 'none' : '';
+    mnBtn.textContent = showStory ? T('Sade gör', 'See plain') : T('Hikâyeli gör', 'See as a story');
+  };
 };
 
 /* ================= YAZMA ALIŞTIRMASI ================= */
