@@ -108,6 +108,7 @@ V.ayarlar = {
       ${A.shareApp ? `<button type="button" class="set-row st-link" id="st-share"><span><b>${T('Arkadaşına öner', 'Tell a friend')}</b><small>${T('Uygulamanın bağlantısını paylaş', 'Share a link to the app')}</small></span><span class="st-go" aria-hidden="true">›</span></button>` : ''}
       ${A.rateOpen ? `<button type="button" class="set-row st-link" id="st-rate"><span><b>${T('Uygulamayı değerlendir', 'Rate the app')}</b><small>${T('Google Play\'de yıldız ve yorum: yeni öğrencilerin bizi bulmasına yardım eder', 'Stars and a review on Google Play help new learners find us')}</small></span><span class="st-go" aria-hidden="true">›</span></button>` : ''}
       ${link('terms.html#' + T('tr', 'en'), T('Kullanım koşulları', 'Terms of use'), '', true)}
+      ${link('contact.html#' + T('tr', 'en'), T('İletişim, künye ve şikâyet', 'Contact, legal notice and complaints'), '', true)}
       <details class="set-more"><summary>${T('Kaynaklar ve lisanslar', 'Sources and licences')}</summary>
        <p class="muted sm">${T('Bu veriler açık lisanslıdır; lisansları kaynağın belirtilmesini istediği için hepsi burada tek yerde listelenir.', 'These datasets are openly licensed and their licences require attribution, so they are all listed here in one place.')}</p>
        <ul class="srclist sm">

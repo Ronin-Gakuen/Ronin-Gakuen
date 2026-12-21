@@ -37,3 +37,18 @@
   Cache-Control: public, max-age=86400
 /store/*
   Cache-Control: public, max-age=604800
+
+# tools/gen-static.mjs ile üretilen statik SEO sayfaları: içerik yalnız deploy ile değişir, 1 saatlik
+# cache ile tarayıcı her ziyarette yeniden indirmez (eskiden max-age=0 ile hiç cachelenmiyordu).
+/jlpt/*
+  Cache-Control: public, max-age=3600
+/hiragana/*
+  Cache-Control: public, max-age=3600
+/katakana/*
+  Cache-Control: public, max-age=3600
+/kanji/*
+  Cache-Control: public, max-age=3600
+/sozluk/*
+  Cache-Control: public, max-age=3600
+/en/*
+  Cache-Control: public, max-age=3600
