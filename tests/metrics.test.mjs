@@ -70,3 +70,42 @@ test('canlı sayaç: 5 dakikalık dilim, yalnız toplamlar, kimlik yok', async (
   assert.deepEqual(l[0].c, { n: 2, p_w: 2, via_chrome: 1, via_other: 1, u_h: 1, src_google: 1 });
   assert.ok(!Object.keys(l[0].c).some(k => /uid|ip|id/i.test(k)));
 });
+
+test('ders tamamlama hunisi: yalnız içerikte var olan kimlikler sayılır, kişi kimliği yok', async () => {
+  const { validLesson, recordLesson, funnelSummary } = await import('../worker/metrics.js');
+  assert.equal(validLesson({ t: 'les', lv: 'N5', id: 'hack; drop table' }), null);
+  assert.equal(validLesson({ t: 'les', lv: 'ZZ', id: '1.1' }), null);
+  assert.equal(validLesson(null), null);
+  assert.deepEqual(validLesson({ t: 'les', lv: 'N5', id: '1.1' }), { path: 'lf/les-N5', field: 'c_1_1' });
+  const s = memStore();
+  assert.equal(await recordLesson(s, { lid: { t: 'les', lv: 'N5', id: '1.1' } }), true);
+  await recordLesson(s, { lid: { t: 'les', lv: 'N5', id: '1.1' } });
+  await recordLesson(s, { lid: { t: 'les', lv: 'N5', id: '1.2' } });
+  assert.equal(await recordLesson(s, { lid: { t: 'les', lv: 'N5', id: 'bilinmeyen' } }), false);
+  const f = await funnelSummary(s);
+  assert.deepEqual(f.lv.N5, { c_1_1: 2, c_1_2: 1 });
+  assert.ok(Object.keys(f.lv.N5).every(k => !/uid|ip/i.test(k)));
+  assert.ok(Array.isArray(f.order.N5) && f.order.N5.includes('1.1'));
+});
+
+test('saatlik aktiflik: canlı sinyal UTC saatine göre ömür boyu toplanır', async () => {
+  const { recordLive, hourSummary } = await import('../worker/metrics.js');
+  const s = memStore(), t = Date.UTC(2026, 11, 20, 14, 7);
+  await recordLive(s, { live: 1, p: 'w' }, t);
+  await recordLive(s, { live: 1, p: 'w' }, t + 60e3);
+  await recordLive(s, { live: 1, p: 'w' }, Date.UTC(2026, 11, 21, 14, 7)); // ertesi gün aynı saat → aynı kovaya eklenir
+  const h = await hourSummary(s);
+  assert.deepEqual(h, { h_14: 3 });
+});
+
+test('aktif hesap sayısı: yalnız toplam, kişi listesi yok', async () => {
+  const { activeAccounts } = await import('../worker/metrics.js');
+  const s = memStore(), now = Date.UTC(2026, 11, 21);
+  await s.commit([
+    { path: 'seen/u1', data: { t: now - 864e5 } },
+    { path: 'seen/u2', data: { t: now - 20 * 864e5 } },
+    { path: 'seen/u3', data: { t: now - 60 * 864e5 } }
+  ]);
+  const a = await activeAccounts(s, now);
+  assert.deepEqual(a, { d7: 1, d30: 2 });
+});
