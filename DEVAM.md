@@ -2,6 +2,19 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
+- emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
+  bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
+  `js/premium.js` (ödeme ekranında otomatik yenileme açıklaması), `privacy.html` (toplamadığımız veriler + şifre
+  Firebase scrypt hash açıklaması, her iki dilde), `js/settings.js` ve `js/account.js` (gizlilik bağlantısı etiketi
+  "Aydınlatma metni ve gizlilik"/"Privacy notice" olarak değişti), `sitemap.xml` (privacy.html lastmod), `worker/index.js`
+  (hesap e-postalarına "pazarlama e-postası göndermeyiz" alt yazısı, contact.html'e link OLMADAN), `sw.js` (CACHE
+  bump, FILES değişmedi).
+  **Bilerek dışarıda bırakıldı**: `contact.html` (künye + adres + şikâyet süreci), `js/profile.js` ("Bu kullanıcıyı
+  bildir" düğmesi), `js/feedback.js` ve `worker/feedback.js` (şikâyet geri bildirim türü), `terms.html` §3 şikâyet
+  cümlesi. Bunlar PR 73'te (claude/project-thread-yinnwd, hâlâ açık) duruyor; emir "bir gün hatırlat" dedi, acil değil.
+- `node --test tests/*.test.mjs` bu dalda da çalıştırılacak, sonra push + yeni PR.
+
 ## 21 Aralık: açık PR'lar tek PR'da birleştirildi, yasal metinler (#73) dışarıda bırakıldı (PR #82, claude/project-thread-khobkp)
 - emir'in isteğiyle PR 75, 76, 77, 78, 79, 80, 81 tek bir dalda (`main`'den başlayarak sırayla merge) birleştirildi.
   **PR 73 (künye, şikâyet süreci, aydınlatma metni) bilerek dışarıda bırakıldı** — emir bu güncellemede yasal/hukuki
