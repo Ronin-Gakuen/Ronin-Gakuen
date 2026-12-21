@@ -2,6 +2,17 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: N2 soru denetimi (TR+EN) + JLPT seviye uygunluğu — hiç hata bulunmadı
+- emir kota sıfırlanınca N2/N1'e devam onayı verdi. N2 (10 ünite, 30 dilbilgisi dersi, 11 dinleme,
+  1 okuma, 1905 kelime, 2788 EN geçersiz kılma) denetlendi; artık her denetimde JLPT seviye uygunluğu
+  da kontrol ediliyor (emir'in yeni standing kuralı, bkz. docs/denetim/jlpt-seviye-uygunlugu-2026-12-21.md).
+  Rapor: docs/denetim/n2-soru-denetimi-2026-12-21.md. Sıfır hata — kod/veri değişikliği yok.
+- Düzeltme (kendi kendine): PR #99'u incelerken N3 raporumdaki "isimli karakter = muaf" kuralının
+  yanlış uygulandığı görüldü (n3d1); doğrusu: muafiyet yalnızca TEKRARLAYAN hikâye kadrosu için
+  geçerli, tek seferlik isimli bir alıştırma karakteri için değil. PR #99 bunu doğru düzeltti;
+  bundan sonraki denetimlerde (N1 dahil) düzeltilmiş kural kullanılıyor.
+- N1 denetimine devam ediliyor.
+
 ## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
 - N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
   Rapor: docs/denetim/n3-soru-denetimi-2026-12-21.md. Bu hafta kod değişikliği gerekmedi — içerik sağlam.
