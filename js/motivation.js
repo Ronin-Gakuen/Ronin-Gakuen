@@ -257,14 +257,14 @@ A.celebrate = function (kind, badges) {
   function draw() {
     const b = list[i], last = i === list.length - 1;
     if (!b) { // seviye tespiti vb.: genel tebrik
-      el.innerHTML = `<div class="ap-card ap-plain"><div class="ap-conf" aria-hidden="true">${conf('')}</div>${A.mascot ? `<div class="ap-fox" aria-hidden="true">${A.mascot('cheer', 84)}</div>` : ''}<h3 id="ap-h">${T('Tebrikler!', 'Congratulations!')}</h3><div class="ap-btns"><button class="btn pri" data-ap="ok">${T('Devam', 'Continue')}</button></div></div>`;
+      el.innerHTML = `<div class="ap-card ap-plain"><div class="ap-conf" aria-hidden="true">${conf('')}</div>${A.mascot ? `<div class="ap-fox" aria-hidden="true">${A.konArt ? A.konArt('cheer', 96) : A.mascot('cheer', 84)}</div>` : ''}<h3 id="ap-h">${T('Tebrikler!', 'Congratulations!')}</h3><div class="ap-btns"><button class="btn pri" data-ap="ok">${T('Devam', 'Continue')}</button></div></div>`;
     } else {
       const tr = A.badgeTier(b), cat = CATS().find(c => c[0] === A.badgeCat(b)) || CATS()[6], nx = nextOf(b, all);
       const nxv = nx && nx.val != null ? `<span class="ap-nv">${Math.min(nx.val, nx.n).toLocaleString(A.isEn() ? 'en' : 'tr')}/${nx.n.toLocaleString(A.isEn() ? 'en' : 'tr')}</span>` : '';
       el.innerHTML = `<div class="ap-card ${tr ? 'ap-' + tr.cls : 'ap-' + cat[0]}">
         <div class="ap-conf" aria-hidden="true">${conf('')}</div>
         <div class="ap-top"><span class="ap-kicker"><span lang="ja">実績</span> ${T('Yeni başarım', 'New achievement')}</span>${list.length > 1 ? `<span class="ap-count">${i + 1}/${list.length}</span>` : ''}</div>
-        <div class="ap-stage" aria-hidden="true"><div class="ap-rays"></div><div class="ap-medal"><span class="ap-ic">${b.icon || '★'}</span></div>${tr ? `<span class="ap-rib">${tr.name}</span>` : ''}${A.mascot ? `<div class="ap-fox">${A.mascot('cheer', 54)}</div>` : ''}</div>
+        <div class="ap-stage" aria-hidden="true"><div class="ap-rays"></div><div class="ap-medal"><span class="ap-ic">${b.icon || '★'}</span></div>${tr ? `<span class="ap-rib">${tr.name}</span>` : ''}${A.mascot ? `<div class="ap-fox">${A.konArt ? A.konArt('cheer', 64) : A.mascot('cheer', 54)}</div>` : ''}</div>
         <h3 id="ap-h">${esc(b.name)}</h3><p class="ap-desc">${esc(b.desc || '')}</p>
         <div class="ap-chips"><span class="ap-chip"><span lang="ja" aria-hidden="true">${cat[1]}</span> ${esc(cat[2])}</span>${b.key && signed && A.ryo ? `<span class="ap-chip ap-ryo">🪙 +3 ryo</span>` : ''}</div>
         ${nx ? `<div class="ap-next"><div class="ap-nt"><span>${T('Sıradaki', 'Next')}: <b>${esc(nx.name)}</b></span>${nxv}</div><div class="ap-bar"><i style="width:${Math.round((nx.prog || 0) * 100)}%"></i></div></div>` : ''}

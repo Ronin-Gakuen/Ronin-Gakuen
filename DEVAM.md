@@ -1,6 +1,134 @@
 # DEVAM — Android uygulaması (yerel / Capacitor)
 
-Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+
+## 21 Aralık: açık PR'lar tek PR'da birleştirildi, yasal metinler (#73) dışarıda bırakıldı (PR #82, claude/project-thread-khobkp)
+- emir'in isteğiyle PR 75, 76, 77, 78, 79, 80, 81 tek bir dalda (`main`'den başlayarak sırayla merge) birleştirildi.
+  **PR 73 (künye, şikâyet süreci, aydınlatma metni) bilerek dışarıda bırakıldı** — emir bu güncellemede yasal/hukuki
+  metinlerin görünmesini istemedi ("yarın yayınlarız" dedi, bu PR o olmadan hazır). 73 ayrı açık PR olarak duruyor,
+  istediğinde ayrı ya da bir sonraki birleştirmede eklenir.
+- Çakışmalar (73 olmadan daha az ve basit): `sw.js` (CACHE her seferinde en yeniyle, sonda taze sürüme `202612210205`
+  bumplandı; FILES 79/80'in yeni dosyalarıyla birleşti — contact.html YOK, img/scene/*, img/kon/* VAR), `DEVAM.md`
+  (her bölüm korundu), `css/pages.css` + `js/nav.js` (79/80'in yeni bölümleri yan yana; hikâye başlığı PR77'nin
+  kararına göre "The Way of the Kitsune" tutuldu, 80'in eski "Kitsune's Path"i reddedildi; 80'in sözlük menü girdisi
+  korundu), `data/l10n/en/lv-n4.js` ve `data/l10n/en/n5.js` (76/77/81'in aynı anahtara dokunduğu birkaç satır:
+  77'nin yazım düzeltmeleri — "beklettim", "dilbilgisi", "matcha" — kazandı; "Turkey" (Türkiye değil) kuralı korundu).
+  `js/feedback.js` ve `terms.html` bu sefer çakışmasız birleşti (73 olmadığı için: feedback.js yalnız 76'nın simge
+  sistemini taşıyor, report()/guestForm(o) yok; terms.html'de yalnız 78'in ElevenLabs cümlesi var, şikâyet cümlesi yok).
+- `tests/en-ui.test.mjs` PR 81'in ders 33'teki üçüncü ipucu kelimesi ("vaktimiz") için eksik İngilizce çevirisini
+  yakaladı; `data/l10n/en/n5.js`'e eklendi. `node --test tests/*.test.mjs`: 50/50 geçti. CSP hash denetimi temiz.
+- PR 78 (ElevenLabs sesleri) birleştirme anında hâlâ aktif üretim alıyordu; en güncel commit (05eae3f) alındı.
+- main'e alınmadı; emir'in onayını bekliyor (büyük olasılıkla yarın).
+
+## 20 Aralık: N5 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
+- emir'in isteğiyle N5'teki ~820 soru/alıştırmanın TR ve EN sürümleri denetlendi: Japonca
+  cümle doğruluğu, kendi dilinde doğal çeviri, cevap anahtarı (kp) tutarlılığı, yerelleştirme.
+  Rapor: `docs/denetim/n5-soru-denetimi-2026-12-20.md`.
+- Gerçek hatalar düzeltildi: `data/n5-lessons.js`'te 2 TR kaynak hatası ("maça"→"matcha" yazım
+  hatası L10.3; L12.1 çeviri alıştırmasının kp'sine "vaktimiz" eklendi — `js/engine.js`
+  `checkTrans` alt dize aradığından "vaktimiz" içinde "vakit" geçmiyordu, doğru yazan öğrenci
+  yanlış işaretlenebilirdi). `data/l10n/en/n5.js`'e PR 76'nın yöntemiyle (ek `Object.assign`
+  bloğu, çakışmasız) 13 EN düzeltme eklendi: とても=very (öğrenci "often" görüyordu), テーブル=table
+  (desk değil), コンビニ=convenience store (supermarket değil), デパート=department store, Ayşe için
+  "he"→"she", tekrarlanan "English" seçeneği→"Turkish", birkaç kp (anahtar kelime) hatası.
+- emir'in yerelleştirme isteği (TR sorusu Türk öğrenciye, EN sorusu kendi kitlesine göre)
+  kontrol edildi: PR 76'nın zaten düzelttiği 3 alıştırma dışında, "Ben Türk'üm" örnekleri hep
+  karakterin (Ali/Ayşe/Mehmet, hepsi Türk) kendi anlatımı olduğundan sorun değil; değiştirilmedi.
+- PR 76 (bilinen hatalar) ve PR 77 (genel içerik denetimi) ile dosya çakışması yok: bu PR
+  yalnız `data/n5-lessons.js`'te 2 satır ve `data/l10n/en/n5.js`'in sonuna yeni, ek satırlar
+  ekliyor.
+- N4/N3/N2/N1 denetimi emir'in onayıyla, her biri ayrı haftalık PR olarak yapılacak.
+
+## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
+- 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
+  geri bildirim metinleri (İyi çeviri, anahtar noktalar, model çeviri, uyarı) arayüz diline göre. Veride 142 alıştırmanın hepsi zaten
+  çevrilmişti (doğru, değiştirilmedi); yalnız 2 beklenen cevap Türkçe kalmıştı: ders 2.2 "bu" → "this", ders 8.2 "su" → "water".
+  Öğrenciyi Türk sayan 3 alıştırma İngilizcede yansız cümleyle değişti (Türkçe arayüz aynı): ders 2.1 "Anna is American.",
+  ders 2.2 "I'm a student too.", okuma R1 "Ali is Turkish." (`data/l10n/en/n5.js` sondaki Object.assign bloğu).
+  `js/l10n.js` artık dizi alanını (kp) bütün olarak değiştirebilir (kaynakla yapıca aynıysa).
+  Test: `tests/en-ui.test.mjs` (veri taraması, izin listesi: Japonca + özel adlar) + `tests/smoke.mjs` 4b (İngilizce #reading-r1, #lesson-2-1
+  ekranda tarama, "I am a student" kabul edilir; Türkçe arayüzde etiket "Japonca → Türkçe" kalır).
+  Dokunulmadı (emin değilim, karar emir'in): kelime örnekleri ve okuma metinlerindeki Türk karakterler/İstanbul (içerik, 3. kişi).
+- 1b) emir (20 Ara, başka bir dala yazdığı genel kural): her arayüz kendi diline göre yerelleştirilsin, İngilizce konuşana "Türküm"
+  gibi cümleler verilmemeli. Bulunan açık hata düzeltildi: İngilizce metinde 6 yerde yanlışlıkla "Türkiye" (Türkçe yazım) kalmıştı,
+  "Turkey" yapıldı (`data/l10n/en/n5.js`, `lv-n3.js`, `lv-n4.js`). `tests/en-ui.test.mjs` ALLOW listesinden "Türkiye" çıkarıldı.
+  emir'in kararı (20 Ara, karar kartı): "başka ülkeye değiştir" — Ali/Emine/Mehmet/Ayşe ve Türkiye/İstanbul, İngilizce arayüzde
+  Pierre/Claire/Marc/Sophie ve Fransa/Nice oldu (Türkçe arayüz aynı kaldı, temel veri değişmedi). `js/l10n.js`'nin aynı yol üzerinde
+  hem Japonca metni hem çeviriyi bağımsızca değiştirebildiği doğrulandı (her ikisi de aynı yaprağın kayıtlı Türkçe/Japonca değeriyle
+  eşleşmeli); ses: VOICEVOX dosyası yoksa cihaz TTS'ine düşüyor (`js/audio.js`), kırılma yok. Kapsam: `data/n5-lessons.js`,
+  `n5-reading.js`, `n5-vocab.js`, `n5-listening.js` içinde 4 karakter + ülke/şehir geçen 145 yol, `data/l10n/en/n5.js` sonuna
+  tek Object.assign bloğu olarak eklendi (üretici betik atıldı, tekrar lazım olursa yeniden yazılır). BİLEREK DEĞİŞMEDİ: ders 1.2
+  (katakana alıştırması, トルコ/イスタンブール salt yabancı-sözcük örneği) ve vocab 738/739 ("トルコ人"/"トルコ" kelime kartlarının
+  kendisi — öğretilen kelime bu, değiştirmek yanlış olur). vocab.4 örneği ("kırmızı-beyaz Türkiye'nin renkleri") Fransa bayrağı
+  mavi-beyaz-kırmızı olduğu için yanlış olurdu; "Japonya'nın renkleri" yapıldı (gerçek ve nötr). Test: `node --test`, `tests/smoke.mjs`,
+  elle #reading-r1/r2/r6/r11 ve ders 1.3/2.1/2.2 İngilizce arayüzde kontrol edildi.
+- 2) Seviye seçici (`js/levels.js` sel.onchange): kodda doğrulandı, yalnız `lv-nX-…` ve `n5-…` tanınıyordu. Artık N5 ayrıntı adresinin ilk
+  parçası bölüme eşlenir (ders→dersler, okuma/okux→okuma, dinleme→dinleme, hafta→sınavlar, yaz/n5-kanji→kanji) ve yeni seviyenin liste
+  sayfasına gidilir. `tests/smoke.mjs`: 390 ve 1440 px'te 5 sayfadan N5 → N1 → N5 (eski kodla test başarısız oluyordu).
+- 3) "Hata bildir" simgesi (`js/feedback.js` decorate, `css/nav.css` .rgfb-i): her sınav/alıştırma sorusunun (`.sess .genko`), çeviri
+  alıştırmasının (`.card.trans`), anlama sorusunun (`.rq`), kelime kartının (`li.wc`), kelime tablosu satırının (`.vtable`, deste tablosu)
+  ve deste aramasındaki sözlük sonucunun sağ altında küçük bayrak simgesi. Mevcut `[data-feedback]` akışını açar: misafirde form
+  ("Nerede: Soru 3/25: …"), hesaplıda `js/account.js` formu ("Nerede?" alanı önceden dolu). Kayıt aynı (`reports`, `where` alanı;
+  `worker/feedback.js` artık misafirden `where` alır). Süre duvar saatine bağlı, form açıkken işlemeye devam eder; form açıkken
+  sınav kısayol tuşları soruyu cevaplamaz (`js/engine.js`). "Daha fazla" menüsündeki ve sayfa altındaki eski yer DURUYOR (emir'e soruldu).
+  Test: `tests/smoke.mjs` (simge, formdaki öğe bilgisi, N4 süreli denemede süre ilerliyor, 1 tuşu cevaplamıyor).
+- 4) Sözlük örnek cümleleri: `tools/check-dict-ex.mjs` (kuromoji ile kelime sınırı + furigana ile okunuş denetimi; kuromoji depoya
+  eklenmedi, nasıl kurulacağı dosyanın başında). `data/dict/ex.json` 913 cümleden 110 şüpheli: 88 kesin yanlış, 22 emin değilim.
+  Liste ve öneriler: `docs/denetim/ornek-cumleler.md`. VERİ DEĞİŞMEDİ, emir'in onayını bekliyor. Kök neden `tools/gen-dict-ex.mjs`
+  (katakana "・" bölme, "adj" adlarını gövdeye kesme, okunuşa bakmama); üretici düzeltmesi de onay bekliyor.
+- 5) Kitsune'nin Yolu: hikâye metinlerine dokunulmadı (emir yeni metin verecek). Kelime kontrolü ve 1. bölüm kilidi seçenekleri:
+  `docs/denetim/kitsune-bolum1.md`. きつね/ちゃがま/ちょうちん hiçbir JLPT listesinde yok; しっぽ N2, かたな N3, さむらい N1'de.
+  emir'in kararı (20 Ara): bölümler derse bağlı. İlk sürüm (yalnız N5: 9.1/10.3/11.3/12.3) emir'in isteğiyle tüm 20 bölümü
+  kapsayan seviye denetimine göre değişti: `docs/denetim/kitsune-seviye.md` (bölüm bölüm tablo, seviye üstü yapı/kelime, TR/EN kaymaları).
+  `js/story.js` LES: N5 1–4 → ders 11.3; N4 5 → 8.1, 6–8 → 11.3; N3 9–12 → 11.4; N2 13 → 6.3, 14–16 → 10.4; N1 17–20 → 2.2
+  (N4–N1: dersten %80). Okunmuş bölüm ve seviyesi geçilmiş bölümler açık kalır. Duman testi kilit yazılarını ve N4 8.1 → 5. bölüm açılmasını denetler.
+  17. bölümde büyük ihtimalle yazım hatası: 「道をにあらず」 (emir'e bildirildi, metne dokunulmadı).
+  "Daha fazla" menüsündeki eski "Hata bildir" yeri: emir "Kalsın" dedi.
+## 20 Aralık: Türkçe ve İngilizce içerik denetimi (claude/project-thread-qeqj4c)
+- Site Playwright ile Türkçe ve İngilizce arayüzde ~700'er sayfa + soru ekranları gezilerek tarandı; görünen metinler hunspell
+  (tr_TR LibreOffice, en_US/en_GB) ile denetlendi, cümleler okundu. Tam tablo: docs/denetim/icerik-denetimi-2026-12-20.md.
+- İngilizce arayüzde kalan Türkçe: N5 program ritmi (js/app.js lead artık TL()), N4–N1 ses oynatıcı (js/audio.js), ilerleme özeti,
+  Bugün blok başlıkları/uyarıları, N5 ders soru geri bildirimi ("Yanlış./Doğrusu"), ses laboratuvarı anlamları (js/audiolab.js).
+- js/i18n-dom.js: İngilizcede sayı biçimi genel kural: "%80" → "80%", "~1.500" → "~1,500" (sözlükte olmayan metinlerde de).
+- Hikâye adı İngilizcede tek: "The Way of the Kitsune" (eskiden yer yer "Kitsune's Path").
+- Veri düzeltmeleri tools/metin-duzeltme.mjs listesinde (tekrar çalıştırılabilir; l10n kaynak metinleri de birlikte değişir).
+  tests/metin-duzeltme.test.mjs düzeltmelerin bir birleştirmeyle geri gelmediğini denetler. Sonra `node tools/gen-static.mjs`.
+- emir'in kararı (20 Ara): metinlerde TDK yazımı "dil bilgisi"; adresler /jlpt/nX/dilbilgisi/ aynı kalır (tools/metin-duzeltme.mjs DB_RE, gen-static).
+- emir'in kararı (20 Ara): her arayüz kendi dilini gösterir. Kanji sayfasında Türkçe arayüzdeki "EN: …" satırı kaldırıldı (js/levels.js);
+  İngilizce arayüz İngilizce anlamı gösterir. N4–N1 kanji ve kelimelerin hepsinde Türkçe anlam var ("EN" etiketi yalnız eksik olursa çıkar).
+- Bu işte dokunulmadı (paralel "Fix known bugs in English UI and levels" işinde): çeviri alıştırmaları, Türk kullanıcıya özel
+  İngilizce cümleler, data/i18n-ui.js, js/levels.js, js/story.js, sözlük örnek cümleleri. Oraya düşen bulgular tabloda "diğer işte".
+## 20 Aralık: kana sesleri ElevenLabs ile yenilendi (claude/project-thread-pkfzw5)
+- 104 hiragana + 104 katakana sesi ve uzun ünlü/っ alıştırmasının 12 kelimesi ElevenLabs "Kaori" sesiyle, `eleven_v3`
+  modeliyle yeniden üretildi (emir dinleyip seçti; v2 Japoncada kötü, kullanılmaz). Dosya adları aynı (ses yuvası 2).
+- Hiragana ve katakana aynı sesi paylaşır; tek kana katakana gönderilir (は/へ/を edat okunmasın).
+- v3 kısa metinlerde sonu kesebiliyor: metnin sonuna "。" eklemek çözüyor (せんせい için "…"). 23 ses böyle yeniden üretildi.
+- Araç: `tools/eleven_kana.py` (`--from <klasör>` indirilmiş MCP çıktısını kodlar). Harcama ~250 kredi (40.000'den).
+- `sw.js`: CACHE artırıldı, eski kana sesleri cihaz önbelleğinden silinsin diye `stale-5`. Ses kredisi ve kullanım koşulları güncellendi.
+- Sıradaki (emir onayı bekliyor): N5 sesleri parça parça. VOICEVOX'un yanlış okuduğu 22 N5 kelimesi bulundu
+  (ör. 何曜日, 丈夫, 明後日); üretimde kanji değil okunuş gönderilecek. Veri tuhaflığı: n5-vocab 伯父 r=おじさん.
+- 21 Aralık, N5 dersleri 1. parça: emir onayıyla (tüm 40.000 kredi gerekli seslere) N5 ders seslerinin 794'ü Kaori v3 ile
+  yenilendi (aynı dosya adları, yuva 2). Metin kanjisiz okunuşla gönderilir (ruby okunuşu, ders sözlüğü, "X = kana" kısmı);
+  Türkçe/Latin parçalar atılır, N5 → エヌご. "ははは" gibi gülme sanılabilecek yerlere boşluk konur (はは は).
+  Kalite denetimi: sonu kesik görünen 35 ses (son 50 ms'de ses yüksek) bu parçaya alınmadı, sonuna "…。" ile yeniden üretilecek.
+  `sw.js` STALE_AUDIO artık Set, işaret `stale-6`. 22 yanlış okunan kelime sorun değil: uygulama kelimede okunuşu çalar.
+- ElevenLabs MCP'nin günlük üretim sınırı var (~800 ses/gün); kredi değil sınır bağlıyor (21 Ara 02:00'de 5.000/40.000 kredi kullanılmıştı).
+  Kalan sıra: ~560 ders sesi (+35 yeniden), sonra N5 okuma, dinleme (erkek ses Tabata yOFvKyNPC53Rtmf3k3nI, yuva 11), deneme, kelime örnekleri, kanji; sonra N4.
+## 20 Aralık: Higgsfield sahneleri ve boyalı Kon (claude/project-thread-hgy3zx)
+- Görseller Higgsfield (seedream 5.5) ile özgün üretildi, küçük webp: `img/scene/` (Bugün gün doğumu/gece, Yolculuk haritası) ve `img/kon/<mood>.webp` (256 px, şeffaf).
+- Bugün: `js/hub.js` `sceneHtml` üst sahne (TR/EN karşılama + seri). Görsel CSS arka planı (`css/pages.css`), temaya ve genişliğe göre yalnız biri iner.
+- Yolculuk: `js/path.js` harita şeridi seçili seviyenin durağına kayar (N5 köy → N1 kale), "buradasın" rozeti.
+- `A.konArt(mood,size)` (`js/mascot.js`): Bugün odağı, gün sonu kartı, başarım penceresinde boyalı kırmızı kimonolu Kon; < 48 px'te SVG kalır.
+- Discord çıkartma/emoji paketi proje dosyalarında (`discord-kon-paketi/`), depoda değil.
+## 20 Aralık: Sözlük her yerden, derslerde dokun-öğren (claude/project-thread-xfr5gx)
+- Yeni sayfa `#dictionary` (iç ad `sozluk`, `#dictionary-<sözcük>` doğrudan arar): `js/perks.js` V.sozluk. Önce uygulamanın N5–N1 kelime/kanji
+  kartları, sonra genel sözlük (JMdict, data/dict, ilk açılışta ~4 MB). Japonca, kana, romaji, Türkçe, İngilizce; çekimli biçim (食べました → 食べる,
+  `A.lookupWord`). TR arayüzde İngilizce arama, sözlükte eşleşen uygulama kartını gösterir (eat → 食べる). Son 8 arama `localStorage rg-dict-recent`.
+- Açılış yolları: üst çubukta 🔎 (`#dictbtn`, telefonda yalnız simge; ≤440 px aralıklar küçüldü, ≤374 px yalnız mühür), menü Öğren → Sözlük,
+  sözcük baloncuğunda "Sözlükte aç" (`A.openDict`), metin seçince çıkan "Sözlükte ara" çipi (`#selchip`, sınav/alıştırma oturumlarında yok).
+- Sözcük baloncuğu artık konu anlatım derslerinde de (N5 `#lesson-…`, N4–N1 `#lv-nX-lesson-…`): `js/readx.js` lessonTips, #view'i izler.
+  Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
+- Yalnız web; yeni Android sürümü gerekmez.
 
 ## 20 Aralık: kana sesleri ElevenLabs ile yenilendi (claude/project-thread-pkfzw5)
 - 104 hiragana + 104 katakana sesi ve uzun ünlü/っ alıştırmasının 12 kelimesi ElevenLabs "Kaori" sesiyle, `eleven_v3`

@@ -372,3 +372,76 @@ a.pst{text-decoration:none;color:inherit}
 .kchip .jp{font-size:22px;line-height:1.2}
 .kchip small{font-size:12px;color:var(--rg-ink-2)}
 .kchip:hover,.kchip:focus-visible{border-color:var(--rg-red)}
+
+/* ---- Higgsfield sahneleri (Ara 2026): Bugün üst sahnesi, Yolculuk haritası, boyalı Kon ----
+   Görseller CSS arka planı: yalnız görünen tema/boyut iner. Metin rengi görselin kendisine göre sabit (gün doğumu: koyu mürekkep, gece: beyaz). */
+.kon-art{display:block;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(43,33,24,.18));user-select:none}
+.hub-scene{order:0;grid-column:1/-1;position:relative;display:flex;align-items:flex-start;min-height:168px;margin:0;border-radius:var(--rg-r-xl);overflow:hidden;
+  border:1px solid var(--rg-line);background:#f6e9d6 url(../img/scene/today-light-sm.webp) 74% 66%/cover no-repeat;color:#2b2118}
+.hub-scene::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,248,238,.78) 0%,rgba(255,248,238,.35) 42%,rgba(255,248,238,0) 62%);pointer-events:none}
+.hs-txt{position:relative;display:flex;flex-direction:column;gap:3px;padding:18px 20px;max-width:62%}
+.hs-kick{font-size:var(--rg-fs-sm);font-weight:600;letter-spacing:.02em;opacity:.8}
+.hs-title{font-size:clamp(19px,4.6vw,28px);line-height:1.15;font-weight:800}
+.hs-sub{font-size:var(--rg-fs-sm);opacity:.85}
+@media (min-width:761px){.hub-scene{min-height:200px;background-image:url(../img/scene/today-light.webp);background-position:70% 62%}.hs-txt{padding:26px 30px;max-width:52%}}
+@media (min-width:1024px){.hub-scene{min-height:220px}}
+:root[data-theme=dark] .hub-scene{background-color:#141b2e;background-image:url(../img/scene/today-dark-sm.webp);background-position:72% 88%;color:#fff;border-color:rgba(255,255,255,.08)}
+:root[data-theme=dark] .hub-scene::before{background:linear-gradient(100deg,rgba(10,14,28,.7) 0%,rgba(10,14,28,.25) 45%,rgba(10,14,28,0) 65%)}
+@media (min-width:761px){:root[data-theme=dark] .hub-scene{background-image:url(../img/scene/today-dark.webp);background-position:70% 85%}}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .hub-scene{background-color:#141b2e;background-image:url(../img/scene/today-dark-sm.webp);background-position:72% 88%;color:#fff;border-color:rgba(255,255,255,.08)}
+  :root:not([data-theme=light]) .hub-scene::before{background:linear-gradient(100deg,rgba(10,14,28,.7) 0%,rgba(10,14,28,.25) 45%,rgba(10,14,28,0) 65%)}
+}
+@media (prefers-color-scheme:dark) and (min-width:761px){:root:not([data-theme=light]) .hub-scene{background-image:url(../img/scene/today-dark.webp);background-position:70% 85%}}
+.hub-focus .hf-mascot .kon-art{width:92px;height:92px}
+@media (max-width:760px){.hub-focus .hf-mascot .kon-art{width:76px;height:76px}.hs-txt{max-width:60%;padding:16px 16px}}
+.ap-fox .kon-art{width:64px;height:64px}.ap-plain .ap-fox .kon-art{width:96px;height:96px}
+.done-day .kon-art{flex:none;width:80px;height:80px}
+
+/* Yolculuk haritası: dikey haritadan seçili seviyenin durağını gösteren şerit */
+.pmap{position:relative;height:190px;margin:0 0 14px;border-radius:var(--rg-r-xl);overflow:hidden;border:1px solid var(--rg-line);
+  background:#e9f0dc url(../img/scene/journey-map.webp) 50% var(--py,86%)/cover no-repeat}
+.pmap::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(to top,rgba(20,16,12,.55),rgba(20,16,12,0));pointer-events:none}
+.pmap-pin{position:absolute;left:14px;bottom:12px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rg-r-pill);
+  background:var(--rg-red-fill,#d23a2b);color:#fff;font-size:var(--rg-fs-sm);font-weight:600;box-shadow:var(--rg-sh-2)}
+.pmap-pin i{font-style:normal;font-weight:500;opacity:.9}
+.pmap-end{position:absolute;right:12px;top:10px;z-index:1;padding:4px 10px;border-radius:var(--rg-r-pill);background:rgba(255,250,242,.88);color:#2b2118;font-size:var(--rg-fs-xs);font-weight:600}
+@media (min-width:761px){.pmap{height:230px}}
+@media (min-width:1024px){.pmap{height:260px}}
+/* ---- Sözlük (#dictionary, js/perks.js) ve derslerde sözcük baloncuğu / seçim çipi (js/readx.js) — 20 Ara 2026 ---- */
+header .dictbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+header .dictbtn + .lvsel{margin-left:0}
+header .dictbtn svg{flex:none}
+.rg-dform{display:flex;gap:8px;margin:12px 0 4px}
+.rg-dform input{flex:1;min-width:0;font-size:18px;padding:10px 14px;border-radius:var(--rg-r-md,12px)}
+.rg-dlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rg-dcard{margin:0;padding:12px 14px}
+.rg-dtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.rg-dw{font-size:26px;font-weight:600;line-height:1.2}
+.rg-dm{margin-top:4px}
+.rg-dex{margin-top:6px;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.rg-dact{gap:6px;flex-wrap:wrap;margin-top:8px}
+.rg-dh{margin:18px 0 8px;font-size:15px}
+.rg-drec{gap:6px;flex-wrap:wrap}
+.rg-dsrc{margin-top:20px}
+#wtip .wt-a{display:flex;flex-wrap:wrap;gap:6px}
+#view .lsec ruby[data-wt],#view .exlist ruby[data-wt],#view .jtable ruby[data-wt],#view .formbox ruby[data-wt],#view .text.jp ruby[data-wt],#view .vtable ruby[data-wt]{cursor:pointer;border-radius:3px}
+#view ruby[data-wt]:hover,#view .kw:hover{background:color-mix(in srgb,var(--rg-indigo,#4f5bd5) 12%,transparent)}
+#view ruby.wsel,#view .kw.wsel{background:color-mix(in srgb,var(--rg-red,#c8352b) 22%,transparent)}
+#view .kw{cursor:pointer;border-radius:3px}
+#selchip{position:absolute;z-index:390;box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
+@media (min-width:900px){ header .dictbtn{min-height:36px} }
+@media (max-width:899px){
+  header .btn.dictbtn{order:3;margin-left:0;min-width:38px;min-height:40px;padding:0 8px;gap:0;justify-content:center;flex:none}
+  header .dictbtn .dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* telefonda üst çubuğa 🔎 sığsın: aralıklar ve ad biraz küçülür; çok dar ekranda yalnız mühür kalır (ad menüde ve açılışta) */
+@media (max-width:440px){
+  header{gap:4px;padding-left:10px;padding-right:10px}
+  header h1{font-size:15px;gap:6px}
+  header .btn.furibtn{min-width:36px;padding:0 6px}
+  #sync{max-width:20px}
+}
+@media (max-width:374px){
+  header h1 .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
