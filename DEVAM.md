@@ -2,6 +2,20 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: JLPT seviye düzeltmesi uygulandı — 〜ために ve 〜まま N4'ten N3'e taşındı
+- emir'in onayıyla (Bunpro ile doğrulanmış karar), `data/lv-n4-gram.js`'teki n4g21 (〜ために・〜ように) ve
+  n4g32 (〜まま) dersleri kaldırılıp `data/lv-n3-gram.js`'e yeni bir ünite (12. ünite, n3g33/n3g34) olarak
+  eklendi. EN l10n anahtarları (`data/l10n/en/lv-n4.js`, `lv-n3.js`) buna göre yeniden indekslendi/taşındı —
+  `js/l10n.js`'nin setPath mantığına göre 0 "bayat" anahtar kaldı (doğrulandı).
+  `worker/content-ids.js`, `node tools/gen-league-data.mjs` ile yeniden üretildi.
+- **Bilinen kullanıcı etkisi (emir onayladı):** bu dersleri daha önce N4'te bitirmiş gerçek kullanıcıların
+  ilerleme kaydı (`A.S.lv.N4.les.n4g21/n4g32`) öksüz kalacak, N3'te sıfırdan görünecek. Ünitedeki diğer
+  derslerin numarası da kaydı (7.1→7.1 kalıyor ama 7.2/7.3 kayıyor gibi, ünite içi index bazlı).
+  Bu, ilerleme verisi kaybı değil sadece o 2 dersin "yapılmadı" görünmesi.
+- `sw.js` CACHE sürümü artırıldı (içerik dosyaları değişti).
+- Rapor: `docs/denetim/jlpt-ders-tasima-2026-12-21.md`.
+- Bununla JLPT seviye denetim serisi (gramer + kelime + kanji, N5→N1) tamamen kapandı.
+
 ## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
 - emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
   bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
@@ -188,6 +202,18 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
 - Sözcük baloncuğu artık konu anlatım derslerinde de (N5 `#lesson-…`, N4–N1 `#lv-nX-lesson-…`): `js/readx.js` lessonTips, #view'i izler.
   Alıştırma, okuma soruları, çeviri ve mini sınav bölgeleri hariç (LESSON_SKIP). `A.bindWordTips(root, gl, {sel, box, skip})`.
 - Yalnız web; yeni Android sürümü gerekmez.
+
+## 18 Aralık: yasal önlemler (claude/project-thread-yinnwd)
+- Premium ödeme ekranı (`js/premium.js`): her planda fiyat / dönem ve "kendiliğinden yenilenir" (deneme varsa deneme bitince alınacak ücret), düğmelerin altında "Otomatik yenileme" kutusu (nasıl iptal edilir, Play bağlantısı). Satın alma hâlâ KAPALI; görünüm sahte Play verisiyle test edildi.
+- Yeni `contact.html` (TR/EN): künye (Ronin Studio, destek@/support@, barındırma), yanıt süreleri, şikâyet ve içerik kaldırma süreci (24 saat, 5651), e-posta/bildirim ve abonelikten çıkma politikası, Premium iptali. Ayarlar → Hakkında, privacy, terms ve iletişim e-postalarının altından bağlantılı. sw FILES + sitemap'e eklendi.
+- Şikâyet: profilde "Bu kullanıcıyı bildir" (`js/profile.js`) → `A.feedback.report()` sade formu 'sikayet' türüyle açar; `/api/feedback` kabul eder (`worker/feedback.js` KINDS). Geliştirici paneli → Geri bildirim'de "⚑ Şikâyet / kaldırma" klasörü. Firestore kuralı değişmedi.
+- `privacy.html`: toplanmayan veriler (konum yok, mikrofon kaydı cihazda, "Ne anlaşıldı?" tanımayı tarayıcı yapar), şifre saklama (Firebase Auth, tuzlanmış scrypt özeti). `terms.html` §3 şikâyet. Giriş ekranındaki bağlantı "Aydınlatma metni ve gizlilik".
+- `worker/index.js` hesap e-postalarının altına gönderen satırı (Ronin Studio, destek adresi, "pazarlama e-postası göndermeyiz").
+- Açık: künyede gerçek ad/adres yok (emir'in kararı); 5651 m.3 ve 6563 m.3 tanıtıcı bilgi olarak ad/unvan + adres ister. Premium satışı açılmadan sanal ofis ya da şahıs şirketi adresi önerildi.
+- **21 Aralık güncelleme:** emir'in isteğiyle bu PR ikiye bölündü. Aydınlatma/bilgilendirme kısmı (premium.js, privacy.html,
+  settings/account.js etiket değişimi, worker/index.js alt yazı) ayrı dalda (`claude/project-thread-yinnwd-aydinlatma`) ve
+  ayrı PR'da (#85) `main`'e gönderildi. contact.html, "Bu kullanıcıyı bildir", şikâyet geri bildirim türü ve terms.html §3
+  BU dalda (PR #73) kalmaya devam ediyor; emir "bir gün hatırlat" dedi, acil değil.
 
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
@@ -832,3 +858,18 @@ Rapor: `docs/unvan-yolculuk-raporu.md`. Yeni dosyalar: `js/titles.js` (armalar, 
   `A.mascot(mood, size, opts)`; ifadeler happy, cheer, calm, think, sad (cesaret verir), sleep. 60 px altında yalnız baş.
   Koyu temada okunsun diye açık "çıkartma" kenarı var. `opts.colors` ile renk değişir (`A.mascotColors`).
 - "Bugünlük yeterli" kartı artık `sleep` ifadesini kullanıyor. Taslaklar: proje dosyaları `kon-maskot/`.
+
+## İçerik doğruluğu otomatik testi (21 Ara 2026, dal claude/project-thread-skslif)
+- `tests/content-accuracy.test.mjs` eklendi, `node --test tests/*.test.mjs` ile (ve dolayısıyla `web-test.yml` CI'de)
+  otomatik çalışıyor — elle haftalık denetime ek, her PR'de otomatik koruma.
+- İki kontrol, JD verisini (N5 dersleri/okuma + N4–N1 dilbilgisi/dinleme/kelime) hem TR hem (data/l10n/en uygulanmış)
+  EN olarak tarayarak: (1) her çeviri alıştırmasının (`trans`) model cevabı (`m`) kendi anahtar noktalarını (`kp`)
+  gerçekten karşılıyor mu — js/engine.js A.checkTrans'ın birebir kopyasıyla; karşılamıyorsa kp yanlış/eksik ya da
+  ZIT ANLAMLI demektir (geçmişte böyle gerçek hatalar bulunmuştu: "vaktimiz", "can swim" vb.). (2) her çoktan
+  seçmeli soruda (`quiz`) doğru cevap seçenekler arasında tam bir kez mi geçiyor.
+- İlk çalıştırmada EN tarafında 16 gerçek hata bulundu (data/l10n/en/n5.js): kp anahtar kelimesi ile model cümlenin
+  kelime seçimi uyuşmuyordu (ör. kp "television" ama cümle "TV", kp "cigarette" ama cümle "smoking", lessons.2'de
+  kp hâlâ "ali"/"turkey" derken cümle "Pierre"/"France" olmuştu). Hepsi düzeltildi (anlam değişmedi, sadece kp
+  kelimesi cümledeki gerçek kelimeyle hizalandı). sw.js CACHE sürümü artırıldı (l10n dosyası değişti).
+- Genel yöntem (yeni içerik eklerken de geçerli): kp dizisindeki her alternatif, model cevapta birebir (alt string
+  olarak) geçmeli; geçmiyorsa testler CI'de kırmızı verir.
