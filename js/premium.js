@@ -207,8 +207,7 @@
     devices: '<rect x="3" y="5" width="13" height="10" rx="1.5"/><path d="M6.5 18.5h6"/><rect x="17" y="9" width="4.5" height="10" rx="1"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
     report: '<path d="M4 20h16"/><path d="M7 20v-7M12.5 20V6M18 20v-10"/>',
-    decks: '<rect x="4.5" y="10" width="13" height="9" rx="1.5"/><path d="M7.5 10V7.5A1.5 1.5 0 0 1 9 6h9a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1"/>',
-    early: '<path d="M13 3L5 14h5.5L10 21l8.5-12H13z"/>'
+    decks: '<rect x="4.5" y="10" width="13" height="9" rx="1.5"/><path d="M7.5 10V7.5A1.5 1.5 0 0 1 9 6h9a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1"/>'
   };
   const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
   // Ücretsiz / Premium karşılaştırması. 16 Ara (2): "Yakında" yazan öğrenme özellikleri yapıldı (js/perks.js);
@@ -225,8 +224,7 @@
       [a('#weak-spots', T('Zayıf noktalarından özel test (deneme yanlışları dahil)', 'Custom drills from your weak spots (incl. mock exam mistakes)')), pre, ok],
       [a('#decks', T('Kendi kelime destelerin ve Anki\'ye aktarma', 'Your own word decks and Anki export')), T('5 deste', '5 decks'), T('60 deste', '60 decks')],
       [T('Kurucu öğrenci çerçevesi ve rozeti (avatar)', 'Founding learner frame and badge (avatar)'), pre, ok],
-      [a('#progress', T('Ayrıntılı ilerleme raporu (haftalık trend, seviye hazırlık, 90 günlük grafik)', 'Detailed progress report (weekly trend, level readiness, 90-day chart)')), pre, ok],
-      [T('Yeni dersler ve soru havuzları', 'New lessons and question pools'), T('Eklendiğinde', 'When added'), T('Önce sana (14 gün erken)', 'To you first (14 days early)')],
+      [a('#progress', T('Ayrıntılı ilerleme raporu (haftalık trend, seviye hazırlık, 13 haftalık grafik)', 'Detailed progress report (weekly trend, level readiness, 13-week chart)')), pre, ok],
     ];
     return `<div class="card" style="margin:0 0 16px"><h3 style="margin:0 0 8px">${T('Ücretsiz ve Premium', 'Free and Premium')}</h3><div class="scroll"><table class="jtable" style="width:100%">
 <thead><tr><th></th><th>${T('Ücretsiz', 'Free')}</th><th>Premium</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td><td style="text-align:center">${r[2]}</td></tr>`).join('')}</tbody></table></div>
@@ -237,9 +235,8 @@
     const perks = [
       ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
       ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
-      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 90 günlük çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 90-day study chart and your readiness per level</a>, on top of the mock exam report.')],
+      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
       ['decks', T('Sınırsız deste', 'Unlimited decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
-      ['early', T('Yeni içerikte öncelik', 'Priority on new content'), T('Eklenen yeni dersler ve soru havuzları herkesten 14 gün önce sende olur.', 'New lessons and question pools reach you 14 days before everyone else.')],
       ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
     ];
     let h = `<h2>Ronin Gakuen Premium</h2>

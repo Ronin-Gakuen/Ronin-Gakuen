@@ -31,10 +31,6 @@ const ensureLevels = ids => {
   return Promise.all([...need].map(L => (A.loadLevel ? A.loadLevel(L).catch(() => { }) : null)));
 };
 const locked = () => `<div class="card"><p>${T('Bu bir Premium özelliğidir.', 'This is a Premium feature.')}</p><a class="btn pri" href="#premium">Premium</a></div>`;
-// "Yeni içerikte öncelik": yeni eklenen içerik, eklendiği günden EARLY_DAYS gün sonra herkese açılır; Premium hemen erişir.
-const EARLY_DAYS = 14;
-A.earlyAccess = added => !added || perk() || (Date.now() - Date.parse(added + 'T00:00:00Z')) >= EARLY_DAYS * 864e5;
-const earlyOpenDate = added => new Date(Date.parse(added + 'T00:00:00Z') + EARLY_DAYS * 864e5).toLocaleDateString(T('tr-TR', 'en-GB'), { day: 'numeric', month: 'long' });
 
 /* ================= deneme yanlışları bankası ================= */
 const BANK_MAX = 150;
@@ -473,11 +469,8 @@ const POS = [['fiil', 'Fiiller', 'Verbs'], ['isim', 'İsimler', 'Nouns'], ['i-s�
 // Etiketsiz kalmış kaba/müstehcen kelimeler (sözlükte işaret yok, ama hazır sete girmemeli)
 const RUDE_JP = new Set(['くそ', '糞', 'クソ', 'ちくしょう', '畜生', 'おっぱい', '変態', 'エロ', '淫乱', 'レズ', 'ホモ', 'ちんちん', 'まんこ', 'ちんぽ']);
 const RUDE = /\((?:[^)]*\b)?(kaba|argo|aşağılayıcı|ayrımcı|hakaret|küfür|müstehcen)|\b(seks|penis|vajina|genelev|fahişe|cinsel|bok|kahretsin|sapık|erotik|lezbiyen)/i;
-// Yeni eklenen hazır desteler (20 Ara denetiminde: 5.000 üstü sıklık kademeleri daha önce hiç yoktu) —
-// ilk 14 gün yalnız Premium'da, sonra herkese açılır (A.earlyAccess).
-const NEW_BANDS_SINCE = '2026-12-21';
 function libSets(L, k) {
-  const out = [], add = (key, title, ids, sub, early) => { if (ids.length) out.push({ key, title, ids, sub, early }); };
+  const out = [], add = (key, title, ids, sub) => { if (ids.length) out.push({ key, title, ids, sub }); };
   if (L === 'NAT') {
     // Doğal Japonca: gerçek kullanım sıklığı (altyazı, web, Tatoeba). Uygulamada olan kelime Türkçe, örnek cümleli kartıyla gelir
     if (!DICT) return out;
@@ -491,7 +484,7 @@ function libSets(L, k) {
     }
     const S1 = T('Gerçek kullanım sıklığına göre', 'By real-world frequency');
     for (const [a, b] of [[1, 500], [501, 1000], [1001, 2000], [2001, 3000], [3001, 5000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
-    for (const [a, b] of [[5001, 6000], [6001, 7000], [7001, 8000], [8001, 9000], [9001, 10000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1, NEW_BANDS_SINCE);
+    for (const [a, b] of [[5001, 6000], [6001, 7000], [7001, 8000], [8001, 9000], [9001, 10000]]) add(`fq:${a}`, T(`En sık ${a.toLocaleString('tr')}–${b.toLocaleString('tr')} kelime`, `Most common words ${a}–${b}`), F.slice(a - 1, b).map(x => x.id), S1);
     const beyond = F.filter(x => !x.app && x.r[5] <= 5000).map(x => x.id);
     for (let i = 0; i < beyond.length; i += 500) add(`bj:${i}`, T(`JLPT listelerinde olmayan sık kelimeler ${i + 1}–${Math.min(i + 500, beyond.length)}`, `Common words beyond the JLPT lists ${i + 1}–${Math.min(i + 500, beyond.length)}`), beyond.slice(i, i + 500), T('JLPT dışı', 'Beyond JLPT'));
     const top = F.slice(0, 8000);
@@ -534,17 +527,12 @@ function drawLib() {
     const box = $('#lb-list'); if (!box) return;
     const sets = libSets(L, L === 'NAT' ? 'word' : k); let sub = '';
     box.innerHTML = sets.map((x, i) => {
-      const head = x.sub !== sub ? `<h4 class="rg-lbh">${esc(x.sub)}</h4>` : ''; sub = x.sub;
-      if (x.early && !A.earlyAccess(x.early)) {
-        return `${head}<div class="card rg-lbset locked"><div style="flex:1;min-width:0"><b>🔒 ${esc(x.title)}</b> <span class="pill">Premium</span><span class="muted sm">${T(`${x.ids.length} kart · herkese açılış: ${earlyOpenDate(x.early)}`, `${x.ids.length} cards · opens to everyone: ${earlyOpenDate(x.early)}`)}</span></div>
-        <a class="btn sm pri" href="#premium">Premium</a></div>`;
-      }
-      const learned = x.ids.filter(id => A.isLearned && A.isLearned(id)).length;
+      const learned = x.ids.filter(id => A.isLearned && A.isLearned(id)).length, head = x.sub !== sub ? `<h4 class="rg-lbh">${esc(x.sub)}</h4>` : ''; sub = x.sub;
       const sample = x.ids.slice(0, 8).map(id => esc(info(id).jp)).join('・');
-      return `${head}<div class="card rg-lbset"><div style="flex:1;min-width:0"><b>${esc(x.title)}</b>${x.early ? ` <span class="pill" title="${esc(T('Yeni eklendi', 'Newly added'))}">${T('Yeni', 'New')}</span>` : ''} <span class="muted sm">${T(`${x.ids.length} kart · ${learned} öğrenildi`, `${x.ids.length} cards · ${learned} learned`)}</span><div class="jp muted sm rg-lbs">${sample}${x.ids.length > 8 ? '…' : ''}</div></div>
+      return `${head}<div class="card rg-lbset"><div style="flex:1;min-width:0"><b>${esc(x.title)}</b> <span class="muted sm">${T(`${x.ids.length} kart · ${learned} öğrenildi`, `${x.ids.length} cards · ${learned} learned`)}</span><div class="jp muted sm rg-lbs">${sample}${x.ids.length > 8 ? '…' : ''}</div></div>
         <div class="row" style="gap:6px"><button type="button" class="btn sm pri" data-lbmk="${i}">${T('Deste yap', 'Make deck')}</button>${decks().length ? `<button type="button" class="btn sm" data-lbadd="${i}">${T('Desteme ekle', 'Add to deck')}</button>` : ''}</div></div>`;
     }).join('') + (k === 'word' && L !== 'N5' ? `<p class="muted sm">${T('Konu grupları, kelimelerin İngilizce anlamındaki anahtar sözcüklerle otomatik oluşturuldu; bazı kelimeler birden çok konuda ya da hiçbirinde olmayabilir.', 'Topic groups are built automatically from keywords in the English meanings; some words may appear in several topics or none.')}</p>` : '');
-    $$('[data-lbmk]').forEach(b => b.onclick = () => { const x = sets[+b.dataset.lbmk]; if (x.early && !A.earlyAccess(x.early)) return; const d = newDeck(`${L === 'NAT' ? T('Doğal', 'Natural') : L} · ${x.title}`.slice(0, 40)); if (!d) return; x.ids.forEach(id => addTo(d, id)); A.save(); openDeck = d.id; libView = null; V.desteler.bind(); window.scrollTo(0, 0); });
+    $$('[data-lbmk]').forEach(b => b.onclick = () => { const x = sets[+b.dataset.lbmk], d = newDeck(`${L === 'NAT' ? T('Doğal', 'Natural') : L} · ${x.title}`.slice(0, 40)); if (!d) return; x.ids.forEach(id => addTo(d, id)); A.save(); openDeck = d.id; libView = null; V.desteler.bind(); window.scrollTo(0, 0); });
     $$('[data-lbadd]').forEach(b => b.onclick = () => {
       const x = sets[+b.dataset.lbadd];
       A.modal(`<h3 style="margin-top:0">${T('Hangi desteye?', 'Which deck?')}</h3><p class="muted">${esc(x.title)} · ${x.ids.length}</p><div class="rg-dpick">${decks().map(d => `<button type="button" class="btn" data-lbto="${esc(d.id)}">${esc(d.name)} <span class="muted sm">(${d.w.length})</span></button>`).join('')}</div>`);
