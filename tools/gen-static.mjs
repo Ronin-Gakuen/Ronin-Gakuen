@@ -6,6 +6,7 @@
 //   /jlpt/n5/kelime/ (/2/ …)    kelime listesi (sayfalı)      /en/jlpt/n5/vocabulary/ (/2/ …)
 //   /jlpt/n5/kanji/             kanji listesi                 /en/jlpt/n5/kanji/
 //   /jlpt/n5/dilbilgisi/        dilbilgisi konuları           /en/jlpt/n5/grammar/
+//   /sozluk/sik-kullanilan/ (/2/ …) Doğal Japonca (JLPT dışı) en sık kelimeler  /en/dictionary/common/ (/2/ …)
 // ve sitemap.xml'i yeniden yazar. İçerik değişince yeniden çalıştır:  node tools/gen-static.mjs
 // Üretilen dosyalar elle düzenlenmez.
 import fs from 'node:fs';
@@ -41,7 +42,7 @@ const N5CATS = { if: 'Temel ifadeler', ai: 'Aile', in: 'İnsanlar', me: 'Meslekl
 const N5CATS_SLUG = { if: 'temel-ifadeler', ai: 'aile', in: 'insanlar', me: 'meslekler', ok: 'okul', ye: 'yiyecek-icecek', hy: 'hayvanlar', rn: 'renkler', sy: 'sayilar-sayaclar', tr: 'tarihler', st: 'saatler-zaman', ul: 'ulasim', mk: 'mekanlar', al: 'alisveris', gn: 'gunluk-yasam', fi: 'fiiller', si: 'sifatlar', zm: 'zamirler-soru-kelimeleri', zr: 'zarflar-baglaclar' };
 const N5CATS_EN = { if: ['Basic expressions', 'basic-expressions'], ai: ['Family', 'family'], in: ['People', 'people'], me: ['Occupations', 'occupations'], ok: ['School', 'school'], ye: ['Food and drink', 'food-and-drink'], hy: ['Animals', 'animals'], rn: ['Colors', 'colors'], sy: ['Numbers and counters', 'numbers-and-counters'], tr: ['Dates', 'dates'], st: ['Time', 'time'], ul: ['Transportation', 'transportation'], mk: ['Places', 'places'], al: ['Shopping', 'shopping'], gn: ['Daily life', 'daily-life'], fi: ['Verbs', 'verbs'], si: ['Adjectives', 'adjectives'], zm: ['Pronouns and question words', 'pronouns-and-question-words'], zr: ['Adverbs and conjunctions', 'adverbs-and-conjunctions'] };
 // Yazım ve çıktı URL'lerinde tek kanji gibi ASCII-dışı karakterler UTF-8 yüzde kodlanır (sitemap/canonical kuralı); ascii yollar değişmez.
-const enc = p => p.replace(/[^\x00-\x7F]/g, encodeURIComponent);
+const enc = p => [...p].map(c => c.codePointAt(0) < 128 ? c : encodeURIComponent(c)).join(''); // [...p] UTF-16 vekil çiftlerini tek karakter olarak gezer (bkz. 𩺊 gibi ek düzlem kanjiler)
 const wordPath = (lang, w) => lang === 'tr' ? `/sozluk/${w}/` : `/en/dictionary/${w}/`;
 const kanjiPath = (lang, ch) => lang === 'tr' ? `/kanji/${ch}/` : `/en/kanji/${ch}/`;
 const DICT_T = { tr: { hub: '/sozluk/', name: 'Sözlük' }, en: { hub: '/en/dictionary/', name: 'Dictionary' } };
@@ -427,9 +428,83 @@ for (const lang of ['tr', 'en']) {
     crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, hubPath]],
     h1: DICT_T[lang].name,
     lead: lang === 'tr' ? `Ronin Gakuen'in JLPT N5-N1 programındaki ${wordChars.length} kelimenin sözlüğü. Bir kelimeyi aratmak için Google'da "[kelime] roningakuen" yazabilirsin; aşağıdan seviyeye göre de göz atabilirsin.` : `A dictionary of the ${wordChars.length} words in Ronin Gakuen's JLPT N5-N1 course. Browse by level below.`,
-    body: `<ul class="cards">${levelLinks}</ul>${cta(lang, '#vocab')}`,
+    body: `<ul class="cards">${levelLinks}</ul><p>${lang === 'tr' ? 'JLPT listesinde olmayan, günlük hayatta sık geçen kelimeleri mi arıyorsun?' : 'Looking for common everyday words that are not on a JLPT list?'} <a href="${lang === 'tr' ? '/sozluk/sik-kullanilan/' : '/en/dictionary/common/'}">${lang === 'tr' ? 'Doğal Japonca sözlüğüne bak' : 'See the Natural Japanese dictionary'}</a></p>${cta(lang, '#vocab')}`,
     ld: { '@type': 'DefinedTermSet', name: DICT_T[lang].name, inLanguage: lang, url: SITE + hubPath }
   }), '0.7', hubAlt);
+}
+
+/* ---------- Doğal Japonca sözlüğü (21 Ara, emir'in isteğiyle): JLPT listesinde olmayan ama sık kullanılan kelimeler de
+   dışarı (Google) açılsın. data/dict/jm-0/1/2.json = sıklığa göre en sık 30.000 kelime (JMdict + Langle sıklık verisi,
+   bkz. data/dict/README.md), tr.json = JMdict kimliğine göre Türkçe anlam, ex.json = bir kısmı için örnek cümle.
+   ~6.650'si zaten JLPT listesinde olup /sozluk/ sayfası var; burada yalnız geri kalanı için sayfa üretilir. */
+const NAT_RAW = ['jm-0', 'jm-1', 'jm-2'].flatMap(f => JSON.parse(fs.readFileSync(path.join(ROOT, `data/dict/${f}.json`), 'utf8')));
+const NAT_TR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/dict/tr.json'), 'utf8'));
+const NAT_EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/dict/ex.json'), 'utf8'));
+const POS_T = { n: ['isim', 'noun'], v: ['fiil', 'verb'], adj: ['sıfat', 'adjective'], adv: ['zarf', 'adverb'], prt: ['edat', 'particle'], conj: ['bağlaç', 'conjunction'], int: ['ünlem', 'interjection'], pron: ['zamir', 'pronoun'], pref: ['önek', 'prefix'], suf: ['sonek', 'suffix'] };
+// js/perks.js'teki RUDE/RUDE_JP ile aynı: kaba/argo/aşağılayıcı etiketli kelimeler herkese açık sayfaya hiç girmesin.
+const RUDE_JP = new Set(['くそ', '糞', 'クソ', 'ちくしょう', '畜生', 'おっぱい', '変態', 'エロ', '淫乱', 'レズ', 'ホモ', 'ちんちん', 'まんこ', 'ちんぽ']);
+const RUDE = /\((?:[^)]*\b)?(kaba|argo|aşağılayıcı|ayrımcı|hakaret|küfür|müstehcen)|\b(seks|penis|vajina|genelev|fahişe|cinsel|bok|kahretsin|sapık|erotik|lezbiyen)/i;
+// Cloudflare Workers Paid planı tek yayında en fazla 100.000 dosyaya izin veriyor (bkz. wrangler.jsonc üstü); ses dosyaları
+// (~39.000) ve mevcut JLPT sayfaları (~21.000) zaten bu sınıra yaklaştığından, tüm 23.350 kelime yerine en sık kullanılan
+// 12.000'i (frekans sırasına göre, en değerlisi) sayfalandırılır. Kalan alan başka ihtiyaçlara (yeni ses, yeni özellik) kalsın.
+const NAT_CAP = 12000;
+const NAT = NAT_RAW
+  .filter(e => !WORDS.has(e[0]) && !RUDE_JP.has(e[0]) && !BAD.test(e[3]) && !RUDE.test(NAT_TR[e[6]] || ''))
+  .map(e => ({ w: e[0], r: e[2], en: e[3], pos: e[4], rank: e[5], seq: e[6], tr: NAT_TR[e[6]] || '' }))
+  .sort((a, b) => a.rank - b.rank)
+  .slice(0, NAT_CAP);
+const NAT_PP = 250, NAT_PAGES = Math.ceil(NAT.length / NAT_PP);
+const natPath = (lang, n) => (lang === 'tr' ? '/sozluk/sik-kullanilan/' : '/en/dictionary/common/') + (n > 1 ? n + '/' : '');
+const natPager = (lang, n) => {
+  if (NAT_PAGES < 2) return '';
+  const set = new Set([1, NAT_PAGES, n, n - 1, n + 1, n - 2, n + 2].filter(i => i >= 1 && i <= NAT_PAGES));
+  const list = [...set].sort((a, b) => a - b);
+  let html = '', prevI = 0;
+  for (const i of list) { if (i - prevI > 1) html += '<span aria-hidden="true">…</span>'; html += i === n ? `<span aria-current="page">${i}</span>` : `<a href="${natPath(lang, i)}">${i}</a>`; prevI = i; }
+  return `<nav class="pager" aria-label="${T[lang].page}">${html}</nav>`;
+};
+for (const lang of ['tr', 'en']) {
+  const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
+  NAT.forEach((v, i) => {
+    const m = lang === 'tr' ? (v.tr || '—') : cleanMean(v.en), pos = POS_T[v.pos] ? (lang === 'tr' ? POS_T[v.pos][0] : POS_T[v.pos][1]) : '';
+    const ex = NAT_EX[v.seq], exOk = ex && okEx({ ex: ex[0], extr: ex[1], exen: ex[2] });
+    const exBody = exOk ? `<p class="ex"><span lang="ja">${ruby(ex[0])}</span><br><small class="muted">${esc(lang === 'tr' ? ex[1] : (ex[2] || ex[1]))}</small></p>` : '';
+    const kchars = [...new Set([...v.w])].filter(c => KANJI.has(c));
+    const kanjiBody = kchars.length ? `<h2>${lang === 'tr' ? 'Kanji dökümü' : 'Kanji breakdown'}</h2><ul class="kbreak">${kchars.map(c => `<li><a href="${enc(kanjiPath(lang, c))}" lang="ja">${esc(c)}</a> — ${esc((lang === 'tr' ? KANJI.get(c).tr : KANJI.get(c).en) || '—')}</li>`).join('')}</ul>` : '';
+    const prev = NAT[i - 1], next = NAT[i + 1];
+    const nav = `<nav class="pager pn">${prev ? `<a href="${enc(wordPath(lang, prev.w))}" lang="ja">← ${prev.w}</a>` : ''}<a href="${natPath(lang, 1)}">${lang === 'tr' ? 'Doğal Japonca sözlüğü' : 'Natural Japanese dictionary'}</a>${next ? `<a href="${enc(wordPath(lang, next.w))}" lang="ja">${next.w} →</a>` : ''}</nav>`;
+    const p = wordPath(lang, v.w), alt = wordPath(other, v.w);
+    put(p, page({
+      lang, path: p, alt,
+      title: lang === 'tr' ? `${v.w} ne demek? Anlamı ve okunuşu · Ronin Gakuen` : `${v.w} meaning in Japanese · Ronin Gakuen`,
+      desc: lang === 'tr' ? `${v.w} kelimesinin anlamı: ${m}. Okunuşu ${v.r}. JLPT listesinde değil, günlük Japoncada sık kullanılır (sıklık sırası ${v.rank}/30.000).` : `${v.w} meaning: ${m}. Reading: ${v.r}. Not on the JLPT lists, but common in everyday Japanese (frequency rank ${v.rank}/30,000).`,
+      crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, DICT_T[lang].hub], [lang === 'tr' ? 'Sık kullanılan' : 'Common', natPath(lang, 1)], [v.w, p]],
+      h1: lang === 'tr' ? `${v.w}: ne demek?` : `${v.w}: meaning`,
+      lead: lang === 'tr' ? `<b class="jp" lang="ja" style="font-size:1.4em">${esc(v.w)}</b>${pos ? ` <span class="muted">(${esc(pos)})</span>` : ''} anlamı: <b>${esc(m)}</b>. Okunuşu: <span lang="ja">${esc(v.r)}</span>.` : `<b class="jp" lang="ja" style="font-size:1.4em">${esc(v.w)}</b>${pos ? ` <span class="muted">(${esc(pos)})</span>` : ''} means <b>${esc(m)}</b>. Reading: <span lang="ja">${esc(v.r)}</span>.`,
+      body: `<p>${lang === 'tr' ? `JLPT N5-N1 listesinde yok; günlük Japoncada sıklık sırası ${v.rank}/30.000.` : `Not on the JLPT N5-N1 lists; frequency rank ${v.rank} out of 30,000 in everyday Japanese.`}</p>${exBody}${kanjiBody}${nav}`,
+      ld: { '@type': 'DefinedTerm', name: v.w, description: m, inDefinedTermSet: SITE + natPath(lang, 1), inLanguage: lang }
+    }), '0.4', alt);
+  });
+  for (let n = 1; n <= NAT_PAGES; n++) {
+    const part = NAT.slice((n - 1) * NAT_PP, n * NAT_PP);
+    const from = (n - 1) * NAT_PP + 1, to = from + part.length - 1;
+    const rows = part.map(v => {
+      const m = lang === 'tr' ? (v.tr || '—') : cleanMean(v.en);
+      return `<tr><td class="jp" lang="ja"><a href="${enc(wordPath(lang, v.w))}">${esc(v.w)}</a></td><td lang="ja">${esc(v.w === v.r ? '' : v.r)}</td><td>${esc(m)}</td><td class="num">${v.rank}</td></tr>`;
+    }).join('');
+    const pTitle = NAT_PAGES > 1 ? ` (${from}–${to})` : '';
+    const p = natPath(lang, n), alt = natPath(other, n);
+    put(p, page({
+      lang, path: p, alt,
+      title: lang === 'tr' ? `Doğal Japonca: en sık kullanılan kelimeler${pTitle} · Ronin Gakuen` : `Natural Japanese: most common words${pTitle} · Ronin Gakuen`,
+      desc: lang === 'tr' ? `JLPT listesinde olmayan, günlük Japoncada en sık geçen ${NAT.length} kelime, sıklık sırasına göre${pTitle}. Türkçe anlam ve okunuşla, ücretsiz.` : `${NAT.length} of the most common everyday Japanese words not on a JLPT list, by frequency rank${pTitle}. With meanings and readings, free.`,
+      crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, DICT_T[lang].hub], [lang === 'tr' ? 'Sık kullanılan' : 'Common', natPath(lang, 1)], ...(n > 1 ? [[`${t.page} ${n}`, p]] : [])],
+      h1: lang === 'tr' ? `Doğal Japonca: en sık kullanılan kelimeler${pTitle}` : `Natural Japanese: most common words${pTitle}`,
+      lead: lang === 'tr' ? `JLPT N5-N1 listelerinde olmayan ama günlük Japoncada sık geçen ${NAT.length} kelimeden ${from}–${to} arası, sıklık sırasına göre. Bu kelimeler Ronin Gakuen'in uygulama içi "Doğal Japonca" kütüphanesinde de var.` : `Words ${from}–${to} of the ${NAT.length} common everyday Japanese words not on the JLPT N5-N1 lists, ordered by frequency. These words are also in Ronin Gakuen's in-app Natural Japanese library.`,
+      body: `${natPager(lang, n)}<table class="vocab"><thead><tr><th>${t.word}</th><th>${t.reading}</th><th>${t.meaning}</th><th>#</th></tr></thead><tbody>${rows}</tbody></table>${natPager(lang, n)}${cta(lang, '#natural')}`,
+      ld: { '@type': 'DefinedTermSet', name: lang === 'tr' ? 'Doğal Japonca sözlüğü' : 'Natural Japanese dictionary', inLanguage: lang, url: SITE + p }
+    }), n === 1 ? '0.6' : '0.4', alt);
+  }
 }
 
 /* ---------- hiragana ve katakana tabloları (16 Ara) ---------- */
@@ -474,8 +549,13 @@ for (const lang of ['tr', 'en']) {
 }
 
 // lastmod yalnız sayfa gerçekten değiştiyse bugüne çekilir (Google her gün değişen tarihe güvenmez)
-const OLD_MOD = {}, smOld = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8') : '';
-for (const m of smOld.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) OLD_MOD[m[1].replace(SITE, '')] = m[2];
+// Doğal Japonca sözlüğüyle adres sayısı Google'ın tek sitemap sınırı olan 50.000'i aştığından (21 Ara) eski tekil
+// sitemap.xml VE parçalanmış sitemap-N.xml'lerin ikisi de okunur (ilk çalıştırmada eski tekil dosya, sonrakilerde parçalar).
+const OLD_MOD = {};
+for (const f of fs.readdirSync(ROOT)) {
+  if (!/^sitemap(-\d+)?\.xml$/.test(f)) continue;
+  for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) OLD_MOD[m[1].replace(SITE, '')] = m[2];
+}
 const OLD_HTML = {};
 for (const [p] of out) { const f = path.join(ROOT, p, 'index.html'); if (fs.existsSync(f)) OLD_HTML[p] = fs.readFileSync(f, 'utf8'); }
 const MOD = {};
@@ -496,9 +576,24 @@ const sm = [
   { p: '/', prio: '1.0' }, ...sitemap,
   { p: '/privacy.html', prio: '0.3' }, { p: '/terms.html', prio: '0.3' }
 ];
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${sm.map(s => `  <url><loc>${SITE}${enc(s.p)}</loc><lastmod>${MOD[s.p] || OLD_MOD[s.p] || TODAY}</lastmod><priority>${s.prio}</priority>${s.alt ? `<xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'en' : 'tr'}" href="${SITE}${enc(s.p)}"/><xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'tr' : 'en'}" href="${SITE}${enc(s.alt)}"/>` : ''}</url>`).join('\n')}
+${list.map(s => `  <url><loc>${SITE}${enc(s.p)}</loc><lastmod>${MOD[s.p] || OLD_MOD[s.p] || TODAY}</lastmod><priority>${s.prio}</priority>${s.alt ? `<xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'en' : 'tr'}" href="${SITE}${enc(s.p)}"/><xhtml:link rel="alternate" hreflang="${s.p.startsWith('/en/') ? 'tr' : 'en'}" href="${SITE}${enc(s.alt)}"/>` : ''}</url>`).join('\n')}
 </urlset>
+`;
+// Google tek sitemap dosyasında en fazla 50.000 adrese izin verir; üstüne çıkınca sitemap.xml bir dizin (sitemapindex)
+// olur ve gerçek adresler sitemap-1.xml, sitemap-2.xml… dosyalarına bölünür (robots.txt hâlâ yalnız /sitemap.xml'e bakar).
+const SHARD = 45000;
+for (const f of fs.readdirSync(ROOT)) if (/^sitemap(-\d+)?\.xml$/.test(f)) fs.rmSync(path.join(ROOT, f));
+if (sm.length <= SHARD) {
+  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), urlset(sm));
+} else {
+  const shards = []; for (let i = 0; i < sm.length; i += SHARD) shards.push(sm.slice(i, i + SHARD));
+  shards.forEach((shard, i) => fs.writeFileSync(path.join(ROOT, `sitemap-${i + 1}.xml`), urlset(shard)));
+  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${shards.map((_, i) => `  <sitemap><loc>${SITE}/sitemap-${i + 1}.xml</loc><lastmod>${TODAY}</lastmod></sitemap>`).join('\n')}
+</sitemapindex>
 `);
-console.log(`${out.size} sayfa yazıldı (${(bytes / 1048576).toFixed(1)} MB), sitemap.xml: ${sm.length} adres`);
+}
+console.log(`${out.size} sayfa yazıldı (${(bytes / 1048576).toFixed(1)} MB), sitemap: ${sm.length} adres${sm.length > SHARD ? ` (${Math.ceil(sm.length / SHARD)} parça)` : ''}`);
