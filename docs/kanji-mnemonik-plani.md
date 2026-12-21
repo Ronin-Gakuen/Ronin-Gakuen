@@ -63,11 +63,12 @@ Bu onayla N4'ün **183 kanjisinin tamamına** `mn` (sade) + `mns` (hikâyeli) ek
 tamamlandı. Her kanjide radikal (`kx.rad`) kontrol edilip mnemonik ona göre kuruldu; radikali olmayan kanjiler
 (ör. 目, 手, 力, 犬, 魚, 鳥) piktografik/görsel bir anlatımla ele alındı. Testler: 50/50 geçti.
 
-## Sonraki adımlar (emir onayıyla, haftalık)
-1. ✅ N4'ün tamamı (183 kanji) tamamlandı.
-2. N3 (394), sonra N2 (398), sonra N1 (1328) — her biri ayrı hafta/PR, `n5-question-audit.md`'deki haftalık
-   onay deseniyle aynı (N4 bitti, sırada N3 var).
-3. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
+## Sonraki adımlar (emir onayıyla)
+1. ✅ N4'ün tamamı (183 kanji) tamamlandı, PR #92 main'e birleşti.
+2. ✅ N3'ün tamamı (394 kanji) tamamlandı (bu dal, `claude/project-thread-sl25r3`, PR açılacak).
+3. N2 (398), sonra N1 (1328) — emir'in 21 Aralık onayıyla ("N3, N2 ve N1'e devam edebilirsin") sırayla devam
+   ediliyor.
+4. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
    sade `"mn"` var, toggle düğmesi `mns` yoksa görünmüyor).
-4. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
+5. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
    (kx.rad ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı.
