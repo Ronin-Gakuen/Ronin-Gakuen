@@ -21,7 +21,7 @@ function sections() {
       <p>${T('Uygulama yedi ana bölümden oluşur:', 'The app has seven main areas:')}</p>
       <ul class="rh-list">
         <li><b>${T('Bugün', 'Today')}</b>: ${T('günün planı, bekleyen tekrarlar ve sıradaki adım.', 'today\'s plan, due reviews and the next step.')}</li>
-        <li><b>${T('Yolculuk', 'Journey')}</b>: ${T('seviyenin adım adım öğrenme yolu ve Kitsune\'nin Yolu hikâye kitabı.', 'the step-by-step learning path of your level, and the Kitsune\'s Path story book.')}</li>
+        <li><b>${T('Yolculuk', 'Journey')}</b>: ${T('seviyenin adım adım öğrenme yolu ve Kitsune\'nin Yolu hikâye kitabı.', 'the step-by-step learning path of your level, and The Way of the Kitsune story book.')}</li>
         <li><b>${T('Öğren', 'Learn')}</b>: ${T('Program, Dersler, Kana, Kanji, Kelime, Okuma, Dinleme.', 'Plan, Lessons, Kana, Kanji, Vocabulary, Reading, Listening.')}</li>
         <li><b>${T('Sınavlar', 'Exams')}</b>: ${T('haftalık sınavlar, deneme sınavı, seviye ve kana tespiti.', 'weekly exams, mock exam, placement and kana check.')}</li>
         <li><b>${T('Topluluk', 'Community')}</b>: ${T('arkadaşlar', 'friends')}${league ? T(', sıralama', ', leaderboard') : ''} ${T('ve Discord.', 'and Discord.')}</li>
@@ -39,14 +39,14 @@ function sections() {
     ['jlpt', '級', T('JLPT seviyeleri', 'JLPT levels'), `
       <p>${T('JLPT (Japonca Yeterlilik Sınavı) beş seviyedir: <b>N5</b> en kolay, <b>N1</b> en zor. Uygulama beşini de içerir.', 'The JLPT (Japanese-Language Proficiency Test) has five levels: <b>N5</b> is the easiest, <b>N1</b> the hardest. The app covers all five.')}</p>
       <p>${T('Çalıştığın seviyeyi üst çubuktaki <b>N5 ▾</b> düğmesinden ya da Ayarlar → Öğrenme tercihleri\'nden değiştirirsin; Bugün, Öğren ve Sınavlar o seviyeye geçer. Diğer seviyelerdeki ilerlemen silinmez.', 'Change your level with the <b>N5 ▾</b> button in the top bar or Settings → Learning; Today, Learn and Exams switch to it. Progress on other levels is kept.')}</p>
-      <p>${T('Her seviyenin kelime, kanji ve dilbilgisi listesini tek sayfada görmek (ya da yazdırmak) istersen:', 'To see (or print) every level\'s vocabulary, kanji and grammar list on one page:')} <a href="${T('/jlpt/', '/en/jlpt/')}">${T('JLPT listeleri', 'JLPT lists')}</a></p>
+      <p>${T('Her seviyenin kelime, kanji ve dil bilgisi listesini tek sayfada görmek (ya da yazdırmak) istersen:', 'To see (or print) every level\'s vocabulary, kanji and grammar list on one page:')} <a href="${T('/jlpt/', '/en/jlpt/')}">${T('JLPT listeleri', 'JLPT lists')}</a></p>
       <p class="muted sm">${T('Buradaki sınavlar ve seviye değerlendirmeleri uygulamanın kendi ölçüsüdür; resmî JLPT sonucu değildir.', 'Exams and level checks here are the app\'s own; they are not official JLPT results.')}</p>`],
-    ['yolculuk', '旅', T("Yolculuk ve Kitsune'nin Yolu: fark ne?", "Journey vs Kitsune's Path"), `
+    ['yolculuk', '旅', T("Yolculuk ve Kitsune'nin Yolu: fark ne?", "Journey vs. The Way of the Kitsune: what is the difference?"), `
       <div class="rh-dev">
         <div><b>⛩ ${T('Yolculuk (öğrenme yolu)', 'Journey (learning path)')}</b><p>${T('Seçili seviyenin <b>ana müfredatı</b>: üniteler sırayla dersleri, kelime ve kanjileri, okuma ve dinlemeyi ve ünite sınavlarını gösterir. İlerlemen burada ölçülür.', 'The <b>main curriculum</b> of your level: units show lessons, words and kanji, reading, listening and unit exams in order. This is where your progress is measured.')}</p></div>
-        <div><b>🦊 ${T("Kitsune'nin Yolu", "Kitsune's Path")}</b><p>${T('<b>İsteğe bağlı bir hikâye kitabı</b>. Bölümler N5\'ten N1\'e zorlaşır ve o seviyede ilerledikçe açılır. Furigana, cümle cümle çeviri, karakter sesleri ve sorular vardır. Müfredatın yerine geçmez; okuma keyfi ve pekiştirme içindir.', 'An <b>optional story book</b>. Chapters get harder from N5 to N1 and open as you progress in that level. It has furigana, sentence translations, character voices and questions. It does not replace the curriculum; it is for reading practice and fun.')}</p></div>
+        <div><b>🦊 ${T("Kitsune'nin Yolu", "The Way of the Kitsune")}</b><p>${T('<b>İsteğe bağlı bir hikâye kitabı</b>. Bölümler N5\'ten N1\'e zorlaşır ve o seviyede ilerledikçe açılır. Furigana, cümle cümle çeviri, karakter sesleri ve sorular vardır. Müfredatın yerine geçmez; okuma keyfi ve pekiştirme içindir.', 'An <b>optional story book</b>. Chapters get harder from N5 to N1 and open as you progress in that level. It has furigana, sentence translations, character voices and questions. It does not replace the curriculum; it is for reading practice and fun.')}</p></div>
       </div>
-      <div class="row">${go('#journey', T('Yolculuk', 'Journey'))}${go('#stories', T("Kitsune'nin Yolu", "Kitsune's Path"))}</div>`],
+      <div class="row">${go('#journey', T('Yolculuk', 'Journey'))}${go('#stories', T("Kitsune'nin Yolu", "The Way of the Kitsune"))}</div>`],
     ['araclar', '具', T('Öğrenme araçları', 'Learning tools'), `
       <ul class="rh-list">
         <li><b>${T('Program', 'Plan')}</b>: ${T('gün gün çalışma planı. N5\'te 12 hafta; diğer seviyelerin de kendi programı var.', 'a day-by-day plan. N5 has 12 weeks; other levels have their own plan.')}</li>
