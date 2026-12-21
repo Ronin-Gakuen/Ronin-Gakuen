@@ -15,6 +15,13 @@ Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   cümlesi. Bunlar PR 73'te (claude/project-thread-yinnwd, hâlâ açık) duruyor; emir "bir gün hatırlat" dedi, acil değil.
 - `node --test tests/*.test.mjs` bu dalda da çalıştırılacak, sonra push + yeni PR.
 
+## 21 Aralık: N3 soru denetimi (TR+EN) — hiç hata bulunmadı
+- N4'ün ardından N3 (32 dilbilgisi dersi, 12 dinleme, 1 okuma, 2140 kelime, 394 kanji) denetlendi.
+  Rapor: docs/denetim/n3-soru-denetimi-2026-12-21.md. Bu hafta kod değişikliği gerekmedi — içerik sağlam.
+  n3d1'deki "Ayşe Demir" karakterinin Türk kimliği N4'tekinden farklı: isimli karakter repliği olduğu
+  için (N5 hikâye karakterleri gibi) değiştirilmedi.
+- N2/N1 onay sonrası ayrı haftalık denetimler olarak yapılacak.
+
 ## 21 Aralık: N4 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
 - emir onayıyla N4'teki tüm soru/alıştırmalar (36 dilbilgisi dersi, 12 dinleme diyaloğu, 1 okuma, 668 kelime)
   TR ve EN sürümüyle denetlendi. Rapor: docs/denetim/n4-soru-denetimi-2026-12-21.md.
