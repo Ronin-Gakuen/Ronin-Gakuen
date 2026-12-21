@@ -69,6 +69,22 @@ A.fmt = s => esc(String(s))
   .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
   .replace(/__(.+?)__/g, '<u>$1</u>')
   .replace(/\n/g, '<br>');
+// uzun ders paragraflarını mobilde katlanabilir yapar: eşiği aşan metin "Devamını oku" ile açılır
+let foldSeq = 0;
+A.foldHtml = (html, threshold) => {
+  const plain = String(html == null ? '' : html).replace(/<[^>]+>/g, '');
+  if (plain.length <= (threshold || 320)) return `<p>${html}</p>`;
+  const id = 'fo' + (++foldSeq);
+  const Tf = (a, b) => (A.T ? A.T(a, b) : a);
+  return `<div class="foldp" id="${id}"><p>${html}</p><button type="button" class="foldbtn" data-fold="${id}">${Tf('Devamını oku ▾', 'Read more ▾')}</button></div>`;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-fold]'); if (!b) return;
+  const el = document.getElementById(b.dataset.fold); if (!el) return;
+  const open = el.classList.toggle('open');
+  const Tf = (a, bb) => (A.T ? A.T(a, bb) : a);
+  b.textContent = open ? Tf('Daha az göster ▴', 'Show less ▴') : Tf('Devamını oku ▾', 'Read more ▾');
+});
 
 /* ---------- kana verisi ---------- */
 const HROWS = [['a', 'あいうえお', 'a i u e o'], ['ka', 'かきくけこ', 'ka ki ku ke ko'], ['sa', 'さしすせそ', 'sa shi su se so'], ['ta', 'たちつてと', 'ta chi tsu te to'], ['na', 'なにぬねの', 'na ni nu ne no'], ['ha', 'はひふへほ', 'ha hi fu he ho'], ['ma', 'まみむめも', 'ma mi mu me mo'], ['ya', 'や_ゆ_よ', 'ya _ yu _ yo'], ['ra', 'らりるれろ', 'ra ri ru re ro'], ['wa', 'わ___を', 'wa _ _ _ o|wo'], ['n', 'ん____', 'n|nn _ _ _ _']];

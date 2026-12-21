@@ -137,7 +137,7 @@ views.ders = (L, id) => {
   ${sec(1, esc(l.title), `<p class="muted">${T('Ünite', 'Unit')} ${l.unit} · ${T('tahmini süre', 'est. time')} ~${l.mins} ${T('dk', 'min')}${r ? ` · ${T('en iyi sonuç', 'best')} %${r.p}` : ''}</p>`)}
   ${sec(2, T('Hedef', 'Goal'), `<p>${esc(l.goal || '')}</p>`)}
   ${sec(3, T('Kalıp', 'Pattern'), `<div class="formbox jp">${A.fmt(l.form || '')}</div>`)}
-  ${sec(4, T('Açıklama', 'Explanation'), `<p>${A.fmt(l.exp || '')}</p>`)}
+  ${sec(4, T('Açıklama', 'Explanation'), A.foldHtml(A.fmt(l.exp || '')))}
   ${sec(5, T('Örnek cümleler', 'Examples'), `<ul class="exlist">${exs.map(e => `<li><span class="kind" title="${esc(e.k)}">${KIND[e.k] || '・'}</span><div><div class="jp">${A.fmt(e.jp)}</div><div class="muted sm">${esc(e.tr)} <i>(${esc(e.k)})</i></div></div>${A.sayBtn(e.jp)}</li>`).join('')}</ul>`)}
   ${sec(6, T('Hepsini dinle', 'Listen to all'), A.playerHtml('l-player'))}
   ${sec(7, T('Gölgeleme (shadowing)', 'Shadowing'), `<p class="sm muted">${T('Cümleyi dinle, hemen ardından sesli tekrarla. İstersen kaydedip modelle karşılaştır. Uygulama telaffuz puanı vermez.', 'Listen, repeat aloud, optionally record and compare. No pronunciation score is given.')}</p>${exs.slice(0, 3).map((e, k) => shadowRow(e.jp, 'lx' + k)).join('')}`)}

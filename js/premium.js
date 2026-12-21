@@ -262,8 +262,16 @@ ${compareHtml()}
     const box = document.getElementById('pm-plans');
     if (!box) return;
     if (!PURCHASES_OPEN) {
-      box.innerHTML = `<p>${T('Premium satın alma şu an geçici olarak kapalı, çok yakında açılacak. Bu sürede tüm dersler ücretsiz olarak açık. Daha önce Premium aldıysan hakkın aynen geçerli.', 'Buying Premium is temporarily unavailable and will open soon. All lessons stay free in the meantime. If you already have Premium, it stays active.')}</p>`
+      const notifyOn = !!(APP.S && APP.S.settings && APP.S.settings.pmNotify);
+      box.innerHTML = `<p>${T('Premium satın alma şu an geçici olarak kapalı, çok yakında açılacak. Bu sürede tüm dersler ücretsiz olarak açık. Daha önce Premium aldıysan hakkın aynen geçerli.', 'Buying Premium is temporarily unavailable and will open soon. All lessons stay free in the meantime. If you already have Premium, it stays active.')}</p>
+<p style="margin-top:10px"><button class="btn sm ${notifyOn ? '' : 'pri'}" id="pm-notify">${notifyOn ? T('✓ Satışa açılınca haber verilecek', '✓ We will let you know when it opens') : T('🔔 Satışa açılınca haber ver', '🔔 Notify me when it opens')}</button></p>`
         + (window.RG_NATIVE ? `<p style="margin-top:12px"><button class="btn sm ghost" id="pm-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button></p>` : '');
+      const nb = document.getElementById('pm-notify');
+      if (nb) nb.onclick = () => {
+        const s = APP.S.settings; s.pmNotify = !s.pmNotify; if (APP.save) APP.save();
+        if (APP.toast) APP.toast(s.pmNotify ? T('Tamam, satışa açılınca haber vereceğiz.', "Done, we'll let you know when it opens.") : T('Kaldırıldı.', 'Removed.'));
+        premiumBind();
+      };
       const r = document.getElementById('pm-restore');
       if (r) r.onclick = async e => {
         const m = document.getElementById('pm-msg');
@@ -344,5 +352,12 @@ ${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active'
     }, 0);
   });
   window.addEventListener('rg-auth-ready', () => { if (!user()) refresh(); });
+  // Premium satın alma açılınca, "haber ver" diyen kişiye bir kez bildir
+  setTimeout(() => {
+    try {
+      const s = APP.S && APP.S.settings;
+      if (PURCHASES_OPEN && s && s.pmNotify) { s.pmNotify = false; if (APP.save) APP.save(); if (APP.toast) APP.toast(T('🎉 Premium satın alma artık açık!', '🎉 Buying Premium is now open!')); }
+    } catch (e) { }
+  }, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user() && st.loaded && Date.now() - st.at > 600000) refresh(); }); // en sık 10 dk'da bir
 })();

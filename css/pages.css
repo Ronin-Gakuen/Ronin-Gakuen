@@ -372,3 +372,11 @@ a.pst{text-decoration:none;color:inherit}
 .kchip .jp{font-size:22px;line-height:1.2}
 .kchip small{font-size:12px;color:var(--rg-ink-2)}
 .kchip:hover,.kchip:focus-visible{border-color:var(--rg-red)}
+
+/* uzun ders paragrafları: mobilde katlanabilir */
+.foldp{position:relative}
+.foldp:not(.open) p{max-height:5.4em;overflow:hidden;position:relative}
+.foldp:not(.open) p::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2em;background:linear-gradient(transparent,var(--rg-surface,var(--rg-paper)))}
+.foldp.open p{max-height:none}
+.foldbtn{display:inline-block;margin-top:4px;border:0;background:none;color:var(--rg-red);font:inherit;font-weight:600;cursor:pointer;padding:2px 0}
+.foldbtn:hover,.foldbtn:focus-visible{text-decoration:underline}
