@@ -1,6 +1,25 @@
 # DEVAM — Android uygulaması (yerel / Capacitor)
 
-Son güncelleme: 15 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+Son güncelleme: 20 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+
+## 20 Aralık: N5 soru denetimi (TR+EN), japonca-icerik-denetimi becerisi
+- emir'in isteğiyle N5'teki ~820 soru/alıştırmanın TR ve EN sürümleri denetlendi: Japonca
+  cümle doğruluğu, kendi dilinde doğal çeviri, cevap anahtarı (kp) tutarlılığı, yerelleştirme.
+  Rapor: `docs/denetim/n5-soru-denetimi-2026-12-20.md`.
+- Gerçek hatalar düzeltildi: `data/n5-lessons.js`'te 2 TR kaynak hatası ("maça"→"matcha" yazım
+  hatası L10.3; L12.1 çeviri alıştırmasının kp'sine "vaktimiz" eklendi — `js/engine.js`
+  `checkTrans` alt dize aradığından "vaktimiz" içinde "vakit" geçmiyordu, doğru yazan öğrenci
+  yanlış işaretlenebilirdi). `data/l10n/en/n5.js`'e PR 76'nın yöntemiyle (ek `Object.assign`
+  bloğu, çakışmasız) 13 EN düzeltme eklendi: とても=very (öğrenci "often" görüyordu), テーブル=table
+  (desk değil), コンビニ=convenience store (supermarket değil), デパート=department store, Ayşe için
+  "he"→"she", tekrarlanan "English" seçeneği→"Turkish", birkaç kp (anahtar kelime) hatası.
+- emir'in yerelleştirme isteği (TR sorusu Türk öğrenciye, EN sorusu kendi kitlesine göre)
+  kontrol edildi: PR 76'nın zaten düzelttiği 3 alıştırma dışında, "Ben Türk'üm" örnekleri hep
+  karakterin (Ali/Ayşe/Mehmet, hepsi Türk) kendi anlatımı olduğundan sorun değil; değiştirilmedi.
+- PR 76 (bilinen hatalar) ve PR 77 (genel içerik denetimi) ile dosya çakışması yok: bu PR
+  yalnız `data/n5-lessons.js`'te 2 satır ve `data/l10n/en/n5.js`'in sonuna yeni, ek satırlar
+  ekliyor.
+- N4/N3/N2/N1 denetimi emir'in onayıyla, her biri ayrı haftalık PR olarak yapılacak.
 
 ## 20 Aralık: bilinen hatalar (claude/project-thread-5kpj6d)
 - 1) İngilizce arayüzde çeviri alıştırmaları: yön etiketi "Japanese → English / English → Japanese" (`js/engine.js` dirLabel, `data/i18n-ui.js`),
