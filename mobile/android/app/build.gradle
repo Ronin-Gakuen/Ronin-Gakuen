@@ -14,8 +14,8 @@ android {
         applicationId "app.roningakuen.twa"
         minSdkVersion rootProject.ext.minSdkVersion
         // Play'deki önceki sürümler TWA idi (1.0.0 = 1, 1.0.1 = 2). Her yüklemede versionCode bir artmalı.
-        versionCode 9
-        versionName "2.2.1"
+        versionCode 10
+        versionName "2.2.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

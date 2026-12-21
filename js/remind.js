@@ -276,8 +276,8 @@ async function syncNative(force) {
       const old = (pend.notifications || []).filter(n => n.id >= ID0 && n.id <= ID1).map(n => ({ id: n.id }));
       if (old.length) await P.cancel({ notifications: old });
       if (list.length && await permission(false)) {
-        if (!chan) { await P.createChannel({ id: 'study', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1 }).catch(() => { }); chan = true; }
-        await P.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, channelId: 'study', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', autoCancel: true, isExactNotification: false, extra: { rg: 1, go: n.go || '#today', kind: n.kind } })) });
+        if (!chan) { await P.createChannel({ id: 'study2', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1, sound: 'rg_reminder.wav' }).catch(() => { }); if (P.deleteChannel) P.deleteChannel({ id: 'study' }).catch(() => { }); chan = true; }
+        await P.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, channelId: 'study2', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', autoCancel: true, isExactNotification: false, extra: { rg: 1, go: n.go || '#today', kind: n.kind } })) });
       }
       sig = s;
     } catch (e) { console.warn('[remind]', e && (e.message || e)); sig = ''; }
@@ -294,6 +294,7 @@ async function syncNative(force) {
 /* ---------- Web: sekme açıkken ---------- */
 function show(title, body, tag, go) {
   go = go || '#today';
+  if (A.sfx) A.sfx('remind');
   const opt = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag, data: { go } };
   (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(g => g.showNotification(title, opt)) : Promise.reject())
     .catch(() => { try { const n = new Notification(title, opt); n.onclick = () => { window.focus(); location.hash = go; n.close(); if (A.metric) A.metric('notif'); }; } catch (e) { } });
@@ -346,7 +347,12 @@ window.addEventListener('rg-sess-end', e => { if (e.detail && !e.detail.aborted)
 A.remindState = R;
 A.remindTest = async () => {
   const P = LN();
-  if (P) { if (!(await permission(true))) return false; await P.schedule({ notifications: [{ id: ID1, title: T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), body: T('Bildirimler çalışıyor. Seçtiğin saatte böyle görünecek.', 'Notifications work. This is how they will look at your chosen time.'), schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'study', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', isExactNotification: false, extra: { rg: 1, go: '#today' } }] }).catch(() => { }); return true; }
+  if (P) {
+    if (!(await permission(true))) return false;
+    if (!chan) { await P.createChannel({ id: 'study2', name: T('Çalışma hatırlatmaları', 'Study reminders'), description: T('Seçtiğin saatte günlük hatırlatma ve seri uyarısı', 'Daily reminder at your chosen time and streak alert'), importance: 3, visibility: 1, sound: 'rg_reminder.wav' }).catch(() => { }); chan = true; }
+    await P.schedule({ notifications: [{ id: ID1, title: T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), body: T('Bildirimler çalışıyor. Seçtiğin saatte böyle görünecek.', 'Notifications work. This is how they will look at your chosen time.'), schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, channelId: 'study2', smallIcon: 'ic_stat_rg', iconColor: '#D23A2B', isExactNotification: false, extra: { rg: 1, go: '#today' } }] }).catch(() => { });
+    return true;
+  }
   if (mode() === 'web' && await permission(true)) { show(T('Ronin Gakuen hatırlatması', 'Ronin Gakuen reminder'), T('Bildirimler çalışıyor. Bu sekme açıkken seçtiğin saatte böyle görünecek.', 'Notifications work. While this tab is open they will look like this at your chosen time.'), 'rg-test'); return true; }
   return false;
 };
