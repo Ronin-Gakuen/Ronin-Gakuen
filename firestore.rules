@@ -242,5 +242,8 @@ service cloud.firestore {
     match /playTokens/{id} {
       allow read, write: if false;
     }
+    // Premium bekleme listesi (waitlist/{uid}): satın alma açılınca haberdar edilecek hesaplar. YALNIZ sunucu (Worker,
+    // hizmet hesabı) yazar ve okur; /api/premium/waitlist üzerinden. Varsayılan zaten kapalı, kural yayını gerekmez.
+    match /waitlist/{id} { allow read, write: if false; }
   }
 }
