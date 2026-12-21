@@ -42,3 +42,6 @@ table.kana.yoon td{width:33%}
 .exs{padding-left:1.2em}.exs li{margin:0 0 10px;font-size:17px}
 .pager.pn{justify-content:space-between;margin-top:28px}.pager.pn a{padding:0 14px}
 .faq{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}.faq h2{font-size:18px;margin:18px 0 4px}.faq p{margin:0;max-width:70ch}
+/* 21 Ara: tema sayfaları listesi */
+.topics{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.topics a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px;min-height:36px;line-height:22px}
