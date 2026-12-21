@@ -26,6 +26,9 @@ const lo = L => L.toLowerCase();
 const pc = (a, b) => (b ? Math.round(a / b * 100) : 0);
 const P_ = n => (A.pctTxt ? A.pctTxt(n) : '%' + n);
 const dk = n => `${n} ${T('dk', 'min')}`;
+// Yolculuk (öğrenme yolu) ilk haftada gizli kalıyordu: kayıttan sonraki 7 gün boyunca, kişi #journey'i hiç
+// açmadıysa "yolculukta sıradaki adım" önerisi diğer önerilerle yarışmaz, en üstte çıkar (emir, 21 Ara).
+const jSoon = () => { try { if (A.S.jSeen) return false; const t = Date.parse(A.S.created || ''); return !isNaN(t) && (Date.now() - t) / 864e5 <= 7; } catch (e) { return false; } };
 
 /* ---------- veri yardımcıları ---------- */
 // seviyeye ait öğe mi? (N5: seviyesiz kana + N5 + "ek" kanji; N4–N1: kendi seviyesi)
@@ -240,7 +243,7 @@ function suggest(c, main) {
     const ps = A.pathStatus && A.pathStatus(L);
     const core = String(ps && ps.cur ? ps.cur.title : '').replace(/^(Ders|Lesson)( [\d.]+)?:\s*/, '');
     if (ps && ps.cur && !(ps.cur.href && taken.has(ps.cur.href)) && String(main.title || '').indexOf(core) < 0)
-      add({ id: 'path', cat: 'path', ic: '道', score: main.done ? 85 : 40, t: T('Yolculukta sıradaki adım', 'Next on your journey'), d: ps.cur.title, href: '#journey', pstart: ps.cur.id });
+      add({ id: 'path', cat: 'path', ic: '道', score: jSoon() ? 95 : (main.done ? 85 : 40), t: T('Yolculukta sıradaki adım', 'Next on your journey'), d: ps.cur.title, href: '#journey', pstart: ps.cur.id });
   } catch (e) { }
   const seenCat = new Set();
   return out.sort((a, b) => b.score - a.score).filter(o => !seenCat.has(o.cat) && seenCat.add(o.cat)).slice(0, c.fresh ? 1 : 3);

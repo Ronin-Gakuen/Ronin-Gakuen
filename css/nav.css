@@ -3,6 +3,9 @@
    masaüstü ≥1024: solda gruplu, açılır, daraltılabilir menü */
 html.rg-newnav nav#nav{display:none!important}
 .rg-ic{flex:none;display:block}
+/* Yolculuk: ilk haftada, hiç açılmadıysa menüdeki "yeni" rozeti (js/nav.js icw()) */
+.rg-icw{position:relative;display:inline-flex;flex:none}
+.rg-dot{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--rg-gold,#b8860b);border:2px solid var(--bg);pointer-events:none}
 /* index.html'deki genel nav / nav a kurallarını (eski üst sekme şeridi) sıfırla */
 .rgnav,.rgsub,.rgbar{display:block;padding:0;overflow:visible;position:static;border-bottom:0}
 .rgnav a,.rgsub a,.rgbar a{border-bottom:0}
