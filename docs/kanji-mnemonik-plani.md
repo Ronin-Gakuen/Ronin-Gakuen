@@ -57,12 +57,17 @@ Kanji detay sayfası (`js/levels.js`): `mn` varsa 🧠 ile sade metin gösterili
 "Hikâyeli gör" düğmesi eklenir, basınca 📖 ile hikâyeli metne geçilir (JS toggle, sayfa yenilenmez). `mns`
 yoksa düğme hiç basılmaz, eski davranış aynen kalır (N5 kanjileri gibi).
 
+## Durum (21 Ara, güncelleme)
+emir 21 Aralık'ta hem pilotu hem genel ilerlemeyi onayladı ("devamlı olan bir iş varsa hepsi devam edebilir").
+Bu onayla N4'ün **183 kanjisinin tamamına** `mn` (sade) + `mns` (hikâyeli) eklendi — pilot aşaması bitti, N4
+tamamlandı. Her kanjide radikal (`kx.rad`) kontrol edilip mnemonik ona göre kuruldu; radikali olmayan kanjiler
+(ör. 目, 手, 力, 犬, 魚, 鳥) piktografik/görsel bir anlatımla ele alındı. Testler: 50/50 geçti.
+
 ## Sonraki adımlar (emir onayıyla, haftalık)
-1. emir pilot üslubunu (hem sade hem hikâyeli) onaylar/düzeltir.
-2. Kalan 163 N4 kanjisi aynı kadro + iki katmanla (`mn` + `mns`) tamamlanır (1 PR).
-3. N3 (394), sonra N2 (398), sonra N1 (1328) — her biri ayrı hafta/PR, `n5-question-audit.md`'deki haftalık
-   onay deseniyle aynı (N4'e başlamadan N3'e geçilmez).
-4. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
+1. ✅ N4'ün tamamı (183 kanji) tamamlandı.
+2. N3 (394), sonra N2 (398), sonra N1 (1328) — her biri ayrı hafta/PR, `n5-question-audit.md`'deki haftalık
+   onay deseniyle aynı (N4 bitti, sırada N3 var).
+3. N5'in 127 kanjisine de aynı toggle için `"mns"` eklenip eklenmeyeceği ayrı bir karar (şu an N5'te yalnız
    sade `"mn"` var, toggle düğmesi `mns` yoksa görünmüyor).
-5. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
+4. Her PR'da japonca-icerik-denetimi skill'inin denetim listesi uygulanır: radikal gerçekten o kanjide var mı
    (kx.rad ile çapraz kontrol), cümle Türkçe olarak doğal mı, anlam kanjinin `tr`siyle tutarlı mı.
