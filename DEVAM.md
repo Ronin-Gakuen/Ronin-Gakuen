@@ -2,6 +2,20 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: JLPT seviye düzeltmesi uygulandı — 〜ために ve 〜まま N4'ten N3'e taşındı
+- emir'in onayıyla (Bunpro ile doğrulanmış karar), `data/lv-n4-gram.js`'teki n4g21 (〜ために・〜ように) ve
+  n4g32 (〜まま) dersleri kaldırılıp `data/lv-n3-gram.js`'e yeni bir ünite (12. ünite, n3g33/n3g34) olarak
+  eklendi. EN l10n anahtarları (`data/l10n/en/lv-n4.js`, `lv-n3.js`) buna göre yeniden indekslendi/taşındı —
+  `js/l10n.js`'nin setPath mantığına göre 0 "bayat" anahtar kaldı (doğrulandı).
+  `worker/content-ids.js`, `node tools/gen-league-data.mjs` ile yeniden üretildi.
+- **Bilinen kullanıcı etkisi (emir onayladı):** bu dersleri daha önce N4'te bitirmiş gerçek kullanıcıların
+  ilerleme kaydı (`A.S.lv.N4.les.n4g21/n4g32`) öksüz kalacak, N3'te sıfırdan görünecek. Ünitedeki diğer
+  derslerin numarası da kaydı (7.1→7.1 kalıyor ama 7.2/7.3 kayıyor gibi, ünite içi index bazlı).
+  Bu, ilerleme verisi kaybı değil sadece o 2 dersin "yapılmadı" görünmesi.
+- `sw.js` CACHE sürümü artırıldı (içerik dosyaları değişti).
+- Rapor: `docs/denetim/jlpt-ders-tasima-2026-12-21.md`.
+- Bununla JLPT seviye denetim serisi (gramer + kelime + kanji, N5→N1) tamamen kapandı.
+
 ## 21 Aralık: PR #73 ikiye bölündü — yalnız aydınlatma/bilgilendirme kısmı yeni PR'da (claude/project-thread-yinnwd-aydinlatma)
 - emir: "aydınlatma metni yayınlanabilir, künye şikâyet şu anda kalabilir" dedi. PR 73'ün tamamı yerine, yalnız
   bilgilendirme niteliğindeki kısımlar `main`'den yeni bir dala taşındı ve ayrı bir PR açıldı:
