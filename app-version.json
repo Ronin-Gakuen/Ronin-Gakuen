@@ -1,4 +1,4 @@
 {
   "_": "Android uygulamasının Google Play'deki en yeni sürümü (versionCode). Yeni sürüm Play'de YAYINA ÇIKINCA 'latest' bu sayıya yükseltilir; böylece Play'in kendi güncelleme kontrolü olmayan eski sürümler (2.0.2 ve öncesi) de güncelleme ekranını görür. 'min' bu sayıdan eski sürümlerde ekran kapatılamaz (zorunlu güncelleme); normalde 0. Ayrıntı: js/update.js",
-  "android": { "latest": 6, "min": 0 }
+  "android": { "latest": 11, "min": 0 }
 }

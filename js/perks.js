@@ -373,7 +373,7 @@ function drawList() {
     </div>
     ${D.length ? `<h3>${T('Destelerim', 'My decks')}${dueAll ? ` <span class="pill red">${T(`bugün ${dueAll} tekrar`, `${dueAll} due today`)}</span>` : ''}</h3>
     ${!perk() ? `<p class="muted sm">${T(`${D.length}/${DECK_MAX_FREE} ücretsiz deste kullanıldı.`, `${D.length}/${DECK_MAX_FREE} free decks used.`)} <a href="#premium">${T(`Premium ile ${DECK_MAX_PREMIUM}'a kadar`, `Up to ${DECK_MAX_PREMIUM} with Premium`)}</a></p>` : ''}
-    <div class="grid2">${D.map(d => { const st = deckStats(d), todo = st.due + Math.min(st.newLeft, st.fresh); return `<button type="button" class="card rg-deck" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.mature} oturmuş`, `${st.mature} mature`)}${st.avg != null ? ' · ' + T(`hatırlama %${st.avg}`, `recall ${st.avg}%`) : ''}</span>${todo ? `<span class="sm"><b>${T(`Bugün: ${st.due} tekrar, ${Math.min(st.newLeft, st.fresh)} yeni`, `Today: ${st.due} due, ${Math.min(st.newLeft, st.fresh)} new`)}</b></span>` : `<span class="sm muted">${T('Bugünlük bitti ✓', 'Done for today ✓')}</span>`}</button>`; }).join('')}</div>` : ''}
+    <div class="grid2">${D.map(d => { const st = deckStats(d), todo = st.due + Math.min(st.newLeft, st.fresh); return `<div class="card rg-dcard"><button type="button" class="rg-dopen" data-deck="${esc(d.id)}"><b>${esc(d.name)}</b><span class="muted sm">${T(`${st.n} kart`, `${st.n} cards`)}${st.k ? ' · ' + T(`${st.k} kanji`, `${st.k} kanji`) : ''} · ${T(`${st.mature} oturmuş`, `${st.mature} mature`)}${st.avg != null ? ' · ' + T(`hatırlama %${st.avg}`, `recall ${st.avg}%`) : ''}</span>${todo ? `<span class="sm"><b>${T(`Bugün: ${st.due} tekrar, ${Math.min(st.newLeft, st.fresh)} yeni`, `Today: ${st.due} due, ${Math.min(st.newLeft, st.fresh)} new`)}</b></span>` : `<span class="sm muted">${T('Bugünlük bitti ✓', 'Done for today ✓')}</span>`}</button><button type="button" class="btn sm ghost rg-dcard-del" data-deck-del="${esc(d.id)}" title="${esc(T('Desteyi sil', 'Delete deck'))}" aria-label="${esc(T('Desteyi sil', 'Delete deck'))}">✕</button></div>`; }).join('')}</div>` : ''}
     ${weakW.length || favs.length ? `<p class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">${weakW.length ? `<button type="button" class="btn ghost" id="dk-fromweak">${T('Zorlandıklarımdan deste', 'Deck from what I struggle with')} (${Math.min(weakW.length, 100)})</button>` : ''}${favs.length ? `<button type="button" class="btn ghost" id="dk-fromfav">${T('Favorilerimden deste', 'Deck from my favourites')} (${favs.length})</button>` : ''}</p>` : ''}
     <details class="card rg-how"><summary><b>${T('Nasıl çalışır?', 'How does it work?')}</b></summary>
       <ol class="rg-steps"><li>${T('Deste kur ya da kütüphaneden hazır bir deste al.', 'Create a deck or take one from the library.')}</li>
@@ -387,6 +387,13 @@ function drawList() {
     $('#dk-undo').onclick = () => { const D = decks(); D.splice(Math.min(lastDel.i, D.length), 0, lastDel.d); lastDel = null; A.save(); drawList(); };
   }
   $$('[data-deck]').forEach(b => b.onclick = () => { openDeck = b.dataset.deck; V.desteler.bind(); window.scrollTo(0, 0); });
+  $$('[data-deck-del]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = T('Emin misin?', 'Sure?'); b.title = b.textContent; return; }
+    const d = deckById(b.dataset.deckDel); if (!d) return;
+    lastDel = { d, i: decks().indexOf(d) };
+    A.S.decks = decks().filter(x => x.id !== d.id); A.save(); drawList();
+  });
   $('#dk-lib').onclick = () => { libView = { L: (A.S.settings && A.S.settings.level) || 'N5', k: 'word' }; drawLib(); window.scrollTo(0, 0); };
   const open = d => { A.save(); openDeck = d.id; V.desteler.bind(); window.scrollTo(0, 0); };
   $('#dk-new').onsubmit = e => { e.preventDefault(); const d = newDeck($('#dk-name').value); if (d) open(d); };
