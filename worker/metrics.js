@@ -174,13 +174,16 @@ export async function summary(store, n, now) {
 
 export async function handleMetrics(req, env, url) {
   try {
-    const site = env.SITE_URL || 'https://roningakuen.app';
-    const origin = req.headers.get('Origin') || '';
-    const allowed = [site, 'https://www.roningakuen.app', 'https://ronin-gakuen.roningakuen.workers.dev'];
-    if (!allowed.includes(origin) && !/^https:\/\/[a-z0-9-]+-ronin-gakuen\.roningakuen\.workers\.dev$/.test(origin)) return json({ error: 'origin' }, 403);
     if (!env.FIREBASE_SA && !env.GCP_SA_KEY) return json({ error: 'not-configured' }, 503);
     const store = fsStore(env), now = Date.now();
     if (req.method === 'POST') {
+      // Kimliksiz yazma yolu: Origin kontrolü burada gerekli (CSRF/kötüye kullanım). Tarayıcı aynı-kökenli
+      // basit GET isteklerinde Origin göndermeyebilir, bu yüzden bu kontrol GET'e UYGULANMAZ (21 Ara düzeltmesi:
+      // geliştirici paneli "Analiz" sekmesi gerçek tarayıcıda hep 403 veriyordu, çünkü GET'te Origin boş geliyordu).
+      const site = env.SITE_URL || 'https://roningakuen.app';
+      const origin = req.headers.get('Origin') || '';
+      const allowed = [site, 'https://www.roningakuen.app', 'https://ronin-gakuen.roningakuen.workers.dev'];
+      if (!allowed.includes(origin) && !/^https:\/\/[a-z0-9-]+-ronin-gakuen\.roningakuen\.workers\.dev$/.test(origin)) return json({ error: 'origin' }, 403);
       if (+(req.headers.get('Content-Length') || 0) > 2000) return json({ error: 'too-big' }, 413);
       // IP yalnız hız sınırı anahtarı olarak bellekte kullanılır, hiçbir yere yazılmaz
       const ip = req.headers.get('CF-Connecting-IP') || '';
