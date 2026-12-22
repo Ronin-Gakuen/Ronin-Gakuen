@@ -133,6 +133,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   function allowedNow() {
     if (document.documentElement.classList.contains('premium')) return false;
     if (APP.sess) return false; // alıştırma / sınav oturumu
+    if (document.body.classList.contains('djon')) return false; // Yolculuk dojo adımı (js/dojo.js, kendi oturum bayrağı yok)
     if (page() === 'premium') return false;
     if (document.body.classList.contains('authscreen')) return false;
     if (!warm()) return false; // ilk ders bitene ya da 24 saat geçene kadar reklam yok

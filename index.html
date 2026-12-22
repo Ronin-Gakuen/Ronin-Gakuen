@@ -649,7 +649,7 @@ ol.blocks li.optional{opacity:.8;border-style:dashed}
 .dj-bank.jp .dj-tile,.dj-ansline.jp .dj-tile{font-size:24px;min-width:48px}
 .dj-tile.used{visibility:hidden}
 .dj-hintw{margin-top:14px}.dj-hint{border-left:3px solid #e7a614;background:color-mix(in srgb,#e7a614 10%,var(--bg));padding:10px 12px;border-radius:0 10px 10px 0;font-size:15px;line-height:1.6}
-.dj-foot{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:12px 4px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:5}
+.dj-foot{position:sticky;bottom:calc(var(--rg-banner-h,0px) + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);padding:12px 4px 12px;display:flex;flex-direction:column;gap:10px;z-index:5}
 .dj-foot.ok{background:color-mix(in srgb,#2f9e44 12%,var(--bg));border-top-color:#2f9e44}
 .dj-foot.bad{background:color-mix(in srgb,#d9480f 10%,var(--bg));border-top-color:#d9480f}
 .dj-fb:empty{display:none}.dj-fb{max-height:46vh;overflow:auto}
