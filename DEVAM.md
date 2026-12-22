@@ -2,6 +2,26 @@
 
 Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
 
+## 21 Aralık: Play Console uyarıları — DEX küçültme + Android 15 kullanımdan kaldırılmış API (dal `claude/project-thread-nbe3tf`)
+- Play Console "Bir sonraki sürümünüz için" iki uyarı gösterdi (son tarih Şubat 2027, sürüm adı 8/2.2.0):
+  1. "DEX kod optimizasyonu eşiğin altında" (gizleme %7, istenen %25).
+  2. "Uygulamanız uçtan uca bağlantı için kullanımdan kaldırılmış API'ler kullanıyor" (Android 15).
+- **Uyarı 2 düzeltildi:** `RGSystemPlugin.java`'daki `window.setStatusBarColor`/`setNavigationBarColor` (SDK<35 dalı)
+  kaldırıldı — zaten gereksizdi, `MainActivity`'deki `EdgeToEdge.enable()` tüm sürümlerde çubukları şeffaf yapıyor,
+  zemin rengi `decor.setBackgroundColor` ile veriliyor.
+- **Uyarı 1 için `minifyEnabled true` + `shrinkResources true` açıldı** — **DİKKAT:** CLAUDE.md "`minifyEnabled
+  false` kalmalı" diyordu çünkü 2.0.0'da R8 WorkManager/Room sınıflarını silip açılışta çökertmişti. Bu sefer:
+  - Agresif `proguard-android-optimize.txt` yerine daha güvenli `proguard-android.txt` kullanıldı (küçültme+gizleme
+    var, riskli bayt kodu optimizasyonu yok).
+  - `proguard-rules.pro`'ya AndroidX Startup (yansımayla kurulan bileşenler — WorkManager/Room'un kurulma yolu),
+    WorkManager, Room, Play Core, Mobile Ads, Firebase ve `@JavascriptInterface` için keep kuralları eklendi.
+  - `versionCode` 10→11, `versionName` 2.2.2→2.2.3 (vc10/2.2.2 ayrı bir thread tarafından yayınlanıyor, çakışmasın
+    diye bir sonraki numara kullanıldı).
+  - `android-test.yml` (API 26/30/34 emülatör açılış testi) bu değişikliği otomatik test ediyor — 2.0.0'daki çökme
+    tam da bu testin yakalaması gereken türden.
+  - **emir'in onayı gerekiyor:** minify daha önce üretimde bir kere çökmeye sebep olmuştu; CI yeşil olsa bile Play
+    Console'da ilk yüklemeden önce gerçek cihaz/kapalı test ile ayrıca doğrulanması önerilir.
+
 ## 21 Aralık: çevrimdışı inceleme — ders/kelime/kanji içeriği zaten anında yükleniyor, bir gecikme düzeltildi (sw.js)
 - emir'in sorusu üzerine incelendi: dersler, kelime, kanji, dilbilgisi (`data/*.js`) zaten `sw.js`'te önbellekten
   (cache-first) anında yükleniyor, internetsiz de çalışıyor. İlerleme önce bu cihaza (localStorage) anında yazılıyor,

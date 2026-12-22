@@ -14,8 +14,8 @@ android {
         applicationId "app.roningakuen.twa"
         minSdkVersion rootProject.ext.minSdkVersion
         // Play'deki önceki sürümler TWA idi (1.0.0 = 1, 1.0.1 = 2). Her yüklemede versionCode bir artmalı.
-        versionCode 10
-        versionName "2.2.2"
+        versionCode 11
+        versionName "2.2.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -28,8 +28,15 @@ android {
     }
     buildTypes {
         release {
-            // Küçültme (R8) kapalı: açıkken WorkManager/Room sınıflarını silip uygulamayı açılışta çökertiyordu (2.0.0).
-            minifyEnabled false
+            // Play Console "DEX kod optimizasyonu" uyarısı (gizleme %7, eşik %25) için küçültme+gizleme açıldı.
+            // 2.0.0'da WorkManager/Room sınıfları R8 tarafından silinip açılışta çökmeye sebep olmuştu; bu sefer
+            // proguard-rules.pro'ya bu sınıflar + AndroidX Startup (yansımayla kurulan bileşenler) için keep
+            // kuralları eklendi. Güncel AGP 'proguard-android.txt'yi (sade, -dontoptimize) artık desteklemiyor;
+            // onun yerine -dontoptimize kuralı doğrudan proguard-rules.pro'ya eklendi (küçültme+gizleme var,
+            // agresif R8 bayt kodu optimizasyonu yok). android-test.yml dört emülatörde (26/30/34/35) açılışı
+            // doğruluyor; yine de ilk Play yüklemesi öncesi gerçek cihaz/kapalı test ile ayrıca doğrulanmalı.
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
