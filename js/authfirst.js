@@ -1,8 +1,9 @@
-/* Giriş ekranında önce "hesap açmadan başla" (16 Ara).
-   Değerlendirmede görüldü: "Hesap açmadan dene" giriş formunun altında kalıyordu, telefonda ekranın dışındaydı.
+/* Giriş ekranında önce "hesap açmadan başla" (16 Ara; 22 Ara: giriş formu artık katlanmıyor).
    Bu dosya giriş ekranını (js/account.js, küçültülmüş ve kaynaksız olduğu için değiştirilmez) yerinde düzenler:
    1) En üste büyük "Hemen başla" düğmesi (asıl #guest düğmesine tıklar) ve uygulamanın ne verdiğini anlatan 3 satır.
-   2) Giriş formu "Hesabın var mı? Giriş yap" arkasına katlanır (Android'de js/native.js aynısını zaten yapıyor).
+   2) Hemen altında, açıkça görünür "Hesabın var mı?" başlığıyla asıl giriş formu (Google + e-posta/şifre
+      sekmeleri) — eskiden "E-posta ile giriş yap" düğmesinin arkasına katlanıyordu, emir bunu görmedi diye
+      bildirdi (22 Ara); artık Android'deki (js/native.js) gibi doğrudan görünür.
    3) Altta arama motorlarına açık JLPT listelerine bağlantı. */
 (function () {
   'use strict';
@@ -15,9 +16,6 @@
 .auth .rg-start li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
 .auth .rg-start li b{color:var(--rg-red,#d23a2b);font-size:16px;line-height:1.2;min-width:20px;text-align:center}
 .auth .rg-acc{margin:0 0 10px;text-align:center;font-weight:600}
-.auth.rg-compact:not(.rg-mail) .card>.seg,.auth.rg-compact:not(.rg-mail) .card>form{display:none!important}
-.auth.rg-compact #rg-mail{width:100%}
-.auth.rg-compact.rg-mail #rg-mail{display:none}
 .auth .rg-guest-old>.btn{display:none}
 .auth .rg-jlpt{margin-top:6px}`;
   document.head.appendChild(st);
@@ -45,22 +43,11 @@
     // Eski misafir düğmesi gizlenir; altındaki açıklama ve gizlilik bağlantısı kalır
     const old = guest.closest('.c');
     if (old) old.classList.add('rg-guest-old');
-    // 2) Giriş formu katlanır (Android bunu js/native.js ile kendisi yapıyor)
+    // 2) Giriş formu: artık katlanmıyor, doğrudan görünür (Android'de js/native.js zaten hep böyle göstermişti)
     const acc = document.createElement('p');
     acc.className = 'rg-acc';
     acc.textContent = T('Hesabın var mı? Giriş yap ya da hesap oluştur', 'Have an account? Sign in or sign up');
     card.prepend(acc);
-    if (!native() && !a.querySelector('#rg-mail')) {
-      const or = a.querySelector('.card > .or');
-      if (or) {
-        a.classList.add('rg-compact');
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'btn'; b.id = 'rg-mail';
-        b.textContent = '✉ ' + T('E-posta ile giriş yap veya hesap oluştur', 'Sign in or sign up with email');
-        b.addEventListener('click', () => { a.classList.add('rg-mail'); const i = a.querySelector('#in-id'); if (i) setTimeout(() => i.focus(), 50); });
-        or.after(b);
-      }
-    }
     // 3) JLPT listeleri (giriş yapmadan da okunur, arama motorları da görür)
     if (old && !native()) {
       const p = document.createElement('p');
