@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="#F0B65A"
+            android:textColor="@color/rg_w_warn"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="#8FA7FF"
+            android:textColor="@color/rg_w_indigo"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
