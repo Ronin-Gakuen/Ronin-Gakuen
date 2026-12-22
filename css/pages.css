@@ -260,6 +260,10 @@ a.pst{text-decoration:none;color:inherit}
 .rg-kchk{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .rg-deck{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
 .rg-deck:hover{border-color:var(--rg-red)}
+.rg-dcard{position:relative}
+.rg-dcard:hover{border-color:var(--rg-red)}
+.rg-dopen{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%;background:none;border:0;padding:0;padding-right:30px;margin:0}
+.rg-dcard-del{position:absolute;top:8px;right:8px;min-height:28px;padding:0 8px}
 .rg-dkres{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow:auto}
 .rg-dkres li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--rg-line)}
 .rg-dkres li .btn{margin-left:auto}
