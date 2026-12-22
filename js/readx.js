@@ -400,10 +400,11 @@ function selChip() {
     document.body.appendChild(c);
   }
   c.dataset.q = txt; c.textContent = `🔎 ${T('Sözlükte ara', 'Look up')}: ${txt.length > 8 ? txt.slice(0, 8) + '…' : txt}`;
-  const cw = c.offsetWidth, vw = document.documentElement.clientWidth;
-  // telefonda sistemin kopyala/paylaş menüsü seçimin üstünde çıkar: çip altta durur
+  const cw = c.offsetWidth, ch = c.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  // telefonda sistemin kopyala/paylaş menüsü seçimin üstünde çıkar: çip altta durur; altta yer yoksa (son satır) seçimin üstüne taşınır
   c.style.left = Math.max(8, Math.min(r.left + r.width / 2 - cw / 2, vw - cw - 8)) + window.scrollX + 'px';
-  c.style.top = r.bottom + window.scrollY + 10 + 'px';
+  const below = r.bottom + 10, above = r.top - ch - 10;
+  c.style.top = (below + ch <= vh ? below : Math.max(8, above)) + window.scrollY + 'px';
 }
 document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(selChip, 250); });
 window.addEventListener('hashchange', () => { const c = document.getElementById('selchip'); if (c) c.remove(); });
