@@ -136,7 +136,7 @@ function fitTitle(t) {
   for (const x of w) { if (n(o ? o + ' ' + x : x) > 59) break; o = o ? o + ' ' + x : x; }
   return o.replace(/[\s:,·–-]+$/, '') + '…';
 }
-function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld }) {
+function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld, noindex }) {
   title = fitTitle(title);
   const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
   const crumbLd = { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: SITE + enc(c[1]) })) };
@@ -149,7 +149,7 @@ function page({ lang, path: p, alt, title, desc, crumbs, h1, lead, body, ld }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${SITE}${ep}">
+${noindex ? '<meta name="robots" content="noindex,follow">\n' : ''}<link rel="canonical" href="${SITE}${ep}">
 ${alt ? `<link rel="alternate" hreflang="${lang}" href="${SITE}${ep}">
 <link rel="alternate" hreflang="${other}" href="${SITE}${ealt}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${lang === 'en' ? ep : ealt}">` : ''}
@@ -193,6 +193,11 @@ const pager = (lang, L, kind, n, total) => total < 2 ? '' : `<nav class="pager" 
 const out = new Map(); // yol → html
 const sitemap = [];
 const put = (p, html, prio, alt) => { out.set(p, html); sitemap.push({ p, prio, alt }); };
+// 24 Ara: tekil kelime/kanji sayfaları (binlerce, kısa ve kalıplaşmış) AdSense incelemesinde "düşük değere sahip
+// içerik" bulgusuna yol açtı (bkz. ads.md). Sayfalar kullanıcı için kalır (uygulamadan link verilebilir) ama Google'ın
+// kalite değerlendirmesine girmesin diye hem sitemap'ten çıkarılır hem <meta name=robots content=noindex> eklenir.
+// Liste/hub sayfaları (vocab/kanji tabloları, "sık kullanılan" sayfalanmış listeler) etkilenmez, onlar zaten dolu.
+const putThin = (p, html, alt) => { out.set(p, html); };
 
 for (const lang of ['tr', 'en']) {
   const t = T[lang], other = lang === 'tr' ? 'en' : 'tr';
@@ -369,8 +374,8 @@ for (const lang of ['tr', 'en']) {
     const wordsBody = words.length ? `<h2>${lang === 'tr' ? 'Bu kanjiyi içeren kelimeler' : 'Words with this kanji'}</h2><table class="vocab"><thead><tr><th>${t.word}</th><th>${t.reading}</th><th>${t.meaning}</th></tr></thead><tbody>${words.map(w => `<tr><td class="jp" lang="ja"><a href="${enc(wordPath(lang, w.w))}">${esc(w.w)}</a></td><td lang="ja">${esc(w.r)}</td><td>${esc(lang === 'tr' ? w.tr : w.en)}</td></tr>`).join('')}</tbody></table>` : '';
     const prev = kanjiChars[i - 1], next = kanjiChars[i + 1];
     const nav = `<nav class="pager pn">${prev ? `<a href="${enc(kp(prev))}">← ${prev}</a>` : ''}<a href="${levelKanjiPath}">${lang === 'tr' ? `Tüm JLPT ${k.level} kanjileri` : `All JLPT ${k.level} kanji`}</a>${next ? `<a href="${enc(kp(next))}">${next} →</a>` : ''}</nav>`;
-    put(p, page({
-      lang, path: p, alt,
+    putThin(p, page({
+      lang, path: p, alt, noindex: true,
       title: lang === 'tr' ? `${ch} kanjisi: anlamı ve okunuşu (JLPT ${k.level}) · Ronin Gakuen` : `${ch} kanji: meaning and readings (JLPT ${k.level}) · Ronin Gakuen`,
       desc: lang === 'tr' ? `${ch} kanjisinin anlamı: ${mean}. On okunuşu ${k.on.join('、') || '—'}, kun okunuşu ${k.kun.join('、') || '—'}, ${k.st || '?'} çizgi. JLPT ${k.level} listesinde.` : `${ch} kanji meaning: ${mean}. On reading ${k.on.join('、') || '—'}, kun reading ${k.kun.join('、') || '—'}, ${k.st || '?'} strokes. Part of the JLPT ${k.level} list.`,
       crumbs: [['Ronin Gakuen', '/'], [lang === 'tr' ? 'Kanji' : 'Kanji', levelKanjiPath], [ch, p]],
@@ -378,7 +383,7 @@ for (const lang of ['tr', 'en']) {
       lead: lang === 'tr' ? `<b class="jp" lang="ja" style="font-size:1.4em">${ch}</b> kanjisi JLPT ${k.level} listesinde. Anlamı: <b>${esc(mean)}</b>.` : `<b class="jp" lang="ja" style="font-size:1.4em">${ch}</b> is part of the JLPT ${k.level} kanji list. Meaning: <b>${esc(mean)}</b>.`,
       body: `<table class="kanji"><tbody><tr><th scope="row">${t.on}</th><td lang="ja">${esc(k.on.join('、')) || '—'}</td></tr><tr><th scope="row">${t.kun}</th><td lang="ja">${esc(k.kun.join('、')) || '—'}</td></tr><tr><th scope="row">${t.meaning}</th><td>${esc(mean)}</td></tr><tr><th scope="row">${t.strokes}</th><td>${k.st || '—'}</td></tr></tbody></table>${wordsBody}${cta(lang, levelApp[k.level].kanji)}${nav}`,
       ld: { '@type': 'DefinedTerm', name: ch, description: mean, inDefinedTermSet: SITE + levelKanjiPath, inLanguage: lang }
-    }), '0.5', alt);
+    }), alt);
   });
 }
 
@@ -406,8 +411,8 @@ for (const lang of ['tr', 'en']) {
     const kanjiBody = kchars.length ? `<h2>${lang === 'tr' ? 'Kanji dökümü' : 'Kanji breakdown'}</h2><ul class="kbreak">${kchars.map(c => `<li><a href="${enc(kanjiPath(lang, c))}" lang="ja">${esc(c)}</a> — ${esc((lang === 'tr' ? KANJI.get(c).tr : KANJI.get(c).en) || '—')}</li>`).join('')}</ul>` : '';
     const prev = wordChars[i - 1], next = wordChars[i + 1];
     const nav = `<nav class="pager pn">${prev ? `<a href="${enc(wordPath(lang, prev))}" lang="ja">← ${prev}</a>` : ''}<a href="${DICT_T[lang].hub}">${DICT_T[lang].name}</a>${next ? `<a href="${enc(wordPath(lang, next))}" lang="ja">${next} →</a>` : ''}</nav>`;
-    put(p, page({
-      lang, path: p, alt,
+    putThin(p, page({
+      lang, path: p, alt, noindex: true,
       title: lang === 'tr' ? `${w} ne demek? Anlamı ve okunuşu (JLPT ${levels.join('/')}) · Ronin Gakuen` : `${w} meaning in Japanese (JLPT ${levels.join('/')}) · Ronin Gakuen`,
       desc: lang === 'tr' ? `${w} kelimesinin anlamı: ${mainMean}. Okunuşu ${entries[0].r}. JLPT ${levels.join(', ')} listesinde.` : `${w} meaning: ${mainMean}. Reading: ${entries[0].r}. Part of the JLPT ${levels.join(', ')} list.`,
       crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, DICT_T[lang].hub], [w, p]],
@@ -415,7 +420,7 @@ for (const lang of ['tr', 'en']) {
       lead: lang === 'tr' ? `<b class="jp" lang="ja" style="font-size:1.4em">${esc(w)}</b> JLPT ${levels.join('/')} kelime listesinde. Anlamı: <b>${esc(mainMean)}</b>.` : `<b class="jp" lang="ja" style="font-size:1.4em">${esc(w)}</b> is in the JLPT ${levels.join('/')} word list. Meaning: <b>${esc(mainMean)}</b>.`,
       body: `${entriesBody}${kanjiBody}${cta(lang, levelApp[entries[0].level].vocab)}${nav}`,
       ld: { '@type': 'DefinedTerm', name: w, description: mainMean, inDefinedTermSet: SITE + DICT_T[lang].hub, inLanguage: lang }
-    }), '0.5', alt);
+    }), alt);
   });
 }
 for (const lang of ['tr', 'en']) {
@@ -474,8 +479,8 @@ for (const lang of ['tr', 'en']) {
     const prev = NAT[i - 1], next = NAT[i + 1];
     const nav = `<nav class="pager pn">${prev ? `<a href="${enc(wordPath(lang, prev.w))}" lang="ja">← ${prev.w}</a>` : ''}<a href="${natPath(lang, 1)}">${lang === 'tr' ? 'Doğal Japonca sözlüğü' : 'Natural Japanese dictionary'}</a>${next ? `<a href="${enc(wordPath(lang, next.w))}" lang="ja">${next.w} →</a>` : ''}</nav>`;
     const p = wordPath(lang, v.w), alt = wordPath(other, v.w);
-    put(p, page({
-      lang, path: p, alt,
+    putThin(p, page({
+      lang, path: p, alt, noindex: true,
       title: lang === 'tr' ? `${v.w} ne demek? Anlamı ve okunuşu · Ronin Gakuen` : `${v.w} meaning in Japanese · Ronin Gakuen`,
       desc: lang === 'tr' ? `${v.w} kelimesinin anlamı: ${m}. Okunuşu ${v.r}. JLPT listesinde değil, günlük Japoncada sık kullanılır (sıklık sırası ${v.rank}/30.000).` : `${v.w} meaning: ${m}. Reading: ${v.r}. Not on the JLPT lists, but common in everyday Japanese (frequency rank ${v.rank}/30,000).`,
       crumbs: [['Ronin Gakuen', '/'], [DICT_T[lang].name, DICT_T[lang].hub], [lang === 'tr' ? 'Sık kullanılan' : 'Common', natPath(lang, 1)], [v.w, p]],
@@ -483,7 +488,7 @@ for (const lang of ['tr', 'en']) {
       lead: lang === 'tr' ? `<b class="jp" lang="ja" style="font-size:1.4em">${esc(v.w)}</b>${pos ? ` <span class="muted">(${esc(pos)})</span>` : ''} anlamı: <b>${esc(m)}</b>. Okunuşu: <span lang="ja">${esc(v.r)}</span>.` : `<b class="jp" lang="ja" style="font-size:1.4em">${esc(v.w)}</b>${pos ? ` <span class="muted">(${esc(pos)})</span>` : ''} means <b>${esc(m)}</b>. Reading: <span lang="ja">${esc(v.r)}</span>.`,
       body: `<p>${lang === 'tr' ? `JLPT N5-N1 listesinde yok; günlük Japoncada sıklık sırası ${v.rank}/30.000.` : `Not on the JLPT N5-N1 lists; frequency rank ${v.rank} out of 30,000 in everyday Japanese.`}</p>${exBody}${kanjiBody}${nav}`,
       ld: { '@type': 'DefinedTerm', name: v.w, description: m, inDefinedTermSet: SITE + natPath(lang, 1), inLanguage: lang }
-    }), '0.4', alt);
+    }), alt);
   });
   for (let n = 1; n <= NAT_PAGES; n++) {
     const part = NAT.slice((n - 1) * NAT_PP, n * NAT_PP);
