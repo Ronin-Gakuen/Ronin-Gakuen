@@ -11,8 +11,8 @@
    aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma) ve
    seyrek bir geçiş reklamı (her 3 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 6 dakika, günde en fazla 3,
    uygulama açıldıktan ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir sayfaya geçerken).
-   İlk deneyim reklamsız (16 Ara): yeni bir kullanıcı ilk dersini/alıştırmasını bitirene kadar ya da ilk açılıştan 24 saat geçene
-   kadar hiç reklam görmez; geçiş reklamı en erken 3. bitmiş dersten sonra gelir.
+   Banner ilk açılıştan itibaren gösterilebilir (28 Ara'dan beri ilk ders/24 saat beklemesi yok); geçiş reklamı yine
+   de en erken 3. bitmiş dersten sonra gelir.
    AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
