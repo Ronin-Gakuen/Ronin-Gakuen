@@ -72,7 +72,9 @@ jobs:
             sleep 1; adb exec-out screencap -p > probe/00-splash-2s.png
             sleep 18
             pip install -q websocket-client
-            python3 tools/android-probe.py probe || true
+            # Bazı emülatörlerde AdMob/Play Services ile ilgili CDP çağrıları (requestConsentInfo/initialize) hiç dönmeyip
+            # işi saatlerce kilitleyebiliyor (PR 133 ve 134'te görüldü) — sabit bir süre sonra yine de devam et.
+            timeout 180 python3 tools/android-probe.py probe || true
             adb shell pidof app.roningakuen.twa > pid.txt || echo "OLDU (process yok)" > pid.txt
             adb logcat -d > logcat.txt || true
             adb logcat -d -b crash > crash.txt || true
