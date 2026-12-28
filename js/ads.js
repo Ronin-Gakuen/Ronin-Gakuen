@@ -49,7 +49,8 @@
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
   const CONSENT_KEY = 'rg-ad-consent'; // 'yes' | 'no'
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
-  // İlk deneyim reklamsız: ilk açılış zamanı ve bitirilen ders/alıştırma sayısı (yalnız bu cihazda, sunucuya gitmez)
+  // İlk açılış zamanı (js/rate.js ve js/metrics.js de okur, "yeni kullanıcı" sinyali) ve bitirilen ders/alıştırma
+  // sayısı (yalnız bu cihazda, sunucuya gitmez) — geçiş reklamı eşiği (IST.minDone) için
   const FIRST_KEY = 'rg-ad-first', DONE_KEY = 'rg-ad-done';
   // Reklam SDK hataları kullanıcıya gösterilmez ama yutulmaz: konsola uyarı olarak yazılır (js/debuglog.js bunları
   // geliştirici panelindeki "Hata ayıklama" kaydına da alır; Android'de ekran şeridiyle görülebilir).
@@ -57,7 +58,6 @@
   const lsNum = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
   if (!lsNum(FIRST_KEY)) { try { localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) { } }
   const doneCount = () => lsNum(DONE_KEY);
-  const warm = () => doneCount() >= 1 || Date.now() - (lsNum(FIRST_KEY) || Date.now()) >= 24 * 3600e3;
   // Ders/alıştırma/sınav oturumu (APP.sess) bitince sayacı artır; geçiş reklamı da bu olayı dinler
   let sessWas = false;
   setInterval(() => {
@@ -136,7 +136,6 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     if (document.body.classList.contains('djon')) return false; // Yolculuk dojo adımı (js/dojo.js, kendi oturum bayrağı yok)
     if (page() === 'premium') return false;
     if (document.body.classList.contains('authscreen')) return false;
-    if (!warm()) return false; // ilk ders bitene ya da 24 saat geçene kadar reklam yok
     return ALLOW.has(page());
   }
 
@@ -161,7 +160,6 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   function askConsent() {
     if (document.documentElement.classList.contains('premium') || (!NATIVE && !webInventory)) return;
     if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
-    if (!warm()) { if (!askConsent.w) { askConsent.w = 1; window.addEventListener('rg-sess-done', () => setTimeout(askConsent, 1500)); } return; } // ilk deneyim sırasında sorma
     // Karşılama turu, bir pencere ya da güncelleme ekranı açıkken üstüne binmesin: kapanınca sorulur
     if (document.querySelector('#tour, #modal:not([hidden]), [aria-modal="true"], body > .celebrate')) { clearTimeout(askConsent.t); askConsent.t = setTimeout(askConsent, 3000); return; }
     const d = document.createElement('div');
