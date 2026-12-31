@@ -14,12 +14,12 @@
    /api/lg/*  → worker/league.js (JLPT liglerine göre sıralama, sıralama puanı ve ryo; sunucu doğrular)
    POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
    GET/POST /api/premium/waitlist         → worker/premium.js (satın alma kapalıyken "çıkınca haberdar et" kaydı)
-   POST /api/admin/*                      → worker/premium.js (geliştirici paneli: eski üyelere ücretsiz Premium, test satın alma sıfırlama)
+   POST/GET /api/admin/*                  → worker/premium.js (geliştirici paneli: eski üyelere ücretsiz Premium, test satın alma sıfırlama, başarısız doğrulama listesi)
    POST /api/feedback  → worker/feedback.js (giriş yapmamış kullanıcının geri bildirimi)
    POST/GET /api/m     → worker/metrics.js (kimliksiz günlük kullanım sayaçları; kişisel veri yok)
    Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
 
-import { handlePremium } from './premium.js';
+import { handlePremium, resyncPlaySubscriptions } from './premium.js';
 import { handleFeedback } from './feedback.js';
 import { handleLeague, pruneLeague } from './league-http.js';
 import { handleMetrics } from './metrics.js';
@@ -39,8 +39,13 @@ export default {
     if (url.pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
     return env.ASSETS.fetch(req);
   },
-  // Haftada bir: 8 haftadan eski haftalık sıralama kayıtları silinir (veri saklama süresi)
-  async scheduled(event, env, ctx) { ctx.waitUntil(pruneLeague(env)); }
+  async scheduled(event, env, ctx) {
+    // Haftada bir: 8 haftadan eski haftalık sıralama kayıtları silinir (veri saklama süresi)
+    if (event.cron === '0 3 * * 1') return ctx.waitUntil(pruneLeague(env));
+    // Günde bir: gerçek zamanlı bildirim (RTDN) kurulu değilken her gerçek Play aboneliğini doğrudan Play'e
+    // sorup tazeler (yenileme/iptal/askıya alma/iade), kullanıcı uygulamayı hiç açmasa bile (worker/premium.js)
+    if (event.cron === '0 4 * * *') return ctx.waitUntil(resyncPlaySubscriptions(env));
+  }
 };
 
 async function handleAuthEmail(req, env) {

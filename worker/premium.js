@@ -34,8 +34,11 @@ async function route(req, env, url) {
   if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
   if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
   if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
+  if (p === '/api/premium/waitlist' && req.method === 'DELETE') return waitlistLeave(req, env);
   if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
   if (p === '/api/admin/reset-my-grant' && req.method === 'POST') return resetMyGrant(req, env);
+  if (p === '/api/admin/verify-fails' && req.method === 'GET') return listVerifyFails(req, env);
+  if (p === '/api/admin/toggle-my-premium' && req.method === 'POST') return toggleMyPremium(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -186,18 +189,98 @@ function playEntitlement(env, sub) {
   const active = ACTIVE_STATES.includes(sub.subscriptionState) && expiry > Date.now();
   return { active, until: new Date(active ? expiry : Date.now()), product: items[0] ? items[0].productId : '' };
 }
+// Bir koleksiyondaki her belgeyi (kimlik + alanlar) sayfalayarak döndürür — fsGet'teki alan çözümlemesiyle aynı.
+async function fsListAll(env, collection) {
+  const out = [];
+  let pageToken;
+  do {
+    const qs = new URLSearchParams({ pageSize: '300' });
+    if (pageToken) qs.set('pageToken', pageToken);
+    const r = await gfetch(env, fsBase(env) + collection + '?' + qs.toString());
+    if (!r.ok) throw new Error('firestore list ' + r.status + ' ' + await r.text());
+    const d = await r.json();
+    for (const doc of d.documents || []) {
+      const fields = {};
+      for (const [k, v] of Object.entries(doc.fields || {})) fields[k] = v.stringValue ?? v.timestampValue ?? v.booleanValue ?? (v.integerValue != null ? +v.integerValue : null);
+      out.push({ id: doc.name.slice(doc.name.lastIndexOf('/') + 1), ...fields });
+    }
+    pageToken = d.nextPageToken;
+  } while (pageToken);
+  return out;
+}
 async function playAcknowledge(env, productId, token) {
   const r = await gfetch(env, `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${env.PLAY_PACKAGE}/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, { method: 'POST', body: '{}' });
   if (!r.ok && r.status !== 400) throw new Error('play ack ' + r.status);
 }
+// premiumGrant/{uid}: KALICI ücretsiz hak (ör. eski üyelere verilen, ya da ileride elle verilecek destek hakkı).
+// premium/{uid} (herkese açık, istemcinin okuduğu belge) her zaman premiumGrant ile "son bilinen GERÇEK Play
+// aboneliği" arasında HANGİSİ daha uzunsa onu gösterir — böylece gerçek bir abonelik biterse/iptal olursa/iade
+// edilirse, altındaki kalıcı hak (varsa) kendiliğinden geri gelir; hediyeli bir üyenin parası boşa gitmiş olmaz,
+// gerçek aboneliği bitince de Premium'u tamamen kaybetmez.
+async function effectiveGrant(env, uid) {
+  const g = await fsGet(env, 'premiumGrant/' + uid);
+  return g && g.until ? new Date(g.until) : null;
+}
 async function writePremium(env, uid, ent, ref) {
-  // Aynı hesapta başka (daha uzun süreli) bir satın alma varsa, eski bir aboneliğin bitiş bildirimi onu kapatmasın
+  // Aynı hesapta başka (daha uzun süreli) GERÇEK bir abonelik varsa, eski bir aboneliğin bitiş bildirimi onu
+  // kapatmasın (ör. geç gelen bir RTDN iptal bildirimi, az önce yenilenmiş aboneliği kısaltmasın).
   const cur = await fsGet(env, 'premium/' + uid);
-  if (cur && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
+  if (cur && cur.src === 'play' && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
+  // premiumGrant tanıtılmadan ÖNCE verilmiş eski tip bir kalıcı hak (premium/{uid}.src==='grant') varsa, gerçek
+  // satın alma onu silip üzerine yazmadan önce premiumGrant/{uid}'ye taşınır — aksi halde "Şimdi ver" hiç tekrar
+  // basılmasa bile, önce hediye alıp sonra gerçekten abone olan biri kalıcı hakkını hiç geri alamazdı.
+  if (cur && cur.src === 'grant' && !(await effectiveGrant(env, uid))) {
+    await fsSet(env, 'premiumGrant/' + uid, { until: new Date(cur.until), upd: new Date() });
+  }
+  const grantUntil = await effectiveGrant(env, uid);
+  if (grantUntil && grantUntil.getTime() > ent.until.getTime()) {
+    // Gerçek abonelik bitmiş/iptal olmuş ya da kalıcı haktan daha kısa: kalıcı hak kazanır, Premium kapanmaz.
+    await fsSet(env, 'premium/' + uid, { until: grantUntil, src: 'grant', product: '', ref: 'legacy', upd: new Date() });
+    return;
+  }
   await fsSet(env, 'premium/' + uid, { until: ent.until, src: 'play', product: ent.product, ref, upd: new Date() });
 }
 
+// Gerçek zamanlı bildirimler (RTDN) Play Console'da kurulmadığı sürece (bkz. "satın alma olası ihtimalleri"
+// denetimi, 31 Ara): yenileme/iptal/askıya alma/iade gibi olaylar, kullanıcı uygulamayı yeniden açıp
+// kendiliğinden yeniden doğrulama (restore) tetiklenmedikçe sunucuya hiç ulaşmaz. Bunun yerine her gün bir kez
+// (worker/index.js'in scheduled() işleyicisi) GERÇEK (src:'play') her abonelik için Play'e doğrudan sorulur ve
+// premium/{uid} güncellenir — kullanıcı web'den girip uygulamayı hiç açmasa bile. Pub/Sub/RTDN kurulunca bu iş
+// gereksiz hale gelir ama kurulana kadar (ya da hiç kurulmazsa) satışı açmanın önündeki tek engel bu değildir.
+export async function resyncPlaySubscriptions(env) {
+  const docs = await fsListAll(env, 'premium');
+  const plays = docs.filter(d => d.src === 'play' && d.ref);
+  let updated = 0, failed = 0;
+  await mapLimit(plays, 5, async d => {
+    try {
+      const owner = await fsGet(env, 'playTokens/' + d.ref);
+      if (!owner || !owner.token) return; // eski kayıt, token saklanmadan önce yazılmış: elden geçirilemez
+      const sub = await playSubscription(env, owner.token);
+      const ent = sub ? playEntitlement(env, sub) : { active: false, until: new Date(), product: owner.product || '' };
+      await writePremium(env, d.id, ent, d.ref);
+      updated++;
+    } catch (e) { failed++; console.error('resync', d.id, e && e.stack || e); }
+  });
+  return { scanned: plays.length, updated, failed };
+}
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function worker() { while (i < items.length) { const idx = i++; out[idx] = await fn(items[idx]); } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
 // Uygulama içinden satın alma sonrası (ve "satın alımları geri yükle"de) çağrılır
+// Google'ın ücret aldığı ama bizim onaylayamadığımız bir satın almayı görünür kılar (geliştirici paneli →
+// "Başarısız doğrulamalar"). Tam token'ı DEĞİL, geri döndürülemez kısa bir özetini (ilk 12 hane) saklar —
+// hesap + ürün + ne zaman + neden yeter, kullanıcıyı teşhis etmeye yetecek kadar.
+async function logVerifyFail(env, uid, product, reason, token) {
+  try {
+    const tokHash = token ? (await sha256Hex(token)).slice(0, 12) : '';
+    await fsSet(env, 'verifyFails/' + uid + '_' + Date.now(), { uid, product: product || '', reason, tokHash, t: new Date() });
+  } catch (e) { console.error('verify-fail log error', e && e.stack || e); } // günlüğe yazamamak satın almayı etkilemesin
+}
 async function playVerify(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   let body;
@@ -205,10 +288,16 @@ async function playVerify(req, env) {
   const token = body && body.purchaseToken;
   if (typeof token !== 'string' || token.length < 10 || token.length > 4096) throw new HttpError(400, 'bad_request');
 
-  const sub = await playSubscription(env, token);
-  if (!sub) throw new HttpError(400, 'invalid_purchase');
+  let sub;
+  try {
+    sub = await playSubscription(env, token);
+  } catch (e) {
+    await logVerifyFail(env, uid, '', 'play_api_error: ' + (e && e.message || e), token);
+    throw e;
+  }
+  if (!sub) { await logVerifyFail(env, uid, '', 'invalid_purchase', token); throw new HttpError(400, 'invalid_purchase'); }
   const ent = playEntitlement(env, sub);
-  if (!ent.product) throw new HttpError(400, 'invalid_purchase');
+  if (!ent.product) { await logVerifyFail(env, uid, '', 'unrecognized_product', token); throw new HttpError(400, 'invalid_purchase'); }
 
   // Bir satın alma yalnız bir hesaba bağlanır: başka hesap aynı kodla Premium alamaz.
   // Abonelik yükseltilir/yeniden alınırsa yeni kod eskisine (linkedPurchaseToken) bağlıdır; o hesaba devam eder.
@@ -216,17 +305,24 @@ async function playVerify(req, env) {
   let owner = (await fsGet(env, key));
   if (!owner && sub.linkedPurchaseToken) {
     const old = await fsGet(env, 'playTokens/' + await sha256Hex(sub.linkedPurchaseToken));
-    if (old && old.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
+    if (old && old.uid !== uid) { await logVerifyFail(env, uid, ent.product, 'owned_by_other_account', token); throw new HttpError(409, 'owned_by_other_account'); }
   }
   if (!owner) {
-    const created = await fsSet(env, key, { uid, product: ent.product, t: new Date() }, true);
+    // token da saklanır: gerçek zamanlı bildirim (RTDN) kurulu olmadığında günlük yeniden-doğrulama (resyncPlaySubscriptions)
+    // bu token'ı kullanarak Play'e sorup yenileme/iptal/iade gibi değişiklikleri (kullanıcı uygulamayı hiç açmasa bile) yakalar.
+    const created = await fsSet(env, key, { uid, product: ent.product, token, t: new Date() }, true);
     owner = created ? { uid } : await fsGet(env, key);
   }
-  if (!owner || owner.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
+  if (!owner || owner.uid !== uid) { await logVerifyFail(env, uid, ent.product, 'owned_by_other_account', token); throw new HttpError(409, 'owned_by_other_account'); }
 
   // 3 gün içinde onaylanmayan satın almayı Google iade eder
-  if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await playAcknowledge(env, ent.product, token);
-  await writePremium(env, uid, ent, key.split('/')[1]);
+  try {
+    if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await playAcknowledge(env, ent.product, token);
+    await writePremium(env, uid, ent, key.split('/')[1]);
+  } catch (e) {
+    await logVerifyFail(env, uid, ent.product, 'write_error: ' + (e && e.message || e), token);
+    throw e;
+  }
   return json({ premium: ent.active, until: ent.until.toISOString() });
 }
 
@@ -267,6 +363,13 @@ async function waitlistStatus(req, env) {
   const cur = await fsGet(env, 'waitlist/' + uid);
   return json({ joined: !!cur });
 }
+// Satış açılınca js/premium.js tek seferlik "artık açık" bildirimini gösterdikten sonra bu uç noktayla
+// kendi kaydını siliyor, böylece hangi cihazdan girerse girsin ikinci kez bildirilmiyor.
+async function waitlistLeave(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  await fsDelete(env, 'waitlist/' + uid);
+  return json({ left: true });
+}
 
 /* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026, "şu ana kadar kayıtlı olanlar") ─────────────
    Yalnız geliştirici hesabı tetikleyebilir (js/devtools.js). profiles/ (kullanıcı adı seçmiş) ve
@@ -303,12 +406,17 @@ async function fsListWithCreateTime(env, collection) {
   } while (pageToken);
   return out;
 }
-async function mapLimit(items, limit, fn) {
-  const out = new Array(items.length);
-  let i = 0;
-  async function worker() { while (i < items.length) { const idx = i++; out[idx] = await fn(items[idx]); } }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
+// premiumGrant/{uid}'ye kalıcı hakkı yazar ve görünür premium/{uid} belgesini gerekirse tazeler (bkz. writePremium
+// üstündeki not: premium/{uid} her zaman kalıcı hak ile son bilinen gerçek abonelik arasında daha uzun olanı gösterir).
+async function applyGrant(env, uid) {
+  await fsSet(env, 'premiumGrant/' + uid, { until: LEGACY_UNTIL, upd: new Date() });
+  const cur = await fsGet(env, 'premium/' + uid);
+  // Gerçek bir Play aboneliğine (src:'play') asla dokunulmaz, bitiş tarihi kalıcı haktan kısa olsa bile:
+  // writePremium zaten premiumGrant'i de hesaba katıp daha uzun olanı gösterir.
+  if (cur && cur.src === 'play') return 'atlandı';
+  if (cur && cur.until && Date.parse(cur.until) >= LEGACY_UNTIL.getTime()) return 'atlandı'; // zaten en az bu kadar uzun bir hak görünüyor
+  await fsSet(env, 'premium/' + uid, { until: LEGACY_UNTIL, src: 'grant', product: '', ref: 'legacy', upd: new Date() });
+  return 'verildi';
 }
 async function grantLegacyPremium(req, env) {
   const uid = await verifyFirebaseUser(req, env);
@@ -322,31 +430,56 @@ async function grantLegacyPremium(req, env) {
   const cutoffMs = LEGACY_CUTOFF.getTime();
   const uids = [...earliest.entries()].filter(([, t]) => t <= cutoffMs).map(([id]) => id);
   const afterCutoff = earliest.size - uids.length;
-  const results = await mapLimit(uids, 10, async u => {
-    const cur = await fsGet(env, 'premium/' + u);
-    // zaten daha önce bu şekilde ücretsiz verilmiş ya da geçerli (2099'dan uzun olamayacak) bir kaydı varsa dokunma
-    if (cur && (cur.src === 'grant' || (cur.until && Date.parse(cur.until) >= LEGACY_UNTIL.getTime()))) return 'atlandı';
-    await fsSet(env, 'premium/' + u, { until: LEGACY_UNTIL, src: 'grant', product: '', ref: 'legacy', upd: new Date() });
-    return 'verildi';
-  });
+  const results = await mapLimit(uids, 10, u => applyGrant(env, u));
   const granted = results.filter(r => r === 'verildi').length;
   return json({ scanned: uids.length, granted, skipped: uids.length - granted, afterCutoff, cutoff: LEGACY_CUTOFF.toISOString() });
 }
 
-// Geliştirici hesabının KENDİ ücretsiz verilmiş (src:'grant') kaydını kaldırır — gerçek bir satın almayı test
-// etmek için kullanılır: aksi halde writePremium'un "daha uzun süreli kaydı koru" kuralı (2099 > gerçek abonelik
-// bitişi) test satın almasının premium/{uid}'yi güncellemesini engeller ve test hiçbir şey kanıtlamaz. Yalnız
-// kendi hesabı ve yalnız src:'grant' olan bir kayıt silinebilir — gerçek bir Play aboneliğine asla dokunmaz.
+// Geliştirici hesabının KENDİ kalıcı ücretsiz hakkını (premiumGrant/{uid}) kaldırır — gerçek bir satın almayı
+// test etmek için kullanılır: aksi halde writePremium bu kalıcı hakkı (2099'a kadar) test satın almasının
+// süresinden uzun bulup her zaman onu gösterir ve test hiçbir şey kanıtlamaz. Yalnız kendi hesabının kalıcı
+// hakkı silinebilir — gerçek bir Play aboneliğine asla dokunmaz (premium/{uid} yalnız o anda src:'grant'
+// gösteriyorsa, yani altında gerçek bir abonelik yoksa, birlikte temizlenir).
 async function resetMyGrant(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const grant = await fsGet(env, 'premiumGrant/' + uid);
+  if (!grant) return json({ removed: false, reason: 'none' });
+  await fsDelete(env, 'premiumGrant/' + uid);
   const cur = await fsGet(env, 'premium/' + uid);
-  if (!cur || cur.src !== 'grant') return json({ removed: false, reason: cur ? 'not_a_grant' : 'none' });
-  await fsDelete(env, 'premium/' + uid);
+  if (cur && cur.src === 'grant') await fsDelete(env, 'premium/' + uid);
   return json({ removed: true });
+}
+// Geliştirici hesabının kendi Premium'unu açar/kapatır — emir'in kendi ana hesabıyla uygulamayı Premium
+// OLMAYAN bir kullanıcı gibi (reklam dahil) görebilmesi için. Yalnız bu hesabın kalıcı hakkını (premiumGrant,
+// resetMyGrant'ın sildiği aynı kayıt) etkiler ve kaldırdığı gibi geri de verir (LEGACY_UNTIL ile aynı, süresiz).
+// Gerçek bir Play aboneliği varsa (src:'play') HİÇ dokunmaz — hata döner, kazara kapatılmasın diye.
+async function toggleMyPremium(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const cur = await fsGet(env, 'premium/' + uid);
+  if (cur && cur.src === 'play') throw new HttpError(409, 'real_subscription');
+  const grant = await fsGet(env, 'premiumGrant/' + uid);
+  if (grant) {
+    await fsDelete(env, 'premiumGrant/' + uid);
+    if (cur && cur.src === 'grant') await fsDelete(env, 'premium/' + uid);
+    return json({ active: false });
+  }
+  await applyGrant(env, uid);
+  return json({ active: true });
+}
+// Son 50 başarısız doğrulamayı en yeniden eskiye döndürür (geliştirici paneli).
+async function listVerifyFails(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const all = await fsListAll(env, 'verifyFails');
+  all.sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+  return json({ fails: all.slice(0, 50) });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır
 export { fsSet };
 // Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
 export { HttpError, verifyFirebaseUser, gfetch };
+// tests/premium-grant.test.mjs: kalıcı hak/gerçek abonelik mantığını sahte Firestore+Play API ile sınar.
+export { fsGet, writePremium, applyGrant };

@@ -165,6 +165,23 @@
     if (!r.ok) return { joined: false };
     return r.json();
   }
+  async function waitlistLeave() {
+    const u = user();
+    if (!u) return;
+    await fetch('/api/premium/waitlist', { method: 'DELETE', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+  }
+  // "Çıkınca haberdar et" diyen hesaba, satış açılınca hangi cihazdan girerse girsin bir kez bildir
+  // (pmNotify'ın hesaba bağlı/çok cihazlı karşılığı). st.loaded/refresh() zaten çağrıldıktan sonra çalışır.
+  async function notifyWaitlistIfOpen() {
+    if (!PURCHASES_OPEN || !user()) return;
+    try {
+      const s = await waitlistStatus();
+      if (s.joined) {
+        if (APP.toast) APP.toast(T('🎉 Premium satın alma artık açık!', '🎉 Buying Premium is now open!'));
+        await waitlistLeave();
+      }
+    } catch (e) { }
+  }
   // Satın alımları geri yükle: başka cihazda/hesapta alınmışsa ya da doğrulama yarıda kaldıysa
   async function restore() {
     const s = await playService();
@@ -193,14 +210,14 @@
   // Satış sayfası altyapısı (5. aşama, 21 Ara): satın alma açılana kadar #premium tam satış sayfası yerine tek bir
   // "çıkınca haberdar et" kaydı gösterir. TEK ANAHTAR: resmî çıkışta bunu true yap, PURCHASES_OPEN'ı da aç — sayfa
   // o anda aşağıdaki tam Premium içeriğine (karşılaştırma, planlar, satın alma) döner, başka değişiklik gerekmez.
-  const SALES_PAGE_OPEN = false;
+  const SALES_PAGE_OPEN = true;
   // Yeni Premium satın alma geçici olarak kapalı (abonelikler Play'de henüz hazır değil). Mevcut Premium hakları etkilenmez:
   // Premium durumu Firestore'dan okunmaya, reklamlar Premium'da gizlenmeye ve "Satın alımları geri yükle" çalışmaya devam eder.
-  const PURCHASES_OPEN = false;
+  const PURCHASES_OPEN = true;
   // 16 Ara (emir'in kararı): resmî çıkışa kadar Premium'un öğrenme özellikleri (deneme sınavı raporu, zayıf nokta testi,
   // kendi desten + Anki'ye aktarma, kurucu çerçeve/rozet) HERKESE açık. Reklamsızlık ve otomatik seri koruma yalnız gerçek
   // Premium'da kalır. Çıkışta false yapılınca bu özellikler APP.perk() üzerinden yalnız Premium'a kalır.
-  const PREVIEW_ALL = true;
+  const PREVIEW_ALL = false;
   // Satın alma kapalıyken başka sayfalar (seri penceresi, reklam şeridi) Premium'a yönlendirmesin diye
   APP.buyOpen = () => PURCHASES_OPEN;
   APP.perk = () => PREVIEW_ALL || st.active;
@@ -216,7 +233,11 @@
     login: ['Önce giriş yapmalısın: Premium hesabına bağlanır.', 'Please sign in first: Premium is tied to your account.'],
     owned_by_other_account: ['Bu satın alma başka bir Ronin Gakuen hesabına bağlı. O hesapla giriş yap.', 'This purchase belongs to another Ronin Gakuen account. Sign in with that account.'],
     invalid_purchase: ['Satın alma doğrulanamadı. Biraz sonra "Satın alımları geri yükle"yi dene.', 'The purchase could not be verified. Try "Restore purchases" in a moment.'],
+    already_owned: ['Bu Google hesabında zaten etkin bir abonelik var; durumun yenileniyor.', 'This Google account already has an active subscription; refreshing your status.'],
   };
+  // Play Faturalandırma'nın "zaten sahipsin" hatası genelde ekran eski kaldığında (ör. başka cihazda yeni alınmış,
+  // Firestore henüz yetişmemiş) görülür — kullanıcıya hata göstermek yerine sessizce geri yükleyip durumu tazele.
+  const isAlreadyOwned = e => /already.?owned|item_already_owned/i.test(String((e && e.code) || '') + ' ' + String((e && e.message) || e));
   const errText = e => {
     if (e && (e.name === 'AbortError')) return '';
     const m = ERR[e && e.code];
@@ -234,6 +255,18 @@
     decks: '<rect x="4.5" y="10" width="13" height="9" rx="1.5"/><path d="M7.5 10V7.5A1.5 1.5 0 0 1 9 6h9a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1"/>'
   };
   const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
+  // waitlistHtml (satış kapalıyken) ve fullPremiumHtml (satış açıkken) AYNI avantaj kartlarını gösterir — tek
+  // kaynak burada, ikisi de bunu kullanır (ayrı iki liste birbirinden kopup senkron kalmasın diye).
+  function premiumPerksGrid() {
+    const perks = [
+      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
+      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
+      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
+      ['decks', T("60'a kadar deste", 'Up to 60 decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
+      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
+    ];
+    return `<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>`;
+  }
   // Ücretsiz / Premium karşılaştırması. 16 Ara (2): "Yakında" yazan öğrenme özellikleri yapıldı (js/perks.js);
   // resmî çıkışa kadar herkese açık oldukları için Ücretsiz sütununda da "çıkışa kadar" yazar.
   function compareHtml() {
@@ -258,17 +291,18 @@
   // Öğrenme özellikleri zaten herkese açık olduğu için (PREVIEW_ALL) burada satış baskısı yapılmaz.
   function waitlistHtml() {
     const u = user();
-    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir.
-    if (st.active) return `<h2>Ronin Gakuen Premium</h2><div id="pm-box" class="card">${activeCardHtml()}</div>`;
-    const perks = [
-      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
-      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur.', 'Miss a day and your streak is kept automatically.')],
-      ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web ve Android) aynı durum geçerli olur.', 'Works wherever you sign in, web and Android alike, with the same account.')],
-    ];
+    const perksGrid = premiumPerksGrid();
+    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir;
+    // aldığı avantazları hatırlatan aynı kartlar yine de gösterilir (sayfa boş kalmasın — js/layout.js'in "premium"
+    // sayfa tarifi h2/p/promo üçlüsünü bekler, yalnız h2 ile .pg-main boş kalıyordu).
+    if (st.active) return `<h2>Ronin Gakuen Premium</h2>
+<p>${T('Premium zaten açık, teşekkürler! 🦊', "You're already Premium, thank you! 🦊")}</p>
+${perksGrid}
+<div id="pm-box" class="card">${activeCardHtml()}</div>`;
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Premium çok yakında geliyor: reklamsız öğrenme, otomatik seri koruma ve uygulamaya destek. Şu an için <b>öğrenme özellikleri zaten herkese ücretsiz açık</b> (<a href="#weak-spots">zayıf nokta testi</a>, deneme sınavı raporu, kendi desten) — dene, görüşünü <a href="#feedback">bize yaz</a>.', 'Premium is coming very soon: ad-free learning, automatic streak protection and support for the app. For now, <b>the learning features are already free for everyone</b> (<a href="#weak-spots">weak-spot drills</a>, mock exam reports, your own decks) — try them and <a href="#feedback">tell us what you think</a>.')}</p>
 ${webAppPromoHtml()}
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${perksGrid}
 <div id="pm-box" class="card">`;
     if (!u) {
       h += `<p>${T('Premium hesabına bağlanır. Çıkınca haberdar olmak için önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first to get notified at launch.')}</p>
@@ -310,8 +344,9 @@ ${webAppPromoHtml()}
     if (window.RG_NATIVE || st.active || (!preview && (!PLAY_LISTED || !PURCHASES_OPEN))) return '';
     const art = APP.konArt ? APP.konArt('cheer', 72) : (APP.mascot ? APP.mascot('cheer', 64) : '');
     return `<a id="pm-promo" class="card fill row" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
-${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
-<span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span></a>`;
+${art}<span style="flex:1"><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
+<span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span>
+<span class="btn pri sm" style="pointer-events:none;white-space:nowrap">${T('Play\'de aç', 'Open in Play')}</span></a>`;
   }
   // Premium açıkken gösterilen kart: hediye/verilen Premium'da (src 'grant') ne süresi gerçek bir aboneliğe
   // bağlı ne de Google Play'de yönetilecek bir şey var, bu yüzden "Aboneliği yönet" ve bitiş tarihi yalnız
@@ -324,17 +359,10 @@ ${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium 
   }
   function fullPremiumHtml() {
     const u = user();
-    const perks = [
-      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
-      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
-      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
-      ['decks', T('Sınırsız deste', 'Unlimited decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
-      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
-    ];
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
 ${webAppPromoHtml()}
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${premiumPerksGrid()}
 ${compareHtml()}
 <div id="pm-box" class="card">`;
     if (st.active) {
@@ -411,7 +439,10 @@ ${compareHtml()}
     box.querySelectorAll('button[data-sku]').forEach(b => b.onclick = async () => {
       box.querySelectorAll('button').forEach(x => x.disabled = true); msg(T('Google Play açılıyor…', 'Opening Google Play…'));
       try { await buy(b.dataset.sku); msg(''); APP.route && APP.route(); if (APP.toast) APP.toast(T('Premium açıldı, teşekkürler! 🎉', 'Premium is on, thank you! 🎉')); }
-      catch (e) { msg(errText(e)); box.querySelectorAll('button').forEach(x => x.disabled = false); }
+      catch (e) {
+        if (isAlreadyOwned(e)) { msg(errText(Object.assign(new Error(), { code: 'already_owned' }))); await restore(); APP.route && APP.route(); return; }
+        msg(errText(e)); box.querySelectorAll('button').forEach(x => x.disabled = false);
+      }
     });
     document.getElementById('pm-restore').onclick = async e => {
       e.target.disabled = true; msg(T('Kontrol ediliyor…', 'Checking…'));
@@ -445,17 +476,23 @@ ${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active'
     if ((h === 'premium' || h === 'hesap') && APP.route && !APP.sess) APP.route();
   });
 
+  // Satın alma onaylanmadan (sunucuya /api/play/verify hiç gitmeden) uygulama kapanır/çökerse ya da telefon
+  // değişir/yeniden kurulursa: Google Play Faturalandırma satın almayı kendi tarafında zaten tutar, bu yüzden
+  // günde bir kez sessizce "geri yükle" denenir — kullanıcının #premium'a gidip düğmeye basması gerekmez.
+  async function dailyAutoRestore() {
+    const key = 'rg-play-restore';
+    if (user() && localStorage.getItem(key) !== new Date().toISOString().slice(0, 10) && await playService()) {
+      localStorage.setItem(key, new Date().toISOString().slice(0, 10));
+      restore().catch(() => { });
+    }
+  }
   window.addEventListener('rg-user', () => {
-    // giriş/çıkıştan hemen sonra; Android uygulamasında günde bir kez satın alımları da kontrol et
-    setTimeout(async () => {
-      await refresh();
-      const key = 'rg-play-restore';
-      if (user() && localStorage.getItem(key) !== new Date().toISOString().slice(0, 10) && await playService()) {
-        localStorage.setItem(key, new Date().toISOString().slice(0, 10));
-        restore().catch(() => { });
-      }
-    }, 0);
+    // giriş/çıkıştan hemen sonra
+    setTimeout(async () => { await refresh(); dailyAutoRestore(); notifyWaitlistIfOpen(); }, 0);
   });
+  // Android uygulaması ön plana her gelişinde de dene (yalnız günde ilk seferinde gerçekten çalışır, bkz. yukarı);
+  // böylece yarıda kalmış bir satın alma aynı gün içinde de, kullanıcı uygulamaya geri döner dönmez düzelebilir.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && window.RG_NATIVE) dailyAutoRestore(); });
   window.addEventListener('rg-auth-ready', () => { if (!user()) refresh(); });
   // Premium satın alma açılınca, "haber ver" diyen kişiye bir kez bildir
   setTimeout(() => {

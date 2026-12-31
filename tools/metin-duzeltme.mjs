@@ -25,6 +25,8 @@ export const FIXES = [
   ['TR', ['data/lv-n1-words.js'], '"tr":"tüm salon, oybirliği"', '"tr":"tüm salon, oy birliği"', 'TDK: "oy birliği" ayrı yazılır.'],
   ['TR', ['data/lv-n1-words.js'], '"tr":"ipekböceği"', '"tr":"ipek böceği"', 'TDK: "ipek böceği" ayrı yazılır.'],
   ['TR', ['js/perks.js'], 'film ve dizi altyazıları', 'film ve dizi alt yazıları', 'TDK: "alt yazı" ayrı yazılır.'],
+  ['TR', ['data/n5-lessons.js', 'data/l10n/en/n5.js'], 'Ayrılırken: さようなら; evden çıkarken', 'Ayrılırken (resmî ve biraz kalıcı bir veda hissi taşır; yakın arkadaşlar günlük hayatta pek kullanmaz): さようなら; evden çıkarken', 'Kullanıcı önerisi (sayonara çevirisi): さようなら "hoşça kal"tan daha resmî/kalıcıdır; bağlama göre (öğrenciden öğretmene günlük rutin vedada hâlâ doğru) blanket "elveda" yerine nüans notu eklendi.'],
+  ['EN', ['data/l10n/en/n5.js'], 'When parting: さようなら; when leaving home', 'When parting (formal, with a sense of a more final farewell; rarely used among close friends in daily life): さようなら; when leaving home', 'İngilizce karşılığı, TR düzeltmesiyle eşleşsin diye güncellendi.'],
   // ---- İngilizce: kanji anlamlarındaki yazım hataları (KANJIDIC/JMdict kaynaklı) ----
   ['EN', ['data/lv-n1-words.js'], 'Tea Pavillion', 'Tea Pavilion', 'Yazım: pavilion.'],
   ['EN', ['data/lv-n1-words.js'], 'Cedar, Sandlewood, Spindle Tree', 'Cedar, Sandalwood, Spindle Tree', 'Yazım: sandalwood.'],

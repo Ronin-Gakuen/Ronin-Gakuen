@@ -321,7 +321,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     function maybeIst() {
       if (!istWant || !istReady || premium() || APP.sess || overlay() || !allowedNow()) return;
       if (window.RG_RATE_AT && Date.now() - window.RG_RATE_AT < 90e3) return; // az önce Play puan penceresi açıldı (js/rate.js): üstüne reklam yok
-      istWant = false; istReady = false; lastIst = Date.now(); istCount();
+      istWant = false; istReady = false; lastIst = Date.now(); window.RG_IST_AT = lastIst; istCount();
       chain = chain.then(async () => {
         if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
         let end; const done = new Promise(r => { end = r; setTimeout(r, 120e3); });
