@@ -9,8 +9,9 @@
   const APP = window.APP || (window.APP = {});
   const PLAY = 'https://play.google.com/billing';
   const CACHE_KEY = 'rg-premium';
-  // Geliştirici hesabı, PURCHASES_OPEN kapalıyken bile gerçek bir satın alma deneyebilsin diye (Play Console'da
-  // "license tester" olarak eklenirse bu hesaba ücret yansımaz). Herkes için açık olan PURCHASES_OPEN'dan ayrı.
+  // Geliştirici hesabı, PURCHASES_OPEN kapalıyken bile gerçek bir satın alma deneyebilsin diye (uygulamayı Play'de
+  // yayınlayan hesapla satın alma Google tarafından otomatik ücretsiz test satın alması sayılır). Herkes için açık
+  // olan PURCHASES_OPEN'dan ayrı.
   const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1';
   const st = { active: false, until: 0, uid: null, loaded: false, at: 0, src: '' };
 
