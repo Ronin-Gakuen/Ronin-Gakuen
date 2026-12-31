@@ -101,7 +101,10 @@
   }
   let dgs;
   async function playService() {
-    if (dgs !== undefined) return dgs;
+    // Yalnız BAŞARILI sonuç önbelleğe alınır: ilk denemede (ör. uygulama henüz açılırken Play Faturalandırma
+    // servisi hazır olmadan) başarısız olursa dgs null kalır ve bir sonraki #premium ziyaretinde tekrar denenir;
+    // aksi halde geçici bir ilk hata, sayfa yeniden açılana kadar satın alma ekranını hep gizlerdi.
+    if (dgs) return dgs;
     dgs = null;
     const NP = window.RG_NATIVE && window.RG_NATIVE.plugins && window.RG_NATIVE.plugins.NativePurchases;
     if (NP) {
