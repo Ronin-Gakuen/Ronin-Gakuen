@@ -3,7 +3,8 @@
    Kurallar: yalnız web'de (uygulama içinde, window.RG_NATIVE iken hiç yüklenmez); Play'de yayına girene kadar
    (PLAY_LISTED = true, premium.js'teki aynı adlı bayrakla birlikte açılır) hiç görünmez; ders/alıştırma/sınav
    sırasında (APP.sess) asla; ilk 24 saat sakin (reklamsız ilk gün kuralıyla aynı ruhta); kapatılınca 14 gün
-   tekrar çıkmaz. Önizleme: konsolda localStorage.setItem('rg-promo-preview','1') (premium.js ile ortak bayrak). */
+   tekrar çıkmaz. Önizleme: konsolda localStorage.setItem('rg-promo-preview','1') (premium.js ile ortak bayrak).
+   "Aç" bağlantısı A.playStoreUrl() kullanır: bekleyen bir davet kodu varsa referrer= ile eklenir (js/rate.js). */
 (() => {
   const APP = window.APP; if (!APP) return;
   if (window.RG_NATIVE) return;
@@ -46,7 +47,7 @@ border-radius:var(--rg-r-lg,12px);padding:10px 10px 10px 12px;box-shadow:0 10px 
     const art = APP.konArt ? APP.konArt('cheer', 38) : (APP.mascot ? APP.mascot('cheer', 38) : '');
     el.innerHTML = `<span class="rg-ab-art">${art}</span>
 <span class="rg-ab-t"><b>${T('Ronin Gakuen uygulamasını edinin', 'Get the Ronin Gakuen app')}</b><span>${T('Android için ücretsiz, aynı hesapla devam et.', 'Free on Android, continue with the same account.')}</span></span>
-<a class="btn sm rg-ab-go" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aç', 'Open')}</a>
+<a class="btn sm rg-ab-go" href="${APP.playStoreUrl ? APP.playStoreUrl(PLAY_PACKAGE) : 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aç', 'Open')}</a>
 <button type="button" class="rg-ab-x" aria-label="${T('Kapat', 'Close')}">✕</button>`;
     document.body.appendChild(el);
     el.querySelector('.rg-ab-x').addEventListener('click', () => {

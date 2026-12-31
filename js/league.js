@@ -153,9 +153,12 @@ A.lgSync = async function (force) {
     const u = A.unvan ? A.unvan() : { idx: 0 };
     const body = { events: evs, ti: u.idx, av: (A.pubAvId && A.pubAvId()) || '' };
     if (!rw.srv || rw.srv.uid !== uid) body.open = Math.max(0, rw.base + rw.earned - rw.sp);
+    // Davet: bu cihazda bekleyen bir davet kodu varsa gönderilir (worker yalnız hesap henüz puansızken kabul eder).
+    let inv = null; if (evs.length) { try { inv = localStorage.getItem('rg-inv') || null; } catch (e) { } if (inv) body.inv = inv; }
     const r = await api('POST', '/api/lg/sync', body);
     for (const e of evs) if (!r.rejected.includes(e.id)) rw.ack[e.id] = e.n || 1;
     setSrv(r.me);
+    if (inv) { try { localStorage.removeItem('rg-inv'); } catch (e) { } }
     if (r.moved && A.toast) A.toast(T(`🎌 Yeni lig: ${r.moved}`, `🎌 New league: ${r.moved}`));
     return r;
   } catch (e) { return null; } finally { busy = false; }
@@ -166,6 +169,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) A.lgS
 setInterval(() => { if (!A.sess) A.lgSync(); }, 5 * 60000);
 setTimeout(() => { try { A.rwTick(); } catch (e) { } A.lgSync(true); }, 4000);
 A.league = { wipe: () => api('POST', '/api/lg/wipe').then(() => { const rw = ledger(); delete rw.srv; rw.ack = {}; A.save(); }), sync: A.lgSync };
+// Davet ettiği, gerçekten çalışmaya başlamış arkadaş sayısı (sunucuda tutulur; js/avatars.js 'tori' çerçevesi).
+A.inviteCount = () => (A.lgMe && A.lgMe.invN) || 0;
 
 /* ---------- ülke listesi (ISO 3166-1; adlar tarayıcının diliyle) ---------- */
 const CC = 'AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW'.split(' ');

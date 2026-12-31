@@ -11,7 +11,19 @@
 
    PAYLAŞMA: A.share({ text, url }) → Android'de telefonun paylaş menüsü (RGStore.share), tarayıcıda Web Share, o da yoksa panoya kopyalar.
    A.shareResult(): sonuç ekranındaki "Paylaş" (yalnız geçilen, ≥5 soruluk oturumdan sonra; js/engine.js). Kişisel veri, ad, puan
-   tablosu gönderilmez; yalnız kişinin kendi seçtiği metin ve site adresi. Ayarlar ve Profil'de "Arkadaşına öner". */
+   tablosu gönderilmez; yalnız kişinin kendi seçtiği metin ve site adresi. Ayarlar ve Profil'de "Arkadaşına öner".
+
+   DAVET (31 Ara): A.shareApp() giriş yapmış kullanıcıda bağlantıya kendi uid'ini ekler (?inv=). O bağlantıyla gelen biri
+   ilk kez gerçekten çalışınca (worker/league.js sync) davet eden sunucuda 1 sayılır; ödül js/avatars.js 'tori' çerçevesi
+   (A.inviteCount, js/league.js). Yalnız sayı; isim ya da kişisel veri paylaşılmaz. Misafir/çıkış durumunda düz site
+   bağlantısı paylaşılır. Gelen tarafta kod önce localStorage'da (rg-inv) bekler.
+   Android: uygulama Capacitor WebView'dir (TWA DEĞİL), tarayıcının depolamasını paylaşmaz. Bu yüzden kod yalnız
+   tarayıcıdaki localStorage'da kalırsa ve kişi sonra Play'den kurup uygulamayı açarsa kaybolur. Bunu kapatmak için
+   A.playStoreUrl() bekleyen kodu, kendi oluşturduğumuz Play bağlantılarına (appbanner.js, premium.js, bu dosyadaki
+   STORE) referrer= olarak ekler; Play bunu kurulumla birlikte uygulamaya iletir, js/metrics.js playRef() okuyup aynı
+   rg-inv anahtarına yazar — js/league.js'in geri kalanı değişmeden çalışır. Yine de kaybolur: kişi linke hiç
+   dokunmadan Play'de doğrudan arayıp kurarsa, ya da üstümüzdeki bağlantı değil başka bir yoldan (reklam, arkadaşının
+   ekran görüntüsü vb.) kurarsa — bunlar zaten izlenebilir bir paylaşımdan gelmiyor. */
 (function () {
   'use strict';
   const A = window.APP; if (!A) return;
@@ -27,6 +39,24 @@
   const day = () => new Date().toLocaleDateString('sv-SE');
   const IST_GAP_MS = 10 * 60e3; // js/ads.js geçiş reklamı gösterince window.RG_IST_AT'ı damgalar
   const adRecent = () => !!(window.RG_IST_AT && Date.now() - window.RG_IST_AT < IST_GAP_MS);
+
+  /* ---------- davet kodu: ?inv=<uid> varsa sakla, adres çubuğundan temizle (js/league.js ilk eşitlemede gönderir) ---------- */
+  (function captureInvite() {
+    try {
+      const p = new URLSearchParams(location.search).get('inv');
+      if (p && /^[A-Za-z0-9_-]{16,40}$/.test(p) && !localStorage.getItem('rg-inv')) localStorage.setItem('rg-inv', p);
+      if (p) history.replaceState(null, '', location.pathname + location.hash);
+    } catch (e) { }
+  })();
+  // Giriş yapmış kullanıcının kendi davet bağlantısı; misafir/çıkış durumunda düz site bağlantısı
+  A.inviteLink = () => { const u = A.account && A.account.user; return u ? SITE + '?inv=' + encodeURIComponent(u.uid) : SITE; };
+  // Play Store bağlantısı: bu cihazda bekleyen bir davet kodu varsa referrer= ile eklenir (bkz. yukarıdaki not).
+  // appbanner.js ve premium.js'teki "uygulamayı aç/kur" bağlantıları da bunu kullanır.
+  A.playStoreUrl = (pkg) => {
+    const base = 'https://play.google.com/store/apps/details?id=' + (pkg || 'app.roningakuen.twa');
+    let inv = ''; try { inv = localStorage.getItem('rg-inv') || ''; } catch (e) { }
+    return /^[A-Za-z0-9_-]{16,40}$/.test(inv) ? base + '&referrer=' + encodeURIComponent('utm_source=web&inv=' + inv) : base;
+  };
 
   // Şartlar (test için dışarı açık: A.rateWhy() neden sorulmadığını söyler)
   function why(o, now) {
@@ -65,7 +95,7 @@
   A.rateOpen = () => {
     const c = C(), U = c && c.Plugins && c.Plugins.RGUpdate;
     if (window.RG_NATIVE && U && U.openStore) { U.openStore().catch(() => window.open(STORE, '_blank', 'noopener')); return; }
-    window.open(STORE, '_blank', 'noopener');
+    window.open(A.playStoreUrl(), '_blank', 'noopener');
   };
 
   /* ---------- paylaşma ---------- */
@@ -85,5 +115,8 @@
       : T(`Ronin Gakuen'de "${t}" bitti, %${pct} doğru 🦊 Japonca öğrenmek için ücretsiz:`, `Just finished "${t}" on Ronin Gakuen, ${pct}% correct 🦊 Learn Japanese for free:`);
     return A.share({ text });
   };
-  A.shareApp = () => A.share({ text: T('Japonca öğrenmek için ücretsiz bir okul buldum: hiraganadan JLPT N1\'e dersler, tekrar ve deneme sınavları 🦊', 'I found a free Japanese school: lessons from hiragana to JLPT N1, reviews and practice tests 🦊') });
+  A.shareApp = () => A.share({
+    text: T('Japonca öğrenmek için ücretsiz bir okul buldum: hiraganadan JLPT N1\'e dersler, tekrar ve deneme sınavları 🦊', 'I found a free Japanese school: lessons from hiragana to JLPT N1, reviews and practice tests 🦊'),
+    url: A.inviteLink ? A.inviteLink() : undefined
+  });
 })();
