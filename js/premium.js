@@ -258,17 +258,23 @@
   // Öğrenme özellikleri zaten herkese açık olduğu için (PREVIEW_ALL) burada satış baskısı yapılmaz.
   function waitlistHtml() {
     const u = user();
-    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir.
-    if (st.active) return `<h2>Ronin Gakuen Premium</h2><div id="pm-box" class="card">${activeCardHtml()}</div>`;
     const perks = [
       ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
       ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur.', 'Miss a day and your streak is kept automatically.')],
       ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web ve Android) aynı durum geçerli olur.', 'Works wherever you sign in, web and Android alike, with the same account.')],
     ];
+    const perksGrid = `<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>`;
+    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir;
+    // aldığı avantazları hatırlatan aynı kartlar yine de gösterilir (sayfa boş kalmasın — js/layout.js'in "premium"
+    // sayfa tarifi h2/p/promo üçlüsünü bekler, yalnız h2 ile .pg-main boş kalıyordu).
+    if (st.active) return `<h2>Ronin Gakuen Premium</h2>
+<p>${T('Premium zaten açık, teşekkürler! 🦊', "You're already Premium, thank you! 🦊")}</p>
+${perksGrid}
+<div id="pm-box" class="card">${activeCardHtml()}</div>`;
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Premium çok yakında geliyor: reklamsız öğrenme, otomatik seri koruma ve uygulamaya destek. Şu an için <b>öğrenme özellikleri zaten herkese ücretsiz açık</b> (<a href="#weak-spots">zayıf nokta testi</a>, deneme sınavı raporu, kendi desten) — dene, görüşünü <a href="#feedback">bize yaz</a>.', 'Premium is coming very soon: ad-free learning, automatic streak protection and support for the app. For now, <b>the learning features are already free for everyone</b> (<a href="#weak-spots">weak-spot drills</a>, mock exam reports, your own decks) — try them and <a href="#feedback">tell us what you think</a>.')}</p>
 ${webAppPromoHtml()}
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${perksGrid}
 <div id="pm-box" class="card">`;
     if (!u) {
       h += `<p>${T('Premium hesabına bağlanır. Çıkınca haberdar olmak için önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first to get notified at launch.')}</p>
