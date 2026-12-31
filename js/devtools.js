@@ -428,6 +428,37 @@
       } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
       btn.disabled = false;
     };
+
+    pane.insertAdjacentHTML('beforeend', `
+      <div class="card" style="margin-top:12px">
+        <h3>${T('Gerçek satın alma testi (yalnız bu hesap)', 'Real purchase test (this account only)')}</h3>
+        <p class="sm">${T('PURCHASES_OPEN kapalıyken bile, yalnız geliştirici hesabı buradan gerçek Google Play satın alma ekranını açabilir — başka hiç kimse etkilenmez. Ücret yansımaması için önce Play Console → Kurulum → Lisans testi\'nden bu hesabın Google e-postasını ekle. Android uygulamasında, giriş yapmış olarak aç.', 'Even while PURCHASES_OPEN is off, only the developer account can open the real Google Play purchase screen from here — no one else is affected. Add this account\'s Google email under Play Console → Setup → License testing first so it isn\'t charged. Open this from inside the Android app, signed in.')}</p>
+        <div class="row">
+          <button class="btn sm" data-buy="premium_monthly">${T('Aylık satın al (test)', 'Buy monthly (test)')}</button>
+          <button class="btn sm" data-buy="premium_yearly">${T('Yıllık satın al (test)', 'Buy yearly (test)')}</button>
+          <button class="btn sm ghost" id="pg-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button>
+        </div>
+        <div id="pg-buy-out" class="sm" style="margin-top:8px"></div>
+      </div>`);
+    const buyOut = $('#pg-buy-out');
+    pane.querySelectorAll('button[data-buy]').forEach(b => b.onclick = async () => {
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = true);
+      buyOut.textContent = T('Google Play açılıyor…', 'Opening Google Play…');
+      try {
+        const on = await A.premium.buy(b.dataset.buy);
+        buyOut.textContent = on ? `✅ ${T('Satın alma doğrulandı, Premium açık.', 'Purchase verified, Premium is active.')}` : `⚠️ ${T('Doğrulandı ama Premium hâlâ kapalı görünüyor — kontrol et.', 'Verified but Premium still shows off — check it.')}`;
+      } catch (e) { buyOut.textContent = '⚠️ ' + ((e && e.code) || (e && e.message) || e); }
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = false);
+    });
+    $('#pg-restore').onclick = async () => {
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = true);
+      buyOut.textContent = T('Kontrol ediliyor…', 'Checking…');
+      try {
+        const on = await A.premium.restore();
+        buyOut.textContent = on ? `✅ ${T('Etkin bir satın alma bulundu ve doğrulandı.', 'An active purchase was found and verified.')}` : T('Bu Google hesabında etkin bir abonelik bulunamadı.', 'No active subscription found on this Google account.');
+      } catch (e) { buyOut.textContent = '⚠️ ' + ((e && e.code) || (e && e.message) || e); }
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = false);
+    };
   }
 
   reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });

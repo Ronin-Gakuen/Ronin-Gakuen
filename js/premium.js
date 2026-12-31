@@ -9,7 +9,10 @@
   const APP = window.APP || (window.APP = {});
   const PLAY = 'https://play.google.com/billing';
   const CACHE_KEY = 'rg-premium';
-  const st = { active: false, until: 0, uid: null, loaded: false, at: 0 };
+  // Geliştirici hesabı, PURCHASES_OPEN kapalıyken bile gerçek bir satın alma deneyebilsin diye (Play Console'da
+  // "license tester" olarak eklenirse bu hesaba ücret yansımaz). Herkes için açık olan PURCHASES_OPEN'dan ayrı.
+  const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1';
+  const st = { active: false, until: 0, uid: null, loaded: false, at: 0, src: '' };
 
   function apply() {
     const on = !!(st.uid && st.until > Date.now());
@@ -24,7 +27,7 @@
   // Açılışta: son bilinen durum (yalnız aynı hesap için)
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (c && c.uid && c.until > Date.now()) { st.uid = c.uid; st.until = c.until; apply(); }
+    if (c && c.uid && c.until > Date.now()) { st.uid = c.uid; st.until = c.until; st.src = c.src || ''; apply(); }
   } catch (e) { }
 
   const user = () => APP.account && APP.account.user;
@@ -41,8 +44,8 @@
     try {
       const d = await APP.account.store.get('premium/' + u.uid);
       const t = d && d.until && (typeof d.until.toMillis === 'function' ? d.until.toMillis() : Date.parse(d.until));
-      st.uid = u.uid; st.until = t || 0; st.loaded = true;
-      if (st.until > Date.now()) localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: u.uid, until: st.until }));
+      st.uid = u.uid; st.until = t || 0; st.src = (d && d.src) || ''; st.loaded = true;
+      if (st.until > Date.now()) localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: u.uid, until: st.until, src: st.src }));
       else localStorage.removeItem(CACHE_KEY);
     } catch (e) {
       // çevrimdışı ya da geçici hata: son bilinen durum kalır
@@ -125,7 +128,8 @@
     return s ? s.getDetails(skus) : [];
   }
   async function buy(sku) {
-    if (!PURCHASES_OPEN) throw Object.assign(new Error('paused'), { code: 'paused' });
+    const u0 = user();
+    if (!PURCHASES_OPEN && !(u0 && u0.uid === ADMIN_UID)) throw Object.assign(new Error('paused'), { code: 'paused' });
     if (!user()) throw Object.assign(new Error('login'), { code: 'login' });
     const svc = await playService();
     if (!svc) throw Object.assign(new Error('no_play'), { code: 'no_play' });
@@ -253,6 +257,8 @@
   // Öğrenme özellikleri zaten herkese açık olduğu için (PREVIEW_ALL) burada satış baskısı yapılmaz.
   function waitlistHtml() {
     const u = user();
+    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir.
+    if (st.active) return `<h2>Ronin Gakuen Premium</h2><div id="pm-box" class="card">${activeCardHtml()}</div>`;
     const perks = [
       ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
       ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur.', 'Miss a day and your streak is kept automatically.')],
@@ -260,6 +266,7 @@
     ];
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Premium çok yakında geliyor: reklamsız öğrenme, otomatik seri koruma ve uygulamaya destek. Şu an için <b>öğrenme özellikleri zaten herkese ücretsiz açık</b> (<a href="#weak-spots">zayıf nokta testi</a>, deneme sınavı raporu, kendi desten) — dene, görüşünü <a href="#feedback">bize yaz</a>.', 'Premium is coming very soon: ad-free learning, automatic streak protection and support for the app. For now, <b>the learning features are already free for everyone</b> (<a href="#weak-spots">weak-spot drills</a>, mock exam reports, your own decks) — try them and <a href="#feedback">tell us what you think</a>.')}</p>
+${webAppPromoHtml()}
 <div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
 <div id="pm-box" class="card">`;
     if (!u) {
@@ -302,6 +309,15 @@
 ${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
 <span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span></a>`;
   }
+  // Premium açıkken gösterilen kart: hediye/verilen Premium'da (src 'grant') ne süresi gerçek bir aboneliğe
+  // bağlı ne de Google Play'de yönetilecek bir şey var, bu yüzden "Aboneliği yönet" ve bitiş tarihi yalnız
+  // gerçek bir Play aboneliğinde (src 'play') gösterilir.
+  function activeCardHtml() {
+    const h = `<p><b>✓ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${st.src === 'play' ? T('Geçerlilik', 'Valid until') + ': ' + esc(fmtDate(st.until)) : T('Süresiz', 'No end date')}</span></p>`;
+    if (st.src !== 'play') return h;
+    return h + `<p class="muted">${T('Aboneliğini Google Play → Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. İptal edersen ödediğin süre sonuna kadar Premium sürer.', 'Manage or cancel your subscription in Google Play → Subscriptions. If you cancel, Premium lasts until the end of the period you paid for.')}</p>
+<a class="btn" href="https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aboneliği yönet', 'Manage subscription')}</a>`;
+  }
   function fullPremiumHtml() {
     const u = user();
     const perks = [
@@ -318,9 +334,7 @@ ${webAppPromoHtml()}
 ${compareHtml()}
 <div id="pm-box" class="card">`;
     if (st.active) {
-      h += `<p><b>✓ ${T('Premium açık', 'Premium is active')}</b><br><span class="muted">${T('Geçerlilik', 'Valid until')}: ${esc(fmtDate(st.until))}</span></p>
-<p class="muted">${T('Aboneliğini Google Play → Abonelikler bölümünden yönetebilir ya da iptal edebilirsin. İptal edersen ödediğin süre sonuna kadar Premium sürer.', 'Manage or cancel your subscription in Google Play → Subscriptions. If you cancel, Premium lasts until the end of the period you paid for.')}</p>
-<a class="btn" href="https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Aboneliği yönet', 'Manage subscription')}</a>`;
+      h += activeCardHtml();
     } else if (!u && PURCHASES_OPEN) {
       h += `<p>${T('Premium hesabına bağlanır. Önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first.')}</p>
 <a class="btn pri" href="#login">${T('Giriş yap', 'Sign in')}</a>`;
