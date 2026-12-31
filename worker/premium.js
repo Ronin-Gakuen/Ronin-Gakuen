@@ -411,6 +411,9 @@ async function fsListWithCreateTime(env, collection) {
 async function applyGrant(env, uid) {
   await fsSet(env, 'premiumGrant/' + uid, { until: LEGACY_UNTIL, upd: new Date() });
   const cur = await fsGet(env, 'premium/' + uid);
+  // Gerçek bir Play aboneliğine (src:'play') asla dokunulmaz, bitiş tarihi kalıcı haktan kısa olsa bile:
+  // writePremium zaten premiumGrant'i de hesaba katıp daha uzun olanı gösterir.
+  if (cur && cur.src === 'play') return 'atlandı';
   if (cur && cur.until && Date.parse(cur.until) >= LEGACY_UNTIL.getTime()) return 'atlandı'; // zaten en az bu kadar uzun bir hak görünüyor
   await fsSet(env, 'premium/' + uid, { until: LEGACY_UNTIL, src: 'grant', product: '', ref: 'legacy', upd: new Date() });
   return 'verildi';
@@ -479,4 +482,4 @@ export { fsSet };
 // Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
 export { HttpError, verifyFirebaseUser, gfetch };
 // tests/premium-grant.test.mjs: kalıcı hak/gerçek abonelik mantığını sahte Firestore+Play API ile sınar.
-export { fsGet, writePremium };
+export { fsGet, writePremium, applyGrant };

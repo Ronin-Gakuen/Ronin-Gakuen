@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { writePremium, fsGet, fsSet, resyncPlaySubscriptions } from '../worker/premium.js';
+import { writePremium, fsGet, fsSet, resyncPlaySubscriptions, applyGrant } from '../worker/premium.js';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const FAKE_SA = JSON.stringify({
@@ -103,6 +103,23 @@ test('hediyesi olmayan kullanıcıda gerçek abonelik normal şekilde yazılır'
   await writePremium(env, 'u3', { active: true, until: new Date('2027-01-01'), product: 'premium_yearly' }, 'tok3');
   const p = await fsGet(env, 'premium/u3');
   assert.equal(p.src, 'play'); assert.equal(p.ref, 'tok3');
+});
+
+test('toplu hediye (Şimdi ver) tekrar basılırsa gerçek Play aboneliğinin üzerine yazmaz', async () => {
+  const { env } = fakeEnv();
+  // u7 önce 21 Aralık eski-üye hediyesini almış (src:'grant'), sonra gerçekten abone olmuş (src:'play',
+  // bitişi 2099'dan kısa). "Şimdi ver" tekrar basılırsa bu gerçek abonelik kaydı bozulmamalı.
+  await fsSet(env, 'premiumGrant/u7', { until: new Date('2099-01-01'), upd: new Date() });
+  await fsSet(env, 'premium/u7', { until: new Date('2027-02-01'), src: 'play', product: 'premium_monthly', ref: 'tokreal', upd: new Date() });
+  const r = await applyGrant(env, 'u7');
+  assert.equal(r, 'atlandı');
+  const p = await fsGet(env, 'premium/u7');
+  assert.equal(p.src, 'play'); // gerçek abonelik kaydı korunmuş
+  assert.equal(p.ref, 'tokreal');
+  assert.equal(new Date(p.until).toISOString().slice(0, 10), '2027-02-01');
+  // Kalıcı hak ayrı kayıtta hâlâ duruyor: gerçek abonelik bir gün biterse writePremium/resync onu geri getirir.
+  const g = await fsGet(env, 'premiumGrant/u7');
+  assert.ok(g && new Date(g.until).getFullYear() === 2099);
 });
 
 test('günlük senkronizasyon: yenileme bulunur, iptal/iade kaybolan abonelik hediyeyi geri getirir, Play\'e ulaşılamazsa kimse Premium\'u kaybetmez', async () => {
