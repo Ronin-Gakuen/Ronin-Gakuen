@@ -72,10 +72,14 @@ jobs:
             sleep 1; adb exec-out screencap -p > probe/00-splash-2s.png
             sleep 18
             pip install -q websocket-client
-            python3 tools/android-probe.py probe || true
-            adb shell pidof app.roningakuen.twa > pid.txt || echo "OLDU (process yok)" > pid.txt
-            adb logcat -d > logcat.txt || true
-            adb logcat -d -b crash > crash.txt || true
+            # Bazı emülatörlerde #today'e ulaşılınca (AdMob/Play Services ile ilgili) cihaz adb için yanıtsız kalıp
+            # sonraki TÜM adb komutlarını saatlerce kilitleyebiliyor (PR 133 ve 134'te görüldü, "- waiting for device -").
+            # Yalnız probe script'ini sınırlamak yetmedi (134: probe 180sn'de durdu ama sıradaki adb komutu yine takıldı) —
+            # artık bu adımdaki her adb/python komutunun kendi üst sınırı var, biri takılırsa diğerleri yine de çalışır.
+            timeout 180 python3 tools/android-probe.py probe || true
+            timeout 20 adb shell pidof app.roningakuen.twa > pid.txt || echo "OLDU (process yok ya da cihaz yanıt vermiyor)" > pid.txt
+            timeout 20 adb logcat -d > logcat.txt || true
+            timeout 20 adb logcat -d -b crash > crash.txt || true
             echo . >> crash.txt
             zip -qr probe.zip probe logcat.txt
       - name: Logları yayınla
