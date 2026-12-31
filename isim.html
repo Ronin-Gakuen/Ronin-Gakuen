@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Japonca İsim Üreteci — Ronin Gakuen</title>
 <meta name="description" content="İsmini katakana ile yaz, samuray rütbeni öğren. Ücretsiz, eğlenceli — Ronin Gakuen.">
+<meta property="og:title" content="İsminin Japoncası — Ronin Gakuen">
+<meta property="og:description" content="Adını yaz, katakana karşılığını ve samuray rütbeni gör.">
+<meta property="og:image" content="https://roningakuen.app/store/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://roningakuen.app/isim.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="css/ds.css">
 <style>
@@ -26,6 +34,16 @@
   .dl{background:var(--rg-indigo);color:#fff}
   .cta{background:var(--rg-gold);color:#2a1d00}
   .note{font-size:var(--rg-fs-xs);color:var(--rg-mute);text-align:center;margin-top:var(--rg-s6)}
+  .privacy{font-size:var(--rg-fs-xs);color:var(--rg-mute);text-align:center;margin-top:var(--rg-s3)}
+  .fixbox{display:none;margin-top:var(--rg-s4);text-align:left}
+  .fixbox.show{display:block}
+  .fixbox label{font-size:var(--rg-fs-sm);color:var(--rg-ink-2);display:block;margin-bottom:6px}
+  .fixbox .row{display:flex;gap:var(--rg-s2)}
+  .fixbox input[type=text]{font-size:var(--rg-fs-base);padding:10px 12px}
+  .fixbox button{padding:0 16px;border-radius:var(--rg-r-lg);border:1px solid var(--rg-line-strong);background:var(--rg-surface);color:var(--rg-ink);font-weight:600;cursor:pointer}
+  .format{display:flex;justify-content:center;gap:var(--rg-s2);margin-top:var(--rg-s3)}
+  .format button{border:1px solid var(--rg-line-strong);background:var(--rg-surface);color:var(--rg-ink);border-radius:var(--rg-r-pill);padding:4px 14px;font-size:var(--rg-fs-xs);cursor:pointer}
+  .format button.on{background:var(--rg-ink);color:var(--rg-surface);border-color:var(--rg-ink)}
 </style>
 </head>
 <body>
@@ -39,14 +57,27 @@
   <div class="card">
     <input id="nm" type="text" maxlength="24" placeholder="Adını yaz…" data-ph-tr="Adını yaz…" data-ph-en="Type your name…">
     <button class="go" id="go" data-tr="Kartımı oluştur" data-en="Make my card">Kartımı oluştur</button>
+    <div class="format">
+      <button id="fmt-sq" class="on" data-tr="Kare" data-en="Square">Kare</button>
+      <button id="fmt-story" data-tr="Hikaye (9:16)" data-en="Story (9:16)">Hikaye (9:16)</button>
+    </div>
   </div>
   <div id="out">
     <canvas id="cv" width="1080" height="1080"></canvas>
+    <div id="fixbox" class="fixbox">
+      <label data-tr="Bu bir tahmin — okunuşu düzeltebilirsin:" data-en="This is a guess — you can correct the reading:">Bu bir tahmin — okunuşu düzeltebilirsin:</label>
+      <div class="row">
+        <input id="kana-fix" type="text" maxlength="20">
+        <button id="kana-apply" data-tr="Güncelle" data-en="Update">Güncelle</button>
+      </div>
+    </div>
     <div class="actions">
       <button class="dl" id="dl" data-tr="İndir" data-en="Download">İndir</button>
+      <button class="dl" id="share" style="display:none" data-tr="Paylaş" data-en="Share">Paylaş</button>
       <a class="cta" id="cta" href="https://play.google.com/store/apps/details?id=app.roningakuen.twa" data-tr="Japonca öğrenmeye başla" data-en="Start learning Japanese">Japonca öğrenmeye başla</a>
     </div>
   </div>
+  <p class="privacy" data-tr="Adın yalnızca bu cihazda işlenir, hiçbir yere gönderilmez." data-en="Your name is processed only on this device and never sent anywhere.">Adın yalnızca bu cihazda işlenir, hiçbir yere gönderilmez.</p>
   <p class="note" data-tr="Bu eğlenceli, yaklaşık bir çeviridir — resmi isim transliterasyonu değildir. Rütben, isminden üretilen sabit bir şakadır; uygulamadaki gerçek rütben çalışmana göre değişir." data-en="This is a playful, approximate transliteration — not an official name translation. Your rank is a fixed joke generated from your name; your real in-app rank depends on your study.">Bu eğlenceli, yaklaşık bir çeviridir — resmi isim transliterasyonu değildir. Rütben, isminden üretilen sabit bir şakadır; uygulamadaki gerçek rütben çalışmana göre değişir.</p>
 </div>
 <script>window.APP = {};</script>
@@ -55,7 +86,9 @@
 <script>
 (function(){
   const A = window.APP;
-  let lang = 'tr';
+  let lang = (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'tr';
+  let fmt = 'sq'; // 'sq' kare 1080x1080, 'story' 1080x1920
+  let current = null; // {name, kana, exact}
   const TITLES = [
     {jp:'見習',tr:'Çırak',en:'Apprentice',mood:'calm',c:['#A87952','#60432F']},
     {jp:'足軽',tr:'Ashigaru',en:'Ashigaru',mood:'think',c:['#CD8B45','#805126']},
@@ -77,8 +110,10 @@
     document.getElementById('lt-tr').classList.toggle('on', lang==='tr');
     document.getElementById('lt-en').classList.toggle('on', lang==='en');
   }
-  document.getElementById('lt-tr').onclick = ()=>{lang='tr';applyLang();};
-  document.getElementById('lt-en').onclick = ()=>{lang='en';applyLang();};
+  document.getElementById('lt-tr').onclick = ()=>{lang='tr';applyLang();if(current)draw(current.name,current.kana,current.exact);};
+  document.getElementById('lt-en').onclick = ()=>{lang='en';applyLang();if(current)draw(current.name,current.kana,current.exact);};
+  document.getElementById('fmt-sq').onclick = ()=>{fmt='sq';document.getElementById('fmt-sq').classList.add('on');document.getElementById('fmt-story').classList.remove('on');if(current)draw(current.name,current.kana,current.exact);};
+  document.getElementById('fmt-story').onclick = ()=>{fmt='story';document.getElementById('fmt-story').classList.add('on');document.getElementById('fmt-sq').classList.remove('on');if(current)draw(current.name,current.kana,current.exact);};
 
   function fitText(ctx, text, maxSize, maxW, y, color){
     let size = maxSize;
@@ -91,14 +126,16 @@
     if (color) ctx.fillStyle = color;
     ctx.fillText(text, 540, y);
   }
-  function draw(name, kana){
+  function draw(name, kana, exact){
     const h = hashName(name.toLocaleLowerCase('tr'));
     const tIdx = h % TITLES.length;
     const rIdx = Math.floor(h/TITLES.length) % 3;
     const t = TITLES[tIdx];
     const cv = document.getElementById('cv');
+    const W = 1080, H = (fmt === 'story') ? 1920 : 1080;
+    cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const W=1080,H=1080;
+    const pad = (H - 1080) / 2; // dikey biçimde içeriği ortalamak için ek boşluk
     // arka plan: kağıt + kırmızı şerit
     const grad = ctx.createLinearGradient(0,0,0,H);
     grad.addColorStop(0,'#f7f6f3'); grad.addColorStop(1,'#efede8');
@@ -112,23 +149,28 @@
     ctx.fillText('RONIN GAKUEN', W/2, 76);
     // isim + katakana (genişliğe göre otomatik küçültme)
     ctx.fillStyle = '#1b1c21';
-    fitText(ctx, name, 64, 900, 260);
+    fitText(ctx, name, 64, 900, 260 + pad);
     const kanaStr = kana || '？';
-    fitText(ctx, kanaStr, 140, 980, 430, '#d23a2b');
+    fitText(ctx, kanaStr, 140, 980, 430 + pad, '#d23a2b');
+    if (!exact) {
+      ctx.font = '400 26px "Noto Sans JP", sans-serif';
+      ctx.fillStyle = '#9a7a2a';
+      ctx.fillText(lang==='tr' ? '(yaklaşık okunuş)' : '(approximate reading)', W/2, 470 + pad);
+    }
     // rütbe
     const label = lang==='tr' ? t.tr : t.en;
     ctx.font = '600 44px "Noto Sans JP", sans-serif';
     ctx.fillStyle = '#4a4d57';
     const rline = (lang==='tr' ? 'Rütben: ' : 'Your rank: ') + label + ' ' + ROMAN[rIdx] + '  (' + t.jp + ')';
-    ctx.fillText(rline, W/2, 530);
+    ctx.fillText(rline, W/2, 530 + pad);
     // Kon mascot
     const svg = A.mascot ? A.mascot(t.mood, 420, {colors:{band:t.c[0], bandD:t.c[1]}}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ') : '';
     if (svg) {
       const img = new Image();
       const svg64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
       img.onload = function(){
-        ctx.drawImage(img, W/2-210, 560, 420, 420);
-        ctx.fillStyle = '#62656f';
+        ctx.drawImage(img, W/2-210, 560 + pad, 420, 420);
+        ctx.fillStyle = '#fff';
         ctx.font = '400 30px "Noto Sans JP", sans-serif';
         ctx.fillText('roningakuen.app', W/2, H-55);
       };
@@ -136,12 +178,32 @@
     }
   }
 
+  function pingMetric(){
+    try {
+      fetch('/api/m', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({e:['namecard'], p:'w'}), keepalive:true}).catch(()=>{});
+    } catch(e){}
+  }
+
   document.getElementById('go').onclick = function(){
     const name = document.getElementById('nm').value.trim();
     if (!name) return;
-    const kana = window.RG_NAME_TO_KATAKANA(name);
-    draw(name, kana);
+    const r = window.RG_NAME_TO_KATAKANA(name);
+    current = {name, kana:r.kana, exact:r.exact};
+    draw(current.name, current.kana, current.exact);
     document.getElementById('out').style.display = 'block';
+    const fb = document.getElementById('fixbox');
+    fb.classList.toggle('show', !r.exact);
+    document.getElementById('kana-fix').value = r.kana;
+    document.getElementById('share').style.display = (navigator.share ? 'block' : 'none');
+    pingMetric();
+  };
+  document.getElementById('kana-apply').onclick = function(){
+    if (!current) return;
+    const v = document.getElementById('kana-fix').value.trim();
+    if (!v) return;
+    current.kana = v; current.exact = true; // kullanıcı düzelttiyse artık tahmin değil
+    draw(current.name, current.kana, current.exact);
+    document.getElementById('fixbox').classList.remove('show');
   };
   document.getElementById('dl').onclick = function(){
     const cv = document.getElementById('cv');
@@ -149,6 +211,21 @@
     a.download = 'ronin-gakuen-isim.png';
     a.href = cv.toDataURL('image/png');
     a.click();
+  };
+  document.getElementById('share').onclick = async function(){
+    const cv = document.getElementById('cv');
+    cv.toBlob(async function(blob){
+      if (!blob) return;
+      const file = new File([blob], 'ronin-gakuen-isim.png', {type:'image/png'});
+      const text = lang==='tr' ? 'İsmimin Japoncası! roningakuen.app\'te sen de dene.' : 'My name in Japanese! Try it yourself at roningakuen.app.';
+      try {
+        if (navigator.canShare && !navigator.canShare({files:[file]})) {
+          await navigator.share({title:'Ronin Gakuen', text, url:'https://roningakuen.app/isim.html'});
+        } else {
+          await navigator.share({title:'Ronin Gakuen', text, url:'https://roningakuen.app/isim.html', files:[file]});
+        }
+      } catch(e){}
+    }, 'image/png');
   };
   applyLang();
 })();
