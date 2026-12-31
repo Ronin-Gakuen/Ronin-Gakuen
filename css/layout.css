@@ -325,11 +325,11 @@
 .pg-comm .cm-note{margin:0}
 
 /* ---------- PREMIUM ---------- */
-.pg-prem .pg-main>.grid2{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.pg-prem .pg-main>.grid2>*{border-radius:14px}
-.pg-prem #pm-box{margin:0;border-color:color-mix(in srgb,var(--rg-gold) 45%,var(--rg-line));box-shadow:none}
+.pg-prem .pg-main>.grid2{display:grid;margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pg-prem .pg-main>.grid2>*{border-radius:14px;padding:14px 16px}
+.pg-prem #pm-box{margin:0;padding:16px 18px;border-color:color-mix(in srgb,var(--rg-gold) 45%,var(--rg-line));box-shadow:none}
 .pg-prem .pg-side>p{font-size:12px}
-@media (max-width:760px){.pg-prem .pg-main>.grid2{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (max-width:760px){.pg-prem .pg-main>.grid2{grid-template-columns:minmax(0,1fr);gap:8px}.pg-prem .pg-main>.grid2>*{padding:12px 14px}}
 @media (min-width:1024px){.pg-prem .pg-col{position:sticky;top:84px}}
 
 /* ---------- ODAK EKRANLARI: sınav girişi, ders içi okuma/dinleme ---------- */

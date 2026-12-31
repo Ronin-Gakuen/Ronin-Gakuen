@@ -238,6 +238,18 @@
     decks: '<rect x="4.5" y="10" width="13" height="9" rx="1.5"/><path d="M7.5 10V7.5A1.5 1.5 0 0 1 9 6h9a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-1"/>'
   };
   const pic = (k, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red,#d23a2b)">${PI[k]}</svg>`;
+  // waitlistHtml (satış kapalıyken) ve fullPremiumHtml (satış açıkken) AYNI avantaj kartlarını gösterir — tek
+  // kaynak burada, ikisi de bunu kullanır (ayrı iki liste birbirinden kopup senkron kalmasın diye).
+  function premiumPerksGrid() {
+    const perks = [
+      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
+      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
+      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
+      ['decks', T("60'a kadar deste", 'Up to 60 decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
+      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
+    ];
+    return `<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>`;
+  }
   // Ücretsiz / Premium karşılaştırması. 16 Ara (2): "Yakında" yazan öğrenme özellikleri yapıldı (js/perks.js);
   // resmî çıkışa kadar herkese açık oldukları için Ücretsiz sütununda da "çıkışa kadar" yazar.
   function compareHtml() {
@@ -262,17 +274,18 @@
   // Öğrenme özellikleri zaten herkese açık olduğu için (PREVIEW_ALL) burada satış baskısı yapılmaz.
   function waitlistHtml() {
     const u = user();
-    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir.
-    if (st.active) return `<h2>Ronin Gakuen Premium</h2><div id="pm-box" class="card">${activeCardHtml()}</div>`;
-    const perks = [
-      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
-      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur.', 'Miss a day and your streak is kept automatically.')],
-      ['devices', T('Her cihazda geçerli', 'Works on every device'), T('Hesabınla girdiğin her yerde (web ve Android) aynı durum geçerli olur.', 'Works wherever you sign in, web and Android alike, with the same account.')],
-    ];
+    const perksGrid = premiumPerksGrid();
+    // Zaten Premium'u olan (satın almış ya da verilmiş) hesaba satış/bekleme listesi değil, durum kartı gösterilir;
+    // aldığı avantazları hatırlatan aynı kartlar yine de gösterilir (sayfa boş kalmasın — js/layout.js'in "premium"
+    // sayfa tarifi h2/p/promo üçlüsünü bekler, yalnız h2 ile .pg-main boş kalıyordu).
+    if (st.active) return `<h2>Ronin Gakuen Premium</h2>
+<p>${T('Premium zaten açık, teşekkürler! 🦊', "You're already Premium, thank you! 🦊")}</p>
+${perksGrid}
+<div id="pm-box" class="card">${activeCardHtml()}</div>`;
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Premium çok yakında geliyor: reklamsız öğrenme, otomatik seri koruma ve uygulamaya destek. Şu an için <b>öğrenme özellikleri zaten herkese ücretsiz açık</b> (<a href="#weak-spots">zayıf nokta testi</a>, deneme sınavı raporu, kendi desten) — dene, görüşünü <a href="#feedback">bize yaz</a>.', 'Premium is coming very soon: ad-free learning, automatic streak protection and support for the app. For now, <b>the learning features are already free for everyone</b> (<a href="#weak-spots">weak-spot drills</a>, mock exam reports, your own decks) — try them and <a href="#feedback">tell us what you think</a>.')}</p>
 ${webAppPromoHtml()}
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${perksGrid}
 <div id="pm-box" class="card">`;
     if (!u) {
       h += `<p>${T('Premium hesabına bağlanır. Çıkınca haberdar olmak için önce giriş yap ya da ücretsiz hesap aç.', 'Premium is tied to your account. Sign in or create a free account first to get notified at launch.')}</p>
@@ -314,8 +327,9 @@ ${webAppPromoHtml()}
     if (window.RG_NATIVE || st.active || (!preview && (!PLAY_LISTED || !PURCHASES_OPEN))) return '';
     const art = APP.konArt ? APP.konArt('cheer', 72) : (APP.mascot ? APP.mascot('cheer', 64) : '');
     return `<a id="pm-promo" class="card fill row" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
-${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
-<span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span></a>`;
+${art}<span style="flex:1"><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
+<span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span>
+<span class="btn pri sm" style="pointer-events:none;white-space:nowrap">${T('Play\'de aç', 'Open in Play')}</span></a>`;
   }
   // Premium açıkken gösterilen kart: hediye/verilen Premium'da (src 'grant') ne süresi gerçek bir aboneliğe
   // bağlı ne de Google Play'de yönetilecek bir şey var, bu yüzden "Aboneliği yönet" ve bitiş tarihi yalnız
@@ -328,17 +342,10 @@ ${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium 
   }
   function fullPremiumHtml() {
     const u = user();
-    const perks = [
-      ['noads', T('Reklamsız öğrenme', 'Learn without ads'), T('Hiçbir sayfada reklam görmezsin.', 'No ads on any page.')],
-      ['streak', T('Seri koruma', 'Streak protection'), T('Bir gün kaçırırsan serin kendiliğinden korunur, reklam izlemen gerekmez.', 'Miss a day and your streak is kept automatically, no ads needed.')],
-      ['report', T('Ayrıntılı ilerleme raporu', 'Detailed progress report'), T('<a href="#progress">Haftalık trend, 13 haftalık çalışma grafiği ve seviye seviye hazırlık durumun</a>, deneme sınavı raporuna ek olarak.', '<a href="#progress">Weekly trend, a 13-week study chart and your readiness per level</a>, on top of the mock exam report.')],
-      ['decks', T('Sınırsız deste', 'Unlimited decks'), T("<a href=\"#decks\">Kendi kelime destelerin</a> ücretsizde 5 ile sınırlı; Premium'da 60'a kadar kurup Anki'ye aktarabilirsin.", '<a href="#decks">Your own word decks</a> are capped at 5 on the free plan; with Premium, build up to 60 and export to Anki.')],
-      ['support', T('Ronin Gakuen\'e destek', 'Support Ronin Gakuen'), T('Her cihazda (web dahil) geçerli; yeni dersler, sesler ve özellikler senin desteğinle gelir.', 'Works on every device, including the web; new lessons, audio and features are funded by your support.')],
-    ];
     let h = `<h2>Ronin Gakuen Premium</h2>
 <p>${T('Tüm dersler, alıştırmalar ve sınavlar <b>ücretsiz kalır</b>. Premium reklamları kaldırır ve uygulamanın gelişmesine destek olur.', 'All lessons, exercises and exams <b>stay free</b>. Premium removes ads and supports the app\'s development.')}</p>
 ${webAppPromoHtml()}
-<div class="grid2" style="margin:16px 0">${perks.map(p => `<div class="card"><div>${pic(p[0])}</div><b>${p[1]}</b><p class="muted" style="margin:4px 0 0">${p[2]}</p></div>`).join('')}</div>
+${premiumPerksGrid()}
 ${compareHtml()}
 <div id="pm-box" class="card">`;
     if (st.active) {

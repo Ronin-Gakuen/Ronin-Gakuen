@@ -53,6 +53,15 @@ test('hediye Premium (src grant): süresiz, "Aboneliği yönet" yok', async () =
   assert.doesNotMatch(html, /Çıkınca haberdar et/);
 });
 
+test('hediye Premium: avantaj kartları da gösterilir (sayfa boş kalmaz)', async () => {
+  const w = load({ until: new Date(Date.now() + 1e12).toISOString(), src: 'grant' });
+  await w.APP.premium.refresh();
+  const html = w.APP.V.premium.html();
+  assert.match(html, /Reklamsız öğrenme/);
+  assert.match(html, /<h2>/);
+  assert.match(html, /<p>/); // js/layout.js'in "premium" tarifi h2'den sonra bir <p> bekliyor
+});
+
 test('gerçek Play aboneliği (src play): bitiş tarihi + "Aboneliği yönet" var', async () => {
   const w = load({ until: new Date(Date.now() + 1e9).toISOString(), src: 'play' });
   await w.APP.premium.refresh();
