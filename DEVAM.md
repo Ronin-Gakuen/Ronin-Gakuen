@@ -25,6 +25,17 @@ Son güncelleme: 31 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; 
   tarayıcıda denenemedi — gerçek iki hesapla uçtan uca denenmedi).
 - Firestore kuralı yayını GEREKMİYOR (yeni alanlar zaten Worker-only `lg` belgesinde). emir'in onayı: PR, main'e
   alınmadı.
+- **Düzeltme (aynı gün, koordinatör uyardı):** Android uygulaması TWA DEĞİL, Capacitor (`MainActivity extends
+  BridgeActivity`, kendi WebView'i) — tarayıcıyla depolama PAYLAŞMAZ. Yani linki tarayıcıda açıp Play'den kuran biri
+  için kod kaybolurdu. Düzeltme: zaten yayında olan Play Install Referrer mekanizması (`RGStorePlugin.installRef()`,
+  `js/metrics.js playRef()`, utm_source/utm_campaign için kullanılıyordu) genişletildi. `js/rate.js`'e `A.playStoreUrl()`
+  eklendi: bekleyen `rg-inv` kodu varsa Play bağlantısına `&referrer=utm_source=web&inv=KOD` ekler; `appbanner.js` ve
+  `premium.js`'teki Play bağlantıları buna geçirildi. `playRef()` artık referrer'dan `inv`'i okuyup aynı
+  `localStorage.rg-inv` anahtarına yazıyor — `js/league.js`'in geri kalanı değişmedi. utm_source/campaign sayımı
+  aynen korundu. **Yeni Android build gerekmiyor** (installRef zaten yayındaki sürümde var). Kalan boşluk: kişi linke
+  hiç dokunmadan Play'de doğrudan arayıp kurarsa ya da başka bir yoldan (reklam, ekran görüntüsü) kurarsa kod zaten
+  hiç oluşmaz — izlenebilir bir paylaşımdan gelmiyor demektir, kapsam dışı. `privacy.html`'e `invBy`/davet için TR+EN
+  bir satır eklendi. `sw.js` CACHE `202612311630`'a bumplandı.
 
 ## 21 Aralık: Play Console uyarıları — DEX küçültme + Android 15 kullanımdan kaldırılmış API (dal `claude/project-thread-nbe3tf`)
 - Play Console "Bir sonraki sürümünüz için" iki uyarı gösterdi (son tarih Şubat 2027, sürüm adı 8/2.2.0):
