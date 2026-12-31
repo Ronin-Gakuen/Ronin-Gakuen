@@ -38,7 +38,10 @@ A.qKanji = function (id, mode) {
   if (mode === 'read' && words.length) {
     const v = sample(words, 1)[0];
     const opts = [v.r, ...distract(v.id, x => x.r, 3, x => ITEM[x].r.length >= v.r.length - 1 && ITEM[x].r.length <= v.r.length + 2 && /^[ぁ-ゟー]+$/.test(ITEM[x].r) && !/〜/.test(ITEM[x].w))];
-    return { id, area: 'k', glyph: esc(v.w), cls: v.w.length > 2 ? 'long' : 'mid', prompt: 'Bu kelimenin okunuşu hangisi?', opts: shuffle(opts), ans: v.r, optJp: true, say: v.r, sayAfter: true, after: A.kanjiMini(it) };
+    // açıklama önce sorulan kelimenin kendi anlamını göstermeli (özellikle hatachi/二十歳 gibi okunuşu
+    // kanjinin on'yomi/kun'yomi'siyle örtüşmeyen kelimelerde, salt kanji bilgisi anlamı tamamen gizliyordu)
+    const after = `<div class="jp" style="font-size:22px">${A.fmt(wordRuby(v))}</div><div class="muted">${esc(v.tr)}</div>` + A.kanjiMini(it);
+    return { id, area: 'k', glyph: esc(v.w), cls: v.w.length > 2 ? 'long' : 'mid', prompt: 'Bu kelimenin okunuşu hangisi?', opts: shuffle(opts), ans: v.r, optJp: true, say: v.r, sayAfter: true, after };
   }
   return { id, area: 'k', glyph: esc(it.ch), prompt: 'Anlamı hangisi?', opts: shuffle([it.tr, ...distract(id, x => x.tr, 3)]), ans: it.tr, after: A.kanjiMini(it) };
 };
