@@ -184,7 +184,7 @@
     { sku: 'premium_yearly', tr: 'Yıllık', en: 'Yearly', best: true, per: ['yıl', 'year'], per2: ['her yıl', 'every year'] },
   ];
   const PLAY_PACKAGE = 'app.roningakuen.twa'; // wrangler.jsonc PLAY_PACKAGE ile aynı olmalı
-  const PLAY_LISTED = false;                 // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
+  const PLAY_LISTED = true;                  // Android uygulaması Play'de yayınlanınca true yap (web'de mağaza bağlantısı çıkar)
   // Satış sayfası altyapısı (5. aşama, 21 Ara): satın alma açılana kadar #premium tam satış sayfası yerine tek bir
   // "çıkınca haberdar et" kaydı gösterir. TEK ANAHTAR: resmî çıkışta bunu true yap, PURCHASES_OPEN'ı da aç — sayfa
   // o anda aşağıdaki tam Premium içeriğine (karşılaştırma, planlar, satın alma) döner, başka değişiklik gerekmez.
