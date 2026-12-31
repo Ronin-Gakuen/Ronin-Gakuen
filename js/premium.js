@@ -165,6 +165,23 @@
     if (!r.ok) return { joined: false };
     return r.json();
   }
+  async function waitlistLeave() {
+    const u = user();
+    if (!u) return;
+    await fetch('/api/premium/waitlist', { method: 'DELETE', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+  }
+  // "Çıkınca haberdar et" diyen hesaba, satış açılınca hangi cihazdan girerse girsin bir kez bildir
+  // (pmNotify'ın hesaba bağlı/çok cihazlı karşılığı). st.loaded/refresh() zaten çağrıldıktan sonra çalışır.
+  async function notifyWaitlistIfOpen() {
+    if (!PURCHASES_OPEN || !user()) return;
+    try {
+      const s = await waitlistStatus();
+      if (s.joined) {
+        if (APP.toast) APP.toast(T('🎉 Premium satın alma artık açık!', '🎉 Buying Premium is now open!'));
+        await waitlistLeave();
+      }
+    } catch (e) { }
+  }
   // Satın alımları geri yükle: başka cihazda/hesapta alınmışsa ya da doğrulama yarıda kaldıysa
   async function restore() {
     const s = await playService();
@@ -471,7 +488,7 @@ ${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active'
   }
   window.addEventListener('rg-user', () => {
     // giriş/çıkıştan hemen sonra
-    setTimeout(async () => { await refresh(); dailyAutoRestore(); }, 0);
+    setTimeout(async () => { await refresh(); dailyAutoRestore(); notifyWaitlistIfOpen(); }, 0);
   });
   // Android uygulaması ön plana her gelişinde de dene (yalnız günde ilk seferinde gerçekten çalışır, bkz. yukarı);
   // böylece yarıda kalmış bir satın alma aynı gün içinde de, kullanıcı uygulamaya geri döner dönmez düzelebilir.

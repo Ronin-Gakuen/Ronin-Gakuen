@@ -34,6 +34,7 @@ async function route(req, env, url) {
   if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
   if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
   if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
+  if (p === '/api/premium/waitlist' && req.method === 'DELETE') return waitlistLeave(req, env);
   if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
   if (p === '/api/admin/reset-my-grant' && req.method === 'POST') return resetMyGrant(req, env);
   throw new HttpError(404, 'not_found');
@@ -339,6 +340,13 @@ async function waitlistStatus(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   const cur = await fsGet(env, 'waitlist/' + uid);
   return json({ joined: !!cur });
+}
+// Satış açılınca js/premium.js tek seferlik "artık açık" bildirimini gösterdikten sonra bu uç noktayla
+// kendi kaydını siliyor, böylece hangi cihazdan girerse girsin ikinci kez bildirilmiyor.
+async function waitlistLeave(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  await fsDelete(env, 'waitlist/' + uid);
+  return json({ left: true });
 }
 
 /* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026, "şu ana kadar kayıtlı olanlar") ─────────────
