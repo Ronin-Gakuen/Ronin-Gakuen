@@ -303,7 +303,10 @@ ${webAppPromoHtml()}
   function webAppPromoHtml() {
     let preview = false;
     try { preview = localStorage.getItem('rg-promo-preview') === '1'; } catch (e) { }
-    if (window.RG_NATIVE || (!PLAY_LISTED && !preview)) return '';
+    // Zaten Premium'u olana "satın al" kartı anlamsız; satın alma herkese kapalıyken de (PURCHASES_OPEN=false)
+    // uygulamaya yönlendirmek yanıltıcı olur (orada da aynı "şu an kapalı" ekranını görürler) — PURCHASES_OPEN
+    // açılınca bu kart otomatik görünür, başka bir değişiklik gerekmez. Önizleme bayrağı ikisini de atlar.
+    if (window.RG_NATIVE || st.active || (!preview && (!PLAY_LISTED || !PURCHASES_OPEN))) return '';
     const art = APP.konArt ? APP.konArt('cheer', 72) : (APP.mascot ? APP.mascot('cheer', 64) : '');
     return `<a id="pm-promo" class="card fill row" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
 ${art}<span><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
