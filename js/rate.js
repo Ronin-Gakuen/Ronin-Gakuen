@@ -3,7 +3,7 @@
    Rahatsız etmesin diye (emir, 16 Ara: "abartmadıkça, belirli şartlarla, can sıkıcı olmasın") yalnız şu şartların HEPSİ tutunca:
      - bir ders/alıştırma/sınav az önce BAŞARIYLA bitti ve kişi sonuç ekranında (iyi an; dersin ortasında asla)
      - en az 3 farklı günde çalışmış ve en az 5 oturum bitirmiş; uygulamayı ilk açalı en az 3 gün olmuş
-     - o gün geçiş reklamı gösterilmemiş (aynı gün hem reklam hem puan isteği olmasın)
+     - son 10 dakikada geçiş reklamı gösterilmemiş (reklamla puan isteği üst üste gelmesin; 31 Ara: "o gün" yerine gevşetildi, emir onayı)
      - son istekten bu yana en az 120 gün geçmiş; toplamda en fazla 3 kez
    Google da bu pencereyi kendi kotasıyla sınırlar (çoğu zaman göstermez); uygulama sonucu bilemez ve sormaz.
    Önce "Bizi sever misin?" gibi bir ön soru sorulmaz (Play kuralı: yalnız memnunları puana yönlendirmek yasak).
@@ -25,7 +25,8 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const keep = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
   const day = () => new Date().toLocaleDateString('sv-SE');
-  const adToday = () => { try { const d = JSON.parse(localStorage.getItem('rg-ad-ist-day') || '{}'); return d.d === new Date().toDateString() && d.n > 0; } catch (e) { return false; } };
+  const IST_GAP_MS = 10 * 60e3; // js/ads.js geçiş reklamı gösterince window.RG_IST_AT'ı damgalar
+  const adRecent = () => !!(window.RG_IST_AT && Date.now() - window.RG_IST_AT < IST_GAP_MS);
 
   // Şartlar (test için dışarı açık: A.rateWhy() neden sorulmadığını söyler)
   function why(o, now) {
@@ -37,7 +38,7 @@
     if ((o.days || []).length < RULE.minDays) return 'few-days';
     if ((o.sess || 0) < RULE.minSess) return 'few-sessions';
     if (now - first < RULE.minAgeDays * 864e5) return 'new-install';
-    if (adToday()) return 'ad-today';
+    if (adRecent()) return 'ad-recent';
     return '';
   }
   A.rateWhy = () => why() || 'ok';
