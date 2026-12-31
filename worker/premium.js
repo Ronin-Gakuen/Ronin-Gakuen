@@ -263,20 +263,29 @@ async function waitlistStatus(req, env) {
   return json({ joined: !!cur });
 }
 
-/* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026) ─────────────
+/* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026, "şu ana kadar kayıtlı olanlar") ─────────────
    Yalnız geliştirici hesabı tetikleyebilir (js/devtools.js). profiles/ (kullanıcı adı seçmiş) ve
    progress/ (ilerleme kaydetmiş) koleksiyonlarının birleşimi "kayıtlı kullanıcı" yerine geçiyor —
    ne biri ne diğeri her hesabı garanti kapsamaz (ör. yalnız Google ile girip kullanıcı adı seçmemiş,
-   hiç çalışmamış bir hesap ikisinde de yok), ama Firebase Authentication'ı tam listelemek için bu
-   Worker'ın hizmet hesabında henüz doğrulanmamış ek bir izin (Identity Toolkit) gerekir.
+   hiç çalışmamış bir hesap ikisinde de yok). Firebase Authentication'ı DOĞRUDAN (her hesap, kayıt
+   tarihiyle) listelemek için Identity Toolkit API gerekir; bu Worker'ın hizmet hesabının o izne
+   (yeni bir OAuth kapsamı + muhtemelen yeni bir IAM rolü) sahip olup olmadığı buradan doğrulanamadı,
+   bu yüzden bu yaklaşım yerine Firestore'un zaten yazdığı belge oluşturma zamanı (createTime) kullanıldı.
+   LEGACY_CUTOFF: yalnız bu tarihten ÖNCE oluşmuş profiles/progress belgesi olan hesaplar kapsanır — bir
+   hesabın iki belgesinden biri varsa EN ERKEN olanı alınır. Bu, düğmeye ileride tekrar basılırsa
+   (ör. yanlışlıkla ya da yeni bir sebeple) yeni kayıt olan kullanıcıların sessizce dahil olmasını
+   engeller; emir "şu ana kadar kayıtlı olanlar" dediği an (bu PR'ın açıldığı sıradaki mesajı) sabitlendi.
+   Not: createTime, hesabın GERÇEK kayıt anı değil (kullanıcı adını/ilk ilerlemeyi kayıttan sonra
+   seçmiş/kaydetmiş olabilir) — tam doğru bir yöntem değil, elde mevcut en iyi yaklaşık.
    src:'grant' + ref:'legacy' işaretlenir; writePremium'daki "daha uzun süreli aboneliği koru" kuralı
    bu kaydı (until 2099) gerçek bir Play aboneliği asla kısaltmaz çünkü kontrol tam tersi yönde çalışır
    (yalnız BAŞKA bir ref'in daha uzun süresi bu kaydı değiştirmekten korunur) — bkz. not aşağıda. */
 const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1';
 const LEGACY_UNTIL = new Date('2099-01-01T00:00:00Z');
+const LEGACY_CUTOFF = new Date('2026-12-31T09:05:00Z'); // emir'in "şu ana kadar kayıtlı olanlar" dediği an (≈12:05 İstanbul)
 
-async function fsListIds(env, collection) {
-  const ids = [];
+async function fsListWithCreateTime(env, collection) {
+  const out = [];
   let pageToken;
   do {
     const qs = new URLSearchParams({ pageSize: '300', 'mask.fieldPaths': '__name__' });
@@ -284,10 +293,10 @@ async function fsListIds(env, collection) {
     const r = await gfetch(env, fsBase(env) + collection + '?' + qs.toString());
     if (!r.ok) throw new Error('firestore list ' + r.status + ' ' + await r.text());
     const d = await r.json();
-    for (const doc of d.documents || []) ids.push(doc.name.slice(doc.name.lastIndexOf('/') + 1));
+    for (const doc of d.documents || []) out.push({ id: doc.name.slice(doc.name.lastIndexOf('/') + 1), t: Date.parse(doc.createTime) });
     pageToken = d.nextPageToken;
   } while (pageToken);
-  return ids;
+  return out;
 }
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -299,8 +308,15 @@ async function mapLimit(items, limit, fn) {
 async function grantLegacyPremium(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
-  const [profiles, progress] = await Promise.all([fsListIds(env, 'profiles'), fsListIds(env, 'progress')]);
-  const uids = [...new Set([...profiles, ...progress])];
+  const [profiles, progress] = await Promise.all([fsListWithCreateTime(env, 'profiles'), fsListWithCreateTime(env, 'progress')]);
+  const earliest = new Map();
+  for (const { id, t } of [...profiles, ...progress]) {
+    const cur = earliest.get(id);
+    if (cur == null || t < cur) earliest.set(id, t);
+  }
+  const cutoffMs = LEGACY_CUTOFF.getTime();
+  const uids = [...earliest.entries()].filter(([, t]) => t <= cutoffMs).map(([id]) => id);
+  const afterCutoff = earliest.size - uids.length;
   const results = await mapLimit(uids, 10, async u => {
     const cur = await fsGet(env, 'premium/' + u);
     // zaten daha önce bu şekilde ücretsiz verilmiş ya da geçerli (2099'dan uzun olamayacak) bir kaydı varsa dokunma
@@ -309,7 +325,7 @@ async function grantLegacyPremium(req, env) {
     return 'verildi';
   });
   const granted = results.filter(r => r === 'verildi').length;
-  return json({ scanned: uids.length, granted, skipped: uids.length - granted });
+  return json({ scanned: uids.length, granted, skipped: uids.length - granted, afterCutoff, cutoff: LEGACY_CUTOFF.toISOString() });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır

@@ -411,7 +411,7 @@
     pane.innerHTML = `
       <div class="card">
         <h3>${T('Mevcut üyelere ücretsiz Premium', 'Free Premium for existing members')}</h3>
-        <p class="sm">${T('31 Aralık 2026\'da kayıtlı olan herkese (kullanıcı adı seçmiş ya da ilerleme kaydetmiş her hesap) süresiz, ücretsiz Premium verir. Daha önce verilmiş ya da zaten aktif Premium\'u olan hesaplar atlanır. Birden fazla kez çalıştırmak güvenlidir.', 'Grants permanent, free Premium to everyone registered as of 31 Dec 2026 (any account with a chosen username or saved progress). Accounts that already have it, or already have active Premium, are skipped. Safe to run more than once.')}</p>
+        <p class="sm">${T('31 Aralık 2026 12:05\'ten (İstanbul) ÖNCE kullanıcı adı seçmiş ya da ilerleme kaydetmiş her hesaba süresiz, ücretsiz Premium verir — bu tarihten sonra açılan hesaplar hiç dahil olmaz. Daha önce verilmiş ya da zaten aktif Premium\'u olan hesaplar atlanır. Birden fazla kez çalıştırmak güvenlidir (yeni hiçbir şey eklemez).', 'Grants permanent, free Premium to every account that chose a username or saved progress BEFORE 31 Dec 2026 12:05 (Istanbul) — accounts opened after that are never included. Accounts that already have it, or already have active Premium, are skipped. Safe to run more than once (adds nothing new).')}</p>
         <div class="row"><button class="btn sm pri" id="pg-run">🎁 ${T('Şimdi ver', 'Grant now')}</button></div>
         <div id="pg-out" class="sm" style="margin-top:8px"></div>
       </div>`;
@@ -424,7 +424,7 @@
         const r = await fetch('/api/admin/grant-legacy-premium', { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || r.status);
-        out.innerHTML = `✅ ${T('Tamamlandı', 'Done')}: ${d.scanned} ${T('hesap tarandı', 'accounts scanned')}, <b>${d.granted}</b> ${T('yeni Premium verildi', 'newly granted Premium')}, ${d.skipped} ${T('atlandı (zaten vardı)', 'skipped (already had it)')}.`;
+        out.innerHTML = `✅ ${T('Tamamlandı', 'Done')}: ${d.scanned} ${T('hesap (kesim tarihinden önce) tarandı', 'accounts (before cutoff) scanned')}, <b>${d.granted}</b> ${T('yeni Premium verildi', 'newly granted Premium')}, ${d.skipped} ${T('atlandı (zaten vardı)', 'skipped (already had it)')}${d.afterCutoff ? `, ${d.afterCutoff} ${T('kesim tarihinden sonra açıldığı için hiç sayılmadı', "not counted at all, opened after the cutoff")}` : ''}.`;
       } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
       btn.disabled = false;
     };
