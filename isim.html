@@ -7,7 +7,7 @@
 <meta name="description" content="İsmini katakana ile yaz, samuray rütbeni öğren. Ücretsiz, eğlenceli — Ronin Gakuen.">
 <meta property="og:title" content="İsminin Japoncası — Ronin Gakuen">
 <meta property="og:description" content="Adını yaz, katakana karşılığını ve samuray rütbeni gör.">
-<meta property="og:image" content="https://roningakuen.app/store/og-1200x630.png">
+<meta property="og:image" content="https://roningakuen.app/store/og-isim-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://roningakuen.app/isim.html">
@@ -126,6 +126,37 @@
     if (color) ctx.fillStyle = color;
     ctx.fillText(text, 540, y);
   }
+  function drawAsanoha(ctx, W, H, color){
+    // özgün, hafif bir asanoha (kenevir yaprağı) deseni — markanın kağıt/samuray temasına uygun, başka bir markadan değil
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    const s = 60;
+    for (let y = -s; y < H + s; y += s) {
+      for (let x = -s; x < W + s; x += s) {
+        ctx.beginPath();
+        ctx.moveTo(x, y); ctx.lineTo(x + s/2, y + s/2); ctx.lineTo(x, y + s);
+        ctx.moveTo(x + s, y); ctx.lineTo(x + s/2, y + s/2); ctx.lineTo(x + s, y + s);
+        ctx.moveTo(x + s/2, y - s/2); ctx.lineTo(x + s/2, y + s/2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawHanko(ctx, cx, cy, size, color){
+    // özgün, basit bir mühür (hanko) çizimi — gerçek bir mühürün kopyası değil, markanın 学 rozetiyle tutarlı
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(cx, cy, size/2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = size*0.05;
+    ctx.beginPath(); ctx.arc(cx, cy, size/2 - size*0.08, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 ' + Math.round(size*0.5) + 'px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('学', cx, cy + size*0.03);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  }
   function draw(name, kana, exact){
     const h = hashName(name.toLocaleLowerCase('tr'));
     const tIdx = h % TITLES.length;
@@ -135,11 +166,18 @@
     const W = 1080, H = (fmt === 'story') ? 1920 : 1080;
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const pad = (H - 1080) / 2; // dikey biçimde içeriği ortalamak için ek boşluk
-    // arka plan: kağıt + kırmızı şerit
+    const pad = (fmt === 'story') ? 110 : 0; // dikey biçimde içeriği biraz aşağı kaydır, boş alanı azalt
+    // arka plan: kağıt + desen + kırmızı şerit
     const grad = ctx.createLinearGradient(0,0,0,H);
     grad.addColorStop(0,'#f7f6f3'); grad.addColorStop(1,'#efede8');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+    drawAsanoha(ctx, W, H, '#d23a2b');
+    // rütbenin kanjisi, kartın arkasında dev ve soluk bir filigran (dikey biçimde boş alanı dolduruyor)
+    ctx.save();
+    ctx.globalAlpha = 0.07; ctx.fillStyle = t.c[1]; ctx.textAlign = 'center';
+    ctx.font = '700 ' + (fmt === 'story' ? 820 : 620) + 'px "Noto Sans JP", sans-serif';
+    ctx.fillText(t.jp, W/2, H/2 + (fmt === 'story' ? 120 : 60));
+    ctx.restore();
     ctx.fillStyle = '#d23a2b';
     ctx.fillRect(0,0,W,120);
     ctx.fillRect(0,H-150,W,150);
@@ -149,27 +187,40 @@
     ctx.fillText('RONIN GAKUEN', W/2, 76);
     // isim + katakana (genişliğe göre otomatik küçültme)
     ctx.fillStyle = '#1b1c21';
-    fitText(ctx, name, 64, 900, 260 + pad);
+    fitText(ctx, name, 64, 900, 250 + pad);
     const kanaStr = kana || '？';
-    fitText(ctx, kanaStr, 140, 980, 430 + pad, '#d23a2b');
+    fitText(ctx, kanaStr, 140, 980, 420 + pad, t.c[1]);
     if (!exact) {
       ctx.font = '400 26px "Noto Sans JP", sans-serif';
       ctx.fillStyle = '#9a7a2a';
-      ctx.fillText(lang==='tr' ? '(yaklaşık okunuş)' : '(approximate reading)', W/2, 470 + pad);
+      ctx.fillText(lang==='tr' ? '(yaklaşık okunuş)' : '(approximate reading)', W/2, 478 + pad);
     }
-    // rütbe
+    // rütbe-renkli halka + maskot
     const label = lang==='tr' ? t.tr : t.en;
+    const mSize = (fmt === 'story') ? 520 : 420;
+    const ringR = (fmt === 'story') ? 285 : 230;
+    const ringY = 560 + pad + mSize/2;
+    ctx.save();
+    ctx.strokeStyle = t.c[0]; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(W/2, ringY, ringR, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
     ctx.font = '600 44px "Noto Sans JP", sans-serif';
     ctx.fillStyle = '#4a4d57';
     const rline = (lang==='tr' ? 'Rütben: ' : 'Your rank: ') + label + ' ' + ROMAN[rIdx] + '  (' + t.jp + ')';
-    ctx.fillText(rline, W/2, 530 + pad);
+    ctx.fillText(rline, W/2, 540 + pad);
+    drawHanko(ctx, W - 90, 540 + pad, 110, t.c[1]);
     // Kon mascot
     const svg = A.mascot ? A.mascot(t.mood, 420, {colors:{band:t.c[0], bandD:t.c[1]}}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ') : '';
     if (svg) {
       const img = new Image();
       const svg64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
       img.onload = function(){
-        ctx.drawImage(img, W/2-210, 560 + pad, 420, 420);
+        ctx.drawImage(img, W/2-mSize/2, 560 + pad, mSize, mSize);
+        if (fmt === 'story') {
+          ctx.fillStyle = t.c[1];
+          ctx.font = '600 38px "Noto Sans JP", sans-serif';
+          ctx.fillText(lang==='tr' ? 'Sen de adını yaz →' : 'Try your own name →', W/2, ringY + ringR + 90);
+        }
         ctx.fillStyle = '#fff';
         ctx.font = '400 30px "Noto Sans JP", sans-serif';
         ctx.fillText('roningakuen.app', W/2, H-55);

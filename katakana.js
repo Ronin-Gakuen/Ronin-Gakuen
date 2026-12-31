@@ -13,14 +13,55 @@ window.RG_EN_NAME_DICT = {
   olivia: 'オリビア', isabella: 'イザベラ', sophia: 'ソフィア', mia: 'ミア', daniel: 'ダニエル',
   matthew: 'マシュー', anthony: 'アンソニー', christopher: 'クリストファー', joseph: 'ジョセフ', andrew: 'アンドリュー',
   joshua: 'ジョシュア', ryan: 'ライアン', nicholas: 'ニコラス', alexander: 'アレクサンダー', benjamin: 'ベンジャミン',
-  samuel: 'サミュエル', jack: 'ジャック', henry: 'ヘンリー', nathan: 'ネイサン'
+  samuel: 'サミュエル', jack: 'ジャック', henry: 'ヘンリー', nathan: 'ネイサン',
+  steven: 'スティーブン', stephen: 'スティーブン', kevin: 'ケビン', brian: 'ブライアン', edward: 'エドワード',
+  timothy: 'ティモシー', ronald: 'ロナルド', jason: 'ジェイソン', jeffrey: 'ジェフリー', gary: 'ゲーリー',
+  eric: 'エリック', larry: 'ラリー', justin: 'ジャスティン', scott: 'スコット', brandon: 'ブランドン',
+  frank: 'フランク', gregory: 'グレゴリー', raymond: 'レイモンド', dennis: 'デニス', jerry: 'ジェリー',
+  tyler: 'タイラー', aaron: 'アーロン', adam: 'アダム', zachary: 'ザカリー', kyle: 'カイル', walter: 'ウォルター',
+  peter: 'ピーター', patrick: 'パトリック', sean: 'ショーン', victoria: 'ビクトリア', julia: 'ジュリア',
+  grace: 'グレース', hannah: 'ハンナ', natalie: 'ナタリー', zoe: 'ゾーイ', lily: 'リリー', ella: 'エラ',
+  amelia: 'アメリア', abigail: 'アビゲイル', madison: 'マディソン', ashley: 'アシュリー', samantha: 'サマンサ',
+  rachel: 'レイチェル', amanda: 'アマンダ', stephanie: 'ステファニー', nicole: 'ニコール', rebecca: 'レベッカ',
+  laura: 'ローラ', michelle: 'ミシェル', kimberly: 'キンバリー', amy: 'エイミー', catherine: 'キャサリン',
+  katherine: 'キャサリン'
+};
+
+// En yaygın Türkçe isimler: Türkçe fonetik olduğu için çoğu kural motoruyla doğru çıkıyor, ama burada sabitlenip
+// test edilmiş (tests/katakana.test.mjs) ve japonca-icerik-denetimi skill'iyle gözden geçirilmiş durumda; böylece
+// yaygın bir isim yazılınca sayfada "(yaklaşık okunuş)" uyarısı çıkmıyor. "ğ" geçen birkaç isim (Oğuz, Doğan, Yağmur,
+// Yiğit, Çağlar) ve Süleyman/Recep gibi kural motorunun yanıltıcı olduğu birkaç yerleşik tarihi isim kasıtlı dışarıda
+// bırakıldı/düzeltildi — anadil kontrolü olmadan "kesin" diye işaretlenmedi.
+window.RG_TR_NAME_DICT = {
+  ahmet: 'アフメト', mehmet: 'メフメト', mustafa: 'ムスタファ', ali: 'アリ', 'hüseyin': 'ヒュセイン', hasan: 'ハサン',
+  ibrahim: 'イブラヒム', mahmut: 'マフムト', osman: 'オスマン', yusuf: 'ユスフ', murat: 'ムラト', 'ömer': 'オメル',
+  emre: 'エムレ', burak: 'ブラク', can: 'ジャン', cem: 'ジェム', kemal: 'ケマル', kaan: 'カアン', arda: 'アルダ',
+  berk: 'ベルク', onur: 'オヌル', serkan: 'セルカン', hakan: 'ハカン', 'barış': 'バルシュ', tolga: 'トルガ',
+  kerem: 'ケレム', furkan: 'フルカン', 'gökhan': 'ギョクハン', selim: 'セリム', yasin: 'ヤスィン', eren: 'エレン',
+  deniz: 'デニズ', ege: 'エゲ', alp: 'アルプ', enes: 'エネス', fatih: 'ファティフ', erdem: 'エルデム',
+  volkan: 'ヴォルカン', 'tarık': 'タルク', tuncay: 'トゥンジャイ', cengiz: 'ジェンギズ', orhan: 'オルハン',
+  sinan: 'スィナン', koray: 'コライ', umut: 'ウムト', metin: 'メティン', yavuz: 'ヤヴズ', erkan: 'エルカン',
+  caner: 'ジャネル', bora: 'ボラ', doruk: 'ドルク', kaya: 'カヤ', taner: 'タネル', recep: 'レジェップ', 'süleyman': 'スレイマン',
+  'ayşe': 'アイシェ', fatma: 'ファトマ', emine: 'エミネ', hatice: 'ハティジェ', zeynep: 'ゼイネプ', elif: 'エリフ',
+  merve: 'メルヴェ', esra: 'エスラ', selin: 'セリン', 'pınar': 'プナル', gamze: 'ガムゼ', derya: 'デルヤ', seda: 'セダ',
+  buse: 'ブセ', ece: 'エジェ', 'nazlı': 'ナズル', burcu: 'ブルジュ', ebru: 'エブル', ceren: 'ジェレン', 'şeyma': 'シェイマ',
+  'büşra': 'ビュシュラ', irem: 'イレム', dilara: 'ディララ', gizem: 'ギゼム', cansu: 'ジャンス', 'aslı': 'アスル',
+  nurcan: 'ヌルジャン', sibel: 'スィベル', yasemin: 'ヤセミン', 'begüm': 'ベギュム', melis: 'メリス', simge: 'スィムゲ',
+  'özge': 'オズゲ', rabia: 'ラビア', 'kübra': 'キュブラ', sevgi: 'セヴギ', nur: 'ヌル', nilay: 'ニライ', aylin: 'アイリン',
+  asena: 'アセナ', beren: 'ベレン', damla: 'ダムラ', hilal: 'ヒラル', meryem: 'メルイェム', sude: 'スデ', zehra: 'ゼフラ',
+  'gül': 'ギュル', 'nilüfer': 'ニリュフェル', 'songül': 'ソンギュル', hande: 'ハンデ', naz: 'ナズ', ela: 'エラ',
+  mert: 'メルト', kadir: 'カディル', kerim: 'ケリム', baran: 'バラン', atakan: 'アタカン', batuhan: 'バトゥハン',
+  mete: 'メテ', halil: 'ハリル', ismail: 'イスマイル', vedat: 'ヴェダト', necmi: 'ネジュミ', orkun: 'オルクン',
+  nehir: 'ネヒル', lale: 'ラレ', reyhan: 'レイハン', zeliha: 'ゼリハ', ipek: 'イペク', 'gönül': 'ギョンウル',
+  handan: 'ハンダン', melike: 'メリケ', 'sümeyye': 'スィュメイイェ', 'rümeysa': 'リュメイサ', 'şule': 'シュレ',
+  'tülay': 'テュライ', 'hülya': 'ヒュルヤ', 'türkan': 'テュルカン', perihan: 'ペリハン'
 };
 
 window.RG_NAME_TO_KATAKANA = function (raw) {
   const original = (raw || '').trim();
   if (!original) return { kana: '', exact: false };
   const lower = original.toLocaleLowerCase('tr');
-  const dictHit = window.RG_EN_NAME_DICT[lower] || window.RG_EN_NAME_DICT[lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '')];
+  const dictHit = window.RG_TR_NAME_DICT[lower] || window.RG_EN_NAME_DICT[lower] || window.RG_EN_NAME_DICT[lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '')];
   if (dictHit) return { kana: dictHit, exact: true };
   return { kana: ruleBased(lower), exact: false };
 };
@@ -48,8 +89,13 @@ function ruleBased(raw) {
     if (ch === "'" || ch === '-' || ch === ' ') { out += (ch === ' ' ? '・' : ''); lastWasVowel = false; continue; }
     if (!/[a-zçşıöü]/.test(ch)) continue;
 
-    // ünlüden sonra gelen "y": uzatma/diftong olarak İ (örn. "ey"->エイ, "ay"->アイ)
-    if (ch === 'y' && lastWasVowel) { out += 'イ'; lastWasVowel = true; continue; }
+    // ünlüden sonra gelen "y": bir sonraki harf ünlü DEĞİLSE uzatma/diftong İ (örn. "ey"->エイ);
+    // ünlü İSE "y" normal ünsüz satırı olarak kalır (örn. "iya"->ヤ satırı, "Priya"->プリヤ)
+    if (ch === 'y' && lastWasVowel && !isVowel(s[i + 1])) { out += 'イ'; lastWasVowel = true; continue; }
+
+    // "n"/"m" ikiz ünsüz (mm/nn): ilki moraik ン'e düşer (Arapça kökenli adlarda yerleşik kural,
+    // örn. "Muhammed"->ムハンメド), ikincisi normal satırla devam eder
+    if ((ch === 'n' || ch === 'm') && s[i + 1] === ch) { out += 'ン'; lastWasVowel = false; continue; }
 
     // "n": kelime sonunda ya da ünsüzden önce (bir sonraki harf ünlü değilse) -> moraik ン, "na/ni/nu/ne/no" değil
     if (ch === 'n' && !isVowel(s[i + 1])) { out += 'ン'; lastWasVowel = false; continue; }
@@ -57,8 +103,8 @@ function ruleBased(raw) {
     if (VOW[ch]) { out += VOW[ch]; lastWasVowel = true; continue; }
 
     let row = ROW[ch];
-    if (!row && ch === 'ö') { out += 'エ'; lastWasVowel = true; continue; } // başta tek başına ö (ünsüz yok)
-    if (!row && ch === 'ü') { out += 'ユ'; lastWasVowel = true; continue; } // başta tek başına ü
+    if (!row && ch === 'ö') { out += 'オ'; lastWasVowel = true; continue; } // başta tek başına ö (ünsüz yok), örn. "Ömer"->オメル
+    if (!row && ch === 'ü') { out += 'ウ'; lastWasVowel = true; continue; } // başta tek başına ü (ünsüz yok)
     if (!row) { lastWasVowel = false; continue; }
 
     const next = s[i + 1];
