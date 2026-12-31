@@ -346,7 +346,7 @@ ${perksGrid}
     // açılınca bu kart otomatik görünür, başka bir değişiklik gerekmez. Önizleme bayrağı ikisini de atlar.
     if (window.RG_NATIVE || st.active || (!preview && (!PLAY_LISTED || !PURCHASES_OPEN))) return '';
     const art = APP.konArt ? APP.konArt('cheer', 72) : (APP.mascot ? APP.mascot('cheer', 64) : '');
-    return `<a id="pm-promo" class="card fill row" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
+    return `<a id="pm-promo" class="card fill row" href="${APP.playStoreUrl ? APP.playStoreUrl(PLAY_PACKAGE) : 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE}" target="_blank" rel="noopener" style="gap:14px;align-items:center;flex-wrap:nowrap;text-decoration:none;color:inherit;margin:0 0 16px">
 ${art}<span style="flex:1"><b>${T('Premium\'u Android uygulamamızdan satın al', 'Get Premium in our Android app')}</b><br>
 <span class="muted">${T('Aynı hesapla giriş yap, Google Play üzerinden abone ol; Premium\'un her yerde (web dahil) açık olur.', 'Sign in with the same account and subscribe through Google Play; Premium then works everywhere, including the web.')}</span></span>
 <span class="btn pri sm" style="pointer-events:none;white-space:nowrap">${T('Play\'de aç', 'Open in Play')}</span></a>`;
@@ -413,7 +413,7 @@ ${compareHtml()}
         ? `<p>${T('Google Play şu an kullanılamıyor. Play Store\'un güncel olduğundan ve Google hesabınla giriş yaptığından emin ol, sonra tekrar dene.', 'Google Play is not available right now. Make sure the Play Store is up to date and signed in, then try again.')}</p>`
         : PLAY_LISTED
         ? `<p>${T('Premium\'u Android uygulamamızdan alabilirsin. Aldıktan sonra aynı hesapla burada da reklamsız kullanırsın.', 'You can get Premium in our Android app. After that, it works here too with the same account.')}</p>
-<a class="btn pri" href="https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Google Play\'de aç', 'Open in Google Play')}</a>`
+<a class="btn pri" href="${APP.playStoreUrl ? APP.playStoreUrl(PLAY_PACKAGE) : 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE}" target="_blank" rel="noopener">${T('Google Play\'de aç', 'Open in Google Play')}</a>`
         : `<p>${T('Premium yakında Android uygulamamızla birlikte geliyor. Aldığında aynı hesapla burada da geçerli olacak.', 'Premium is coming soon with our Android app. Once you get it, it will work here too with the same account.')}</p>`;
       return;
     }

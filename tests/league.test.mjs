@@ -231,3 +231,24 @@ test('sıralama: kullanıcı yalnız kendi sırasına kadar olanları görür', 
   assert.deepEqual((await LG.board(st, 'b', { p: 'week' }, T0 + 2 * 60e3)).top.map(t => t.u), ['ayse', 'bora']);
   assert.deepEqual((await LG.board(st, 'c', { p: 'week' }, T0 + 2 * 60e3)).top.map(t => t.u), ['ayse', 'bora', 'cem']);
 });
+
+test('davet: ilk gerçek öğrenme olayıyla gelen geçerli kod davet edenin invN\'ini 1 artırır', async () => {
+  const st = setup();
+  const inviter = 'inviterUid1234567890';
+  const r = await LG.sync(st, 'a', { events: [{ id: 'les:N5:1.1' }], inv: inviter }, T0);
+  assert.equal(r.me.invN, 0); // davet eden bu, davet edilen değil
+  const invMe = await LG.me(st, inviter, T0 + 60e3);
+  assert.equal(invMe.me.invN, 1);
+  // ikinci eşitlemede tekrar gönderilse bile ikinci kez sayılmaz (lg.invBy zaten dolu)
+  await LG.sync(st, 'a', { events: [{ id: 'les:N5:1.2' }], inv: inviter }, T0 + 2 * 60e3);
+  assert.equal((await LG.me(st, inviter, T0 + 3 * 60e3)).me.invN, 1);
+});
+
+test('davet: kendine davet ve hiç olaysız istek yok sayılır', async () => {
+  const st = setup();
+  const selfId = 'selfInviteUid1234567';
+  await LG.sync(st, selfId, { events: [{ id: 'les:N5:1.1' }], inv: selfId }, T0); // kendine davet denemesi
+  assert.equal(st.docs.get('lg/' + selfId).data.invBy, '');
+  await LG.sync(st, 'b', { events: [], inv: 'someInviterUid123456' }, T0); // olaysız: davet işlenmez
+  assert.equal((await LG.me(st, 'someInviterUid123456', T0 + 60e3)).me, null);
+});

@@ -39,7 +39,9 @@ const FR = [
   ['gold', '#d4a017', 'Altın', 'Gold', ['lv', 10]],
   ['jade', '#2fa38a', 'Yeşim', 'Jade', ['st', 14]],
   // 16 Ara: Premium destekçi / kurucu öğrenci çerçevesi. Resmî çıkışa kadar herkese açık (APP.perk); açan kalıcı saklar.
-  ['kur', '#8c1d18', 'Kurucu öğrenci', 'Founding learner', ['pm']]
+  ['kur', '#8c1d18', 'Kurucu öğrenci', 'Founding learner', ['pm']],
+  // 31 Ara: arkadaş daveti. Davet bağlantısıyla katılan bir arkadaş ilk kez gerçekten çalışınca sunucu sayar (worker/league.js, lg.invN).
+  ['tori', '#c1440e', 'Torii', 'Torii', ['inv', 1]]
 ];
 // Rozetler: [id, emoji, TR, EN, açılma]
 const BD = [
@@ -73,6 +75,7 @@ const meets = u => {
   // 15 Ara: eski XP seviyesi koşulu Unvan'a bağlandı (5 → Piyade, 10 → Samuray, 15 → Ronin). Önceden açılanlar prof.unl'de kalır.
   if (u[0] === 'lv') return safe(() => A.unvan ? A.unvan().idx : 0) >= LV2TI(u[1]);
   if (u[0] === 'pm') return safe(() => (A.perk ? A.perk() : false) ? 1 : 0) === 1;
+  if (u[0] === 'inv') return safe(() => A.inviteCount ? A.inviteCount() : 0) >= u[1];
   return false;
 };
 const unl = () => (Array.isArray(prof().unl) ? prof().unl : []);
@@ -91,6 +94,7 @@ const hint = u => {
   if (u[0] === 'st') return T(`${u[1]} günlük seriyle açılır`, `Unlocks with a ${u[1]}-day streak`);
   if (u[0] === 'pm') return T('Premium ile açılır', 'Unlocks with Premium');
   if (u[0] === 'lv') { const t = (A.UNVAN || [])[LV2TI(u[1])]; return t ? T(`${t.tr} unvanıyla açılır`, `Unlocks with the ${t.en} title`) : ''; }
+  if (u[0] === 'inv') return T('Davet bağlantınla katılan bir arkadaş ilk kez çalışınca açılır', "Unlocks when a friend who joined with your invite link studies for the first time");
   return '';
 };
 const fr = id => (id ? FR.find(f => f[0] === id) : null);

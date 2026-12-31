@@ -56,6 +56,10 @@
   })();
   A.metricArrival = () => Object.assign({}, arrival, how);
   // Android: ilk kurulumda Play Install Referrer (uygulama hangi bağlantıdan kuruldu). Yalnız kaynak adı ve kampanya etiketi alınır.
+  // 31 Ara: Capacitor WebView'in kendi depolaması tarayıcıyla paylaşılmadığı için (TWA değil), siteden paylaşılan bir
+  // davet linkiyle Play'e giden biri uygulamayı kurup açtığında kod tarayıcıda kalırdı. Bunun yerine A.playStoreUrl()
+  // (js/rate.js) Play bağlantısına referrer=…&inv=KOD ekler; Play bunu Install Referrer olarak uygulamaya iletir,
+  // burada okunup aynı localStorage anahtarına (rg-inv) yazılır — js/league.js'in geri kalanı aynı kalır.
   function playRef() {
     const c = window.Capacitor, P = window.RG_NATIVE && c && c.Plugins && c.Plugins.RGStore;
     if (!P || !P.installRef || (c.isPluginAvailable && !c.isPluginAvailable('RGStore'))) return Promise.resolve();
@@ -65,6 +69,8 @@
       if (us === 'google_play' || us === 'play' || (!us && r && r.referrer)) arrival.s = 'play';
       else if (us && us !== '(not set)' && us !== '_not_set_') arrival.s = NAMES.includes(us) ? us : 'other';
       if (cp && !/^_*not_set_*$/.test(cp)) arrival.c = cp;
+      const inv = (qs.get('inv') || '').trim();
+      if (/^[A-Za-z0-9_-]{16,40}$/.test(inv)) { try { if (!localStorage.getItem('rg-inv')) localStorage.setItem('rg-inv', inv); } catch (e) { } }
     }).catch(() => { }), new Promise(ok => setTimeout(ok, 2500))]);
   }
 
