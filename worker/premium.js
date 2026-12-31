@@ -191,9 +191,13 @@ async function playAcknowledge(env, productId, token) {
   if (!r.ok && r.status !== 400) throw new Error('play ack ' + r.status);
 }
 async function writePremium(env, uid, ent, ref) {
-  // Aynı hesapta başka (daha uzun süreli) bir satın alma varsa, eski bir aboneliğin bitiş bildirimi onu kapatmasın
+  // Aynı hesapta başka (daha uzun süreli) GERÇEK bir abonelik varsa, eski bir aboneliğin bitiş bildirimi onu
+  // kapatmasın (ör. geç gelen bir RTDN iptal bildirimi, az önce yenilenmiş aboneliği kısaltmasın). Yalnız
+  // src:'play' bir kayda karşı korur — src:'grant' (ücretsiz verilmiş, ör. 2099'a kadar) hiçbir zaman GERÇEK bir
+  // satın almayı engellemez: aksi halde hediyeli bir üye gerçekten abone olsa parası alınır ama premium/{uid}
+  // hiç güncellenmez (bkz. PR açıklaması: "satın alma olası ihtimalleri" denetimi, 31 Ara).
   const cur = await fsGet(env, 'premium/' + uid);
-  if (cur && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
+  if (cur && cur.src === 'play' && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
   await fsSet(env, 'premium/' + uid, { until: ent.until, src: 'play', product: ent.product, ref, upd: new Date() });
 }
 

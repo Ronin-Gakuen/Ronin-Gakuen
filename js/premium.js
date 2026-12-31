@@ -216,7 +216,11 @@
     login: ['Önce giriş yapmalısın: Premium hesabına bağlanır.', 'Please sign in first: Premium is tied to your account.'],
     owned_by_other_account: ['Bu satın alma başka bir Ronin Gakuen hesabına bağlı. O hesapla giriş yap.', 'This purchase belongs to another Ronin Gakuen account. Sign in with that account.'],
     invalid_purchase: ['Satın alma doğrulanamadı. Biraz sonra "Satın alımları geri yükle"yi dene.', 'The purchase could not be verified. Try "Restore purchases" in a moment.'],
+    already_owned: ['Bu Google hesabında zaten etkin bir abonelik var; durumun yenileniyor.', 'This Google account already has an active subscription; refreshing your status.'],
   };
+  // Play Faturalandırma'nın "zaten sahipsin" hatası genelde ekran eski kaldığında (ör. başka cihazda yeni alınmış,
+  // Firestore henüz yetişmemiş) görülür — kullanıcıya hata göstermek yerine sessizce geri yükleyip durumu tazele.
+  const isAlreadyOwned = e => /already.?owned|item_already_owned/i.test(String((e && e.code) || '') + ' ' + String((e && e.message) || e));
   const errText = e => {
     if (e && (e.name === 'AbortError')) return '';
     const m = ERR[e && e.code];
@@ -411,7 +415,10 @@ ${compareHtml()}
     box.querySelectorAll('button[data-sku]').forEach(b => b.onclick = async () => {
       box.querySelectorAll('button').forEach(x => x.disabled = true); msg(T('Google Play açılıyor…', 'Opening Google Play…'));
       try { await buy(b.dataset.sku); msg(''); APP.route && APP.route(); if (APP.toast) APP.toast(T('Premium açıldı, teşekkürler! 🎉', 'Premium is on, thank you! 🎉')); }
-      catch (e) { msg(errText(e)); box.querySelectorAll('button').forEach(x => x.disabled = false); }
+      catch (e) {
+        if (isAlreadyOwned(e)) { msg(errText(Object.assign(new Error(), { code: 'already_owned' }))); await restore(); APP.route && APP.route(); return; }
+        msg(errText(e)); box.querySelectorAll('button').forEach(x => x.disabled = false);
+      }
     });
     document.getElementById('pm-restore').onclick = async e => {
       e.target.disabled = true; msg(T('Kontrol ediliyor…', 'Checking…'));
@@ -445,17 +452,23 @@ ${pic('star', 28)}<span><b>${st.active ? T('Premium açık', 'Premium is active'
     if ((h === 'premium' || h === 'hesap') && APP.route && !APP.sess) APP.route();
   });
 
+  // Satın alma onaylanmadan (sunucuya /api/play/verify hiç gitmeden) uygulama kapanır/çökerse ya da telefon
+  // değişir/yeniden kurulursa: Google Play Faturalandırma satın almayı kendi tarafında zaten tutar, bu yüzden
+  // günde bir kez sessizce "geri yükle" denenir — kullanıcının #premium'a gidip düğmeye basması gerekmez.
+  async function dailyAutoRestore() {
+    const key = 'rg-play-restore';
+    if (user() && localStorage.getItem(key) !== new Date().toISOString().slice(0, 10) && await playService()) {
+      localStorage.setItem(key, new Date().toISOString().slice(0, 10));
+      restore().catch(() => { });
+    }
+  }
   window.addEventListener('rg-user', () => {
-    // giriş/çıkıştan hemen sonra; Android uygulamasında günde bir kez satın alımları da kontrol et
-    setTimeout(async () => {
-      await refresh();
-      const key = 'rg-play-restore';
-      if (user() && localStorage.getItem(key) !== new Date().toISOString().slice(0, 10) && await playService()) {
-        localStorage.setItem(key, new Date().toISOString().slice(0, 10));
-        restore().catch(() => { });
-      }
-    }, 0);
+    // giriş/çıkıştan hemen sonra
+    setTimeout(async () => { await refresh(); dailyAutoRestore(); }, 0);
   });
+  // Android uygulaması ön plana her gelişinde de dene (yalnız günde ilk seferinde gerçekten çalışır, bkz. yukarı);
+  // böylece yarıda kalmış bir satın alma aynı gün içinde de, kullanıcı uygulamaya geri döner dönmez düzelebilir.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && window.RG_NATIVE) dailyAutoRestore(); });
   window.addEventListener('rg-auth-ready', () => { if (!user()) refresh(); });
   // Premium satın alma açılınca, "haber ver" diyen kişiye bir kez bildir
   setTimeout(() => {
