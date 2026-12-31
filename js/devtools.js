@@ -428,6 +428,54 @@
       } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
       btn.disabled = false;
     };
+
+    pane.insertAdjacentHTML('beforeend', `
+      <div class="card" style="margin-top:12px">
+        <h3>${T('Gerçek satın alma testi (yalnız bu hesap)', 'Real purchase test (this account only)')}</h3>
+        <p class="sm">${T('PURCHASES_OPEN kapalıyken bile, yalnız geliştirici hesabı buradan gerçek Google Play satın alma ekranını açabilir — başka hiç kimse etkilenmez. Uygulamayı Play\'de yayınlayan Google hesabıyla satın alma denersen Google bunu otomatik ücretsiz test satın alması sayar (ayrıca bir "lisans test hesabı" eklemen gerekmez). Android uygulamasında, o hesapla giriş yapmış olarak aç.', 'Even while PURCHASES_OPEN is off, only the developer account can open the real Google Play purchase screen from here — no one else is affected. Buying with the same Google account that published the app on Play is automatically treated by Google as a free test purchase (no separate "license tester" entry needed). Open this from inside the Android app, signed in as that account.')}</p>
+        <p class="sm">⚠️ ${T('Bu hesapta zaten "eski üyelere Premium" ile verilmiş, süresiz bir kayıt varsa, aşağıdaki satın alma onu MASKELER: sunucu, daha uzun süreli olan eski kaydı korur ve satın almanın gerçekten Premium\'u güncellediğini göremezsin. Testten önce aşağıdaki düğmeyle o kaydı kaldır.', 'If this account already has the permanent record from "free Premium for existing members", a purchase below will be MASKED by it: the server keeps the longer-lived old record, so you can\'t see that the purchase actually updates Premium. Remove that record with the button below before testing.')}</p>
+        <div class="row"><button class="btn sm ghost" id="pg-reset-grant">🔄 ${T('Test için: bu hesaptaki ücretsiz kaydı kaldır', 'For testing: remove the free record on this account')}</button></div>
+        <div id="pg-reset-out" class="sm" style="margin:4px 0 10px"></div>
+        <div class="row">
+          <button class="btn sm" data-buy="premium_monthly">${T('Aylık satın al (test)', 'Buy monthly (test)')}</button>
+          <button class="btn sm" data-buy="premium_yearly">${T('Yıllık satın al (test)', 'Buy yearly (test)')}</button>
+          <button class="btn sm ghost" id="pg-restore">${T('Satın alımları geri yükle', 'Restore purchases')}</button>
+        </div>
+        <div id="pg-buy-out" class="sm" style="margin-top:8px"></div>
+      </div>`);
+    $('#pg-reset-grant').onclick = async () => {
+      if (!confirm(T('Bu hesaptaki ücretsiz Premium kaydı kaldırılsın mı? (yalnız "eski üyelere verilen" türdeyse kaldırılır; gerçek bir satın alman varsa dokunulmaz)', 'Remove the free Premium record on this account? (only removed if it is the "given to existing members" kind; a real purchase is left untouched)'))) return;
+      const btn = $('#pg-reset-grant'), out = $('#pg-reset-out');
+      btn.disabled = true; out.textContent = T('Çalışıyor…', 'Working…');
+      try {
+        const u = A.account && A.account.user;
+        const r = await fetch('/api/admin/reset-my-grant', { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.status);
+        out.textContent = d.removed ? `✅ ${T('Kaldırıldı. Şimdi aşağıdan test satın alması yapabilirsin.', 'Removed. You can now run a test purchase below.')}` : (d.reason === 'not_a_grant' ? `ℹ️ ${T('Bu hesapta "verilmiş" türde bir kayıt yok (gerçek bir aboneliğin olabilir) — dokunulmadı.', 'No "granted" record on this account (you may have a real subscription) — left untouched.')}` : `ℹ️ ${T('Bu hesapta zaten Premium kaydı yok.', 'This account has no Premium record at all.')}`);
+        if (A.premium) A.premium.refresh();
+      } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
+      btn.disabled = false;
+    };
+    const buyOut = $('#pg-buy-out');
+    pane.querySelectorAll('button[data-buy]').forEach(b => b.onclick = async () => {
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = true);
+      buyOut.textContent = T('Google Play açılıyor…', 'Opening Google Play…');
+      try {
+        const on = await A.premium.buy(b.dataset.buy);
+        buyOut.textContent = on ? `✅ ${T('Satın alma doğrulandı, Premium açık.', 'Purchase verified, Premium is active.')}` : `⚠️ ${T('Doğrulandı ama Premium hâlâ kapalı görünüyor — kontrol et.', 'Verified but Premium still shows off — check it.')}`;
+      } catch (e) { buyOut.textContent = '⚠️ ' + ((e && e.code) || (e && e.message) || e); }
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = false);
+    });
+    $('#pg-restore').onclick = async () => {
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = true);
+      buyOut.textContent = T('Kontrol ediliyor…', 'Checking…');
+      try {
+        const on = await A.premium.restore();
+        buyOut.textContent = on ? `✅ ${T('Etkin bir satın alma bulundu ve doğrulandı.', 'An active purchase was found and verified.')}` : T('Bu Google hesabında etkin bir abonelik bulunamadı.', 'No active subscription found on this Google account.');
+      } catch (e) { buyOut.textContent = '⚠️ ' + ((e && e.code) || (e && e.message) || e); }
+      pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = false);
+    };
   }
 
   reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });

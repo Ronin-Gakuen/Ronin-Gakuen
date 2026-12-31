@@ -35,6 +35,7 @@ async function route(req, env, url) {
   if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
   if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
   if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
+  if (p === '/api/admin/reset-my-grant' && req.method === 'POST') return resetMyGrant(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -160,6 +161,10 @@ async function fsSet(env, path, data, onlyIfNew = false) {
   if (onlyIfNew && (r.status === 409 || r.status === 400 || r.status === 412)) return false;
   if (!r.ok) throw new Error('firestore set ' + r.status + ' ' + await r.text());
   return true;
+}
+async function fsDelete(env, path) {
+  const r = await gfetch(env, fsBase(env) + path, { method: 'DELETE' });
+  if (!r.ok && r.status !== 404) throw new Error('firestore delete ' + r.status + ' ' + await r.text());
 }
 
 /* ───────────── Google Play abonelikleri ───────────── */
@@ -326,6 +331,19 @@ async function grantLegacyPremium(req, env) {
   });
   const granted = results.filter(r => r === 'verildi').length;
   return json({ scanned: uids.length, granted, skipped: uids.length - granted, afterCutoff, cutoff: LEGACY_CUTOFF.toISOString() });
+}
+
+// Geliştirici hesabının KENDİ ücretsiz verilmiş (src:'grant') kaydını kaldırır — gerçek bir satın almayı test
+// etmek için kullanılır: aksi halde writePremium'un "daha uzun süreli kaydı koru" kuralı (2099 > gerçek abonelik
+// bitişi) test satın almasının premium/{uid}'yi güncellemesini engeller ve test hiçbir şey kanıtlamaz. Yalnız
+// kendi hesabı ve yalnız src:'grant' olan bir kayıt silinebilir — gerçek bir Play aboneliğine asla dokunmaz.
+async function resetMyGrant(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const cur = await fsGet(env, 'premium/' + uid);
+  if (!cur || cur.src !== 'grant') return json({ removed: false, reason: cur ? 'not_a_grant' : 'none' });
+  await fsDelete(env, 'premium/' + uid);
+  return json({ removed: true });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır
