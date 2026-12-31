@@ -499,6 +499,28 @@
       } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
       btn.disabled = false;
     };
+
+    pane.insertAdjacentHTML('beforeend', `
+      <div class="card" style="margin-top:12px">
+        <h3>${T('Bu hesapta Premium\'u aç/kapat', 'Toggle Premium on this account')}</h3>
+        <p class="sm">${T('Kendi ana hesabını geçici olarak Premium OLMAYAN bir kullanıcı gibi görmek için (reklamlar dahil her şeyi görmek). Tekrar basınca süresiz hediyeni aynen geri getirir. Gerçek bir Play aboneliğin varsa bu düğme hiçbir şey yapmaz, ona dokunmaz.', 'To temporarily see your own main account as a non-Premium user would (ads included). Pressing again restores your unlimited gift exactly as it was. If you have a real Play subscription, this button does nothing to it.')}</p>
+        <div class="row"><button class="btn sm ghost" id="pg-toggle-self">🔀 ${T('Aç/kapat', 'Toggle')}</button></div>
+        <div id="pg-toggle-out" class="sm" style="margin-top:8px"></div>
+      </div>`);
+    $('#pg-toggle-self').onclick = async () => {
+      if (!confirm(T('Bu hesapta Premium açılsın/kapatılsın mı?', 'Toggle Premium on this account?'))) return;
+      const btn = $('#pg-toggle-self'), out = $('#pg-toggle-out');
+      btn.disabled = true; out.textContent = T('Çalışıyor…', 'Working…');
+      try {
+        const u = A.account && A.account.user;
+        const r = await fetch('/api/admin/toggle-my-premium', { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error === 'real_subscription' ? T('Bu hesapta gerçek bir Play aboneliği var, dokunulmadı.', 'This account has a real Play subscription — left untouched.') : (d.error || r.status));
+        if (A.premium) await A.premium.refresh();
+        out.textContent = d.active ? `✅ ${T('Premium tekrar açıldı (süresiz hediyen geri geldi).', "Premium is on again (your unlimited gift is back).")}` : `✅ ${T('Premium bu hesapta kapatıldı — artık normal (ücretsiz) kullanıcı gibi görünür, reklam dahil.', "Premium is off on this account now — it looks like a free user's, ads included.")}`;
+      } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
+      btn.disabled = false;
+    };
   }
 
   reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });
