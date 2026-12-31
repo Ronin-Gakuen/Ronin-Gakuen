@@ -9,10 +9,11 @@
    Web'de AdSense otomatik reklamları da açıktır (RG_ADS.auto): yalnız sayfa içi biçimler, yalnız sakin sayfalarda.
    Android uygulamasında (js/native.js) AdSense hiç yüklenmez (Google, AdSense'in uygulama içinde gösterilmesine izin vermez);
    aynı kurallarla AdMob kullanılır: sakin sayfalarda alt kenarda tek bir banner, isteğe bağlı ödüllü reklam (seri koruma) ve
-   seyrek bir geçiş reklamı (her 3 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 6 dakika, günde en fazla 3,
-   uygulama açıldıktan ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir sayfaya geçerken).
-   Banner ilk açılıştan itibaren gösterilebilir (28 Ara'dan beri ilk ders/24 saat beklemesi yok); geçiş reklamı yine
-   de en erken 3. bitmiş dersten sonra gelir.
+   bir geçiş reklamı (31 Ara 2026'dan beri her 2 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 5 dakika,
+   günde en fazla 4, uygulama açıldıktan ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir
+   sayfaya geçerken).
+   Banner ilk açılıştan itibaren gösterilebilir (28 Ara 2026'dan beri ilk ders/24 saat beklemesi yok); geçiş reklamı yine
+   de en erken 2. bitmiş dersten sonra gelir.
    AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
@@ -256,6 +257,12 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         return;
       }
       if (!(await init())) return;
+      // init() birkaç yerel çağrı bekleyebilir (izin bilgisi/form/SDK başlatma); bu sürede kullanıcı derse girmiş
+      // olabilir — göstermeden hemen önce durumu yeniden denetle (22 Ara'da bildirilen "ders sırasında banner" şüphesi).
+      if (!(unit(RG_ADMOB.banner) && !premium() && allowedNow() && !overlay())) {
+        if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
+        return;
+      }
       const m = navH() + (navH() ? 8 : 0); // alt menüyle banner arasında boşluk: yanlışlıkla reklama dokunulmasın
       if (state === 'shown' && m === margin) return;
       if (state === 'hidden' && m === margin) { root.style.setProperty('--rg-banner-off', m + 'px'); state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
@@ -298,7 +305,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       };
     }
     /* Geçiş reklamı: doğal mola anında (bir ders/alıştırma bitip sonuç ekranından çıkılırken). Ders sırasında hiç gösterilmez. */
-    const IST = { every: 3, gapMs: 6 * 60e3, firstAfterMs: 3 * 60e3, perDay: 3, minDone: 3 };
+    const IST = { every: 2, gapMs: 5 * 60e3, firstAfterMs: 3 * 60e3, perDay: 4, minDone: 2 };
     const IST_DAY = 'rg-ad-ist-day';
     const today = () => new Date().toDateString();
     const istToday = () => { try { const d = JSON.parse(localStorage.getItem(IST_DAY) || '{}'); return d.d === today() ? d.n || 0 : 0; } catch (e) { return 0; } };
