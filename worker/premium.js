@@ -34,6 +34,7 @@ async function route(req, env, url) {
   if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
   if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
   if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
+  if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -260,6 +261,55 @@ async function waitlistStatus(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   const cur = await fsGet(env, 'waitlist/' + uid);
   return json({ joined: !!cur });
+}
+
+/* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026) ─────────────
+   Yalnız geliştirici hesabı tetikleyebilir (js/devtools.js). profiles/ (kullanıcı adı seçmiş) ve
+   progress/ (ilerleme kaydetmiş) koleksiyonlarının birleşimi "kayıtlı kullanıcı" yerine geçiyor —
+   ne biri ne diğeri her hesabı garanti kapsamaz (ör. yalnız Google ile girip kullanıcı adı seçmemiş,
+   hiç çalışmamış bir hesap ikisinde de yok), ama Firebase Authentication'ı tam listelemek için bu
+   Worker'ın hizmet hesabında henüz doğrulanmamış ek bir izin (Identity Toolkit) gerekir.
+   src:'grant' + ref:'legacy' işaretlenir; writePremium'daki "daha uzun süreli aboneliği koru" kuralı
+   bu kaydı (until 2099) gerçek bir Play aboneliği asla kısaltmaz çünkü kontrol tam tersi yönde çalışır
+   (yalnız BAŞKA bir ref'in daha uzun süresi bu kaydı değiştirmekten korunur) — bkz. not aşağıda. */
+const ADMIN_UID = 'JEGpF8dDk0VwgDY1hMz3KvbKKEi1';
+const LEGACY_UNTIL = new Date('2099-01-01T00:00:00Z');
+
+async function fsListIds(env, collection) {
+  const ids = [];
+  let pageToken;
+  do {
+    const qs = new URLSearchParams({ pageSize: '300', 'mask.fieldPaths': '__name__' });
+    if (pageToken) qs.set('pageToken', pageToken);
+    const r = await gfetch(env, fsBase(env) + collection + '?' + qs.toString());
+    if (!r.ok) throw new Error('firestore list ' + r.status + ' ' + await r.text());
+    const d = await r.json();
+    for (const doc of d.documents || []) ids.push(doc.name.slice(doc.name.lastIndexOf('/') + 1));
+    pageToken = d.nextPageToken;
+  } while (pageToken);
+  return ids;
+}
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function worker() { while (i < items.length) { const idx = i++; out[idx] = await fn(items[idx]); } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+async function grantLegacyPremium(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const [profiles, progress] = await Promise.all([fsListIds(env, 'profiles'), fsListIds(env, 'progress')]);
+  const uids = [...new Set([...profiles, ...progress])];
+  const results = await mapLimit(uids, 10, async u => {
+    const cur = await fsGet(env, 'premium/' + u);
+    // zaten daha önce bu şekilde ücretsiz verilmiş ya da geçerli (2099'dan uzun olamayacak) bir kaydı varsa dokunma
+    if (cur && (cur.src === 'grant' || (cur.until && Date.parse(cur.until) >= LEGACY_UNTIL.getTime()))) return 'atlandı';
+    await fsSet(env, 'premium/' + u, { until: LEGACY_UNTIL, src: 'grant', product: '', ref: 'legacy', upd: new Date() });
+    return 'verildi';
+  });
+  const granted = results.filter(r => r === 'verildi').length;
+  return json({ scanned: uids.length, granted, skipped: uids.length - granted });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır

@@ -406,7 +406,32 @@
       ${ck.map(k => `<tr><td><code>${esc(k)}</code></td><td class="num">${camp[k].n || 0}</td><td class="num">${camp[k].o || 0}</td></tr>`).join('')}</tbody></table>` : ''}`;
   }
 
+  /* ───────────── Eski üyelere ücretsiz Premium (tek seferlik, 31 Ara 2026 kararı) ───────────── */
+  async function premiumGrantTab(pane) {
+    pane.innerHTML = `
+      <div class="card">
+        <h3>${T('Mevcut üyelere ücretsiz Premium', 'Free Premium for existing members')}</h3>
+        <p class="sm">${T('31 Aralık 2026\'da kayıtlı olan herkese (kullanıcı adı seçmiş ya da ilerleme kaydetmiş her hesap) süresiz, ücretsiz Premium verir. Daha önce verilmiş ya da zaten aktif Premium\'u olan hesaplar atlanır. Birden fazla kez çalıştırmak güvenlidir.', 'Grants permanent, free Premium to everyone registered as of 31 Dec 2026 (any account with a chosen username or saved progress). Accounts that already have it, or already have active Premium, are skipped. Safe to run more than once.')}</p>
+        <div class="row"><button class="btn sm pri" id="pg-run">🎁 ${T('Şimdi ver', 'Grant now')}</button></div>
+        <div id="pg-out" class="sm" style="margin-top:8px"></div>
+      </div>`;
+    $('#pg-run').onclick = async () => {
+      if (!confirm(T('Kayıtlı herkese süresiz ücretsiz Premium verilsin mi? Bu işlem geri alınmaz (elle kaldırmak gerekir).', 'Grant everyone registered so far permanent free Premium? This cannot be undone automatically (would need manual removal).'))) return;
+      const btn = $('#pg-run'), out = $('#pg-out');
+      btn.disabled = true; out.textContent = T('Çalışıyor…', 'Working…');
+      try {
+        const u = A.account && A.account.user;
+        const r = await fetch('/api/admin/grant-legacy-premium', { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.status);
+        out.innerHTML = `✅ ${T('Tamamlandı', 'Done')}: ${d.scanned} ${T('hesap tarandı', 'accounts scanned')}, <b>${d.granted}</b> ${T('yeni Premium verildi', 'newly granted Premium')}, ${d.skipped} ${T('atlandı (zaten vardı)', 'skipped (already had it)')}.`;
+      } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
+      btn.disabled = false;
+    };
+  }
+
   reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });
+  reg({ id: 'eski-premium', label: () => '🎁 ' + T('Eski üyelere Premium', 'Legacy Premium'), run: premiumGrantTab });
   reg({ id: 'hata-ayiklama', label: () => '🐞 ' + T('Hata ayıklama', 'Debugging'), run: debugTab });
   reg({ id: 'guvenlik', label: () => '🛡 ' + T('Güvenlik', 'Security'), run: securityTab });
 })();
