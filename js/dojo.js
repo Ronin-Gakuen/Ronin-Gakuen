@@ -43,9 +43,11 @@ function kanjiChips(w) {
   const ks = [...new Set([...String(w || '')].filter(c => /[一-鿿]/.test(c)))].map(c => ITEM()['kj:' + c]).filter(Boolean);
   return ks.length ? `<div class="dj-kc">${ks.map(k => `<span><b class="jp" lang="ja">${esc(k.ch)}</b> ${esc(short(k.tr))}</span>`).join('')}</div>` : '';
 }
-const kanjiAfter = k => {
-  const ws = (k.ws || []).map(id => ITEM()[id]).filter(v => v && hasK(v.w)).slice(0, 3);
-  return `<div class="dj-learn"><div class="dj-w jp big" lang="ja">${esc(k.ch)}</div><div class="dj-m">${esc(k.tr)}</div>
+// hl: soru bir kelimenin okunuşunu sorduysa o kelime (hatachi/二十歳 gibi kanjinin kendi on/kun'uyla
+// örtüşmeyen okunuşlarda, aşağıdaki sabit 3 örnek listesine hl düşmeyebilirdi ve kelimenin anlamı hiç görünmezdi)
+const kanjiAfter = (k, hl) => {
+  const ws = (k.ws || []).map(id => ITEM()[id]).filter(v => v && hasK(v.w) && (!hl || v.id !== hl.id)).slice(0, hl ? 2 : 3);
+  return `<div class="dj-learn">${hl ? `<div class="dj-w jp" lang="ja">${fmt(ruby(hl))}</div><div class="dj-m">${esc(hl.tr)}</div>` : ''}<div class="dj-w jp big" lang="ja">${esc(k.ch)}</div><div class="dj-m">${esc(k.tr)}</div>
    <div class="dj-rd"><span><small>On</small> <span class="jp" lang="ja">${esc((k.on || []).join('・') || '—')}</span></span><span><small>Kun</small> <span class="jp" lang="ja">${esc((k.kun || []).join('・') || '—')}</span></span></div>
    ${ws.length ? `<ul class="dj-ws">${ws.map(v => `<li><span class="jp" lang="ja">${fmt(ruby(v))}</span> <span class="muted">${esc(short(v.tr))}</span> ${A.sayBtn ? A.sayBtn(clean(v.r)) : ''}</li>`).join('')}</ul>` : ''}
    <button class="btn sm" data-stroke="${esc(k.ch)}">${T('Çizgi sırası', 'Stroke order')}</button></div>`;
@@ -78,8 +80,8 @@ function kanjiQ(id, mode, ctx, isNew) {
   if (mode === 'jp') return Object.assign(base, { prompt: T('Bu anlamın kanjisi hangisi?', 'Which kanji has this meaning?'), glyph: `<span class="dj-g long">${esc(k.tr)}</span>`, opts: mOpts(k.ch, others(id, x => x.ch, 3, ctx), true), ans: k.ch });
   if ((mode === 'read' || mode === 'listen') && ws.length) {
     const v = pick(ws, 1)[0], r = clean(v.r);
-    if (mode === 'listen') { const wpool = (ctx || []).flatMap(c => ((ITEM()[c] || {}).ws || [])).map(i => ITEM()[i]).filter(o => o && o.id !== v.id && hasK(o.w)).map(o => clean(o.w)); const rest = [...new Set(wpool.filter(w => w !== clean(v.w)))]; const opts = shuffle(rest).slice(0, 3); if (opts.length < 3) opts.push(...others(v.id, x => clean(x.w), 3 - opts.length, [], o => hasK(o.w))); return Object.assign(base, { tag: T('Dinleme', 'Listening'), prompt: T(`Duyduğun kelimeyi seç (içinde ${k.ch} var)`, `Pick the word you hear (it contains ${k.ch})`), audio: r, say: r, opts: mOpts(clean(v.w), opts, true), ans: clean(v.w) }); }
-    return Object.assign(base, { tag: T('Okunuş', 'Reading'), prompt: T('Bu kelime nasıl okunur?', 'How is this word read?'), glyph: `<span class="dj-g jp" lang="ja">${esc(clean(v.w))}</span>`, say: r, opts: mOpts(r, others(v.id, x => clean(x.r), 3, [], o => /^[ぁ-ゟー]+$/.test(clean(o.r)) && Math.abs(clean(o.r).length - r.length) <= 2), true), ans: r });
+    if (mode === 'listen') { const wpool = (ctx || []).flatMap(c => ((ITEM()[c] || {}).ws || [])).map(i => ITEM()[i]).filter(o => o && o.id !== v.id && hasK(o.w)).map(o => clean(o.w)); const rest = [...new Set(wpool.filter(w => w !== clean(v.w)))]; const opts = shuffle(rest).slice(0, 3); if (opts.length < 3) opts.push(...others(v.id, x => clean(x.w), 3 - opts.length, [], o => hasK(o.w))); return Object.assign(base, { tag: T('Dinleme', 'Listening'), prompt: T(`Duyduğun kelimeyi seç (içinde ${k.ch} var)`, `Pick the word you hear (it contains ${k.ch})`), audio: r, say: r, opts: mOpts(clean(v.w), opts, true), ans: clean(v.w), after: kanjiAfter(k, v) }); }
+    return Object.assign(base, { tag: T('Okunuş', 'Reading'), prompt: T('Bu kelime nasıl okunur?', 'How is this word read?'), glyph: `<span class="dj-g jp" lang="ja">${esc(clean(v.w))}</span>`, say: r, opts: mOpts(r, others(v.id, x => clean(x.r), 3, [], o => /^[ぁ-ゟー]+$/.test(clean(o.r)) && Math.abs(clean(o.r).length - r.length) <= 2), true), ans: r, after: kanjiAfter(k, v) });
   }
   const hint = isNew ? `On: <span class="jp" lang="ja">${esc((k.on || []).join('・') || '—')}</span> · Kun: <span class="jp" lang="ja">${esc((k.kun || []).join('・') || '—')}</span>${ws[0] ? `<br>${T('Örnek', 'Example')}: <span class="jp" lang="ja">${fmt(ruby(ws[0]))}</span> = ${esc(short(ws[0].tr))}` : ''}` : '';
   return Object.assign(base, { tag: isNew ? T('Yeni kanji', 'New kanji') : '', prompt: T('Bu kanji ne demek?', 'What does this kanji mean?'), glyph: `<span class="dj-g jp big" lang="ja">${esc(k.ch)}</span>`, hint, opts: mOpts(k.tr, others(id, x => x.tr, 3, ctx)), ans: k.tr });
