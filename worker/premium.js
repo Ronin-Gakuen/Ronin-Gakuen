@@ -223,6 +223,12 @@ async function writePremium(env, uid, ent, ref) {
   // kapatmasın (ör. geç gelen bir RTDN iptal bildirimi, az önce yenilenmiş aboneliği kısaltmasın).
   const cur = await fsGet(env, 'premium/' + uid);
   if (cur && cur.src === 'play' && cur.ref !== ref && Date.parse(cur.until) > ent.until.getTime()) return;
+  // premiumGrant tanıtılmadan ÖNCE verilmiş eski tip bir kalıcı hak (premium/{uid}.src==='grant') varsa, gerçek
+  // satın alma onu silip üzerine yazmadan önce premiumGrant/{uid}'ye taşınır — aksi halde "Şimdi ver" hiç tekrar
+  // basılmasa bile, önce hediye alıp sonra gerçekten abone olan biri kalıcı hakkını hiç geri alamazdı.
+  if (cur && cur.src === 'grant' && !(await effectiveGrant(env, uid))) {
+    await fsSet(env, 'premiumGrant/' + uid, { until: new Date(cur.until), upd: new Date() });
+  }
   const grantUntil = await effectiveGrant(env, uid);
   if (grantUntil && grantUntil.getTime() > ent.until.getTime()) {
     // Gerçek abonelik bitmiş/iptal olmuş ya da kalıcı haktan daha kısa: kalıcı hak kazanır, Premium kapanmaz.
@@ -416,3 +422,5 @@ async function resetMyGrant(req, env) {
 export { fsSet };
 // Sıralama (worker/league.js) aynı kimlik doğrulama ve hizmet hesabı yardımcılarını kullanır.
 export { HttpError, verifyFirebaseUser, gfetch };
+// tests/premium-grant.test.mjs: kalıcı hak/gerçek abonelik mantığını sahte Firestore+Play API ile sınar.
+export { fsGet, writePremium };
