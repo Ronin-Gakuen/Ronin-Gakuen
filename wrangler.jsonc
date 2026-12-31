@@ -28,8 +28,10 @@
     // Sıralama (/api/lg/*): kullanıcı başına dakikada en fazla 30 istek
     { "name": "RL_LG", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } }
   ],
-  // Haftalık sıralama kayıtlarının saklama süresi: pazartesi 03:00 UTC'de 8 haftadan eskiler silinir (worker/league.js prune)
-  "triggers": { "crons": ["0 3 * * 1"] },
+  // 0 3 * * 1: pazartesi 03:00 UTC, 8 haftadan eski haftalık sıralama kayıtları silinir (worker/league.js prune)
+  // 0 4 * * *: her gün 04:00 UTC, gerçek zamanlı bildirim (RTDN) kurulu olmadığında her gerçek Play aboneliğini
+  //   doğrudan Play'e sorup premium/{uid}'yi tazeler (worker/premium.js resyncPlaySubscriptions)
+  "triggers": { "crons": ["0 3 * * 1", "0 4 * * *"] },
   // PR/dal önizlemeleri (wrangler preview) değişkenleri ve bağlamaları üst düzeyden devralmaz, burada tekrar yazılır.
   // Önizlemede gizli anahtar olmadığından /api/auth-email 503 döner, uygulama Firebase'in kendi e-postasına düşer.
   "previews": {
