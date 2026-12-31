@@ -34,8 +34,10 @@ async function route(req, env, url) {
   if (p === '/api/play/rtdn' && req.method === 'POST') return playRtdn(req, env, url);
   if (p === '/api/premium/waitlist' && req.method === 'POST') return waitlistJoin(req, env);
   if (p === '/api/premium/waitlist' && req.method === 'GET') return waitlistStatus(req, env);
+  if (p === '/api/premium/waitlist' && req.method === 'DELETE') return waitlistLeave(req, env);
   if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
   if (p === '/api/admin/reset-my-grant' && req.method === 'POST') return resetMyGrant(req, env);
+  if (p === '/api/admin/verify-fails' && req.method === 'GET') return listVerifyFails(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -269,6 +271,15 @@ async function mapLimit(items, limit, fn) {
 }
 
 // Uygulama içinden satın alma sonrası (ve "satın alımları geri yükle"de) çağrılır
+// Google'ın ücret aldığı ama bizim onaylayamadığımız bir satın almayı görünür kılar (geliştirici paneli →
+// "Başarısız doğrulamalar"). Tam token'ı DEĞİL, geri döndürülemez kısa bir özetini (ilk 12 hane) saklar —
+// hesap + ürün + ne zaman + neden yeter, kullanıcıyı teşhis etmeye yetecek kadar.
+async function logVerifyFail(env, uid, product, reason, token) {
+  try {
+    const tokHash = token ? (await sha256Hex(token)).slice(0, 12) : '';
+    await fsSet(env, 'verifyFails/' + uid + '_' + Date.now(), { uid, product: product || '', reason, tokHash, t: new Date() });
+  } catch (e) { console.error('verify-fail log error', e && e.stack || e); } // günlüğe yazamamak satın almayı etkilemesin
+}
 async function playVerify(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   let body;
@@ -276,10 +287,16 @@ async function playVerify(req, env) {
   const token = body && body.purchaseToken;
   if (typeof token !== 'string' || token.length < 10 || token.length > 4096) throw new HttpError(400, 'bad_request');
 
-  const sub = await playSubscription(env, token);
-  if (!sub) throw new HttpError(400, 'invalid_purchase');
+  let sub;
+  try {
+    sub = await playSubscription(env, token);
+  } catch (e) {
+    await logVerifyFail(env, uid, '', 'play_api_error: ' + (e && e.message || e), token);
+    throw e;
+  }
+  if (!sub) { await logVerifyFail(env, uid, '', 'invalid_purchase', token); throw new HttpError(400, 'invalid_purchase'); }
   const ent = playEntitlement(env, sub);
-  if (!ent.product) throw new HttpError(400, 'invalid_purchase');
+  if (!ent.product) { await logVerifyFail(env, uid, '', 'unrecognized_product', token); throw new HttpError(400, 'invalid_purchase'); }
 
   // Bir satın alma yalnız bir hesaba bağlanır: başka hesap aynı kodla Premium alamaz.
   // Abonelik yükseltilir/yeniden alınırsa yeni kod eskisine (linkedPurchaseToken) bağlıdır; o hesaba devam eder.
@@ -287,7 +304,7 @@ async function playVerify(req, env) {
   let owner = (await fsGet(env, key));
   if (!owner && sub.linkedPurchaseToken) {
     const old = await fsGet(env, 'playTokens/' + await sha256Hex(sub.linkedPurchaseToken));
-    if (old && old.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
+    if (old && old.uid !== uid) { await logVerifyFail(env, uid, ent.product, 'owned_by_other_account', token); throw new HttpError(409, 'owned_by_other_account'); }
   }
   if (!owner) {
     // token da saklanır: gerçek zamanlı bildirim (RTDN) kurulu olmadığında günlük yeniden-doğrulama (resyncPlaySubscriptions)
@@ -295,11 +312,16 @@ async function playVerify(req, env) {
     const created = await fsSet(env, key, { uid, product: ent.product, token, t: new Date() }, true);
     owner = created ? { uid } : await fsGet(env, key);
   }
-  if (!owner || owner.uid !== uid) throw new HttpError(409, 'owned_by_other_account');
+  if (!owner || owner.uid !== uid) { await logVerifyFail(env, uid, ent.product, 'owned_by_other_account', token); throw new HttpError(409, 'owned_by_other_account'); }
 
   // 3 gün içinde onaylanmayan satın almayı Google iade eder
-  if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await playAcknowledge(env, ent.product, token);
-  await writePremium(env, uid, ent, key.split('/')[1]);
+  try {
+    if (sub.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') await playAcknowledge(env, ent.product, token);
+    await writePremium(env, uid, ent, key.split('/')[1]);
+  } catch (e) {
+    await logVerifyFail(env, uid, ent.product, 'write_error: ' + (e && e.message || e), token);
+    throw e;
+  }
   return json({ premium: ent.active, until: ent.until.toISOString() });
 }
 
@@ -339,6 +361,13 @@ async function waitlistStatus(req, env) {
   const uid = await verifyFirebaseUser(req, env);
   const cur = await fsGet(env, 'waitlist/' + uid);
   return json({ joined: !!cur });
+}
+// Satış açılınca js/premium.js tek seferlik "artık açık" bildirimini gösterdikten sonra bu uç noktayla
+// kendi kaydını siliyor, böylece hangi cihazdan girerse girsin ikinci kez bildirilmiyor.
+async function waitlistLeave(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  await fsDelete(env, 'waitlist/' + uid);
+  return json({ left: true });
 }
 
 /* ───────────── Mevcut üyelere ömür boyu ücretsiz Premium (emir, 31 Ara 2026, "şu ana kadar kayıtlı olanlar") ─────────────
@@ -416,6 +445,14 @@ async function resetMyGrant(req, env) {
   const cur = await fsGet(env, 'premium/' + uid);
   if (cur && cur.src === 'grant') await fsDelete(env, 'premium/' + uid);
   return json({ removed: true });
+}
+// Son 50 başarısız doğrulamayı en yeniden eskiye döndürür (geliştirici paneli).
+async function listVerifyFails(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const all = await fsListAll(env, 'verifyFails');
+  all.sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+  return json({ fails: all.slice(0, 50) });
 }
 
 // worker/feedback.js (misafir geri bildirimi) aynı Firestore yazma yardımcısını kullanır

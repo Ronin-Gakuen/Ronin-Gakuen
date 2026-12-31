@@ -476,6 +476,29 @@
       } catch (e) { buyOut.textContent = '⚠️ ' + ((e && e.code) || (e && e.message) || e); }
       pane.querySelectorAll('button[data-buy], #pg-restore').forEach(x => x.disabled = false);
     };
+
+    pane.insertAdjacentHTML('beforeend', `
+      <div class="card" style="margin-top:12px">
+        <h3>${T('Başarısız satın alma doğrulamaları', 'Failed purchase verifications')}</h3>
+        <p class="sm">${T('Google ücret aldığı hâlde sunucumuzun Premium\'u açamadığı durumlar (hesap, ürün, zaman, neden). Tam satın alma kodu saklanmaz, yalnız geri döndürülemez kısa bir özeti.', 'Cases where Google charged but our server could not turn Premium on (account, product, time, reason). The full purchase code is never stored, only a short irreversible hash of it.')}</p>
+        <div class="row"><button class="btn sm ghost" id="vf-load">${T('Listeyi getir', 'Load list')}</button></div>
+        <div id="vf-out" class="sm" style="margin-top:8px"></div>
+      </div>`);
+    $('#vf-load').onclick = async () => {
+      const btn = $('#vf-load'), out = $('#vf-out');
+      btn.disabled = true; out.textContent = T('Yükleniyor…', 'Loading…');
+      try {
+        const u = A.account && A.account.user;
+        const r = await fetch('/api/admin/verify-fails', { headers: { Authorization: 'Bearer ' + await u.getIdToken() } });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || r.status);
+        const fails = d.fails || [];
+        out.innerHTML = fails.length ? `<table class="tbl"><tr><th>${T('Hesap', 'Account')}</th><th>${T('Ürün', 'Product')}</th><th>${T('Zaman', 'Time')}</th><th>${T('Neden', 'Reason')}</th></tr>` +
+          fails.map(f => `<tr><td>${esc(f.uid || '')}</td><td>${esc(f.product || '—')}</td><td>${esc(new Date(f.t).toLocaleString())}</td><td>${esc(f.reason || '')}</td></tr>`).join('') + `</table>` :
+          `✅ ${T('Hiç başarısız doğrulama kaydı yok.', 'No failed verifications on record.')}`;
+      } catch (e) { out.textContent = '⚠️ ' + (e.message || e); }
+      btn.disabled = false;
+    };
   }
 
   reg({ id: 'kullanim', label: () => '📈 ' + T('Analiz', 'Analytics'), run: usageTab });

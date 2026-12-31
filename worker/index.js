@@ -14,7 +14,7 @@
    /api/lg/*  → worker/league.js (JLPT liglerine göre sıralama, sıralama puanı ve ryo; sunucu doğrular)
    POST /api/play/verify, /api/play/rtdn  → worker/premium.js (Premium aboneliği; ayrıntılar orada)
    GET/POST /api/premium/waitlist         → worker/premium.js (satın alma kapalıyken "çıkınca haberdar et" kaydı)
-   POST /api/admin/*                      → worker/premium.js (geliştirici paneli: eski üyelere ücretsiz Premium, test satın alma sıfırlama)
+   POST/GET /api/admin/*                  → worker/premium.js (geliştirici paneli: eski üyelere ücretsiz Premium, test satın alma sıfırlama, başarısız doğrulama listesi)
    POST /api/feedback  → worker/feedback.js (giriş yapmamış kullanıcının geri bildirimi)
    POST/GET /api/m     → worker/metrics.js (kimliksiz günlük kullanım sayaçları; kişisel veri yok)
    Gizli değerler yoksa 503 döner; uygulama o zaman Firebase'in kendi e-postasına geri düşer. */
