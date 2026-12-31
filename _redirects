@@ -1,0 +1,7 @@
+# PR #117 ile 〜ために/〜ように (n4g21) ve 〜まま (n4g32) dersleri N4'ten
+# N3'e taşındı (n3g33, n3g34). Eski URL'ler Google'da indeksli kalmıştı,
+# artık 404 veriyor — kalıcı yönlendirme ile düzeltildi.
+/jlpt/n4/dilbilgisi/n4g21/ /jlpt/n3/dilbilgisi/n3g33/ 301
+/jlpt/n4/dilbilgisi/n4g32/ /jlpt/n3/dilbilgisi/n3g34/ 301
+/en/jlpt/n4/grammar/n4g21/ /en/jlpt/n3/grammar/n3g33/ 301
+/en/jlpt/n4/grammar/n4g32/ /en/jlpt/n3/grammar/n3g34/ 301
