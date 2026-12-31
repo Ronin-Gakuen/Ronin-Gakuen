@@ -71,11 +71,13 @@ test('gerçek Play aboneliği (src play): bitiş tarihi + "Aboneliği yönet" va
   assert.doesNotMatch(html, /Süresiz/);
 });
 
-test('webAppPromoHtml: PURCHASES_OPEN kapalıyken hiçbir durumda görünmez', async () => {
-  for (const ent of [null, { until: new Date(Date.now() + 1e12).toISOString(), src: 'grant' }, { until: new Date(Date.now() + 1e9).toISOString(), src: 'play' }]) {
+test('webAppPromoHtml: satış açıkken yalnız Premium\'u olmayan web ziyaretçisine görünür', async () => {
+  const guest = load(null);
+  await guest.APP.premium.refresh();
+  assert.match(guest.APP.V.premium.html(), /Android uygulamamızdan satın al/);
+  for (const ent of [{ until: new Date(Date.now() + 1e12).toISOString(), src: 'grant' }, { until: new Date(Date.now() + 1e9).toISOString(), src: 'play' }]) {
     const w = load(ent);
     await w.APP.premium.refresh();
-    const html = w.APP.V.premium.html();
-    assert.doesNotMatch(html, /Android uygulamamızdan satın al/, `src=${ent && ent.src}`);
+    assert.doesNotMatch(w.APP.V.premium.html(), /Android uygulamamızdan satın al/, `src=${ent.src}`);
   }
 });

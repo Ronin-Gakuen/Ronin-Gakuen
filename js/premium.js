@@ -193,14 +193,14 @@
   // Satış sayfası altyapısı (5. aşama, 21 Ara): satın alma açılana kadar #premium tam satış sayfası yerine tek bir
   // "çıkınca haberdar et" kaydı gösterir. TEK ANAHTAR: resmî çıkışta bunu true yap, PURCHASES_OPEN'ı da aç — sayfa
   // o anda aşağıdaki tam Premium içeriğine (karşılaştırma, planlar, satın alma) döner, başka değişiklik gerekmez.
-  const SALES_PAGE_OPEN = false;
+  const SALES_PAGE_OPEN = true;
   // Yeni Premium satın alma geçici olarak kapalı (abonelikler Play'de henüz hazır değil). Mevcut Premium hakları etkilenmez:
   // Premium durumu Firestore'dan okunmaya, reklamlar Premium'da gizlenmeye ve "Satın alımları geri yükle" çalışmaya devam eder.
-  const PURCHASES_OPEN = false;
+  const PURCHASES_OPEN = true;
   // 16 Ara (emir'in kararı): resmî çıkışa kadar Premium'un öğrenme özellikleri (deneme sınavı raporu, zayıf nokta testi,
   // kendi desten + Anki'ye aktarma, kurucu çerçeve/rozet) HERKESE açık. Reklamsızlık ve otomatik seri koruma yalnız gerçek
   // Premium'da kalır. Çıkışta false yapılınca bu özellikler APP.perk() üzerinden yalnız Premium'a kalır.
-  const PREVIEW_ALL = true;
+  const PREVIEW_ALL = false;
   // Satın alma kapalıyken başka sayfalar (seri penceresi, reklam şeridi) Premium'a yönlendirmesin diye
   APP.buyOpen = () => PURCHASES_OPEN;
   APP.perk = () => PREVIEW_ALL || st.active;
