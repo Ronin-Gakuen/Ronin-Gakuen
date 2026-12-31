@@ -246,7 +246,7 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       ['rgbar', 'nav'].forEach(id => { const n = document.getElementById(id); if (!n) return; const cs = getComputedStyle(n); if (cs.position === 'fixed' && cs.display !== 'none') h = Math.max(h, Math.round(n.getBoundingClientRect().height)); });
       return h;
     }
-    const overlay = () => !!document.querySelector('#modal:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
+    const overlay = () => !!document.querySelector('#modal:not([hidden]), #rgmore:not([hidden]), #rg-streak, #rg-ad-consent, #tour, body > .celebrate');
     let chain = Promise.resolve();
     const place = () => { chain = chain.then(placeNow).catch(adWarn('banner')); };
     async function placeNow() {
@@ -347,7 +347,8 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
       const view = document.getElementById('view');
       if (view) new MutationObserver(place).observe(view, { childList: true });
       new MutationObserver(place).observe(document.body, { childList: true, subtree: false });
-      const modal = () => { const m = document.getElementById('modal'); if (m && !m.__rgAd) { m.__rgAd = 1; new MutationObserver(place).observe(m, { attributes: true, attributeFilter: ['hidden'] }); } };
+      const watchHidden = id => { const m = document.getElementById(id); if (m && !m.__rgAd) { m.__rgAd = 1; new MutationObserver(place).observe(m, { attributes: true, attributeFilter: ['hidden'] }); } };
+      const modal = () => { watchHidden('modal'); watchHidden('rgmore'); };
       modal(); new MutationObserver(modal).observe(document.body, { childList: true });
       window.addEventListener('hashchange', place);
       window.addEventListener('resize', place);
