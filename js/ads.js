@@ -12,8 +12,8 @@
    bir geçiş reklamı (31 Ara 2026'dan beri her 2 bitmiş dersten/alıştırmadan sonra en fazla bir kez, aralarında en az 5 dakika,
    günde en fazla 4, uygulama açıldıktan ilk 3 dakikada hiç; ders sırasında asla, yalnız sonuç ekranından çıkıp sakin bir
    sayfaya geçerken).
-   İlk deneyim reklamsız (16 Ara): yeni bir kullanıcı ilk dersini/alıştırmasını bitirene kadar ya da ilk açılıştan 24 saat geçene
-   kadar hiç reklam görmez; geçiş reklamı en erken 3. bitmiş dersten sonra gelir.
+   Banner ilk açılıştan itibaren gösterilebilir (28 Ara 2026'dan beri ilk ders/24 saat beklemesi yok); geçiş reklamı yine
+   de en erken 2. bitmiş dersten sonra gelir.
    AdMob'un onay penceresi (UMP: AB/İngiltere) Google'ın kendi formudur; Türkiye için aşağıdaki kendi onay kutumuz geçerlidir. */
 (() => {
   const RG_ADS = {
@@ -50,7 +50,8 @@
   const ALLOW = new Set(['bugun', 'yol', 'program', 'dersler', 'okuma', 'dinleme', 'sinavlar', 'ilerleme', 'kana', 'kanji', 'kelime']);
   const CONSENT_KEY = 'rg-ad-consent'; // 'yes' | 'no'
   const T = (tr, en) => (APP.T ? APP.T(tr, en) : tr);
-  // İlk deneyim reklamsız: ilk açılış zamanı ve bitirilen ders/alıştırma sayısı (yalnız bu cihazda, sunucuya gitmez)
+  // İlk açılış zamanı (js/rate.js ve js/metrics.js de okur, "yeni kullanıcı" sinyali) ve bitirilen ders/alıştırma
+  // sayısı (yalnız bu cihazda, sunucuya gitmez) — geçiş reklamı eşiği (IST.minDone) için
   const FIRST_KEY = 'rg-ad-first', DONE_KEY = 'rg-ad-done';
   // Reklam SDK hataları kullanıcıya gösterilmez ama yutulmaz: konsola uyarı olarak yazılır (js/debuglog.js bunları
   // geliştirici panelindeki "Hata ayıklama" kaydına da alır; Android'de ekran şeridiyle görülebilir).
@@ -58,7 +59,6 @@
   const lsNum = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
   if (!lsNum(FIRST_KEY)) { try { localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) { } }
   const doneCount = () => lsNum(DONE_KEY);
-  const warm = () => doneCount() >= 1 || Date.now() - (lsNum(FIRST_KEY) || Date.now()) >= 24 * 3600e3;
   // Ders/alıştırma/sınav oturumu (APP.sess) bitince sayacı artır; geçiş reklamı da bu olayı dinler
   let sessWas = false;
   setInterval(() => {
@@ -137,7 +137,6 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
     if (document.body.classList.contains('djon')) return false; // Yolculuk dojo adımı (js/dojo.js, kendi oturum bayrağı yok)
     if (page() === 'premium') return false;
     if (document.body.classList.contains('authscreen')) return false;
-    if (!warm()) return false; // ilk ders bitene ya da 24 saat geçene kadar reklam yok
     return ALLOW.has(page());
   }
 
@@ -162,7 +161,6 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
   function askConsent() {
     if (document.documentElement.classList.contains('premium') || (!NATIVE && !webInventory)) return;
     if (!inTurkey || localStorage.getItem(CONSENT_KEY) || document.getElementById('rg-ad-consent')) return;
-    if (!warm()) { if (!askConsent.w) { askConsent.w = 1; window.addEventListener('rg-sess-done', () => setTimeout(askConsent, 1500)); } return; } // ilk deneyim sırasında sorma
     // Karşılama turu, bir pencere ya da güncelleme ekranı açıkken üstüne binmesin: kapanınca sorulur
     if (document.querySelector('#tour, #modal:not([hidden]), [aria-modal="true"], body > .celebrate')) { clearTimeout(askConsent.t); askConsent.t = setTimeout(askConsent, 3000); return; }
     const d = document.createElement('div');

@@ -17,10 +17,10 @@ Sahibi emir; Türkçe yazar, Türkçe ve sade (teknik olmayan) cevap ister. Comm
   `PURCHASES_OPEN = false`) ve reklam. **16 Ara 2026'dan beri gerçek reklam açık** (`js/ads.js`): Android'de AdMob
   (alt banner, seyrek geçiş reklamı, isteğe bağlı ödüllü "seri koruma"), web'de AdSense otomatik sayfa içi banner
   (site onayı bekleniyor; yer paylaşımlı biçimler ve otomatik optimizasyon kapalı; AB izin mesajı yayında).
-  Kurallar: reklam yalnız sakin sayfalarda (ALLOW listesi); ders, alıştırma, sınav, topluluk ve Premium'da yok; yeni
-  kullanıcı ilk dersini bitirene ya da 24 saat geçene kadar reklam görmez; geçiş reklamı (31 Ara 2026'dan beri) her
-  2 bitmiş dersten sonra en fazla bir, aralarında ≥5 dk, günde ≤4, yalnız sonuç ekranından çıkarken. Yeni reklam yeri
-  eklemek onay ister.
+  Kurallar: reklam yalnız sakin sayfalarda (ALLOW listesi); ders, alıştırma, sınav, topluluk ve Premium'da yok;
+  banner ilk açılıştan itibaren gösterilebilir (28 Ara 2026'dan beri ilk ders/24 saat beklemesi yok); geçiş reklamı
+  yine de en az 2 ders bitene kadar hiç çıkmaz, sonra her 2 bitmiş dersten sonra en fazla bir, aralarında ≥5 dk,
+  günde ≤4, yalnız sonuç ekranından çıkarken (31 Ara 2026'dan beri). Yeni reklam yeri eklemek onay ister.
 - **Topluluk:** Discord sunucusu "Ronin Kitsune", https://discord.gg/twDwBMMAqx (sitede `#community`). Discord logosu
   kullanılmaz. Paylaşımlarda imza "Ronin Gakuen Ekibi/Team".
 - Marka dili: samuray/okul teması, kırmızı-kâğıt paleti, maskot Kon (kırmızı alın bantlı çırak tilki, `js/mascot.js`: happy, cheer, calm, think, sad, sleep). Görseller özgün olmalı; başka anime,
