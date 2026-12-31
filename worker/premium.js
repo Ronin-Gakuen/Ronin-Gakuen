@@ -38,6 +38,7 @@ async function route(req, env, url) {
   if (p === '/api/admin/grant-legacy-premium' && req.method === 'POST') return grantLegacyPremium(req, env);
   if (p === '/api/admin/reset-my-grant' && req.method === 'POST') return resetMyGrant(req, env);
   if (p === '/api/admin/verify-fails' && req.method === 'GET') return listVerifyFails(req, env);
+  if (p === '/api/admin/toggle-my-premium' && req.method === 'POST') return toggleMyPremium(req, env);
   throw new HttpError(404, 'not_found');
 }
 
@@ -445,6 +446,24 @@ async function resetMyGrant(req, env) {
   const cur = await fsGet(env, 'premium/' + uid);
   if (cur && cur.src === 'grant') await fsDelete(env, 'premium/' + uid);
   return json({ removed: true });
+}
+// Geliştirici hesabının kendi Premium'unu açar/kapatır — emir'in kendi ana hesabıyla uygulamayı Premium
+// OLMAYAN bir kullanıcı gibi (reklam dahil) görebilmesi için. Yalnız bu hesabın kalıcı hakkını (premiumGrant,
+// resetMyGrant'ın sildiği aynı kayıt) etkiler ve kaldırdığı gibi geri de verir (LEGACY_UNTIL ile aynı, süresiz).
+// Gerçek bir Play aboneliği varsa (src:'play') HİÇ dokunmaz — hata döner, kazara kapatılmasın diye.
+async function toggleMyPremium(req, env) {
+  const uid = await verifyFirebaseUser(req, env);
+  if (uid !== (env.ADMIN_UID || ADMIN_UID)) throw new HttpError(403, 'forbidden');
+  const cur = await fsGet(env, 'premium/' + uid);
+  if (cur && cur.src === 'play') throw new HttpError(409, 'real_subscription');
+  const grant = await fsGet(env, 'premiumGrant/' + uid);
+  if (grant) {
+    await fsDelete(env, 'premiumGrant/' + uid);
+    if (cur && cur.src === 'grant') await fsDelete(env, 'premium/' + uid);
+    return json({ active: false });
+  }
+  await applyGrant(env, uid);
+  return json({ active: true });
 }
 // Son 50 başarısız doğrulamayı en yeniden eskiye döndürür (geliştirici paneli).
 async function listVerifyFails(req, env) {
