@@ -172,11 +172,12 @@
     grad.addColorStop(0,'#f7f6f3'); grad.addColorStop(1,'#efede8');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
     drawAsanoha(ctx, W, H, '#d23a2b');
-    // rütbenin kanjisi, kartın arkasında dev ve soluk bir filigran (dikey biçimde boş alanı dolduruyor)
+    // rütbenin kanjisi, kartın arkasında dev ve soluk bir filigran (dikey biçimde boş alanı dolduruyor,
+    // hikaye biçiminde alt üçte biri de kaplaması için merkezi aşağı kaydırıldı)
     ctx.save();
     ctx.globalAlpha = 0.07; ctx.fillStyle = t.c[1]; ctx.textAlign = 'center';
-    ctx.font = '700 ' + (fmt === 'story' ? 820 : 620) + 'px "Noto Sans JP", sans-serif';
-    ctx.fillText(t.jp, W/2, H/2 + (fmt === 'story' ? 120 : 60));
+    ctx.font = '700 ' + (fmt === 'story' ? 900 : 620) + 'px "Noto Sans JP", sans-serif';
+    ctx.fillText(t.jp, W/2, fmt === 'story' ? H * 0.60 : H/2 + 60);
     ctx.restore();
     ctx.fillStyle = '#d23a2b';
     ctx.fillRect(0,0,W,120);
@@ -195,11 +196,12 @@
       ctx.fillStyle = '#9a7a2a';
       ctx.fillText(lang==='tr' ? '(yaklaşık okunuş)' : '(approximate reading)', W/2, 478 + pad);
     }
-    // rütbe-renkli halka + maskot
+    // rütbe-renkli halka + maskot (hikaye biçiminde daha büyük, dikeyde daha az boşluk kalsın diye)
     const label = lang==='tr' ? t.tr : t.en;
-    const mSize = (fmt === 'story') ? 520 : 420;
-    const ringR = (fmt === 'story') ? 285 : 230;
-    const ringY = 560 + pad + mSize/2;
+    const mSize = (fmt === 'story') ? 620 : 420;
+    const ringR = (fmt === 'story') ? 340 : 230;
+    const mTop = 580 + pad; // rütbe yazısıyla halka arasında net boşluk bıraksın diye aşağı alındı
+    const ringY = mTop + mSize/2;
     ctx.save();
     ctx.strokeStyle = t.c[0]; ctx.lineWidth = 10;
     ctx.beginPath(); ctx.arc(W/2, ringY, ringR, 0, Math.PI*2); ctx.stroke();
@@ -207,23 +209,27 @@
     ctx.font = '600 44px "Noto Sans JP", sans-serif';
     ctx.fillStyle = '#4a4d57';
     const rline = (lang==='tr' ? 'Rütben: ' : 'Your rank: ') + label + ' ' + ROMAN[rIdx] + '  (' + t.jp + ')';
-    ctx.fillText(rline, W/2, 540 + pad);
-    drawHanko(ctx, W - 90, 540 + pad, 110, t.c[1]);
+    const rlineY = 495 + pad;
+    ctx.fillText(rline, W/2, rlineY);
+    drawHanko(ctx, W - 90, rlineY, 110, t.c[1]);
     // Kon mascot
     const svg = A.mascot ? A.mascot(t.mood, 420, {colors:{band:t.c[0], bandD:t.c[1]}}).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ') : '';
     if (svg) {
       const img = new Image();
       const svg64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
       img.onload = function(){
-        ctx.drawImage(img, W/2-mSize/2, 560 + pad, mSize, mSize);
+        ctx.drawImage(img, W/2-mSize/2, mTop, mSize, mSize);
         if (fmt === 'story') {
           ctx.fillStyle = t.c[1];
           ctx.font = '600 38px "Noto Sans JP", sans-serif';
-          ctx.fillText(lang==='tr' ? 'Sen de adını yaz →' : 'Try your own name →', W/2, ringY + ringR + 90);
+          ctx.fillText(lang==='tr' ? 'Sen de adını yaz →' : 'Try your own name →', W/2, ringY + ringR + 100);
+          ctx.fillStyle = '#6b5a3a';
+          ctx.font = '400 30px "Noto Sans JP", sans-serif';
+          ctx.fillText(lang==='tr' ? 'Hiraganadan JLPT N1\'e, tamamen ücretsiz' : 'From hiragana to JLPT N1, completely free', W/2, ringY + ringR + 160);
         }
         ctx.fillStyle = '#fff';
-        ctx.font = '400 30px "Noto Sans JP", sans-serif';
-        ctx.fillText('roningakuen.app', W/2, H-55);
+        ctx.font = '400 26px "Noto Sans JP", sans-serif';
+        ctx.fillText('roningakuen.app/isim.html', W/2, H-55);
       };
       img.src = svg64;
     }

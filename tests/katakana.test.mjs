@@ -23,7 +23,8 @@ test('sözlükteki İngilizce isimler tam (exact) sonuç verir', () => {
 test('yaygın Türkçe isimler sözlükten tam (exact) sonuç verir', () => {
   const cases = {
     Gökhan: 'ギョクハン', Furkan: 'フルカン', Ceren: 'ジェレン', Zeynep: 'ゼイネプ',
-    Şeyma: 'シェイマ', Ayşe: 'アイシェ', Büşra: 'ビュシュラ', Ömer: 'オメル', Özge: 'オズゲ', 'Süleyman': 'スレイマン'
+    Şeyma: 'シェイマ', Ayşe: 'アイシェ', Büşra: 'ビュシュラ', Ömer: 'オメル', Özge: 'オズゲ', 'Süleyman': 'スレイマン',
+    Emir: 'エミル', 'Ümit': 'ウミト'
   };
   for (const [name, exp] of Object.entries(cases)) {
     const r = conv(name);
@@ -43,6 +44,11 @@ test('kural motoru y->イ, n->ン, ikiz nazal ve "y" ünlüden önceyse normal �
 test('sözlükte olmayan ğ\'lı bir isim yaklaşık işaretlenir (bilinçli dışarıda bırakıldı)', () => {
   const r = conv('Oğuz');
   assert.equal(r.exact, false);
+});
+
+test('ğ farklı ünlüler arasında düşer, ünsüzden önce önceki ünlüyü uzatır', () => {
+  assert.equal(conv('Oğuz').kana, 'オウズ');
+  assert.equal(conv('Doğan').kana, 'ドアン');
 });
 
 test('sözlükte olmayan isim yaklaşık (exact:false) işaretlenir', () => {

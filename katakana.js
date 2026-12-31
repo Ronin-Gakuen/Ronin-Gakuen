@@ -42,6 +42,7 @@ window.RG_TR_NAME_DICT = {
   volkan: 'ヴォルカン', 'tarık': 'タルク', tuncay: 'トゥンジャイ', cengiz: 'ジェンギズ', orhan: 'オルハン',
   sinan: 'スィナン', koray: 'コライ', umut: 'ウムト', metin: 'メティン', yavuz: 'ヤヴズ', erkan: 'エルカン',
   caner: 'ジャネル', bora: 'ボラ', doruk: 'ドルク', kaya: 'カヤ', taner: 'タネル', recep: 'レジェップ', 'süleyman': 'スレイマン',
+  emir: 'エミル', 'ümit': 'ウミト',
   'ayşe': 'アイシェ', fatma: 'ファトマ', emine: 'エミネ', hatice: 'ハティジェ', zeynep: 'ゼイネプ', elif: 'エリフ',
   merve: 'メルヴェ', esra: 'エスラ', selin: 'セリン', 'pınar': 'プナル', gamze: 'ガムゼ', derya: 'デルヤ', seda: 'セダ',
   buse: 'ブセ', ece: 'エジェ', 'nazlı': 'ナズル', burcu: 'ブルジュ', ebru: 'エブル', ceren: 'ジェレン', 'şeyma': 'シェイマ',
@@ -80,12 +81,19 @@ function ruleBased(raw) {
     j: ['ジャ', 'ジ', 'ジュ', 'ジェ', 'ジョ']
   };
   const VI = { a: 0, e: 3, i: 1, o: 4, u: 2, 'ı': 2 };
-  const isVowel = ch => ch != null && (VOW[ch] != null);
+  const isVowel = ch => ch != null && (VOW[ch] != null || ch === 'ö' || ch === 'ü');
   let out = '';
   let lastWasVowel = false;
+  let lastVowelChar = null;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
-    if (ch === 'ğ') { out += 'ー'; lastWasVowel = true; continue; }
+    if (ch === 'ğ') {
+      const next = s[i + 1];
+      // farklı bir ünlüden önceyse ğ sesi düşer, sadece ünlüler bitişir (Oğuz->オウズ, Doğan->ドアン);
+      // ünsüzden önce, kelime sonunda ya da aynı ünlü tekrarında önceki ünlüyü uzatır
+      if (next && isVowel(next) && next !== lastVowelChar) { lastWasVowel = true; continue; }
+      out += 'ー'; lastWasVowel = true; continue;
+    }
     if (ch === "'" || ch === '-' || ch === ' ') { out += (ch === ' ' ? '・' : ''); lastWasVowel = false; continue; }
     if (!/[a-zçşıöü]/.test(ch)) continue;
 
@@ -100,23 +108,23 @@ function ruleBased(raw) {
     // "n": kelime sonunda ya da ünsüzden önce (bir sonraki harf ünlü değilse) -> moraik ン, "na/ni/nu/ne/no" değil
     if (ch === 'n' && !isVowel(s[i + 1])) { out += 'ン'; lastWasVowel = false; continue; }
 
-    if (VOW[ch]) { out += VOW[ch]; lastWasVowel = true; continue; }
+    if (VOW[ch]) { out += VOW[ch]; lastWasVowel = true; lastVowelChar = ch; continue; }
 
     let row = ROW[ch];
-    if (!row && ch === 'ö') { out += 'オ'; lastWasVowel = true; continue; } // başta tek başına ö (ünsüz yok), örn. "Ömer"->オメル
-    if (!row && ch === 'ü') { out += 'ウ'; lastWasVowel = true; continue; } // başta tek başına ü (ünsüz yok)
+    if (!row && ch === 'ö') { out += 'オ'; lastWasVowel = true; lastVowelChar = 'ö'; continue; } // başta tek başına ö (ünsüz yok), örn. "Ömer"->オメル
+    if (!row && ch === 'ü') { out += 'ウ'; lastWasVowel = true; lastVowelChar = 'ü'; continue; } // başta tek başına ü (ünsüz yok)
     if (!row) { lastWasVowel = false; continue; }
 
     const next = s[i + 1];
     if (next === 'ö') {
       // ünsüz+ö: satırın i-sesi + küçük ョ (örn. "gö"->ギョ), t/d istisna: e-sesi + küçük ョ
-      out += ((ch === 't' || ch === 'd') ? row[3] : row[1]) + 'ョ'; lastWasVowel = true; i++; continue;
+      out += ((ch === 't' || ch === 'd') ? row[3] : row[1]) + 'ョ'; lastWasVowel = true; lastVowelChar = 'ö'; i++; continue;
     }
     if (next === 'ü') {
       // ünsüz+ü: satırın i-sesi + küçük ュ (örn. "bü"->ビュ), t/d istisna: e-sesi + küçük ュ (Atatürk->アタテュルク)
-      out += ((ch === 't' || ch === 'd') ? row[3] : row[1]) + 'ュ'; lastWasVowel = true; i++; continue;
+      out += ((ch === 't' || ch === 'd') ? row[3] : row[1]) + 'ュ'; lastWasVowel = true; lastVowelChar = 'ü'; i++; continue;
     }
-    if (next && VI[next] != null) { out += row[VI[next]]; lastWasVowel = true; i++; continue; }
+    if (next && VI[next] != null) { out += row[VI[next]]; lastWasVowel = true; lastVowelChar = next; i++; continue; }
 
     // sessiz harften sonra ünlü yok (kelime sonu/ünsüz yığını): satırın 'u' tabanını kullan, t/d için 'o'
     out += (ch === 't' || ch === 'd') ? row[4] : row[2];
