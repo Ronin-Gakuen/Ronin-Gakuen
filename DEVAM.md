@@ -1,6 +1,30 @@
 # DEVAM — Android uygulaması (yerel / Capacitor)
 
-Son güncelleme: 21 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+Son güncelleme: 31 Aralık 2026. Bu dosya her aşamanın sonunda güncellenir; bir sonraki oturum buradan devam eder.
+
+## 31 Aralık: arkadaş davet ödülü — davet bağlantısı + "Torii" avatar çerçevesi (dal `claude/project-thread-uvkvbn`)
+- emir'in isteği: "Arkadaşını davet et" büyüme fikri (davet edene özel avatar çerçevesi), yeni menü öğesi yok, Play
+  puanına bağlı olmasın, kişisel veri eklenmesin.
+- Tasarım: yeni Firestore koleksiyonu / kural yayını gerektirmez. `lg/{uid}` zaten tamamen Worker'a kapalı
+  (firestore.rules) olduğu için `invN` (davet sayısı) ve `invBy` (bilgi amaçlı) alanları doğrudan oraya eklendi.
+  - Giriş yapmış kullanıcı "Arkadaşına öner" ile paylaştığında (`js/rate.js A.shareApp`) bağlantıya `?inv=<uid>` eklenir.
+  - Bağlantıyla gelen biri sayfayı açınca kod `localStorage.rg-inv`'e yazılır, adres çubuğundan temizlenir
+    (`js/rate.js captureInvite`).
+  - O kişi hesabıyla **ilk kez gerçekten bir şey tamamlayınca** (ilk eşitleme + en az bir olay, `lg.tot` hâlâ 0),
+    `js/league.js` bu kodu `/api/lg/sync` gövdesine ekler; `worker/league.js` kendine-davet ve tekrar sayılmayı
+    engelleyip davet edenin `lg.invN`'ini **atomik commit** içinde 1 artırır (davet edilenin kendi yazmasıyla aynı
+    transaction'da — biri başarısız olursa ikisi de olmaz).
+  - Ödül: `js/avatars.js`'e yeni çerçeve `tori` (['inv', 1]), `A.inviteCount()` (`js/league.js`, sunucudan gelen
+    `me.invN`) eşiği geçince açılır. Rozet eklenmedi (yalnız çerçeve istenmişti).
+  - Ayarlar/Profil'deki mevcut "Arkadaşına öner" satırının alt yazısı, giriş yapmışken ödülü anlatacak şekilde
+    güncellendi (`js/settings.js`); yeni satır/menü eklenmedi.
+- `sw.js` CACHE sürümü `202612311600`'e bumplandı (avatars/league/rate/settings.js değişti, hepsi zaten FILES'ta).
+- `tests/league.test.mjs`'e 2 yeni test eklendi (davet sayılır + tekrar sayılmaz, kendine davet ve olaysız istek yok
+  sayılır). `node --test tests/*.test.mjs`: 70/70 geçti. Playwright ile gerçek tarayıcıda yalnız `?inv=` yakalamanın
+  localStorage'a yazıldığı doğrulandı (bu ortamın ağ kısıtı yüzünden Firebase gerektiren tam oturum akışı yerel
+  tarayıcıda denenemedi — gerçek iki hesapla uçtan uca denenmedi).
+- Firestore kuralı yayını GEREKMİYOR (yeni alanlar zaten Worker-only `lg` belgesinde). emir'in onayı: PR, main'e
+  alınmadı.
 
 ## 21 Aralık: Play Console uyarıları — DEX küçültme + Android 15 kullanımdan kaldırılmış API (dal `claude/project-thread-nbe3tf`)
 - Play Console "Bir sonraki sürümünüz için" iki uyarı gösterdi (son tarih Şubat 2027, sürüm adı 8/2.2.0):

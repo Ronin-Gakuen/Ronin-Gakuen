@@ -11,7 +11,12 @@
 
    PAYLAŞMA: A.share({ text, url }) → Android'de telefonun paylaş menüsü (RGStore.share), tarayıcıda Web Share, o da yoksa panoya kopyalar.
    A.shareResult(): sonuç ekranındaki "Paylaş" (yalnız geçilen, ≥5 soruluk oturumdan sonra; js/engine.js). Kişisel veri, ad, puan
-   tablosu gönderilmez; yalnız kişinin kendi seçtiği metin ve site adresi. Ayarlar ve Profil'de "Arkadaşına öner". */
+   tablosu gönderilmez; yalnız kişinin kendi seçtiği metin ve site adresi. Ayarlar ve Profil'de "Arkadaşına öner".
+
+   DAVET (31 Ara): A.shareApp() giriş yapmış kullanıcıda bağlantıya kendi uid'ini ekler (?inv=). O bağlantıyla gelen biri
+   ilk kez gerçekten çalışınca (worker/league.js sync) davet eden sunucuda 1 sayılır; ödül js/avatars.js 'tori' çerçevesi
+   (A.inviteCount, js/league.js). Yalnız sayı; isim ya da kişisel veri paylaşılmaz. Misafir/çıkış durumunda düz site
+   bağlantısı paylaşılır. Gelen tarafta kod yalnızca localStorage'da (rg-inv) bekler, hesaba/kayıt zorunlu değildir. */
 (function () {
   'use strict';
   const A = window.APP; if (!A) return;
@@ -27,6 +32,17 @@
   const day = () => new Date().toLocaleDateString('sv-SE');
   const IST_GAP_MS = 10 * 60e3; // js/ads.js geçiş reklamı gösterince window.RG_IST_AT'ı damgalar
   const adRecent = () => !!(window.RG_IST_AT && Date.now() - window.RG_IST_AT < IST_GAP_MS);
+
+  /* ---------- davet kodu: ?inv=<uid> varsa sakla, adres çubuğundan temizle (js/league.js ilk eşitlemede gönderir) ---------- */
+  (function captureInvite() {
+    try {
+      const p = new URLSearchParams(location.search).get('inv');
+      if (p && /^[A-Za-z0-9_-]{16,40}$/.test(p) && !localStorage.getItem('rg-inv')) localStorage.setItem('rg-inv', p);
+      if (p) history.replaceState(null, '', location.pathname + location.hash);
+    } catch (e) { }
+  })();
+  // Giriş yapmış kullanıcının kendi davet bağlantısı; misafir/çıkış durumunda düz site bağlantısı
+  A.inviteLink = () => { const u = A.account && A.account.user; return u ? SITE + '?inv=' + encodeURIComponent(u.uid) : SITE; };
 
   // Şartlar (test için dışarı açık: A.rateWhy() neden sorulmadığını söyler)
   function why(o, now) {
@@ -85,5 +101,8 @@
       : T(`Ronin Gakuen'de "${t}" bitti, %${pct} doğru 🦊 Japonca öğrenmek için ücretsiz:`, `Just finished "${t}" on Ronin Gakuen, ${pct}% correct 🦊 Learn Japanese for free:`);
     return A.share({ text });
   };
-  A.shareApp = () => A.share({ text: T('Japonca öğrenmek için ücretsiz bir okul buldum: hiraganadan JLPT N1\'e dersler, tekrar ve deneme sınavları 🦊', 'I found a free Japanese school: lessons from hiragana to JLPT N1, reviews and practice tests 🦊') });
+  A.shareApp = () => A.share({
+    text: T('Japonca öğrenmek için ücretsiz bir okul buldum: hiraganadan JLPT N1\'e dersler, tekrar ve deneme sınavları 🦊', 'I found a free Japanese school: lessons from hiragana to JLPT N1, reviews and practice tests 🦊'),
+    url: A.inviteLink ? A.inviteLink() : undefined
+  });
 })();

@@ -1,7 +1,10 @@
 /* Ronin Gakuen — JLPT liglerine göre sıralama, sıralama puanı ve ryo (sunucu tarafı).
 
    Uç noktalar (hepsi Firebase ID token ister: Authorization: Bearer …):
-     POST /api/lg/sync   { events: [{ id, n? }], ti?, av?, open? }  → öğrenme olaylarını bildir; puanı ve ryoyu SUNUCU hesaplar
+     POST /api/lg/sync   { events: [{ id, n? }], ti?, av?, open?, inv? }  → öğrenme olaylarını bildir; puanı ve ryoyu SUNUCU hesaplar
+       inv: davet eden kullanıcının uid'i (yalnız HESABIN İLK eşitlemesinde ve en az bir gerçek olayla birlikte işleme alınır;
+       kendine davet ve ikinci kez bildirim yok sayılır). Geçerliyse davet edenin lg.invN'i sunucuda 1 artırılır (js/avatars.js
+       'tori' çerçevesi buna bakar). Davet edilenin hesabında bilgi amaçlı lg.invBy olarak saklanır.
      POST /api/lg/prefs  { on?, c? }                                → sıralamaya katılım ve (isteğe bağlı) ülke
      GET  /api/lg/board?p=week|all&s=global|country                 → kendi liginin ilk 50'si ve kendi sıran
      POST /api/lg/spend  { id: "frz:YYYY-MM-DD" }                   → seri koruması için ryo harca (tekil)
@@ -40,7 +43,7 @@ export function weekResetAt(t) {
   return d.getTime() + (7 - dow) * DAY;
 }
 const nextLevel = L => LEVELS[LEVELS.indexOf(L) + 1] || null;
-const AV_RE = /^(c-kon|c-kurogane|c-karakasa|c-ponta|c-kage|c-hana|c-sarujii|c-yuki|c-gonbe|c-usagi|c-kitsunebaba|x-kuro|x-taro|x-mochi|x-karasu|kitsune|tanuki|samurai|sakura|tsuki|yama|nami|ryu|neko|tsuru|take|hi)([.](ver|ind|sak|moss|ink|gold|jade)?[.](sak|star|tea|lan|book|ong|fire|crown|fox)?)?$/;
+const AV_RE = /^(c-kon|c-kurogane|c-karakasa|c-ponta|c-kage|c-hana|c-sarujii|c-yuki|c-gonbe|c-usagi|c-kitsunebaba|x-kuro|x-taro|x-mochi|x-karasu|kitsune|tanuki|samurai|sakura|tsuki|yama|nami|ryu|neko|tsuru|take|hi)([.](ver|ind|sak|moss|ink|gold|jade|tori)?[.](sak|star|tea|lan|book|ong|fire|crown|fox)?)?$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* Olay kimliğini çözümle ve doğrula. Dönen: { id, kind, n, date? } ya da null (geçersiz). */
@@ -71,15 +74,17 @@ const baseRyo = ev => { const r = ECON.kinds[ev.kind].ryo; return typeof r === '
 
 function freshLg(uid, now) {
   return { uid, u: '', av: '', ti: 0, L: 'N5', c: '', on: false, tot: 0, lp: 0, lvs: '', ryo: 0, rsp: 0,
-    dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, wr: 0, fl: 0, imp: 0, since: now, upd: 0 };
+    dk: '', dp: 0, dr: 0, hk: 0, hp: 0, wk: '', wp: 0, wr: 0, fl: 0, imp: 0, since: now, upd: 0, invN: 0, invBy: '' };
 }
+// Davet eden uid'i, Firebase uid biçimine uyan bir dize olmalı (şekil denetimi; var olup olmadığına bakılmaz)
+const INV_RE = /^[A-Za-z0-9_-]{16,40}$/;
 // Unvan üst sınırı: 2 + 2 × N5'ten başlayarak art arda kazanılmış yeterlilik sayısı (ör. N5 → en fazla 4 = Mürit)
 const maxTitle = lvs => { let k = 0; for (const L of LEVELS) { if (lvs.split(',').includes(L)) k++; else break; } return Math.min(TITLE_COUNT - 1, 4 + 3 * k); };
 const meOf = (lg, now) => ({
   L: lg.L, on: !!lg.on, c: lg.c || '', u: lg.u || '', ti: lg.ti || 0,
   weekRyo: lg.wk === isoWeek(now) ? (lg.wr || 0) : 0, weekRyoCap: ECON.weekRyo,
   week: lg.wk === isoWeek(now) ? lg.wp : 0, all: lg.lp, tot: lg.tot, ryo: Math.max(0, lg.ryo - lg.rsp),
-  passed: lg.lvs ? lg.lvs.split(',') : [], resetAt: weekResetAt(now), minPts: ECON.leagueMinPts
+  passed: lg.lvs ? lg.lvs.split(',') : [], resetAt: weekResetAt(now), minPts: ECON.leagueMinPts, invN: lg.invN || 0
 });
 const boardMeta = lg => ({ uid: lg.uid, L: lg.L, c: lg.c || '', on: !!lg.on, u: lg.u || '', av: lg.av || '', ti: lg.ti || 0 });
 const META = ['uid', 'L', 'c', 'on', 'u', 'av', 'ti'];
@@ -110,6 +115,14 @@ export async function sync(store, uid, body, now) {
     lg.u = (prof && typeof prof.data.username === 'string' && /^[a-z0-9_]{3,20}$/.test(prof.data.username)) ? prof.data.username : '';
     if (!lg.u) lg.on = false;
     if (typeof body.av === 'string') lg.av = AV_RE.test(body.av) ? body.av : '';
+    // Davet: hesap henüz hiçbir puan kazanmamışken (ilk gerçek öğrenme anı) ve bu eşitlemede en az bir olayla birlikte;
+    // daha önce bir davet işlenmişse ya da kendine davetse yok sayılır. "first" değil "henüz puansız" şartı aranır,
+    // çünkü hesabın ilk eşitlemesinde hiç olay olmayabilir (o zaman davet bir sonraki gerçek eşitlemede işlenir).
+    let invBy = null;
+    if (!lg.invBy && !lg.tot && typeof body.inv === 'string' && evs.length > 0) {
+      const code = body.inv.trim();
+      if (INV_RE.test(code) && code !== uid) { invBy = code; lg.invBy = code; }
+    }
     const claimPaths = evs.map(ev => `lgc/${uid}_${ev.id}`);
     const claims = claimPaths.length ? await store.getMany(claimPaths) : new Map();
     const today = utcDay(now), hour = Math.floor(now / 3600000), wk = isoWeek(now);
@@ -162,6 +175,9 @@ export async function sync(store, uid, body, now) {
     if (weekPts > 0) ops.push({ path: `lgw/${wk}_${league}_${uid}`, data: { ...meta, w: wk }, mask: [...META, 'w'], inc: { s: weekPts } });
     if (allPts > 0 || first) ops.push({ path: `lga/${league}_${uid}`, data: meta, mask: META, inc: { s: allPts } });
     if (lg.L !== leagueBefore) ops.push({ path: `lga/${lg.L}_${uid}`, data: boardMeta(lg), mask: META, inc: { s: 0 } });
+    // Davet edenin kaydı (varsa) yoksa da zarar yok: alan basitçe 1'den başlar. uid'in kendi kaydıyla aynı atomik commit'te
+    // gider, bu yüzden "first" ön koşulu tutmazsa (eşzamanlı ikinci istek) bütün yazma iptal olur ve davet iki kez sayılmaz.
+    if (invBy) ops.push({ path: 'lg/' + invBy, data: {}, mask: [], inc: { invN: 1 } });
     ops.push({ path: 'lg/' + uid, data: lg, pre: cur ? { ut: cur.ut } : { exists: false } });
     await store.commit(ops);
     return { ok: true, added: { pts, ryo, imp }, awarded, rejected, moved: lg.L !== leagueBefore ? lg.L : null, me: meOf(lg, now) };
