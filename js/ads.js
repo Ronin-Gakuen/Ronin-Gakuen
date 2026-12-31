@@ -259,6 +259,12 @@ body.rg-banner .toast,body.rg-banner #rp-fab,body.rg-banner #pback,body.rg-banne
         return;
       }
       if (!(await init())) return;
+      // init() birkaç yerel çağrı bekleyebilir (izin bilgisi/form/SDK başlatma); bu sürede kullanıcı derse girmiş
+      // olabilir — göstermeden hemen önce durumu yeniden denetle (22 Ara'da bildirilen "ders sırasında banner" şüphesi).
+      if (!(unit(RG_ADMOB.banner) && !premium() && allowedNow() && !overlay())) {
+        if (state === 'shown') { state = 'hidden'; setH(0); await AD.hideBanner(); }
+        return;
+      }
       const m = navH() + (navH() ? 8 : 0); // alt menüyle banner arasında boşluk: yanlışlıkla reklama dokunulmasın
       if (state === 'shown' && m === margin) return;
       if (state === 'hidden' && m === margin) { root.style.setProperty('--rg-banner-off', m + 'px'); state = 'shown'; await AD.resumeBanner(); setH(lastH); return; }
